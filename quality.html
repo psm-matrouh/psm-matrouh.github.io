@@ -212,6 +212,32 @@ function facLogo(id){const i=document.createElement('input');i.type='file';i.acc
   if(r.error){alert('تعذر الحفظ');return}
   await loadFacs();applyBrand();PAGES.fac()};
  i.click()}
+
+const RM_AR={qfiles:'ملف',profiles:'مستخدم',committee_scores:'تقييم لجان',incidents:'حادث',nonconformities:'عدم مطابقة',capa:'خطة تحسين',kpis:'مؤشر',kpi_values:'قيمة مؤشر',psikpi_values:'قيمة مؤشر',risks:'خطر',audits:'تقييم داخلي',policies:'سياسة',trainings:'تدريب',committees:'لجنة',departments:'قسم',departments_head:'قسم يرأسه',user_facilities:'ربط منشأة'};
+function rmKindWord(kind,id){if(kind==='user')return 'المستخدم';if(kind==='department')return 'القسم';const f=facs.find(x=>x.id===id);return f&&f.type==='phc'?'الوحدة':'المستشفى'}
+async function masterRemove(kind,id){
+ if(!isMaster())return;
+ const w=rmKindWord(kind,id);
+ const r=await sb.rpc('master_removal_preview',{kind:kind,target:id});
+ if(r.error||!r.data){alert('تعذر قراءة البيانات المرتبطة');return}
+ const p=r.data;
+ if(p.is_self){alert('لا يمكنك إزالة حسابك أنت');return}
+ const bd=Object.entries(p.breakdown||{}).map(([k,v])=>v+' '+(RM_AR[k]||k)).join('، ');
+ const nm=esc(p.name);
+ const body=p.mode==='delete'
+  ? `<p style="font-weight:700;margin-bottom:8px">سيتم حذف ${w} «${nm}» نهائيًا.</p><p style="color:var(--mut);margin-bottom:8px">لا توجد أي سجلات مرتبطة به، ولا يمكن التراجع عن الحذف.</p>`
+  : `<p style="font-weight:700;margin-bottom:8px">${w} «${nm}» مرتبط بـ ${p.total} سجل${bd?' ('+bd+')':''}.</p><p style="color:var(--mut);margin-bottom:8px">${kind==='user'?'لن يُحذف أي شيء: سيتم تعطيل الحساب ومنعه من الدخول، وكل سجلاته تبقى كما هي، ويمكنك إعادة تفعيله لاحقًا.':'لن يُحذف أي شيء: سيتم أرشفة '+w+' وإخفاؤه عن باقي المستخدمين، وكل بياناته تبقى كما هي، ويمكنك إعادته لاحقًا.'}</p>`;
+ openModal(`<h3>تأكيد الإزالة</h3>${body}<div class="err" id="rme"></div><div style="display:flex;gap:8px"><button class="btn" id="rmok" style="background:#b3261e;color:#fff">${p.mode==='delete'?'حذف نهائي':(kind==='user'?'تعطيل المستخدم':'أرشفة')}</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
+ $('#rmok').onclick=async()=>{const b=$('#rmok');b.disabled=true;
+  const x=await sb.rpc('master_remove',{kind:kind,target:id});
+  if(x.error){b.disabled=false;$('#rme').textContent=/own account/.test(x.error.message)?'لا يمكنك إزالة حسابك أنت':/forbidden/.test(x.error.message)?'غير مسموح':'تعذر التنفيذ';return}
+  closeModal();await loadFacs();go(kind==='user'?'usr':'fac')}
+}
+async function masterRestore(kind,id){
+ if(!isMaster())return;
+ const x=await sb.rpc('master_restore',{kind:kind,target:id});
+ if(x.error){alert('تعذر التنفيذ');return}
+ closeModal();await loadFacs();go(kind==='user'?'usr':'fac')}
 async function logout(){await sb.auth.signOut();me=null;show('login')}
 
 let botLoaded=false;
@@ -247,7 +273,7 @@ function applyBrand(){
   if(f&&f.logo_url){im.src=f.logo_url;im.classList.add('fl')}else{im.src='logo.jpg';im.classList.remove('fl')}
   tx.innerHTML=f?'إدارة سلامة المرضى<br>'+esc(f.name_ar):'إدارة سلامة المرضى<br>بمطروح';
 }
-async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=data||[]}
+async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=(data||[]).filter(f=>isMaster()||f.status!=='archived')}
 const facName=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:'—'};
 
 /* ---------- navigation ---------- */
@@ -315,7 +341,9 @@ async fac(){
      <div class="flogo">${f.logo_url?`<img src="${esc(f.logo_url)}" alt="${esc(f.name_ar)}" loading="lazy">`:'<span class="flogo_none">لا يوجد لوجو</span>'}</div>
      <div class="fname">${esc(f.name_ar)}</div>
      <div class="fmeta">${esc(f.code||'')} • ${FT[f.type]||''}</div>
+     ${f.status==='archived'?'<span class="badge r">مؤرشفة</span>':''}
      ${isSuper()?`<button class="btn sm ghost" style="margin-top:8px;width:100%" onclick="event.stopPropagation();facLogo('${f.id}')">${f.logo_url?'تغيير اللوجو':'رفع لوجو'}</button>`:''}
+     ${isMaster()?(f.status==='archived'?`<button class="btn sm ghost" style="width:100%" onclick="event.stopPropagation();masterRestore('facility','${f.id}')">↩ إعادة التفعيل</button>`:`<button class="btn sm" style="width:100%;background:#b3261e;color:#fff" onclick="event.stopPropagation();masterRemove('facility','${f.id}')">🗑 إزالة</button>`):''}
    </div>`).join('')}</div>`;
  },
 async dep(){
@@ -400,10 +428,10 @@ function facForm(id){
   <div class="f"><label>النوع</label><select id="f_type" ${id?'disabled':''}><option value="hospital" ${f.type==='hospital'?'selected':''}>مستشفى</option><option value="phc" ${f.type==='phc'?'selected':''}>وحدة رعاية أولية</option></select></div></div>
   <div class="row2"><div class="f"><label>المدينة أو المركز</label><input id="f_city" value="${esc(f.city||'')}"></div><div class="f"><label>عدد الأسرّة</label><input id="f_beds" type="number" min="0" value="${f.beds??''}"></div></div>
   ${id?`<div class="f"><label>شعار المنشأة (PNG أو JPG، حتى 1 ميجا)</label><div style="display:flex;align-items:center;gap:12px"><img id="f_lp" src="${esc(f.logo_url||'logo.jpg')}" style="width:56px;height:56px;border-radius:50%;border:2px solid var(--gold2);object-fit:cover;background:#fff"><input id="f_lg" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn ghost" type="button" id="f_lx">حذف الشعار</button></div></div>`:''}
-  <div class="f"><label>الحالة</label><select id="f_st"><option value="active" ${f.status==='active'?'selected':''}>نشطة</option><option value="suspended" ${f.status==='suspended'?'selected':''}>موقوفة</option></select></div>
+  <div class="f"><label>الحالة</label><select id="f_st" ${isMaster()?'':'disabled'}><option value="active" ${f.status==='active'?'selected':''}>نشطة</option><option value="suspended" ${f.status==='suspended'?'selected':''}>موقوفة</option>${f.status==='archived'?'<option value="archived" selected>مؤرشفة</option>':''}</select></div>
   <div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
   $('#fs').onclick=async()=>{
-    const row={name_ar:$('#f_ar').value.trim(),name_en:$('#f_en').value.trim()||null,code:$('#f_code').value.trim(),city:$('#f_city').value.trim()||null,beds:$('#f_beds').value===''?null:+$('#f_beds').value,status:$('#f_st').value};
+    const row={name_ar:$('#f_ar').value.trim(),name_en:$('#f_en').value.trim()||null,code:$('#f_code').value.trim(),city:$('#f_city').value.trim()||null,beds:$('#f_beds').value===''?null:+$('#f_beds').value,status:$('#f_st').value};if(!isMaster()){if(id)delete row.status;else row.status='active'}
     if(!row.name_ar||!row.code){$('#fe').textContent='الاسم والكود مطلوبان';return}
     if(id){const fl=$('#f_lg')&&$('#f_lg').files[0];
       if(fl){if(fl.size>1048576||!/^image\/(png|jpeg|webp)$/.test(fl.type)){$('#fe').textContent='الشعار لازم يكون PNG أو JPG أو WEBP وأقل من 1 ميجا';return}
@@ -442,10 +470,10 @@ function userEdit(id){
   openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))} · ${ROLES[u.role]||u.role}</p>
    ${canEdit?`<div class="f"><label>اسم المستخدم</label><input id="u_un" dir="ltr" autocomplete="off" value="${esc(u.username||'')}"></div>`:''}
    <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
-   <div class="f"><label>الحالة</label><select id="u_s" ${canEdit?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
+   <div class="f"><label>الحالة</label><select id="u_s" ${canEdit&&isMaster()?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
    ${canMod?modBox('um',cur,'الوحدات المسموح بها لهذا الحساب'):''}
    ${canEdit?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb"><div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button> <button class="btn ghost" id="urn" type="button">حفظ اسم المستخدم</button><div class="err" id="upe"></div>`:''}
-   <p style="font-size:12px;color:var(--mut)">لا يوجد حذف نهائي للمستخدمين، فقط تعطيل.</p><div class="err" id="ue"></div>
+   ${isMaster()&&u.id!==me.id&&u.role!=='master_admin'?(u.status==='disabled'?`<button class="btn ghost" type="button" onclick="masterRestore('user','${u.id}')">↩ إعادة تفعيل المستخدم</button> `:'')+`<button class="btn sm" type="button" style="background:#b3261e;color:#fff" onclick="masterRemove('user','${u.id}')">🗑 إزالة المستخدم</button>`:''}<div class="err" id="ue"></div>
    <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':''}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
   const rp=$('#urp');if(rp)rp.onclick=async()=>{const pw=$('#u_pw').value;if(pw.length<8){$('#upe').textContent='كلمة المرور 8 أحرف على الأقل';return}
     rp.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}})}const data=rr.data,error=rr.error;rp.disabled=false;
@@ -455,7 +483,7 @@ function userEdit(id){
     rn.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}})}rn.disabled=false;
     if(rr.error||rr.data?.error){$('#upe').textContent=(rr.data&&rr.data.error)||'تعذر تغيير اسم المستخدم';return}
     $('#upe').innerHTML='<span class="ok">تم تغيير اسم المستخدم</span>';PAGES.usr()};
-  const b=$('#us');if(b)b.onclick=async()=>{const row={role:$('#u_r').value,status:$('#u_s').value};if(canMod)row.modules=readMods('um');const r=await sb.from('profiles').update(row).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}closeModal();PAGES.usr()};
+  const b=$('#us');if(b)b.onclick=async()=>{const row={role:$('#u_r').value};if(isMaster())row.status=$('#u_s').value;if(canMod)row.modules=readMods('um');const r=await sb.from('profiles').update(row).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}closeModal();PAGES.usr()};
 }
 function userForm(){
   const fl=isSuper()?facs:facs.filter(f=>f.id===me.facility_id);
