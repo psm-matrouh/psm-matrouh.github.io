@@ -269,8 +269,11 @@ PAGES.cs=async function(){
   const hex=p=>(csCol(p)||'#999').replace('#','');
   if(st.fac==='all'){
    const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id);
-   const rows=list.map(f=>{const ps=monthRows.filter(r=>r.facility_id===f.id).map(r=>csPct(r)).filter(x=>x!==null);const avg=ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length):null;return [f.name_ar,st.month,ps.length,avg]});
-   dlXlsx(XB.build({sheetName:'الملخص',header:['المنشأة','الشهر','عدد اللجان المسجلة','متوسط النسبة %'],rows:rows,chart:{title:'متوسط تقييم اللجان - '+st.month,catCol:'A',valCol:'D',valTitle:'متوسط النسبة %',colors:rows.map(r=>hex(r[3])),anchorCol:5}}),'committees-'+st.month+'.xlsx');
+   const CCOL=['4472C4','C0392B','F0B400','4CAF50','ED7D31','4BC0C0','8FAADC'];
+   const head=['المنشأة',...COMMS.map(c=>c[1])];
+   const rows=list.map(f=>{const byC={};monthRows.filter(r=>r.facility_id===f.id).forEach(r=>{byC[r.committee]=csPct(r)});return [f.name_ar,...COMMS.map(c=>byC[c[0]]==null?null:byC[c[0]])]});
+   const series=COMMS.map((c,ci)=>({name:c[1],col:String.fromCharCode(66+ci),color:CCOL[ci%7]}));
+   dlXlsx(XB.build({sheetName:'نسب اللجان',header:head,rows:rows,charts:[{kind:'multi',title:'نسب اللجان حسب المنشأة - '+st.month,catsRange:'$A$2:$A$'+(rows.length+1),series:series,anchorCol:0,anchorRow:rows.length+3,height:3800000}]}),'committees-'+st.month+'.xlsx');
    return;
   }
   const head=['المنشأة','الشهر','اللجنة',...CRIT,'المجموع','النسبة %','الاجتماع القادم','التوصيات المنفذة','إجمالي التوصيات','ملاحظات'];
