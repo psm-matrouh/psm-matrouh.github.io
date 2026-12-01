@@ -73,11 +73,10 @@ async function dl(f){
   alert('تعذر فتح الملف');
  }catch(e){alert('تعذر فتح الملف')}
 }
-async function upload(table,rec){
- const f=$('#q_file').files[0],er=$('#q_ferr');
- if(!f){er.textContent='اختر ملفاً';return}
- if(f.size>MAXB){er.textContent='الحد الأقصى 20 ميجا';return}
- er.textContent='جارٍ الرفع...';
+async function putFile(table,rec,f,msg){
+ if(!f){msg('اختر ملفاً');return false}
+ if(f.size>MAXB){msg('الحد الأقصى 20 ميجا');return false}
+ msg('جارٍ الرفع...');
  const mime=f.type||'application/octet-stream';
  const safe=f.name.replace(/[^\w.\-\u0600-\u06FF]+/g,'_').slice(-80);
  const uid=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
@@ -89,17 +88,23 @@ async function upload(table,rec){
    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
    const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,section:(table==='committee_scores'?'اللجان الطبية':(MODS[table]&&MODS[table].name)||table),layout:table==='committee_scores'?'section_first':undefined,path:table==='committee_scores'?[rec.month,CNAME[rec.committee]||rec.committee]:undefined,name:f.name,mime,data:b64})});
    const j=await res.json();
-   if(!j.ok){er.textContent='تعذر الرفع';return}
+   if(!j.ok){msg('تعذر الرفع');return false}
    ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:table,link_id:rec.id,category:table});
   }else{
    const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:mime,upsert:false});
-   if(up.error){er.textContent='تعذر الرفع: '+(up.error.message||'');return}
+   if(up.error){msg('تعذر الرفع: '+(up.error.message||''));return false}
    ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,storage_path:path,link_table:table,link_id:rec.id,category:table});
-   if(ins.error){await sb.storage.from(BUCKET).remove([path]);er.textContent='تعذر تسجيل الملف';return}
+   if(ins.error){await sb.storage.from(BUCKET).remove([path]);msg('تعذر تسجيل الملف');return false}
   }
-  if(ins&&ins.error){er.textContent='تم الرفع لكن تعذر تسجيله';return}
-  filesFor(table,rec);
- }catch(e){er.textContent='تعذر الرفع'}
+  if(ins&&ins.error){msg('تم الرفع لكن تعذر تسجيله');return false}
+  msg('تم رفع المحضر');
+  return true;
+ }catch(e){msg('تعذر الرفع');return false}
+}
+async function upload(table,rec){
+ const f=$('#q_file').files[0],er=$('#q_ferr');
+ if(!f){er.textContent='اختر ملفاً';return}
+ if(await putFile(table,rec,f,t=>er.textContent=t))filesFor(table,rec);
 }
 /* ---- committee performance scorecard (monthly, per hospital, history kept) ---- */
 const COMMS=[['patient_safety','لجنة سلامة المرضى'],['drug','لجنة مجلس الدواء'],['mortality','لجنة المراضة والوفيات'],['records','لجنة السجلات الطبية'],['infection','لجنة مكافحة العدوى'],['ohs','لجنة السلامة والصحة المهنية'],['pcc','لجنة الرعاية المتمركزة للمريض']];
@@ -150,7 +155,7 @@ PAGES.cs=async function(){
  function edit(cid){
   const r=byKey[st.fac+'|'+st.month+'|'+cid],d=(r&&r.details)||{},s=d.scores||[];
   openModal(`<h3>${CNAME[cid]} - ${st.month}</h3>`+CRIT.map((c,i)=>`<div class="f"><label>${c}</label><select id="cs_s${i}"><option value="">-</option>${[0,1,2].map(v=>`<option value="${v}" ${String(s[i])===String(v)?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')+
-   `<div class="f"><label>موعد الاجتماع القادم</label><input type="date" id="cs_nm" value="${esc(d.next_meeting||'')}"></div><div class="f"><label>عدد التوصيات المنفذة من اجتماع الشهر السابق</label><input type="number" min="0" id="cs_im" value="${esc(d.implemented??'')}"></div><div class="f"><label>إجمالي توصيات الاجتماع السابق</label><input type="number" min="0" id="cs_tt" value="${esc(d.total??'')}"></div><div class="f"><label>ملاحظات</label><textarea id="cs_nt" rows="3" style="width:100%">${esc(d.notes||'')}</textarea></div><div class="err" id="cs_err"></div><button class="btn gold" id="cs_save">حفظ</button> `+(r?`<button class="btn sm ghost" id="cs_files">محضر الاجتماع / الملفات</button>`:'<p style="color:#667">احفظ أولا ثم ارفع محضر الاجتماع من نفس النافذة.</p>'));
+   `<div class="f"><label>موعد الاجتماع القادم</label><input type="date" id="cs_nm" value="${esc(d.next_meeting||'')}"></div><div class="f"><label>عدد التوصيات المنفذة من اجتماع الشهر السابق</label><input type="number" min="0" id="cs_im" value="${esc(d.implemented??'')}"></div><div class="f"><label>إجمالي توصيات الاجتماع السابق</label><input type="number" min="0" id="cs_tt" value="${esc(d.total??'')}"></div><div class="f"><label>ملاحظات</label><textarea id="cs_nt" rows="3" style="width:100%">${esc(d.notes||'')}</textarea></div><div class="f"><label>محضر الاجتماع (ملف اختياري، حتى 20 ميجا، بدون بيانات مرضى)</label><input type="file" id="cs_file"></div><div class="err" id="cs_err"></div><button class="btn gold" id="cs_save">حفظ</button> `+(r?`<button class="btn sm ghost" id="cs_files">ملفات اللجنة (تنزيل / رفع إضافي)</button>`:''));
   $('#cs_save').onclick=async()=>{
    const sc=CRIT.map((_,i)=>$('#cs_s'+i).value);
    if(sc.some(x=>x==='')){$('#cs_err').textContent='أكمل كل المعايير (0 أو 1 أو 2)';return}
@@ -160,7 +165,9 @@ PAGES.cs=async function(){
    const row={facility_id:st.fac,month:st.month,committee:cid,title:CNAME[cid]+' - '+st.month,status:'open',details:det,updated_at:new Date().toISOString()};
    const res=await sb.from('committee_scores').upsert(row,{onConflict:'facility_id,month,committee'}).select().single();
    if(res.error){$('#cs_err').textContent='تعذر الحفظ (صلاحية)';return}
-   closeModal();await PAGES.cs();if(!r&&PAGES._cs.edit)PAGES._cs.edit(cid);
+   const fl=$('#cs_file')&&$('#cs_file').files[0];
+   if(fl){const ok=await putFile('committee_scores',res.data,fl,t=>{$('#cs_err').textContent=t});if(!ok)return}
+   closeModal();await PAGES.cs();if(!r&&!fl&&PAGES._cs.edit)PAGES._cs.edit(cid);
   };
   const bf=$('#cs_files');if(bf)bf.onclick=()=>filesFor('committee_scores',r);
  }
