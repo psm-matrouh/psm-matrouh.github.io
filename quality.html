@@ -88,6 +88,10 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 .tree summary{cursor:pointer;font-weight:700;padding:6px 0;color:var(--navy)}
 .tree .std{padding:8px 0;border-top:1px dashed #dbe5f6}
 .tree .me{margin:4px 18px;color:#40507a;font-size:14px}
+.int{margin:8px 0;padding:8px 10px;border-right:3px solid var(--gold);background:#fbf7ea;border-radius:8px;font-size:14px;line-height:1.9}
+.int .ih{font-weight:700;color:var(--navy);margin-bottom:4px}
+.int .li{display:flex;gap:6px;align-items:flex-start;margin:3px 0}
+.int .li .lt{font-weight:700;color:#8a6510;white-space:nowrap}
 .mx td,.mx th{text-align:center;font-size:12px;padding:7px 6px}.mx td:first-child,.mx th:first-child{text-align:right}
 .bot{display:none}
 @media(max-width:820px){
@@ -320,6 +324,13 @@ perm(){
   const P={master_admin:['عدل','عدل','عدل','عدل'],super_admin:['عدل','عدل','عدل','عرض'],patient_safety_officer:['منشأته','منشأته','عرض','منشأته']};
   $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel"><table class="mx"><thead><tr><th>الدور</th>${mods.map(m=>`<th>${m}</th>`).join('')}</tr></thead><tbody>${ROLE_ORDER.map((r,i)=>`<tr><td><b>${i+1}. ${ROLES[r]}</b></td>${P[r].map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p style="color:var(--mut);margin-top:10px;font-size:13px">للعرض فقط في المرحلة الأولى. الصلاحيات مفروضة داخل قاعدة البيانات نفسها. مدير المديرية يعرض ولا يعدّل البيانات التشغيلية.</p>`;
 },
+function biEsc(t){return esc(t).replace(/\(([A-Z]{2,4}\.[0-9]+[^)]{0,20})\)/g,'<bdi dir="ltr">($1)</bdi>')}
+function intentBlock(s){
+  if(!s.intent_ar)return '';
+  const lines=String(s.intent_ar).split(/\n+/).filter(x=>x.trim());
+  const body=lines.map(l=>{const m=l.match(/^([\u0621-\u064Aa-j])\)\s*(.+)$/);return m?`<div class="li"><span class="lt">${m[1]} -</span><span>${biEsc(m[2])}</span></div>`:`<div>${biEsc(l)}</div>`}).join('');
+  return `<div class="int"><div class="ih">النية</div>${body}</div>`;
+}
 async gahar(){
   let {data:ms}=await sb.from('gahar_manuals').select('*').order('facility_type');
   if(ms)ms.sort((a,b)=>(/EOC/.test(a.version)?1:0)-(/EOC/.test(b.version)?1:0)||(a.facility_type<b.facility_type?-1:1));
@@ -339,7 +350,7 @@ async gahar(){
     const html=(ch||[]).map(c=>{
       const ss=st.filter(s=>s.chapter_id===c.id&&(SHOWUN||!s.needs_review)&&(!q||(s.code+(s.text_ar||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
       if(q&&!ss.length)return '';
-      return `<details ${q?'open':''}><summary>${esc(c.code)} – ${esc(c.name_ar||'')} <span class="badge">${ss.length}</span></summary>${ss.map(s=>`<div class="std"><b>${esc(s.code)}</b> ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}${s.needs_review?'<span class="badge r">غير مؤكد</span>':''}<div>${esc(s.text_ar||'')}</div>${me_.filter(m=>m.standard_id===s.id).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||'')}</div>`).join('')}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}${s.review_note?`<div>ملاحظة المراجعة: ${esc(s.review_note)}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`).join('')}</details>`}).join('');
+      return `<details ${q?'open':''}><summary>${esc(c.code)} – ${esc(c.name_ar||'')} <span class="badge">${ss.length}</span></summary>${ss.map(s=>`<div class="std"><b>${esc(s.code)}</b> ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}${s.needs_review?'<span class="badge r">غير مؤكد</span>':''}<div>${esc(s.text_ar||'')}</div>${intentBlock(s)}${me_.filter(m=>m.standard_id===s.id).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||'')}</div>`).join('')}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}${s.review_note?`<div>ملاحظة المراجعة: ${esc(s.review_note)}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`).join('')}</details>`}).join('');
     $('#gt').innerHTML=html||'<div class="empty panel">لم يتم تحميل معايير بعد. يتم الاستيراد من ملف Excel الرسمي للدليل.</div>';
   };
   draw('');$('#gq').oninput=e=>draw(e.target.value);$('#gun').onchange=e=>{SHOWUN=e.target.checked;draw($('#gq').value)};if(hidden)$('#gt').insertAdjacentHTML('beforebegin',`<div class="muted" style="font-size:13px;margin:6px 0">${hidden} معيار غير مؤكد مخفي من العرض المعتمد</div>`);const g=$('#gms');if(g)g.onchange=e=>{PAGES._gm=e.target.value;PAGES.gahar()};
