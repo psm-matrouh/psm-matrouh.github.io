@@ -22,6 +22,128 @@ function inp(f,v){const [k,t,l,o]=f;v=v??'';
  if(t==='area')return `<div class="f"><label>${l}</label><textarea id="q_${k}" rows="3" style="width:100%">${esc(v)}</textarea></div>`;
  return `<div class="f"><label>${l}</label><input id="q_${k}" type="${t}" value="${esc(v)}"></div>`}
 function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id);return `<div class="f"><label>المنشأة</label><select id="q_fac">${list.map(f=>`<option value="${f.id}" ${f.id===sel?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`}
+/* ---- xlsx writer (no deps) ---- */
+
+  var CRC = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(buf) { var c = 0xFFFFFFFF; for (var i = 0; i < buf.length; i++) c = CRC[(c ^ buf[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function enc(s) { return new TextEncoder().encode(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function zip(files) {
+    var parts = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var name = enc(f.name), data = typeof f.data === 'string' ? enc(f.data) : f.data, crc = crc32(data);
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+      lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0, true);
+      lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+      lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+      parts.push(new Uint8Array(lh.buffer), name, data);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+      ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0, true);
+      ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+      ch.setUint16(28, name.length, true); ch.setUint16(30, 0, true); ch.setUint16(32, 0, true);
+      ch.setUint16(34, 0, true); ch.setUint16(36, 0, true); ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer), name);
+      offset += 30 + name.length + data.length;
+    });
+    var cdSize = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true); eocd.setUint16(8, files.length, true); eocd.setUint16(10, files.length, true);
+    eocd.setUint32(12, cdSize, true); eocd.setUint32(16, offset, true);
+    var all = parts.concat(central, [new Uint8Array(eocd.buffer)]);
+    var total = all.reduce(function (a, b) { return a + b.length; }, 0), out = new Uint8Array(total), p = 0;
+    all.forEach(function (b) { out.set(b, p); p += b.length; });
+    return out;
+  }
+  function colName(i) { var s = ''; i = i + 1; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function cell(ref, v, style) {
+    var st = style ? ' s="' + style + '"' : '';
+    if (v === null || v === undefined || v === '') return '<c r="' + ref + '"' + st + '/>';
+    if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + st + ' t="n"><v>' + v + '</v></c>';
+    return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+  }
+  function sheetXml(header, rows, chartAnchorCol, rtl) {
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheetPr><outlinePr summaryBelow="1" summaryRight="1"/></sheetPr>' +
+      '<dimension ref="A1:' + colName(header.length - 1) + (rows.length + 1) + '"/>' +
+      '<sheetViews><sheetView workbookViewId="0"' + (rtl ? ' rightToLeft="1"' : '') + '><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="' + Math.max(3, header.length - 1) + '" width="28" customWidth="1"/></cols>' +
+      '<sheetData>';
+    xml += '<row r="1">' + header.map(function (h, i) { return cell(colName(i) + '1', h, 1); }).join('') + '</row>';
+    rows.forEach(function (r, ri) {
+      xml += '<row r="' + (ri + 2) + '">' + r.map(function (v, ci) { return cell(colName(ci) + (ri + 2), v, 0); }).join('') + '</row>';
+    });
+    xml += '</sheetData>' + (chartAnchorCol ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
+    return xml;
+  }
+  function chartXml(o) {
+    // o: {title, sheet, catRange, valRange, valTitle, colors:[], yMax, yMin}
+    var n = o.colors.length;
+    var dPts = o.colors.map(function (c, i) {
+      return '<c:dPt><c:idx val="' + i + '"/><c:bubble3D val="0"/><c:spPr><a:solidFill><a:srgbClr val="' + c + '"/></a:solidFill><a:ln><a:prstDash val="solid"/></a:ln></c:spPr></c:dPt>';
+    }).join('');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<c:roundedCorners val="0"/><c:chart>' +
+      '<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:r><a:rPr lang="ar-SA" sz="1200" b="1"/><a:t>' + esc(o.title) + '</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>' +
+      '<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>' +
+      '<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>' +
+      '<c:ser><c:idx val="0"/><c:order val="0"/>' +
+      '<c:tx><c:strRef><c:f>' + esc(o.sheet) + '!$' + o.valCol + '$1</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>' + esc(o.valTitle) + '</c:v></c:pt></c:strCache></c:strRef></c:tx>' +
+      '<c:spPr><a:solidFill><a:srgbClr val="1A8F4C"/></a:solidFill><a:ln><a:prstDash val="solid"/></a:ln></c:spPr>' +
+      '<c:invertIfNegative val="0"/>' + dPts +
+      '<c:cat><c:strRef><c:f>' + esc(o.sheet) + '!' + o.catRange + '</c:f></c:strRef></c:cat>' +
+      '<c:val><c:numRef><c:f>' + esc(o.sheet) + '!' + o.valRange + '</c:f></c:numRef></c:val>' +
+      '<c:shape val="box"/></c:ser>' +
+      '<c:dLbls><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>' +
+      '<c:gapWidth val="60"/><c:axId val="10"/><c:axId val="100"/></c:barChart>' +
+      '<c:catAx><c:axId val="10"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>' +
+      '<c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>' +
+      '<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="800"/></a:pPr><a:endParaRPr lang="ar-SA"/></a:p></c:txPr>' +
+      '<c:crossAx val="100"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>' +
+      '<c:valAx><c:axId val="100"/><c:scaling><c:orientation val="minMax"/><c:max val="' + (o.yMax || 100) + '"/><c:min val="' + (o.yMin || 0) + '"/></c:scaling>' +
+      '<c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/>' +
+      '<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:r><a:rPr lang="ar-SA"/><a:t>%</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>' +
+      '<c:numFmt formatCode="0" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>' +
+      '<c:crossAx val="10"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>' +
+      '<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr></c:plotArea>' +
+      '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>';
+  }
+  function build(o) {
+    // o: {sheetName, header, rows, chart:{title, catCol, valCol, colors, anchorCol}}
+    var S = o.sheetName || 'البيانات';
+    var chartPart = o.chart ? chartXml({
+      title: o.chart.title, sheet: S, valCol: o.chart.valCol, valTitle: o.chart.valTitle || o.header[o.chart.valCol.charCodeAt(0) - 65],
+      catRange: '$' + o.chart.catCol + '$2:$' + o.chart.catCol + (o.rows.length + 1),
+      valRange: '$' + o.chart.valCol + '$2:$' + o.chart.valCol + (o.rows.length + 1),
+      colors: o.chart.colors, yMax: o.chart.yMax, yMin: o.chart.yMin
+    }) : null;
+    var files = [];
+    files.push({ name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + (chartPart ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/><Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>' : '') + '</Types>' });
+    files.push({ name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml" Id="rId1"/></Relationships>' });
+    files.push({ name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr/><bookViews><workbookView/></bookViews><sheets><sheet name="' + esc(S) + '" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="124519"/></workbook>' });
+    files.push({ name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml" Id="rId1"/><Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml" Id="rId2"/></Relationships>' });
+    files.push({ name: 'xl/styles.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' });
+    files.push({ name: 'xl/worksheets/sheet1.xml', data: sheetXml(o.header, o.rows, chartPart ? true : false, true) });
+    if (chartPart) {
+      files.push({ name: 'xl/worksheets/_rels/sheet1.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml" Id="rId1"/></Relationships>' });
+      files.push({ name: 'xl/drawings/drawing1.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:oneCellAnchor><xdr:from><xdr:col>' + (o.chart.anchorCol || 6) + '</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="7000000" cy="3600000"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Chart 1"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId1"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>' });
+      files.push({ name: 'xl/drawings/_rels/drawing1.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml" Id="rId1"/></Relationships>' });
+      files.push({ name: 'xl/charts/chart1.xml', data: chartPart });
+    }
+    return zip(files);
+  }
+  
+  
+
+const XB={build:build};
+function dlXlsx(bytes,name){const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();}
 function mk(table,m){
  PAGES[m.r]=async function(){
   await loadFacs();
@@ -136,7 +258,7 @@ PAGES.cs=async function(){
   <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>اللجنة</th><th>النسبة</th><th>الاجتماع القادم</th><th>التوصيات المنفذة / الإجمالي</th><th></th></tr></thead><tbody>${COMMS.map((c,i)=>{const r=byKey[st.fac+'|'+st.month+'|'+c[0]],d=(r&&r.details)||{};return `<tr><td>${c[1]}</td><td>${csBadge(ps[i])}</td><td>${esc(d.next_meeting||'-')}</td><td>${r?esc((d.implemented??'-')+' / '+(d.total??'-')):'-'}</td><td>${CAN_W()?`<button class="btn sm ghost" data-c="${c[0]}">${r?'تعديل':'إدخال'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const p=csAvg(COMMS.map(c=>csPct(byKey[st.fac+'|'+m+'|'+c[0]])));return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${csCol(p)};height:14px;border-radius:6px"></div></div><span style="width:45px">${csBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
- $('#main').innerHTML=title('📋 تقييم أداء اللجان','<button class="btn sm ghost" id="cs_exp">تصدير Excel (CSV) للشهر</button>')+
+ $('#main').innerHTML=title('📋 تقييم أداء اللجان','<button class="btn sm ghost" id="cs_exp">تصدير Excel (xlsx) للشهر</button>')+
   `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="cs_m" value="${st.month}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="cs_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
   '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. التقييم: 0 غير مطابق، 1 مطابق جزئيا، 2 مطابق. النسبة 80% فأكثر أخضر، 50% إلى أقل من 80% أصفر، أقل من 50% أحمر.</div>'+body;
  $('#cs_m').onchange=e=>{if(e.target.value){st.month=e.target.value;PAGES.cs()}};
@@ -144,12 +266,17 @@ PAGES.cs=async function(){
  document.querySelectorAll('#main tr[data-f]').forEach(tr=>tr.onclick=()=>{st.fac=tr.dataset.f;PAGES.cs()});
  document.querySelectorAll('#main button[data-c]').forEach(b=>b.onclick=()=>edit(b.dataset.c));
  $('#cs_exp').onclick=()=>{
-  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const hex=p=>(csCol(p)||'#999').replace('#','');
+  if(st.fac==='all'){
+   const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id);
+   const rows=list.map(f=>{const ps=monthRows.filter(r=>r.facility_id===f.id).map(r=>csPct(r)).filter(x=>x!==null);const avg=ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length):null;return [f.name_ar,st.month,ps.length,avg]});
+   dlXlsx(XB.build({sheetName:'الملخص',header:['المنشأة','الشهر','عدد اللجان المسجلة','متوسط النسبة %'],rows:rows,chart:{title:'متوسط تقييم اللجان - '+st.month,catCol:'A',valCol:'D',valTitle:'متوسط النسبة %',colors:rows.map(r=>hex(r[3])),anchorCol:5}}),'committees-'+st.month+'.xlsx');
+   return;
+  }
   const head=['المنشأة','الشهر','اللجنة',...CRIT,'المجموع','النسبة %','الاجتماع القادم','التوصيات المنفذة','إجمالي التوصيات','ملاحظات'];
-  const lines=[head.map(q).join(',')];
-  monthRows.sort((a,b)=>facName(a.facility_id).localeCompare(facName(b.facility_id),'ar')).forEach(r=>{const d=r.details||{},s=d.scores||[];lines.push([facName(r.facility_id),r.month,CNAME[r.committee]||r.committee,...CRIT.map((_,i)=>s[i]??''),s.reduce((a,b)=>a+(+b||0),0),csPct(r)??'',d.next_meeting||'',d.implemented??'',d.total??'',d.notes||''].map(q).join(','))});
-  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='committees-'+st.month+'.csv';a.click();
+  const rows=monthRows.filter(r=>r.facility_id===st.fac).sort((a,b)=>(CNAME[a.committee]||a.committee).localeCompare(CNAME[b.committee]||b.committee,'ar')).map(r=>{const d=r.details||{},sc=d.scores||[];return [facName(r.facility_id),r.month,CNAME[r.committee]||r.committee,...CRIT.map((_,i)=>sc[i]??null),sc.reduce((a,b)=>a+(+b||0),0),csPct(r),d.next_meeting||'',d.implemented??null,d.total??null,d.notes||'']});
+  const pctCol=colName(head.indexOf('النسبة %'));
+  dlXlsx(XB.build({sheetName:'تقييم اللجان',header:head,rows:rows,chart:{title:'تقييم اللجان - '+facName(st.fac)+' - '+st.month,catCol:'C',valCol:pctCol,valTitle:'النسبة %',colors:rows.map(r=>hex(r[head.indexOf('النسبة %')])),anchorCol:head.length+1}}),'committees-'+st.fac.slice(0,8)+'-'+st.month+'.xlsx');
  };
  st.edit=edit;
  function edit(cid){
@@ -229,7 +356,7 @@ PAGES.psikpi=async function(){
   <div class="card" style="margin-top:10px"><div class="f"><label>مسؤول المؤشرات بالمنشأة</label><input id="kp_resp" value="${esc(resp)}"></div><div class="f"><label>المؤشرات الشهرية معتمدة (ملف)</label><input type="file" id="kp_f1"></div><div class="f"><label>استمارة التطبيق اليومية (ملف)</label><input type="file" id="kp_f2"></div><div class="err" id="kp_err"></div><button class="btn gold" id="kp_save">حفظ المؤشرات</button> <span id="kp_ok" style="color:#1a8f4c"></span></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const ps=KPIS.map(k=>{const r=map[key(st.fac,m,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const p=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*10)/10:null;return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${kCol(p)};height:14px;border-radius:6px"></div></div><span style="width:60px">${kBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
- $('#main').innerHTML=title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (CSV) للشهر</button>')+
+ $('#main').innerHTML=title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (xlsx) للشهر</button>')+
   `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="kp_m" value="${st.month}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="kp_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
   '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. النسبة = البسط ÷ المقام. اللون: 80% فأكثر أخضر، 50% إلى أقل من 80% أصفر، أقل من 50% أحمر.</div>'+body;
  $('#kp_m').onchange=e=>{if(e.target.value){st.month=e.target.value;PAGES.psikpi()}};
@@ -253,12 +380,15 @@ PAGES.psikpi=async function(){
   await PAGES.psikpi();
  };
  $('#kp_exp').onclick=()=>{
-  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const hex=p=>(kCol(p)||'#999').replace('#','');
+  if(st.fac==='all'){
+   const rows=visFacs.map(f=>{const a=avgFor(f.id);return [f.name_ar,st.month,a.n+' من '+KPIS.length,a.avg]});
+   dlXlsx(XB.build({sheetName:'الملخص',header:['المنشأة','الشهر','المؤشرات المسجلة','المتوسط العام %'],rows:rows,chart:{title:'متوسط المؤشرات - '+st.month,catCol:'A',valCol:'D',valTitle:'المتوسط %',colors:rows.map(r=>hex(r[3])),anchorCol:5}}),'kpi-'+st.month+'.xlsx');
+   return;
+  }
   const head=['المنشأة','الشهر','المؤشر','البسط','المقام','النسبة %'];
-  const lines=[head.map(q).join(',')];
-  monthRows.sort((a,b)=>facName(a.facility_id).localeCompare(facName(b.facility_id),'ar')||KPIS.findIndex(k=>k[0]===a.kpi)-KPIS.findIndex(k=>k[0]===b.kpi)).forEach(r=>{lines.push([facName(r.facility_id),r.month,KNAME[r.kpi]||r.kpi,r.num??'',r.den??'',kPct(r.num,r.den)??''].map(q).join(','))});
-  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kpi-'+st.month+'.csv';a.click();
+  const rows=KPIS.map(k=>{const r=map[key(st.fac,st.month,k[0])];return [facName(st.fac),st.month,k[1],r?r.num:null,r?r.den:null,r?kPct(r.num,r.den):null]});
+  dlXlsx(XB.build({sheetName:'المؤشرات',header:head,rows:rows,chart:{title:'مؤشرات '+facName(st.fac)+' - '+st.month,catCol:'C',valCol:'F',valTitle:'النسبة %',colors:rows.map(r=>hex(r[5])),anchorCol:7}}),'kpi-'+st.fac.slice(0,8)+'-'+st.month+'.xlsx');
  };
 };
 /* ---- nav ---- */
