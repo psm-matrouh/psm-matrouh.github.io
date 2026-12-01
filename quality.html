@@ -187,7 +187,8 @@ $('#lf').addEventListener('submit',async e=>{
   const {error}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value});
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
+  const want=location.hash.slice(1);
+  try{history.replaceState(null,'',location.pathname+(want?'#'+want:''))}catch(_e){}
   boot();
 });
 async function logout(){await sb.auth.signOut();me=null;show('login')}
