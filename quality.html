@@ -357,7 +357,7 @@ function applyBrand(){
   if(f&&f.logo_url){im.src=f.logo_url;im.classList.add('fl')}else{im.src='logo.jpg';im.classList.remove('fl')}
   tx.innerHTML=f?'إدارة سلامة المرضى<br>'+esc(f.name_ar):'إدارة سلامة المرضى<br>بمطروح';
 }
-async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=(data||[]).filter(f=>isMaster()||f.status!=='archived')}
+async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=(data||[]).filter(f=>f.status!=='archived')}
 const facName=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:'—'};
 
 /* ---------- navigation ---------- */
