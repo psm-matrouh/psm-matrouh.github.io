@@ -147,7 +147,6 @@ const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدم
 const MODS=[['fac','🏥','المنشآت'],['dep','🧩','الأقسام'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['audit','📜','سجل التدقيق'],['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
-const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
 let me=null, facs=[], route='home';
 const isMaster=()=>me&&me.role==='master_admin';
 const isSuper=()=>me&&['master_admin','super_admin'].includes(me.role);
@@ -286,18 +285,6 @@ async home(){
   </div>
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
   <div class="mods">${tiles}</div>`;
-},
-async dir(){
-  await loadFacs();
-  const {data:us}=await sb.from('profiles').select('facility_id,status');
-  const cu={};(us||[]).forEach(u=>{if(u.status==='active')cu[u.facility_id]=(cu[u.facility_id]||0)+1});
-  let flt='',q='';
-  const draw=()=>{
-    const rows=facs.filter(f=>(!flt||f.type===flt)&&(!q||(f.name_ar+(f.name_en||'')+f.code).toLowerCase().includes(q.toLowerCase())));
-    $('#dt').innerHTML=rows.length?rows.map(f=>`<tr><td>${esc(f.name_ar)}</td><td>${FT[f.type]}</td><td>${cu[f.id]||0}</td><td><span class="badge ${f.status==='active'?'g':'r'}">${f.status==='active'?'نشطة':'موقوفة'}</span></td></tr>`).join(''):'<tr><td colspan=4 class="empty">لا توجد منشآت</td></tr>';
-  };
-  $('#main').innerHTML=title('نظرة المديرية')+`<div class="bar"><input id="dq" placeholder="بحث بالاسم"><select id="dfl"><option value="">كل الأنواع</option><option value="hospital">مستشفى</option><option value="phc">رعاية أولية</option></select></div><div class="panel"><table><thead><tr><th>المنشأة</th><th>النوع</th><th>المستخدمون</th><th>الحالة</th></tr></thead><tbody id="dt"></tbody></table></div>`;
-  $('#dq').oninput=e=>{q=e.target.value;draw()};$('#dfl').onchange=e=>{flt=e.target.value;draw()};draw();
 },
 async fac(){
   await loadFacs();
@@ -478,7 +465,7 @@ sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;if(botLoaded){locat
 boot();
 </script>
 <script src="sections.js?v=20261201h"></script>
-<script src="ach.js?v=20261201a"></script>
+<script src="ach.js?v=20261201b"></script>
 </body>
 </html>
 
