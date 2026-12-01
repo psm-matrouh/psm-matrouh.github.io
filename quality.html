@@ -414,7 +414,7 @@ function userEdit(id){
    <p style="font-size:12px;color:var(--mut)">لا يوجد حذف نهائي للمستخدمين، فقط تعطيل.</p><div class="err" id="ue"></div>
    <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':''}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
   const rp=$('#urp');if(rp)rp.onclick=async()=>{const pw=$('#u_pw').value;if(pw.length<8){$('#upe').textContent='كلمة المرور 8 أحرف على الأقل';return}
-    rp.disabled=true;const {data,error}=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}});rp.disabled=false;
+    rp.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}})}const data=rr.data,error=rr.error;rp.disabled=false;
     if(error||data?.error){$('#upe').textContent=(data&&data.error)||'تعذر تغيير كلمة المرور';return}
     $('#upe').innerHTML='<span class="ok">تم تغيير كلمة المرور. سيُطلب من المستخدم تغييرها عند الدخول.</span>';$('#u_pw').value=''};
   const b=$('#us');if(b)b.onclick=async()=>{const row={role:$('#u_r').value,status:$('#u_s').value};if(canMod)row.modules=readMods('um');const r=await sb.from('profiles').update(row).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}closeModal();PAGES.usr()};
@@ -437,10 +437,11 @@ function userForm(){
     if(!body.full_name||!body.email||body.password.length<8){$('#ne').textContent='اكمل الاسم والبريد وكلمة مرور 8 أحرف';return}
     if(!hq&&!body.facility_id){$('#ne').textContent='اختر المنشأة';return}
     $('#ns').disabled=true;
-    const {data,error}=await sb.functions.invoke('create-user',{body});
+    let r1=await sb.functions.invoke('create-user',{body});let data=r1.data,error=r1.error;
+    if(error){await sb.auth.refreshSession();r1=await sb.functions.invoke('create-user',{body});data=r1.data;error=r1.error}
     if(!error&&data&&data.id&&canMod){const r2=await sb.from('profiles').update({modules:readMods('nm')}).eq('id',data.id);if(r2.error)console.warn(r2.error)}
     $('#ns').disabled=false;
-    if(error||data?.error){$('#ne').textContent=(data&&data.error)||'تعذر إنشاء المستخدم';return}
+    if(error||data?.error){const st=error&&error.context&&error.context.status;$('#ne').textContent=(data&&data.error)||(st===401?'انتهت الجلسة. اعمل خروج ودخول تاني وحاول':st===403?'مش مسموح لك تعمل الحساب ده':'تعذر إنشاء المستخدم');return}
     closeModal();PAGES.usr();
   };
 }
