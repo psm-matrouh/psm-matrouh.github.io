@@ -13,6 +13,7 @@ const MODS={
  risks:{r:'risk',icon:'🛡️',name:'إدارة المخاطر',fields:[['likelihood','select','الاحتمالية (1-5)',[1,2,3,4,5].map(x=>[x,x])],['impact','select','الأثر (1-5)',[1,2,3,4,5].map(x=>[x,x])],['description','area','الوصف'],['mitigation','area','خطة التخفيف'],['owner','text','المسؤول']]},
  audits:{r:'aud',icon:'✅',name:'التقييم الداخلي',fields:[['audit_date','date','تاريخ التقييم'],['scope','text','النطاق (قسم/فصل)'],['findings','area','الملاحظات'],['score','text','النتيجة %']]},
  policies:{r:'pol',icon:'📄',name:'السياسات والإجراءات',fields:[['code','text','الكود'],['version','text','الإصدار'],['review_date','date','تاريخ المراجعة'],['summary','area','ملخص']]},
+ committees:{r:'com',icon:'🏥',name:'اللجان الطبية',note:'ممنوع كتابة اسم مريض أو رقم ملف أو أي بيانات تعريفية.',fields:[['committee','select','اللجنة',[['infection','مكافحة العدوى'],['quality','الجودة وسلامة المرضى'],['pharmacy','الدواء والعلاج'],['mortality','الوفيات والمراجعة'],['blood','نقل الدم'],['ethics','أخلاقيات المهنة'],['safety','السلامة والصحة المهنية'],['other','أخرى']]],['meeting_date','date','تاريخ الاجتماع'],['members','area','الأعضاء الحاضرون'],['agenda','area','جدول الأعمال'],['decisions','area','القرارات والتوصيات'],['followup','area','متابعة التنفيذ (المسؤول والموعد)'],['next_meeting','date','موعد الاجتماع القادم']]},
  trainings:{r:'trn',icon:'🎓',name:'التدريب',fields:[['session_date','date','تاريخ الجلسة'],['trainer','text','المدرب'],['attendees','text','عدد الحضور'],['topic','area','الموضوع']]}
 };
 const CAN_W=()=>me&&me.role!=='viewer';
@@ -101,7 +102,7 @@ async function upload(table,rec){
  }catch(e){er.textContent='تعذر الرفع'}
 }
 /* ---- nav ---- */
-const ins=[['kpi','📈','مؤشرات KPI'],['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب']];
+const ins=[['kpi','📈','مؤشرات KPI'],['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['com','🏥','اللجان الطبية']];
 const at=NAV.findIndex(n=>n[0]==='audit');
 ins.forEach((n,i)=>NAV.splice((at<0?NAV.length:at)+i,0,[n[0],n[1],n[2],()=>true]));
 if(typeof me!=='undefined'&&me)buildNav();
