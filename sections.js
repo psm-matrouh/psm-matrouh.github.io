@@ -1,6 +1,6 @@
 /* sections.js - quality modules (OVR, NC, CAPA, KPI, risks, audits, policies, training, files). No patient data. */
 (function(){
-const DRIVE_URL=window.PSM_DRIVE_URL||''; // Google Apps Script web app URL, set after deployment
+const DRIVE_URL=window.PSM_DRIVE_URL||'https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec'; // Google Apps Script web app URL, set after deployment
 const ST={open:'مفتوح',in_progress:'قيد التنفيذ',closed:'مغلق',overdue:'متأخر'};
 const SEV={low:'منخفضة',medium:'متوسطة',high:'عالية',critical:'حرجة'};
 const S_OPTS=Object.entries(ST).map(([k,v])=>[k,v]);
@@ -44,35 +44,59 @@ function mk(table,m){
 }
 Object.entries(MODS).forEach(([t,m])=>mk(t,m));
 
-/* ---- files: bytes go to Google Drive, only metadata in Supabase ---- */
+/* ---- files: bytes go to Google Drive when configured, else Supabase Storage (private bucket) ---- */
 const MAXB=20*1024*1024;
+const BUCKET='qfiles';
+let FLIST=[];
 async function filesFor(table,rec){
  const {data}=await sb.from('qfiles').select('*').eq('link_table',table).eq('link_id',rec.id).order('created_at',{ascending:false});
- openModal(`<h3>ملفات: ${esc(rec.title)}</h3>`+((data||[]).map(f=>`<div style="padding:6px 0;border-bottom:1px solid #edf2fb"><a href="#" data-fid="${esc(f.drive_file_id)}">${esc(f.file_name||f.title)}</a></div>`).join('')||'<p>لا توجد ملفات</p>')+(CAN_W()?`<div class="f"><label>رفع ملف (حتى 20 ميجا، بدون بيانات مرضى)</label><input type="file" id="q_file"></div><div class="err" id="q_ferr"></div><button class="btn gold" id="q_up">رفع</button>`:''));
+ FLIST=data||[];
+ openModal(`<h3>ملفات: ${esc(rec.title)}</h3>`+(FLIST.map((f,i)=>`<div style="padding:6px 0;border-bottom:1px solid #edf2fb"><a href="#" data-i="${i}">${esc(f.file_name||f.title)}</a></div>`).join('')||'<p>لا توجد ملفات</p>')+(CAN_W()?`<div class="f"><label>رفع ملف (حتى 20 ميجا، بدون بيانات مرضى)</label><input type="file" id="q_file"></div><div class="err" id="q_ferr"></div><button class="btn gold" id="q_up">رفع</button>`:''));
  const b=$('#q_up');if(b)b.onclick=()=>upload(table,rec);
- document.querySelectorAll('#mb a[data-fid]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(a.dataset.fid)});
+ document.querySelectorAll('#mb a[data-i]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(FLIST[+a.dataset.i])});
 }
-async function dl(fid){
- const {data:{session}}=await sb.auth.getSession();
- const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'get',token:session.access_token,fid})});
- const j=await res.json();if(!j.ok){alert('تعذر فتح الملف');return}
- const bin=atob(j.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u8],{type:j.mime}));a.download=j.name;a.click();
+async function dl(f){
+ try{
+  if(f.storage_path){
+   const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(f.storage_path,300);
+   if(error||!data){alert('تعذر فتح الملف');return}
+   const a=document.createElement('a');a.href=data.signedUrl;a.download=f.file_name||'file';a.target='_blank';a.rel='noopener';a.click();return;
+  }
+  if(f.drive_file_id&&DRIVE_URL){
+   const {data:{session}}=await sb.auth.getSession();
+   const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'get',token:session.access_token,fid:f.drive_file_id})});
+   const j=await res.json();if(!j.ok){alert('تعذر فتح الملف');return}
+   const bin=atob(j.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u8],{type:j.mime}));a.download=j.name;a.click();return;
+  }
+  alert('تعذر فتح الملف');
+ }catch(e){alert('تعذر فتح الملف')}
 }
 async function upload(table,rec){
  const f=$('#q_file').files[0],er=$('#q_ferr');
- if(!DRIVE_URL){er.textContent='رفع الملفات لم يُفعَّل بعد';return}
  if(!f){er.textContent='اختر ملفاً';return}
  if(f.size>MAXB){er.textContent='الحد الأقصى 20 ميجا';return}
  er.textContent='جارٍ الرفع...';
- const {data:{session}}=await sb.auth.getSession();
- const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+ const mime=f.type||'application/octet-stream';
+ const safe=f.name.replace(/[^\w.\-\u0600-\u06FF]+/g,'_').slice(-80);
+ const uid=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
+ const path=rec.facility_id+'/'+uid+'_'+safe;
  try{
-  const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,name:f.name,mime:f.type||'application/octet-stream',data:b64})});
-  const j=await res.json();
-  if(!j.ok){er.textContent='تعذر الرفع';return}
-  const ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime:f.type,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:table,link_id:rec.id,category:table});
-  if(ins.error){er.textContent='تم الرفع لكن تعذر تسجيله';return}
+  let ins;
+  if(DRIVE_URL){
+   const {data:{session}}=await sb.auth.getSession();
+   const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+   const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,name:f.name,mime,data:b64})});
+   const j=await res.json();
+   if(!j.ok){er.textContent='تعذر الرفع';return}
+   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:table,link_id:rec.id,category:table});
+  }else{
+   const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:mime,upsert:false});
+   if(up.error){er.textContent='تعذر الرفع: '+(up.error.message||'');return}
+   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,storage_path:path,link_table:table,link_id:rec.id,category:table});
+   if(ins.error){await sb.storage.from(BUCKET).remove([path]);er.textContent='تعذر تسجيل الملف';return}
+  }
+  if(ins&&ins.error){er.textContent='تم الرفع لكن تعذر تسجيله';return}
   filesFor(table,rec);
  }catch(e){er.textContent='تعذر الرفع'}
 }
