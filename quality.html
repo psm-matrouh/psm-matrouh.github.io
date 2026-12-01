@@ -58,6 +58,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .c .l{color:var(--mut);font-size:13px;font-weight:600}
 .hero{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,var(--blue),var(--blue2));color:#fff;border-radius:22px;padding:16px 20px;margin-bottom:18px;box-shadow:0 10px 28px #1b4fa340;position:relative;overflow:hidden;border:3px solid var(--gold2)}
 .hero .av{width:92px;height:92px;border-radius:50%;border:4px solid #fff;object-fit:cover;box-shadow:0 6px 16px #0003;flex:none}
+.hero .av.lg{object-fit:contain;background:#fff;padding:5px}
 .hero h3{font-size:20px}
 .hero p{opacity:.92;font-size:14px}
 .hero .sp{flex:1}
@@ -321,8 +322,10 @@ async home(){
   const cnt=async(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});if(f)q=f(q);const {count}=await q;return count??0};
   const [nf,nd,nu,ns]=await Promise.all([cnt('facilities'),cnt('departments'),cnt('profiles',q=>q.eq('status','active')),cnt('gahar_standards')]);
   const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
+  const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
+  const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';
   $('#main').innerHTML=`
-  <div class="hero"><img class="av" src="doc.jpg" alt=""><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="av" src="nurse.jpg" alt=""></div>
+  <div class="hero"><img class="${avc}" src="${hlogo||'doc.jpg'}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${hlogo||'nurse.jpg'}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'"></div>
   <div class="cards">
    <div class="c"><div class="n">${nf}</div><div class="l">المنشآت</div></div>
    <div class="c"><div class="n">${nd}</div><div class="l">الأقسام</div></div>
@@ -520,8 +523,8 @@ window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261201k"></script>
-<script src="ach.js?v=20261201c"></script>
+<script src="sections.js?v=20261201m"></script>
+<script src="ach.js?v=20261201d"></script>
 </body>
 </html>
 
