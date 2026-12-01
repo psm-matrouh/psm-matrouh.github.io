@@ -100,8 +100,9 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
  .hero{flex-wrap:nowrap;padding:12px}.hero .sp,.hero>.av:last-child{display:none}.hero .av{width:70px;height:70px}
  .cards{grid-template-columns:1fr 1fr}
  .row2{grid-template-columns:1fr}
- #login{background-position:center top}
- #login .card{margin-top:140px}
+ #login{background:#cfe3fb;flex-direction:column;justify-content:flex-start;overflow:auto;padding:0 0 22px}
+ #login::before{content:"";display:block;width:100%;aspect-ratio:16/9;background:url(bg.jpg) center/contain no-repeat;flex:none}
+ #login .card{margin-top:8px;width:min(420px,94vw)}
 }
 </style>
 </head>
