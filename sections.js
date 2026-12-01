@@ -73,7 +73,7 @@ async function dl(f){
   alert('تعذر فتح الملف');
  }catch(e){alert('تعذر فتح الملف')}
 }
-async function putFile(table,rec,f,msg){
+async function putFile(table,rec,f,msg,cat){
  if(!f){msg('اختر ملفاً');return false}
  if(f.size>MAXB){msg('الحد الأقصى 20 ميجا');return false}
  msg('جارٍ الرفع...');
@@ -86,14 +86,14 @@ async function putFile(table,rec,f,msg){
   if(DRIVE_URL){
    const {data:{session}}=await sb.auth.getSession();
    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
-   const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,section:(table==='committee_scores'?'اللجان الطبية':(MODS[table]&&MODS[table].name)||table),layout:table==='committee_scores'?'section_first':undefined,path:table==='committee_scores'?[rec.month,CNAME[rec.committee]||rec.committee]:undefined,name:f.name,mime,data:b64})});
+   const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,section:(table==='committee_scores'?'اللجان الطبية':table==='kpi_files'?'مؤشرات سلامة المرضى':(MODS[table]&&MODS[table].name)||table),layout:(table==='committee_scores'||table==='kpi_files')?'section_first':undefined,path:table==='committee_scores'?[rec.month,CNAME[rec.committee]||rec.committee]:table==='kpi_files'?[rec.month]:undefined,name:f.name,mime,data:b64})});
    const j=await res.json();
    if(!j.ok){msg('تعذر الرفع');return false}
-   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:table,link_id:rec.id,category:table});
+   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:table,link_id:rec.id,category:cat||table});
   }else{
    const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:mime,upsert:false});
    if(up.error){msg('تعذر الرفع: '+(up.error.message||''));return false}
-   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,storage_path:path,link_table:table,link_id:rec.id,category:table});
+   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,storage_path:path,link_table:table,link_id:rec.id,category:cat||table});
    if(ins.error){await sb.storage.from(BUCKET).remove([path]);msg('تعذر تسجيل الملف');return false}
   }
   if(ins&&ins.error){msg('تم الرفع لكن تعذر تسجيله');return false}
@@ -172,8 +172,96 @@ PAGES.cs=async function(){
   const bf=$('#cs_files');if(bf)bf.onclick=()=>filesFor('committee_scores',r);
  }
 };
+/* ---- patient safety KPI scorecard (24 indicators, monthly, per hospital) ---- */
+const KPIS=[
+['patient_id','تعريف المريض','عدد المرضى الذين تم تعريفهم بطريقة صحيحة','إجمالي عدد المرضى الذين تم فحص تعريفهم',0],
+['verbal','الأوامر الشفهية والتليفونية','عدد مرات إعطاء الأوامر بطريقة صحيحة','إجمالي عدد الأوامر الشفهية والتليفونية',0],
+['critical_results','النتائج الحرجة','عدد مرات التبليغ بطريقة صحيحة','إجمالي عدد مرات التبليغ',0],
+['handover','التسليم والتسلم','عدد مرات التسليم والتسلم بطريقة صحيحة','إجمالي عدد الملفات المفحوصة',0],
+['falls','حماية المرضى الأكثر عرضة للسقوط','عدد المرضى الذين تم اتخاذ إجراءات الحماية لهم','إجمالي عدد المرضى الذين يجب اتخاذ إجراءات لهم',0],
+['pressure_ulcer','نسبة قرح الفراش','عدد المرضى الذين حدث لهم قرح فراش بعد الدخول','إجمالي عدد مرضى الدخول',1],
+['vte','حماية المرضى الأكثر عرضة للجلطات الوريدية','عدد الإجراءات التي تم اتخاذها','إجمالي عدد الإجراءات التي يجب اتخاذها',0],
+['critical_alarms','الإنذارات الحرجة','عدد الأيام التي تم فيها اختبار الإنذارات','إجمالي عدد أيام الشهر',0],
+['catheters','التوصيل غير السليم للقساطر والأنابيب','عدد المرضى الذين تم اتخاذ إجراءات الحماية لهم','إجمالي عدد المرضى الذين يجب اتخاذ إجراءات لهم',0],
+['rrt','فريق الاستجابة السريعة','عدد مرات التزام الفريق بالسياسة','إجمالي عدد الإجراءات الواجب اتخاذها',0],
+['cpr','الإنعاش القلبي الرئوي','عدد الحالات التي تمت الاستجابة فيها طبقاً للسياسة','عدد حالات الإنعاش القلبي الرئوي',0],
+['radiation','نسبة العاملين المعرضين للإشعاع','جميع العاملين المسجلين في البرنامج الإشعاعي','العاملين الذين تم قياس جرعاتهم فعلياً',0],
+['marking','وضع العلامة الجراحية','عدد المرضى الذين تم وضع العلامة لهم','إجمالي عدد المرضى الذين تم عمل إجراءات تداخلية لهم',0],
+['doc_check','التحقق من الوثائق والمعدات','عدد مرات التحقق قبل الإجراء','إجمالي عدد الإجراءات التداخلية المراجعة',0],
+['timeout','الوقت المستقطع','عدد مرات القيام بالوقت المستقطع','إجمالي عدد الإجراءات التداخلية المراجعة',0],
+['instrument_count','عد الآلات والأدوات','عدد مرات الالتزام بالعد','إجمالي عدد الإجراءات التداخلية المراجعة',0],
+['med_rec','التوافق الدوائي','عدد مرات العمل بطريقة صحيحة','إجمالي عدد الملفات المراجعة',0],
+['drug_label','تعريف الأدوية','عدد مرات التعريف بطريقة صحيحة','إجمالي عدد الأدوية المراجعة',0],
+['high_risk_drugs','الأدوية عالية الخطورة والالكتروليتات المركزة','عدد بنود المطابقة','إجمالي عدد البنود',0],
+['lookalike','الأدوية المتشابهة في الشكل أو النطق','عدد بنود المطابقة','إجمالي عدد البنود',0],
+['hand_hygiene','غسيل الأيدي','عدد مرات الغسل بطريقة صحيحة','إجمالي عدد الفرص المتاحة',0],
+['fire_safety','سلامة البيئة والمنشآت','عدد المدربين على مكافحة الحريق','إجمالي عدد العاملين بالمستشفى',0],
+['devices','معايير الأجهزة الطبية','عدد الأجهزة التي تم معايرتها','إجمالي عدد الأجهزة الطبية',0],
+['forbidden_abbrev','الاختصارات الممنوعة','عدد مرات استخدام اختصارات ممنوعة','إجمالي عدد الوصفات المراجعة',1]];
+const KNAME=Object.fromEntries(KPIS.map(k=>[k[0],k[1]]));
+const kPct=(n,d)=>(n===null||n===undefined||n===''||d===null||d===undefined||d===''||+d===0)?null:Math.round((+n/+d)*1000)/10;
+const kCol=p=>p===null?'#999':p>=90?'#1a8f4c':p>=75?'#c9a100':'#c0392b';
+const kBadge=p=>p===null?'<span style="color:#999">لم يُسجل</span>':`<b style="color:${kCol(p)}">${p}%</b>`;
+PAGES.psikpi=async function(){
+ await loadFacs();
+ const hq=isHQ();
+ const st=PAGES._kpi=PAGES._kpi||{month:new Date().toISOString().slice(0,7),fac:hq?'all':me.facility_id};
+ if(!hq)st.fac=me.facility_id;
+ const {data,error}=await sb.from('kpi_values').select('*').limit(20000);
+ const all=data||[];
+ const key=(f,m,k)=>f+'|'+m+'|'+k;
+ const map={};all.forEach(r=>map[key(r.facility_id,r.month,r.kpi)]=r);
+ const visFacs=hq?facs:facs.filter(f=>f.id===me.facility_id);
+ const monthRows=all.filter(r=>r.month===st.month);
+ const avgFor=f=>{const ps=KPIS.map(k=>{const r=map[key(f,st.month,k[0])];return r?kPct(r.num,r.den):null});const v=ps.filter(x=>x!==null);return {avg:v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null,n:v.length}};
+ let body='';
+ if(error)body='<div class="err">تعذر التحميل</div>';
+ else if(st.fac==='all'){
+  body=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>المؤشرات المسجلة</th><th>المتوسط العام</th><th>أقل مؤشر</th></tr></thead><tbody>${visFacs.map(f=>{const a=avgFor(f.id);const ps=KPIS.map(k=>{const r=map[key(f.id,st.month,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const min=ps.length?Math.min(...ps):null;return `<tr data-f="${f.id}" style="cursor:pointer"><td>${esc(f.name_ar)}</td><td>${a.n} / ${KPIS.length}</td><td>${kBadge(a.avg)}</td><td>${min===null?'-':kBadge(min)}</td></tr>`}).join('')}</tbody></table></div><p style="color:#667">اضغط على مستشفى لإدخال المؤشرات.</p>`;
+ }else{
+  const f=facs.find(x=>x.id===st.fac);
+  const a=avgFor(st.fac);
+  const months=[...new Set(all.filter(r=>r.facility_id===st.fac).map(r=>r.month))].sort().reverse();
+  const resp=(monthRows.find(r=>r.facility_id===st.fac&&r.responsible)||{}).responsible||'';
+  body=`<div class="card" style="margin-bottom:10px"><b>${esc(f?f.name_ar:'')}</b> - المتوسط العام: ${kBadge(a.avg)} (${a.n} من ${KPIS.length} مؤشر)</div>
+  <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المؤشر</th><th>البسط</th><th>المقام</th><th>النسبة</th></tr></thead><tbody>${KPIS.map(k=>{const r=map[key(st.fac,st.month,k[0])];return `<tr><td>${k[1]}</td><td><input class="kpi_in" data-k="${k[0]}" data-f="num" type="number" min="0" step="any" style="width:90px" value="${r&&r.num!==null?r.num:''}"></td><td><input class="kpi_in" data-k="${k[0]}" data-f="den" type="number" min="0" step="any" style="width:90px" value="${r&&r.den!==null?r.den:''}"></td><td id="kp_${k[0]}">${kBadge(r?kPct(r.num,r.den):null)}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="card" style="margin-top:10px"><div class="f"><label>مسؤول المؤشرات بالمنشأة</label><input id="kp_resp" value="${esc(resp)}"></div><div class="f"><label>المؤشرات الشهرية معتمدة (ملف)</label><input type="file" id="kp_f1"></div><div class="f"><label>استمارة التطبيق اليومية (ملف)</label><input type="file" id="kp_f2"></div><div class="err" id="kp_err"></div><button class="btn gold" id="kp_save">حفظ المؤشرات</button> <span id="kp_ok" style="color:#1a8f4c"></span></div>
+  <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const ps=KPIS.map(k=>{const r=map[key(st.fac,m,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const p=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*10)/10:null;return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${kCol(p)};height:14px;border-radius:6px"></div></div><span style="width:60px">${kBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
+ }
+ $('#main').innerHTML=title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (CSV) للشهر</button>')+
+  `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="kp_m" value="${st.month}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="kp_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
+  '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. النسبة = البسط ÷ المقام. اللون: 90% فأكثر أخضر، 75% إلى أقل من 90% أصفر، أقل من 75% أحمر (والأقل أفضل في قرح الفراش والاختصارات الممنوعة).</div>'+body;
+ $('#kp_m').onchange=e=>{if(e.target.value){st.month=e.target.value;PAGES.psikpi()}};
+ const sf=$('#kp_f');if(sf)sf.onchange=e=>{st.fac=e.target.value;PAGES.psikpi()};
+ document.querySelectorAll('#main tr[data-f]').forEach(tr=>tr.onclick=()=>{st.fac=tr.dataset.f;PAGES.psikpi()});
+ document.querySelectorAll('#main .kpi_in').forEach(i=>i.oninput=()=>{const k=i.dataset.k;const n=document.querySelector(`.kpi_in[data-k="${k}"][data-f="num"]`).value;const d=document.querySelector(`.kpi_in[data-k="${k}"][data-f="den"]`).value;const el=document.getElementById('kp_'+k);if(el)el.innerHTML=kBadge(kPct(n,d))});
+ const sb2=$('#kp_save');
+ if(sb2)sb2.onclick=async()=>{
+  const er=$('#kp_err');er.textContent='جارٍ الحفظ...';
+  const resp=$('#kp_resp').value.trim();
+  const rows=KPIS.map(k=>{const n=document.querySelector(`.kpi_in[data-k="${k[0]}"][data-f="num"]`).value;const d=document.querySelector(`.kpi_in[data-k="${k[0]}"][data-f="den"]`).value;return {facility_id:st.fac,month:st.month,kpi:k[0],num:n===''?null:+n,den:d===''?null:+d,responsible:resp,updated_at:new Date().toISOString()}}).filter(r=>r.num!==null||r.den!==null);
+  if(!rows.length){er.textContent='أدخل رقم واحد على الأقل';return}
+  const res=await sb.from('kpi_values').upsert(rows,{onConflict:'facility_id,month,kpi'});
+  if(res.error){er.textContent='تعذر الحفظ (صلاحية)';return}
+  er.textContent='';
+  const f1=$('#kp_f1').files[0],f2=$('#kp_f2').files[0];
+  const rec={facility_id:st.fac,month:st.month,id:st.fac};
+  if(f1){const ok=await putFile('kpi_files',rec,f1,t=>{er.textContent='المؤشرات المعتمدة: '+t},st.month);if(!ok)return}
+  if(f2){const ok=await putFile('kpi_files',rec,f2,t=>{er.textContent='استمارة التطبيق: '+t},st.month);if(!ok)return}
+  $('#kp_ok').textContent='تم الحفظ'+(f1||f2?' ورفع الملفات':'');
+  await PAGES.psikpi();
+ };
+ $('#kp_exp').onclick=()=>{
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const head=['المنشأة','الشهر','المؤشر','البسط','المقام','النسبة %'];
+  const lines=[head.map(q).join(',')];
+  monthRows.sort((a,b)=>facName(a.facility_id).localeCompare(facName(b.facility_id),'ar')||KPIS.findIndex(k=>k[0]===a.kpi)-KPIS.findIndex(k=>k[0]===b.kpi)).forEach(r=>{lines.push([facName(r.facility_id),r.month,KNAME[r.kpi]||r.kpi,r.num??'',r.den??'',kPct(r.num,r.den)??''].map(q).join(','))});
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kpi-'+st.month+'.csv';a.click();
+ };
+};
 /* ---- nav ---- */
-const ins=[['kpi','📈','مؤشرات KPI'],['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['com','🏥','اللجان الطبية'],['cs','📋','تقييم أداء اللجان']];
+const ins=[['kpi','📈','مؤشرات KPI'],['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['com','🏥','اللجان الطبية'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const at=NAV.findIndex(n=>n[0]==='audit');
 ins.forEach((n,i)=>NAV.splice((at<0?NAV.length:at)+i,0,[n[0],n[1],n[2],()=>true]));
 if(typeof me!=='undefined'&&me)buildNav();
