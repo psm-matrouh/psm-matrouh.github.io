@@ -80,13 +80,13 @@ async function upload(table,rec){
  const mime=f.type||'application/octet-stream';
  const safe=f.name.replace(/[^\w.\-\u0600-\u06FF]+/g,'_').slice(-80);
  const uid=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
- const path=rec.facility_id+'/'+uid+'_'+safe;
+ const path=rec.facility_id+'/'+table+'/'+uid+'_'+safe;
  try{
   let ins;
   if(DRIVE_URL){
    const {data:{session}}=await sb.auth.getSession();
    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
-   const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,name:f.name,mime,data:b64})});
+   const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,section:(MODS[table]&&MODS[table].name)||table,name:f.name,mime,data:b64})});
    const j=await res.json();
    if(!j.ok){er.textContent='تعذر الرفع';return}
    ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:table,link_id:rec.id,category:table});
