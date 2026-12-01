@@ -432,7 +432,7 @@ PAGES.psikpi=async function(){
    const rows=visFacs.map(f=>{const a=avgFor(f.id);return [f.name_ar,...KPIS.map(k=>{const r=map[key(f.id,st.month,k[0])];return r?kPct(r.num,r.den):null}),a.avg]});
    const avgCol=colName(KPIS.length+1);
    const head=['المنشأة',...KPIS.map(k=>k[1]),'المتوسط العام %'];
-   dlXlsx(XB.build({sheetName:'نسب المؤشرات',header:head,rows:rows,chart:{title:'متوسط مؤشرات سلامة المرضى - '+st.month,catCol:'A',valCol:avgCol,valTitle:'المتوسط العام %',colors:rows.map(r=>hex(r[KPIS.length+1])),anchorCol:head.length+1,anchorRow:rows.length+3}}),'kpi-'+st.month+'.xlsx');
+   dlXlsx(XB.build({sheetName:'نسب المؤشرات',header:head,rows:rows,chart:{title:'متوسط مؤشرات سلامة المرضى - '+st.month,catCol:'A',valCol:avgCol,valTitle:'المتوسط العام %',colors:rows.map(r=>hex(r[KPIS.length+1])),anchorCol:0,anchorRow:rows.length+3,height:3600000}}),'kpi-'+st.month+'.xlsx');
    return;
   }
   const head=['المنشأة','الشهر','المؤشر','البسط','المقام','النسبة %'];
@@ -440,9 +440,46 @@ PAGES.psikpi=async function(){
   dlXlsx(XB.build({sheetName:'المؤشرات',header:head,rows:rows,chart:{title:'مؤشرات '+facName(st.fac)+' - '+st.month,catCol:'C',valCol:'F',valTitle:'النسبة %',colors:rows.map(r=>hex(r[5])),anchorCol:7}}),'kpi-'+st.fac.slice(0,8)+'-'+st.month+'.xlsx');
  };
 };
+/* ---- Drive space (master_admin, or super_admin with the 'space' module) ---- */
+PAGES.space=async function(){
+ const ok=me&&(me.role==='master_admin'||(me.role==='super_admin'&&Array.isArray(me.modules)&&me.modules.includes('space')));
+ if(!ok){$('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="err">غير مسموح لك بهذه الصفحة</div>';return}
+ const post=async o=>{const r=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:(await sb.auth.getSession()).data.session.access_token},o))});return r.json()};
+ const fb=n=>{n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'};
+ $('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="card">جاري التحميل...</div>';
+ let d;try{d=await post({op:'sp_list'})}catch(e){d=null}
+ if(!d||!d.ok){$('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="err">تعذر تحميل بيانات المساحة'+(d&&d.e?' ('+esc(d.e)+')':'')+'</div>';return}
+ const months=Object.keys(d.months).sort().reverse();
+ const pct=d.limit?Math.min(100,Math.round(d.used/d.limit*100)):0;
+ let tf=0,tb=0;months.forEach(m=>{tf+=d.months[m].files;tb+=d.months[m].bytes});
+ $('#main').innerHTML=title('💾 مساحة درايف','')+
+  `<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:18px;flex-wrap:wrap"><div><small>المستخدم من درايف</small><div style="font-size:20px;font-weight:800">${fb(d.used)}</div></div><div><small>الحد الكلي</small><div style="font-size:20px;font-weight:800">${fb(d.limit)}</div></div><div><small>ملفات المنصة</small><div style="font-size:20px;font-weight:800">${fb(tb)} (${tf} ملف)</div></div></div><div style="height:10px;background:#edf2fb;border-radius:6px;margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>=90?'#c0392b':pct>=70?'#e0a800':'#2e9e5b'}"></div></div><small>${pct}% مستخدم</small></div>`+
+  '<div class="err" style="margin:0 0 10px">الحذف ينقل الملفات إلى سلة درايف ولا يحرر المساحة إلا بعد تفريغ سلة درايف. حمّل نسخة ZIP قبل الحذف.</div>'+
+  (months.length?months.map(m=>{const x=d.months[m];const hs=Object.keys(x.hospitals).sort();return `<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(m)} - ${fb(x.bytes)} (${x.files} ملف)</b><span><button class="btn sm ghost" data-z="${esc(m)}">⬇️ تحميل ZIP</button> <button class="btn sm" style="background:#c0392b;color:#fff" data-t="${esc(m)}">🗑️ نقل للسلة</button></span></div><table class="t" style="margin-top:8px"><thead><tr><th>المستشفى</th><th>الملفات</th><th>الحجم</th></tr></thead><tbody>${hs.map(h=>`<tr><td>${esc(h)}</td><td>${x.hospitals[h].files}</td><td>${fb(x.hospitals[h].bytes)}</td></tr>`).join('')}</tbody></table></div>`}).join(''):'<div class="card">لا توجد ملفات شهرية</div>');
+ document.querySelectorAll('#main [data-z]').forEach(b=>b.onclick=async()=>{
+  const m=b.dataset.z;b.disabled=true;const o=b.textContent;b.textContent='جاري التجهيز...';
+  try{const r=await post({op:'sp_zip',month:m});
+   if(!r.ok){alert(r.e==='toobig'?'حجم الشهر أكبر من 30 ميجا، لا يمكن تحميله دفعة واحدة':'تعذر التحميل ('+r.e+')')}
+   else{const bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/zip'}));a.download=r.name;document.body.appendChild(a);a.click();a.remove()}
+  }catch(e){alert('تعذر التحميل')}
+  b.disabled=false;b.textContent=o});
+ document.querySelectorAll('#main [data-t]').forEach(b=>b.onclick=async()=>{
+  const m=b.dataset.t;
+  const t=prompt('سيتم نقل ملفات شهر '+m+' إلى سلة درايف (لا حذف نهائي). اكتب الشهر '+m+' للتأكيد:');
+  if(t===null)return;
+  if(t.trim()!==m){alert('الشهر غير مطابق، لم يتم أي حذف');return}
+  b.disabled=true;
+  try{const r=await post({op:'sp_trash',month:m,confirm:t.trim()});
+   if(!r.ok){alert('تعذر التنفيذ ('+r.e+')')}else{alert('تم نقل '+r.files+' ملف إلى سلة درايف. لتحرير المساحة فرّغ سلة درايف.')}
+  }catch(e){alert('تعذر التنفيذ')}
+  PAGES.space()});
+};
+if(typeof MODS!=='undefined'&&!MODS.some(m=>m[0]==='space'))MODS.push(['space','💾','مساحة درايف']);
+
 /* ---- nav ---- */
 const ins=[['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const at=NAV.findIndex(n=>n[0]==='audit');
 ins.forEach((n,i)=>NAV.splice((at<0?NAV.length:at)+i,0,[n[0],n[1],n[2],()=>true]));
+NAV.splice(NAV.findIndex(n=>n[0]==='audit')+1||NAV.length,0,['space','💾','مساحة درايف',()=>me&&(me.role==='master_admin'||(me.role==='super_admin'&&Array.isArray(me.modules)&&me.modules.includes('space')))]);
 if(typeof me!=='undefined'&&me)buildNav();
 })();
