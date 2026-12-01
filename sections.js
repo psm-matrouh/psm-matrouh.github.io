@@ -187,12 +187,12 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
     var charts = o.charts || (o.chart ? [o.chart] : []);
     var chartParts = charts.map(function (c) {
       if (c.kind === 'multi') {
-        return chartXmlMulti({ title: c.title, sheet: S, catsRange: c.catsRange, series: c.series, rows: o.rows.length, yMax: c.yMax, majorUnit: c.majorUnit });
+        return chartXmlMulti({ title: c.title, sheet: S, catsRange: c.catsRange, series: c.series, rows: (c.nrows || o.rows.length), yMax: c.yMax, majorUnit: c.majorUnit });
       }
       return chartXml({
         title: c.title, sheet: S, valCol: c.valCol, valTitle: c.valTitle || o.header[c.valCol.charCodeAt(0) - 65],
-        catRange: '$' + c.catCol + '$2:$' + c.catCol + (o.rows.length + 1),
-        valRange: '$' + c.valCol + '$2:$' + c.valCol + (o.rows.length + 1),
+        catRange: '$' + c.catCol + '$2:$' + c.catCol + ((c.nrows || o.rows.length) + 1),
+        valRange: '$' + c.valCol + '$2:$' + c.valCol + ((c.nrows || o.rows.length) + 1),
         colors: c.colors, yMax: c.yMax, yMin: c.yMin
       });
     });
@@ -244,6 +244,8 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
 const XB={build:build};
 const AM=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
 const mTxt=m=>AM[+String(m).slice(5,7)-1]+' '+String(m).slice(0,4);
+const rangeMonths=(a,b)=>{const ms=[];let [y,m]=a.split('-').map(Number);const [y2,m2]=b.split('-').map(Number);while(y*12+m<=y2*12+m2&&ms.length<60){ms.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++}}return ms};
+const avgArr=(a,d)=>{a=a.filter(x=>x!==null&&x!==undefined);return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*(d?10:1))/(d?10:1):null};
 async function tbx(kind,title){let logo=null;try{logo=new Uint8Array(await (await fetch('logo.jpg')).arrayBuffer())}catch(e){}return {titleBlock:true,titleLines:['محافظة مطروح','مديرية الشئون الصحية','ادارة سلامة المرضى'],title:title,signers:[kind==='c'?'مسئول اللجان':'مسئول المؤشرات','مدير إدارة سلامة المرضى','مدير مديرية مطروح'],logo:logo,logoExt:'jpeg',colW:kind==='c'?18:14}}
 
 function dlXlsx(bytes,name){const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();}
@@ -362,14 +364,27 @@ PAGES.cs=async function(){
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const p=csAvg(COMMS.map(c=>csPct(byKey[st.fac+'|'+m+'|'+c[0]])));return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${csCol(p)};height:14px;border-radius:6px"></div></div><span style="width:45px">${csBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
  $('#main').innerHTML=title('📋 تقييم أداء اللجان','<button class="btn sm ghost" id="cs_exp">تصدير Excel (xlsx) للشهر</button>')+
-  `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="cs_m" value="${st.month}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="cs_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
+  `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="cs_m" value="${st.month}"></div><div class="f" style="margin:0"><label>إلى شهر (للفترة، اختياري)</label><input type="month" id="cs_m2" value="${st.to||''}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="cs_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
   '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. التقييم: 0 غير مطابق، 1 مطابق جزئيا، 2 مطابق. النسبة 80% فأكثر أخضر، 50% إلى أقل من 80% أصفر، أقل من 50% أحمر.</div>'+body;
+ $('#cs_m2').onchange=e=>{st.to=e.target.value;PAGES.cs()};
  $('#cs_m').onchange=e=>{if(e.target.value){st.month=e.target.value;PAGES.cs()}};
  const sf=$('#cs_f');if(sf)sf.onchange=e=>{st.fac=e.target.value;PAGES.cs()};
  document.querySelectorAll('#main tr[data-f]').forEach(tr=>tr.onclick=()=>{st.fac=tr.dataset.f;PAGES.cs()});
  document.querySelectorAll('#main button[data-c]').forEach(b=>b.onclick=()=>edit(b.dataset.c));
  $('#cs_exp').onclick=async()=>{
   const hex=p=>(csCol(p)||'#999').replace('#','');
+  if(st.to&&st.to>st.month){
+   const ms=rangeMonths(st.month,st.to);
+   const fl=st.fac==='all'?(isHQ()?facs:facs.filter(f=>f.id===me.facility_id)):facs.filter(f=>f.id===st.fac);
+   const CCOL=['4472C4','C0392B','F0B400','4CAF50','ED7D31','4BC0C0','8FAADC'];
+   const head=['المنشأة','الفترة',...COMMS.map(c=>c[1]),'المتوسط %'];
+   const sum=[],det=[];
+   fl.forEach(f=>{const per=ms.map(m=>COMMS.map(c=>{const p=csPct(byKey[f.id+'|'+m+'|'+c[0]]);return p===undefined?null:p}));const ca=COMMS.map((c,i)=>avgArr(per.map(p=>p[i]),0));sum.push([f.name_ar,'متوسط الفترة',...ca,avgArr(ca,0)]);ms.forEach((m,mi)=>det.push([f.name_ar,m,...per[mi],avgArr(per[mi],0)]))});
+   const rows=sum.concat(det);
+   const series=COMMS.map((c,ci)=>({name:c[1],col:String.fromCharCode(67+ci),color:CCOL[ci%7]}));
+   dlXlsx(XB.build(Object.assign(await tbx('c','تقييم اللجان بالمستشفيات عن الفترة من '+mTxt(st.month)+' إلى '+mTxt(ms[ms.length-1])),{sheetName:'لجان الفترة',header:head,rows:rows,charts:[{kind:'multi',title:'متوسط اللجان خلال الفترة',catsRange:'$A$2:$A$'+(sum.length+1),series:series,nrows:sum.length}]})),'committees-'+st.month+'_'+st.to+'.xlsx');
+   return;
+  }
   if(st.fac==='all'){
    const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id);
    const CCOL=['4472C4','C0392B','F0B400','4CAF50','ED7D31','4BC0C0','8FAADC'];
@@ -463,8 +478,9 @@ PAGES.psikpi=async function(){
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const ps=KPIS.map(k=>{const r=map[key(st.fac,m,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const p=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*10)/10:null;return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${kCol(p)};height:14px;border-radius:6px"></div></div><span style="width:60px">${kBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
  $('#main').innerHTML=title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (xlsx) للشهر</button>')+
-  `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="kp_m" value="${st.month}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="kp_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
+  `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="kp_m" value="${st.month}"></div><div class="f" style="margin:0"><label>إلى شهر (للفترة، اختياري)</label><input type="month" id="kp_m2" value="${st.to||''}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="kp_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
   '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. النسبة = البسط ÷ المقام. اللون: 80% فأكثر أخضر، 50% إلى أقل من 80% أصفر، أقل من 50% أحمر.</div>'+body;
+ $('#kp_m2').onchange=e=>{st.to=e.target.value;PAGES.psikpi()};
  $('#kp_m').onchange=e=>{if(e.target.value){st.month=e.target.value;PAGES.psikpi()}};
  const sf=$('#kp_f');if(sf)sf.onchange=e=>{st.fac=e.target.value;PAGES.psikpi()};
  document.querySelectorAll('#main tr[data-f]').forEach(tr=>tr.onclick=()=>{st.fac=tr.dataset.f;PAGES.psikpi()});
@@ -487,6 +503,16 @@ PAGES.psikpi=async function(){
  };
  $('#kp_exp').onclick=async()=>{
   const hex=p=>(kCol(p)||'#999').replace('#','');
+  if(st.to&&st.to>st.month){
+   const ms=rangeMonths(st.month,st.to);
+   const fl=st.fac==='all'?visFacs:visFacs.filter(f=>f.id===st.fac);
+   const head=['المنشأة','الفترة',...KPIS.map(k=>k[1]),'المتوسط العام %'];
+   const sum=[],det=[];
+   fl.forEach(f=>{const per=ms.map(m=>KPIS.map(k=>{const r=map[key(f.id,m,k[0])];return r?kPct(r.num,r.den):null}));const ca=KPIS.map((k,i)=>avgArr(per.map(p=>p[i]),1));sum.push([f.name_ar,'متوسط الفترة',...ca,avgArr(ca,1)]);ms.forEach((m,mi)=>det.push([f.name_ar,m,...per[mi],avgArr(per[mi],1)]))});
+   const rows=sum.concat(det);
+   dlXlsx(XB.build(Object.assign(await tbx('k','مؤشرات سلامة المرضى بالمستشفيات عن الفترة من '+mTxt(st.month)+' إلى '+mTxt(ms[ms.length-1])),{sheetName:'مؤشرات الفترة',header:head,rows:rows,chart:{title:'متوسط المؤشرات خلال الفترة',catCol:'A',valCol:colName(KPIS.length+2),valTitle:'المتوسط العام %',colors:sum.map(r=>hex(r[KPIS.length+2])),nrows:sum.length}})),'kpi-'+st.month+'_'+st.to+'.xlsx');
+   return;
+  }
   if(st.fac==='all'){
    const rows=visFacs.map(f=>{const a=avgFor(f.id);return [f.name_ar,...KPIS.map(k=>{const r=map[key(f.id,st.month,k[0])];return r?kPct(r.num,r.den):null}),a.avg]});
    const avgCol=colName(KPIS.length+1);
