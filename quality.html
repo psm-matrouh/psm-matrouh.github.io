@@ -389,24 +389,45 @@ async gahar(){
   if(!ms||!ms.length){$('#main').innerHTML=title('مكتبة معايير GAHAR')+'<div class="empty panel">لا يوجد دليل متاح لمنشأتك</div>';return}
   let cur=PAGES._gm&&ms.find(m=>m.id===PAGES._gm)?PAGES._gm:ms[0].id;
   const pAll=async mk=>{let out=[];for(let f=0;;f+=1000){const r=await mk().range(f,f+999);const d=r.data||[];out=out.concat(d);if(d.length<1000||out.length>30000)break}return out};
-  let ch=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',cur).order('sort_order').order('code').order('id'));
-  if(!ch.length)for(const mm of ms){if(mm.id===cur)continue;const c2=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',mm.id).order('sort_order').order('code').order('id'));if(c2.length){ch=c2;cur=mm.id;break}}
+  window._gcache=window._gcache||{};
+  let C=window._gcache[cur];
+  if(!C){
+    let ch=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',cur).order('sort_order').order('code').order('id'));
+    if(!ch.length)for(const mm of ms){if(mm.id===cur)continue;const c2=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',mm.id).order('sort_order').order('code').order('id'));if(c2.length){ch=c2;cur=mm.id;break}}
+    const ids=ch.map(c=>c.id);
+    let st=[];if(ids.length){st=await pAll(()=>sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code').order('id'))}
+    C={ch:ch,st:st,me:{}};window._gcache[cur]=C;
+  }
   PAGES._gm=cur;
-  const ids=ch.map(c=>c.id);
-  let st=[];if(ids.length){st=await pAll(()=>sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code').order('id'))}
-  let me_=[];if(st.length){me_=await pAll(()=>sb.from('gahar_measurable_elements').select('*').in('standard_id',st.map(s=>s.id)).order('sort_order').order('code').order('id'))}
   $('#main').innerHTML=title('مكتبة معايير GAHAR',isSuper()?'<button class="btn ghost" disabled title="يُفعّل بعد رفع ملف الدليل الرسمي">استيراد من Excel (قريباً)</button>':'')+
   `<div class="bar">${ms.length>1?`<select id="gms">${ms.map(m=>`<option value="${m.id}" ${m.id===cur?'selected':''}>${esc(m.name_ar)}${/-/.test(m.version)?'':' '+esc(m.version)}</option>`).join('')}</select>`:`<b>${esc(ms[0].name_ar)}${/-/.test(ms[0].version)?'':' '+esc(ms[0].version)}</b>`}<input id="gq" placeholder="بحث بالكود أو الكلمة" style="flex:1"></div>
    <div class="tree" id="gt"></div>`;
-  let SHOWUN=true;
-  const draw=q=>{
-    q=(q||'').toLowerCase();
-    const html=(ch||[]).map(c=>{
-      const ss=st.filter(s=>s.chapter_id===c.id&&(SHOWUN||!s.needs_review)&&(!q||(s.code+(s.text_ar||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
-      if(q&&!ss.length)return '';
-      return `<details ${q?'open':''}><summary>${esc(c.code)} – ${esc(c.name_ar||'')} <span class="badge">${ss.length}</span></summary>${ss.map(s=>`<div class="std"><b>${esc(s.code)}</b> ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}<div>${esc(s.text_ar||'')}</div>${intentBlock(s)}${me_.filter(m=>m.standard_id===s.id).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||'')}</div>`).join('')}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`).join('')}</details>`}).join('');
-    $('#gt').innerHTML=html||'<div class="empty panel">لم يتم تحميل معايير بعد. يتم الاستيراد من ملف Excel الرسمي للدليل.</div>';
+  let SHOWUN=true,QQ='';
+  const sFlt=(c,q)=>C.st.filter(s=>s.chapter_id===c.id&&(SHOWUN||!s.needs_review)&&(!q||(s.code+(s.text_ar||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
+  const stdH=s=>`<div class="std"><b>${esc(s.code)}</b> ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}<div>${esc(s.text_ar||'')}</div>${intentBlock(s)}${(C.me[s.id]||[]).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||'')}</div>`).join('')}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`;
+  const meLoad=async c=>{
+    const all=C.st.filter(s=>s.chapter_id===c.id).map(s=>s.id);
+    const miss=all.filter(id=>!C.me[id]);
+    if(!miss.length)return;
+    miss.forEach(id=>C.me[id]=[]);
+    const rows=await pAll(()=>sb.from('gahar_measurable_elements').select('*').in('standard_id',miss).order('sort_order').order('code').order('id'));
+    rows.forEach(r=>{if(C.me[r.standard_id])C.me[r.standard_id].push(r)});
   };
+  const fillChap=async(det,c)=>{
+    const body=det.querySelector('.cb');
+    body.innerHTML=sFlt(c,QQ).map(stdH).join('');
+    if(!det.dataset.mld){det.dataset.mld='1';await meLoad(c);body.innerHTML=sFlt(c,QQ).map(stdH).join('')}
+  };
+  const draw=q=>{
+    QQ=(q||'').toLowerCase();
+    const html=C.ch.map(c=>{
+      const ss=sFlt(c,QQ);
+      if(QQ&&!ss.length)return '';
+      return `<details data-c="${c.id}" ${QQ?'open':''}><summary>${esc(c.code)} – ${esc(c.name_ar||'')} <span class="badge">${ss.length}</span></summary><div class="cb"></div></details>`}).join('');
+    $('#gt').innerHTML=html||'<div class="empty panel">لم يتم تحميل معايير بعد. يتم الاستيراد من ملف Excel الرسمي للدليل.</div>';
+    $('#gt').querySelectorAll('details[open]').forEach(det=>{const c=C.ch.find(x=>x.id===det.dataset.c);if(c)fillChap(det,c)});
+  };
+  $('#gt').addEventListener('toggle',e=>{const det=e.target;if(det.tagName==='DETAILS'&&det.open&&det.dataset.c){const c=C.ch.find(x=>x.id===det.dataset.c);if(c)fillChap(det,c)}},true);
   draw('');$('#gq').oninput=e=>draw(e.target.value);const g=$('#gms');if(g)g.onchange=e=>{PAGES._gm=e.target.value;PAGES.gahar()};
 },
 async audit(){
@@ -532,7 +553,7 @@ window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261201p"></script>
+<script src="sections.js?v=20261201r"></script>
 <script src="ach.js?v=20261201g"></script>
 </body>
 </html>
