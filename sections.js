@@ -474,7 +474,7 @@ PAGES.space=async function(){
   }catch(e){alert('تعذر التنفيذ')}
   PAGES.space()});
 };
-if(typeof MODS!=='undefined'&&!MODS.some(m=>m[0]==='space'))MODS.push(['space','💾','مساحة درايف']);
+try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='space'))GM.push(['space','💾','مساحة درايف'])}catch(e){}
 
 /* ---- nav ---- */
 const ins=[['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
