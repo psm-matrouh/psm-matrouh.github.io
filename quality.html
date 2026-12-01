@@ -209,7 +209,7 @@ function _fselOpen(id){const e=window._fselMap[id];if(!e)return;const sel=e.sel;
 function _fselPick(id,v){const e=window._fselMap[id];if(!e)return;e.sel.value=v;
  const o=e.sel.options[e.sel.selectedIndex];if(o)e.btn.querySelector('.fsel-t').textContent=o.textContent;
  closeModal();e.sel.dispatchEvent(new Event('change',{bubbles:true}))}
-function enhanceFacSelects(){if(!window.facs||!facs.length)return;
+function enhanceFacSelects(){if(typeof facs==='undefined'||!facs||!facs.length)return;
  document.querySelectorAll('select:not([data-fsel])').forEach(sel=>{
   if(sel.disabled)return;
   if(![...sel.options].some(o=>facs.some(f=>f.id===o.value)))return;
@@ -286,7 +286,7 @@ function sizeFab(){
   const st=document.createElement('style');
   st.id='psmFabSize';
   st.textContent='@media (max-width:820px){.bpFabWrapper{bottom:88px!important;right:12px!important}.bpFab{width:38px!important;height:38px!important}.bpMessagePreview.bpFABMessagePreview{bottom:140px!important}}'
-   +'.bpFabWrapper{opacity:.45;transition:opacity .2s}.bpFabWrapper:hover,.bpFabWrapper.psm-drag{opacity:1}';
+   +'.bpFabWrapper{opacity:.45!important;transition:opacity .2s}.bpFabWrapper:hover,.bpFabWrapper.psm-drag{opacity:1!important}';
   h.shadowRoot.appendChild(st);
   psmFabDrag(h);
   return true;
