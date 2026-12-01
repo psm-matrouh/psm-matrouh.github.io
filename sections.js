@@ -70,7 +70,7 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
   function sheetXml(header, rows, chartAnchorCol, rtl) {
     var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-      '<sheetPr><pageSetUpPr fitToPage="1"/><outlinePr summaryBelow="1" summaryRight="1"/></sheetPr>' +
+      '<sheetPr><outlinePr summaryBelow="1" summaryRight="1"/><pageSetUpPr fitToPage="1"/></sheetPr>' +
       '<dimension ref="A1:' + colName(header.length - 1) + (rows.length + 1) + '"/>' +
       '<sheetViews><sheetView workbookViewId="0"' + (rtl ? ' rightToLeft="1"' : '') + '><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>' +
       '<sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="' + Math.max(3, header.length - 1) + '" width="28" customWidth="1"/></cols>' +
@@ -79,7 +79,7 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
     rows.forEach(function (r, ri) {
       xml += '<row r="' + (ri + 2) + '">' + r.map(function (v, ci) { return cell(colName(ci) + (ri + 2), v, 0); }).join('') + '</row>';
     });
-    xml += '</sheetData>' + (chartAnchorCol ? '<drawing r:id="rId1"/>' : '') + '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="8" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    xml += '</sheetData>' + '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="8" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' + (chartAnchorCol ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
     return xml;
   }
   function chartXml(o) {
@@ -101,7 +101,7 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
       '<c:cat><c:strRef><c:f>' + "'" + esc(o.sheet) + "'!" + o.catRange + '</c:f></c:strRef></c:cat>' +
       '<c:val><c:numRef><c:f>' + "'" + esc(o.sheet) + "'!" + o.valRange + '</c:f></c:numRef></c:val>' +
       '<c:shape val="box"/></c:ser>' +
-      '<c:dLbls><c:numFmt formatCode=\'0"%"\' sourceLinked="0"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>' +
+      '<c:dLbls><c:numFmt formatCode="0&quot;%&quot;" sourceLinked="0"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>' +
       '<c:gapWidth val="60"/><c:axId val="10"/><c:axId val="100"/></c:barChart>' +
       '<c:catAx><c:axId val="10"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>' +
       '<c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>' +
@@ -111,7 +111,7 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
       '<c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/>' +
       '<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:r><a:rPr lang="ar-SA"/><a:t>%</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>' +
       '<c:numFmt formatCode="0" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>' +
-      '<c:crossAx val="10"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>' +
+      '<c:crossAx val="10"/><c:crosses val="autoZero"/><c:crossBetween val="between"/><c:majorUnit val="' + (o.majorUnit || 25) + '"/></c:valAx>' +
       '<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr></c:plotArea>' +
       '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>';
   }
@@ -132,15 +132,15 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
       '<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:r><a:rPr lang="ar-SA" sz="1200" b="1"/><a:t>' + esc(o.title) + '</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>' +
       '<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>' +
       '<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>' + sers +
-      '<c:dLbls><c:numFmt formatCode=\'0"%"\' sourceLinked="0"/><c:spPr><a:noFill/></c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="600"/></a:pPr><a:endParaRPr lang="ar-SA"/></a:p></c:txPr><c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls><c:gapWidth val="60"/><c:overlap val="-10"/><c:axId val="10"/><c:axId val="100"/></c:barChart>' +
+      '<c:dLbls><c:numFmt formatCode="0&quot;%&quot;" sourceLinked="0"/><c:spPr><a:noFill/></c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="600"/></a:pPr><a:endParaRPr lang="ar-SA"/></a:p></c:txPr><c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls><c:gapWidth val="60"/><c:overlap val="-10"/><c:axId val="10"/><c:axId val="100"/></c:barChart>' +
       '<c:catAx><c:axId val="10"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>' +
       '<c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/>' +
       '<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="800"/></a:pPr><a:endParaRPr lang="ar-SA"/></a:p></c:txPr>' +
       '<c:crossAx val="100"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>' +
       '<c:valAx><c:axId val="100"/><c:scaling><c:orientation val="minMax"/><c:max val="' + (o.yMax || 100) + '"/><c:min val="0"/></c:scaling>' +
       '<c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/>' +
-      '<c:numFmt formatCode=\'0"%\' sourceLinked="0"/><c:majorUnit val="' + (o.majorUnit || 25) + '"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>' +
-      '<c:crossAx val="10"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>' +
+      '<c:numFmt formatCode="0&quot;%&quot;" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>' +
+      '<c:crossAx val="10"/><c:crosses val="autoZero"/><c:crossBetween val="between"/><c:majorUnit val="' + (o.majorUnit || 25) + '"/></c:valAx>' +
       '<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr></c:plotArea>' +
       '<c:legend><c:legendPos val="t"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>';
   }
