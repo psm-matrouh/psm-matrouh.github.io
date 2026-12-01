@@ -207,7 +207,7 @@ PAGES.psikpi=async function(){
  const hq=isHQ();
  const st=PAGES._kpi=PAGES._kpi||{month:new Date().toISOString().slice(0,7),fac:hq?'all':me.facility_id};
  if(!hq)st.fac=me.facility_id;
- const {data,error}=await sb.from('kpi_values').select('*').limit(20000);
+ const {data,error}=await sb.from('psikpi_values').select('*').limit(20000);
  const all=data||[];
  const key=(f,m,k)=>f+'|'+m+'|'+k;
  const map={};all.forEach(r=>map[key(r.facility_id,r.month,r.kpi)]=r);
@@ -241,7 +241,7 @@ PAGES.psikpi=async function(){
   const resp=$('#kp_resp').value.trim();
   const rows=KPIS.map(k=>{const n=document.querySelector(`.kpi_in[data-k="${k[0]}"][data-f="num"]`).value;const d=document.querySelector(`.kpi_in[data-k="${k[0]}"][data-f="den"]`).value;return {facility_id:st.fac,month:st.month,kpi:k[0],num:n===''?null:+n,den:d===''?null:+d,responsible:resp,updated_at:new Date().toISOString()}}).filter(r=>r.num!==null||r.den!==null);
   if(!rows.length){er.textContent='أدخل رقم واحد على الأقل';return}
-  const res=await sb.from('kpi_values').upsert(rows,{onConflict:'facility_id,month,kpi'});
+  const res=await sb.from('psikpi_values').upsert(rows,{onConflict:'facility_id,month,kpi'});
   if(res.error){er.textContent='تعذر الحفظ (صلاحية)';return}
   er.textContent='';
   const f1=$('#kp_f1').files[0],f2=$('#kp_f2').files[0];
