@@ -139,7 +139,7 @@ const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',directorate_manager:'مدير المديرية',facility_admin:'مسؤول منشأة',quality_manager:'مدير الجودة',department_head:'رئيس قسم',auditor:'مقيّم داخلي',staff:'موظف',viewer:'مشاهد'};
+const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
 const MODS=[['dir','📊','نظرة المديرية'],['fac','🏥','المنشآت'],['dep','🧩','الأقسام'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['audit','📜','سجل التدقيق'],['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
@@ -147,9 +147,9 @@ const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
 let me=null, facs=[], route='home';
 const isMaster=()=>me&&me.role==='master_admin';
 const isSuper=()=>me&&['master_admin','super_admin'].includes(me.role);
-const isHQ=()=>me&&['master_admin','super_admin','directorate_manager'].includes(me.role);
-const canAdminFac=()=>me&&['master_admin','super_admin','facility_admin'].includes(me.role);
-const canAudit=()=>me&&['master_admin','super_admin','directorate_manager','facility_admin'].includes(me.role);
+const isHQ=()=>me&&['master_admin','super_admin'].includes(me.role);
+const canAdminFac=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
+const canAudit=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 function modAllowed(k){
   if(!me)return false;
   if(ALWAYS.includes(k))return true;
@@ -160,8 +160,8 @@ function modAllowed(k){
 }
 function roleChoices(){
   if(isMaster())return ROLE_ORDER;
-  if(me.role==='super_admin')return ROLE_ORDER.filter(r=>r!=='master_admin');
-  return ROLE_ORDER.filter(r=>!['master_admin','super_admin','directorate_manager'].includes(r));
+  if(me.role==='super_admin')return ['patient_safety_officer'];
+  return ['patient_safety_officer'];
 }
 function modBox(pre,sel,label){
   return `<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb"><div class="f"><label>${label}</label>
@@ -231,7 +231,7 @@ const NAV=[
  ['dir','📊','نظرة المديرية',isHQ],
  ['fac','🏥','المنشآت',()=>true],
  ['dep','🧩','الأقسام',()=>true],
- ['usr','👥','المستخدمون',()=>me.role!=='staff'&&me.role!=='viewer'],
+ ['usr','👥','المستخدمون',()=>true],
  ['perm','🔐','مصفوفة الصلاحيات',()=>true],
  ['gahar','📚','مكتبة معايير GAHAR',()=>true],
  ['audit','📜','سجل التدقيق',canAudit],
@@ -301,7 +301,7 @@ async dep(){
   let q=sb.from('departments').select('*').order('name_ar');if(fid)q=q.eq('facility_id',fid);
   const {data}=await q;
   const sel=isHQ()||facs.length>1?`<select id="dsel"><option value="">كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===fid?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select>`:'';
-  const can=me.role==='super_admin'||(me.role==='facility_admin');
+  const can=me.role==='super_admin'||(me.role==='patient_safety_officer');
   $('#main').innerHTML=title('الأقسام',(can?'<button class="btn gold" onclick="depForm()">+ إضافة قسم</button>':''))+`<div class="bar">${sel}</div><div class="panel"><table><thead><tr><th>الكود</th><th>القسم</th><th>المنشأة</th><th>الحالة</th></tr></thead><tbody>${
    (data||[]).length?data.map(d=>`<tr class="row" ${can?`onclick='depForm(${JSON.stringify(d.id)})'`:''}><td>${esc(d.code||'')}</td><td>${esc(d.name_ar)}</td><td>${esc(facName(d.facility_id))}</td><td><span class="badge ${d.status==='active'?'g':'r'}">${d.status==='active'?'نشط':'موقوف'}</span></td></tr>`).join(''):'<tr><td colspan=4 class="empty">لا توجد أقسام</td></tr>'}</tbody></table></div>`;
   const s=$('#dsel');if(s)s.onchange=e=>{PAGES._df=e.target.value;PAGES.dep()};
@@ -317,7 +317,7 @@ async usr(){
 },
 perm(){
   const mods=['المنشآت والأقسام','المستخدمون','مكتبة GAHAR','سجل التدقيق'];
-  const P={master_admin:['عدل','عدل','عدل','عدل'],super_admin:['عدل','عدل','عدل','عرض'],directorate_manager:['عرض','عرض','عرض','عرض'],facility_admin:['أقسام','منشأته','عرض','منشأته'],quality_manager:['عرض','عرض','عرض','—'],department_head:['عرض','—','عرض','—'],auditor:['عرض','—','عرض','—'],staff:['عرض','—','عرض','—'],viewer:['عرض','—','عرض','—']};
+  const P={master_admin:['عدل','عدل','عدل','عدل'],super_admin:['عدل','عدل','عدل','عرض'],patient_safety_officer:['منشأته','منشأته','عرض','منشأته']};
   $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel"><table class="mx"><thead><tr><th>الدور</th>${mods.map(m=>`<th>${m}</th>`).join('')}</tr></thead><tbody>${ROLE_ORDER.map((r,i)=>`<tr><td><b>${i+1}. ${ROLES[r]}</b></td>${P[r].map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p style="color:var(--mut);margin-top:10px;font-size:13px">للعرض فقط في المرحلة الأولى. الصلاحيات مفروضة داخل قاعدة البيانات نفسها. مدير المديرية يعرض ولا يعدّل البيانات التشغيلية.</p>`;
 },
 async gahar(){
@@ -409,7 +409,7 @@ function depForm(id){
 }
 function userEdit(id){
   const u=PAGES._us.find(x=>x.id===id);if(!u)return;
-  const canEdit=u.id!==me.id&&canAdminFac()&&(isSuper()||(u.facility_id===me.facility_id&&!['master_admin','super_admin','directorate_manager'].includes(u.role)));
+  const canEdit=u.id!==me.id&&canAdminFac()&&(isSuper()||(u.facility_id===me.facility_id&&u.role==='patient_safety_officer'));
   const canMod=isMaster()&&u.role!=='master_admin';
   const roles=roleChoices();
   const cur=Array.isArray(u.modules)?u.modules:(u.role==='super_admin'?[]:MODS.map(m=>m[0]));
@@ -444,7 +444,7 @@ function userForm(){
   <div class="f"><label>كلمة مرور مؤقتة (8 أحرف على الأقل)</label><input id="n_pw" dir="ltr" type="text" autocomplete="off"></div>
   <div class="err" id="ne"></div><div style="display:flex;gap:8px"><button class="btn gold" id="ns">إضافة</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
   $('#ns').onclick=async()=>{
-    const rv=$('#n_r').value;const hq=['master_admin','super_admin','directorate_manager'].includes(rv);
+    const rv=$('#n_r').value;const hq=['master_admin','super_admin'].includes(rv);
     const body={full_name:$('#n_name').value.trim(),phone:$('#n_ph').value.trim(),username:$('#n_un').value.trim().toLowerCase(),role:rv,facility_id:hq?null:($('#n_f').value||null),password:$('#n_pw').value};
     if(!/^[a-z0-9._-]{3,30}$/.test(body.username)){$('#ne').textContent='اسم المستخدم 3 إلى 30 حرف إنجليزي أو أرقام أو . _ -';return}
     if(!body.full_name||body.password.length<8){$('#ne').textContent='اكمل الاسم وكلمة مرور 8 أحرف';return}
