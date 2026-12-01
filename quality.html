@@ -82,6 +82,8 @@ tr.row:hover td{background:#f6f9ff}
 .empty{padding:30px;text-align:center;color:var(--mut)}
 .modal{position:fixed;inset:0;background:#0b1f4a88;z-index:80;display:none;align-items:center;justify-content:center;padding:14px}
 .modal .box{background:#fff;border-radius:22px;width:min(520px,100%);max-height:90vh;overflow:auto;padding:20px;box-shadow:0 20px 60px #0006}
+.modal.sheet{align-items:flex-end;justify-content:center;padding:0}
+.modal.sheet .box{width:min(420px,100%);max-height:70vh;border-radius:22px 22px 0 0;padding:16px 20px 26px;box-shadow:0 -12px 40px #0005}
 .modal h3{margin-bottom:12px;color:var(--navy)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size:12px;overflow:auto;direction:ltr;text-align:left;max-height:220px}
@@ -189,7 +191,8 @@ const modSummary=u=>u.role==='master_admin'?'كل الوحدات':(Array.isArray
 
 function show(id){['login','app'].forEach(x=>$('#'+x).style.display='none');$('#'+id).style.display=id==='login'?'flex':'block'}
 function openModal(html){$('#mb').innerHTML=html;$('#md').style.display='flex'}
-function closeModal(){$('#md').style.display='none'}
+function openSheet(html){$('#mb').innerHTML=html;$('#md').classList.add('sheet');$('#md').style.display='flex'}
+function closeModal(){$('#md').style.display='none';$('#md').classList.remove('sheet')}
 function pwPrompt(){openModal(`<div class="panel" style="padding:18px;max-width:420px"><h3 style="margin-bottom:8px">كلمة المرور مؤقتة</h3><p style="color:var(--mut);font-size:14px;margin-bottom:12px">حسابك مستخدم بكلمة مرور مؤقتة. غيّرها من صفحة حسابي.</p><button class="btn gold" onclick="closeModal();go('me')">غيّر كلمة المرور</button> <button class="btn ghost" style="margin-top:10px" onclick="closeModal()">لاحقاً</button></div>`)}
 $('#md').addEventListener('click',e=>{if(e.target.id==='md')closeModal()});
 
@@ -298,7 +301,7 @@ function buildNav(){
   $('#who').innerHTML=`<b>${esc(me.full_name)}</b><br>${ROLES[me.role]}${me.facility_id?'<br>'+esc(facName(me.facility_id)):''}<br><button class="btn sm ghost" style="margin-top:8px" onclick="logout()">خروج</button>`;
   document.querySelectorAll('[data-r]').forEach(a=>a.onclick=()=>{
     const r=a.dataset.r;
-    if(r==='more'){openModal('<h3>المزيد</h3>'+items.map(n=>`<div style="padding:11px 4px;border-bottom:1px solid #edf2fb;font-weight:700" onclick="closeModal();go('${n[0]}')">${n[1]} ${n[2]}</div>`).join('')+'<div style="padding:11px 4px;color:#b33;font-weight:700" onclick="closeModal();logout()">🚪 خروج</div>');return}
+    if(r==='more'){openSheet('<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">المزيد</h3><button class="btn ghost" style="padding:6px 12px;font-size:17px;line-height:1" onclick="closeModal()" aria-label="إغلاق">✕</button></div>'+items.map(n=>`<div style="padding:12px 4px;border-bottom:1px solid #edf2fb;font-weight:700" onclick="closeModal();go('${n[0]}')">${n[1]} ${n[2]}</div>`).join('')+'<div style="padding:12px 4px;color:#b33;font-weight:700" onclick="closeModal();logout()">🚪 خروج</div>');return}
     go(r);
   });
 }
@@ -322,7 +325,10 @@ const M=$('#main');
 const PAGES={
 async home(){
   const cnt=async(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});if(f)q=f(q);const {count}=await q;return count??0};
-  const [nf,nu,ns]=await Promise.all([cnt('facilities'),cnt('profiles',q=>q.eq('status','active')),cnt('gahar_standards')]);
+  const gcnt=async()=>{let ch=null;{const r=await sb.from('gahar_chapters').select('id').eq('manual_id','1840dcea-feab-4acd-b0d9-a3a76b7229a4');ch=r.data||[]}
+   if(!ch.length){const {data:m}=await sb.from('gahar_manuals').select('id').ilike('name_ar','%معايير المستشفيات%').limit(1);if(m&&m.length){const r2=await sb.from('gahar_chapters').select('id').eq('manual_id',m[0].id);ch=r2.data||[]}}
+   if(!ch.length)return 0;const {count}=await sb.from('gahar_standards').select('*',{count:'exact',head:true}).in('chapter_id',ch.map(c=>c.id));return count??0};
+  const [nf,nu,ns]=await Promise.all([cnt('facilities'),cnt('profiles',q=>q.eq('status','active')),gcnt()]);
   const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';
@@ -524,8 +530,8 @@ window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261201n"></script>
-<script src="ach.js?v=20261201e"></script>
+<script src="sections.js?v=20261201o"></script>
+<script src="ach.js?v=20261201f"></script>
 </body>
 </html>
 
