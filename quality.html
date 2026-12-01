@@ -531,8 +531,9 @@ function facForm(id){
         if(up.error){$('#fe').textContent='تعذر رفع الشعار';return}
         row.logo_url=sb.storage.from('facility-logos').getPublicUrl(path).data.publicUrl}
       else if(window._rmLogo)row.logo_url=null}
-    let r;if(id)r=await sb.from('facilities').update(row).eq('id',id);else{row.type=$('#f_type').value;r=await sb.from('facilities').insert(row)}
+    let r;if(id)r=await sb.from('facilities').update(row).eq('id',id);else{row.type=$('#f_type').value;r=await sb.from('facilities').insert(row).select('id').single()}
     if(r.error){$('#fe').textContent=r.error.message.includes('duplicate')?'الكود مستخدم من قبل':'تعذر الحفظ';return}
+    if(!id&&r.data&&r.data.id){try{const s2=(await sb.auth.getSession()).data.session;if(s2)await fetch('https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'mkdir',token:s2.access_token,facility_id:r.data.id})}).then(r2=>r2.json()).then(d2=>{if(!d2||!d2.ok)console.warn('mkdir',d2)}).catch(()=>{})}catch(e){}}
     window._rmLogo=false;await loadFacs();applyBrand();closeModal();PAGES.fac();
   };
   window._rmLogo=false;const lx=$('#f_lx');if(lx)lx.onclick=()=>{window._rmLogo=true;$('#f_lp').src='logo.jpg';$('#f_lg').value=''};
