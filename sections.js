@@ -314,7 +314,7 @@ async function putFile(table,rec,f,msg,cat){
   if(DRIVE_URL){
    const {data:{session}}=await sb.auth.getSession();
    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
-   const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,section:(table==='committee_scores'?'اللجان الطبية':table==='kpi_files'?'مؤشرات سلامة المرضى':(MODS[table]&&MODS[table].name)||table),layout:(table==='committee_scores'||table==='kpi_files')?'section_first':undefined,path:table==='committee_scores'?[rec.month,CNAME[rec.committee]||rec.committee]:table==='kpi_files'?[rec.month]:undefined,name:f.name,mime,data:b64})});
+   const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,section:(table==='committee_scores'?'اللجان الطبية':table==='kpi_files'?'مؤشرات سلامة المرضى':(MODS[table]&&MODS[table].name)||table),layout:(table==='committee_scores'||table==='kpi_files'||table==='policies')?'section_first':undefined,path:table==='committee_scores'?[rec.month,CNAME[rec.committee]||rec.committee]:table==='kpi_files'?[rec.month]:table==='policies'?[rec.code]:undefined,name:f.name,mime,data:b64})});
    const j=await res.json();
    if(!j.ok){msg('تعذر الرفع');return false}
    ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:table,link_id:rec.id,category:cat||table});
@@ -334,6 +334,92 @@ async function upload(table,rec){
  if(!f){er.textContent='اختر ملفاً';return}
  if(await putFile(table,rec,f,t=>er.textContent=t))filesFor(table,rec);
 }
+/*POLBLOCK*/
+/* ---- policies: upload a policy file against a hospital + GAHAR standard code (versions kept) ---- */
+let POLSTD=null;
+async function polLoadStd(){
+ const [a,b]=await Promise.all([sb.from('gahar_chapters').select('id,code,name_ar,sort_order,manual_id').order('sort_order').order('code'),sb.from('gahar_standards').select('code,text_ar,text_en,chapter_id').order('code').limit(2000)]);
+ const chs=a.data||[],seen={},list=[];
+ const chById=Object.fromEntries(chs.map(c=>[c.id,c]));
+ (b.data||[]).forEach(s=>{if(seen[s.code])return;seen[s.code]=1;const c=chById[s.chapter_id]||{};list.push({code:s.code,text:(s.text_ar||s.text_en||'').replace(/\s+/g,' ').trim(),chap:c.code||s.code.split('.')[0],chapName:c.name_ar||''})});
+ const order={};chs.forEach((c,i)=>{if(!(c.code in order))order[c.code]=i});
+ list.sort((x,y)=>((order[x.chap]??99)-(order[y.chap]??99))||(x.code<y.code?-1:1));
+ POLSTD=list;return list;
+}
+function codeBox(id,val,withAll){
+ return `<div class="cbx" id="${id}" style="position:relative"><div style="display:flex;gap:4px"><input class="cbx_i" autocomplete="off" placeholder="${withAll?'كل الأكواد':'اضغط على السهم أو اكتب الكود'}" value="${esc(val||'')}" style="flex:1"><button type="button" class="btn sm ghost cbx_b" style="padding:0 10px">▼</button></div><div class="cbx_l" style="display:none;position:absolute;z-index:60;right:0;left:0;max-height:260px;overflow:auto;background:#fff;border:1px solid #cfd8ea;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15)"></div></div>`;
+}
+function wireCodeBox(id,onPick,withAll){
+ const root=document.getElementById(id),inp=root.querySelector('.cbx_i'),lst=root.querySelector('.cbx_l'),btn=root.querySelector('.cbx_b');
+ const draw=q=>{
+  q=(q||'').trim().toLowerCase();let h='',last='',n=0;
+  if(withAll)h+=`<div class="cbx_o" data-c="" style="padding:7px 10px;cursor:pointer;color:#667">كل الأكواد</div>`;
+  (POLSTD||[]).forEach(s=>{
+   if(q&&!(s.code.toLowerCase().includes(q)||s.text.toLowerCase().includes(q)))return;
+   if(s.chap!==last){last=s.chap;h+=`<div style="padding:5px 10px;background:#eef3fc;font-weight:700;font-size:13px">${esc(s.chap)}${s.chapName?' - '+esc(s.chapName):''}</div>`}
+   h+=`<div class="cbx_o" data-c="${esc(s.code)}" style="padding:6px 10px;cursor:pointer;border-bottom:1px solid #f0f3fa"><b>${esc(s.code)}</b> <span style="color:#556;font-size:13px">${esc(s.text.slice(0,70))}</span></div>`;n++;
+  });
+  if(!n)h+='<div style="padding:10px;color:#889">لا توجد نتائج</div>';
+  lst.innerHTML=h;
+  lst.querySelectorAll('.cbx_o').forEach(o=>o.onmousedown=e=>{e.preventDefault();const c=o.dataset.c;inp.value=c;lst.style.display='none';onPick(c)});
+ };
+ const open=q=>{draw(q);lst.style.display='block'};
+ inp.onfocus=()=>open('');
+ inp.oninput=()=>{open(inp.value);const ex=(POLSTD||[]).find(s=>s.code.toLowerCase()===inp.value.trim().toLowerCase());onPick(ex?ex.code:'')};
+ inp.onblur=()=>setTimeout(()=>{lst.style.display='none';const ex=(POLSTD||[]).find(s=>s.code.toLowerCase()===inp.value.trim().toLowerCase());if(ex)inp.value=ex.code;else if(!withAll||inp.value.trim()){}},150);
+ btn.onclick=()=>{if(lst.style.display==='block')lst.style.display='none';else{inp.value&&!(POLSTD||[]).some(s=>s.code===inp.value)?open(inp.value):open('');}};
+}
+PAGES.pol=async function(){
+ await loadFacs();
+ if(!POLSTD)await polLoadStd();else polLoadStd();
+ const {data,error}=await sb.from('policies').select('*').order('created_at',{ascending:false}).limit(1000);
+ const rows=data||[];
+ const ids=rows.map(r=>r.id);
+ let files=[],users={};
+ if(ids.length){const f=await sb.from('qfiles').select('*').eq('link_table','policies').in('link_id',ids);files=f.data||[];
+  const uids=[...new Set(rows.map(r=>r.created_by).filter(Boolean))];if(uids.length){const u=await sb.from('profiles').select('id,full_name').in('id',uids);(u.data||[]).forEach(x=>users[x.id]=x.full_name)}}
+ const fileOf=id=>files.find(f=>f.link_id===id);
+ const latest={};rows.forEach(r=>{const k=r.facility_id+'|'+((r.details||{}).standard_code||'');if(!latest[k]||new Date(r.created_at)>new Date(latest[k].created_at))latest[k]=r});
+ const st=PAGES._pol=PAGES._pol||{fac:'',code:'',q:'',last:false};
+ const hq=isHQ();
+ $('#main').innerHTML=title('📄 السياسات والإجراءات',CAN_W()?'<button class="btn gold" id="pl_new">+ رفع سياسة</button>':'')+
+  `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end">${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="pl_f"><option value="">كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}<div class="f" style="margin:0;min-width:230px"><label>كود المعيار</label>${codeBox('pl_cb',st.code,true)}</div><div class="f" style="margin:0;flex:1;min-width:160px"><label>بحث</label><input id="pl_q" placeholder="عنوان السياسة أو الكود" value="${esc(st.q)}"></div><label style="font-size:13px"><input type="checkbox" id="pl_l" ${st.last?'checked':''}> الأحدث فقط</label></div><div id="pl_t"></div>`;
+ const draw=()=>{
+  const q=st.q.trim().toLowerCase();
+  const list=rows.filter(r=>{const d=r.details||{};return (!st.fac||r.facility_id===st.fac)&&(!st.code||d.standard_code===st.code)&&(!st.last||latest[r.facility_id+'|'+(d.standard_code||'')]===r)&&(!q||(r.title+' '+(d.standard_code||'')+' '+facName(r.facility_id)).toLowerCase().includes(q))});
+  $('#pl_t').innerHTML=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>كود المعيار</th><th>عنوان السياسة</th><th>الإصدار</th><th>الحالة</th><th>رفعها</th><th>التاريخ</th><th>الملف</th></tr></thead><tbody>${error?'<tr><td colspan=8>تعذر التحميل</td></tr>':list.length?list.map(r=>{const d=r.details||{},f=fileOf(r.id),isL=latest[r.facility_id+'|'+(d.standard_code||'')]===r;return `<tr><td>${esc(facName(r.facility_id))}</td><td><b>${esc(d.standard_code||'-')}</b></td><td>${esc(r.title)}</td><td>${esc(d.version_no||'')}</td><td>${isL?'<span style="color:#1a8f4c;font-weight:700">الأحدث</span>':'<span style="color:#889">إصدار سابق</span>'}</td><td>${esc(users[r.created_by]||'')}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td><td>${f?`<a href="#" data-f="${f.id}">فتح</a>`:'-'}</td></tr>`}).join(''):'<tr><td colspan=8>لا توجد سياسات</td></tr>'}</tbody></table></div>`;
+  document.querySelectorAll('#pl_t a[data-f]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(files.find(x=>x.id===a.dataset.f))});
+ };
+ draw();
+ wireCodeBox('pl_cb',c=>{st.code=c;draw()},true);
+ const fs=$('#pl_f');if(fs)fs.onchange=e=>{st.fac=e.target.value;draw()};
+ $('#pl_q').oninput=e=>{st.q=e.target.value;draw()};
+ $('#pl_l').onchange=e=>{st.last=e.target.checked;draw()};
+ const nb=$('#pl_new');if(nb)nb.onclick=()=>{
+  let code='';
+  openModal(`<h3>رفع سياسة جديدة</h3>`+facSel(hq?(st.fac||null):me.facility_id)+`<div class="f"><label>كود المعيار</label>${codeBox('pl_mcb','',false)}</div><div class="f"><label>عنوان السياسة</label><input id="q_title"></div><div class="f"><label>ملاحظة (اختياري)</label><textarea id="q_note" rows="2" style="width:100%"></textarea></div><div class="f"><label>ملف السياسة (PDF أو Word أو صورة، حتى 20 ميجا، بدون بيانات مرضى)</label><input type="file" id="q_file" accept=".pdf,.doc,.docx,image/*"></div><div id="pl_info" style="color:#667;font-size:13px;margin-bottom:6px"></div><div class="err" id="q_err"></div><button class="btn gold" id="q_save">حفظ ورفع</button>`);
+  const info=()=>{const fid=$('#q_fac').value;if(!code){$('#pl_info').textContent='';return}const n=rows.filter(r=>r.facility_id===fid&&(r.details||{}).standard_code===code).length;$('#pl_info').textContent=n?`يوجد ${n} إصدار سابق لنفس المنشأة والمعيار. الرفع هيضيف إصدار جديد (رقم ${n+1}) والقديم يفضل محفوظ.`:'أول سياسة لهذا المعيار في هذه المنشأة (إصدار 1).'};
+  wireCodeBox('pl_mcb',c=>{code=c;info()},false);
+  $('#q_fac').onchange=info;
+  $('#q_save').onclick=async()=>{
+   const er=$('#q_err'),t=$('#q_title').value.trim(),f=$('#q_file').files[0],fid=$('#q_fac').value;
+   if(!code||!(POLSTD||[]).some(s=>s.code===code)){er.textContent='اختر كود المعيار من القائمة';return}
+   if(!t){er.textContent='اكتب عنوان السياسة';return}
+   if(!f){er.textContent='اختر ملف السياسة';return}
+   if(f.size>MAXB){er.textContent='الحد الأقصى 20 ميجا';return}
+   $('#q_save').disabled=true;
+   const {count}=await sb.from('policies').select('id',{count:'exact',head:true}).eq('facility_id',fid).contains('details',{standard_code:code});
+   const vn=(count||0)+1;
+   const {data:{user}}=await sb.auth.getUser();
+   const ins=await sb.from('policies').insert({facility_id:fid,title:t,status:'open',details:{standard_code:code,code:code,version_no:vn,note:$('#q_note').value.trim()},created_by:user.id}).select().single();
+   if(ins.error||!ins.data){er.textContent='تعذر الحفظ (صلاحية)';$('#q_save').disabled=false;return}
+   const rec=Object.assign({},ins.data,{code:code});
+   const ok=await putFile('policies',rec,f,m=>er.textContent=m,'policies');
+   if(!ok){await sb.from('policies').delete().eq('id',ins.data.id);$('#q_save').disabled=false;return}
+   closeModal();PAGES.pol();
+  };
+ };
+};
 /* ---- committee performance scorecard (monthly, per hospital, history kept) ---- */
 const COMMS=[['patient_safety','لجنة سلامة المرضى'],['drug','لجنة مجلس الدواء'],['mortality','لجنة المراضة والوفيات'],['records','لجنة السجلات الطبية'],['infection','لجنة مكافحة العدوى'],['ohs','لجنة السلامة والصحة المهنية'],['pcc','لجنة الرعاية المتمركزة للمريض']];
 const CRIT=['مشاركة مدير وقيادات المنشأة باللجنة شهريا','التزام أعضاء اللجنة بحضور الاجتماعات شهريا','متابعة تطبيق معايير متطلبات سلامة المرضى','عقد الاجتماع في الموعد الشهري','وضع أولويات الوحدة التي تطلب التحسين','مناقشة مؤشرات الأداء شهريا','اتخاذ الإجراءات اللازمة ووضع خطة إجراء تصحيحي'];
