@@ -187,8 +187,7 @@ $('#lf').addEventListener('submit',async e=>{
   const {error}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value});
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
-  const want=location.hash.slice(1);
-  try{history.replaceState(null,'',location.pathname+(want?'#'+want:''))}catch(_e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
   boot();
 });
 async function logout(){await sb.auth.signOut();me=null;show('login')}
@@ -322,9 +321,11 @@ async gahar(){
   let {data:ms}=await sb.from('gahar_manuals').select('*').order('facility_type');
   if(ms)ms.sort((a,b)=>(/EOC/.test(a.version)?1:0)-(/EOC/.test(b.version)?1:0)||(a.facility_type<b.facility_type?-1:1));
   if(!ms||!ms.length){$('#main').innerHTML=title('مكتبة معايير GAHAR')+'<div class="empty panel">لا يوجد دليل متاح لمنشأتك</div>';return}
-  const cur=PAGES._gm&&ms.find(m=>m.id===PAGES._gm)?PAGES._gm:ms[0].id;PAGES._gm=cur;
+  let cur=PAGES._gm&&ms.find(m=>m.id===PAGES._gm)?PAGES._gm:ms[0].id;
   const pAll=async mk=>{let out=[];for(let f=0;;f+=1000){const r=await mk().range(f,f+999);const d=r.data||[];out=out.concat(d);if(d.length<1000||out.length>30000)break}return out};
-  const ch=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',cur).order('sort_order').order('code').order('id'));
+  let ch=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',cur).order('sort_order').order('code').order('id'));
+  if(!ch.length)for(const mm of ms){if(mm.id===cur)continue;const c2=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',mm.id).order('sort_order').order('code').order('id'));if(c2.length){ch=c2;cur=mm.id;break}}
+  PAGES._gm=cur;
   const ids=ch.map(c=>c.id);
   let st=[];if(ids.length){st=await pAll(()=>sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code').order('id'))}
   let me_=[];if(st.length){me_=await pAll(()=>sb.from('gahar_measurable_elements').select('*').in('standard_id',st.map(s=>s.id)).order('sort_order').order('code').order('id'))}
