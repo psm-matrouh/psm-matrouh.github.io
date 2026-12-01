@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b4fa3">
+<title>إدارة سلامة المرضى بمطروح</title>
+<link rel="icon" href="logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--blue:#1b4fa3;--blue2:#2f6fd6;--navy:#0f3270;--gold:#d9a521;--gold2:#f3cf6a;--bg:#f3f7fd;--ink:#16294d;--mut:#6b7a99;--ok:#1f9d63;--warn:#e0a100;--bad:#d64545;--r:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+.demo{position:fixed;top:0;inset-inline:0;z-index:50;height:30px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold));color:#3a2a00;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8px;box-shadow:0 2px 8px #0002}
+/* login */
+#login{position:fixed;inset:30px 0 0 0;display:none;align-items:center;justify-content:center;background:#cfe3fb url(bg.jpg) center bottom/cover no-repeat;overflow:auto}
+#login .card{width:min(380px,92vw);background:#ffffffe8;backdrop-filter:blur(6px);border-radius:24px;padding:22px 24px 20px;box-shadow:0 18px 50px #0f32704d,0 0 0 3px #ffffffaa;text-align:center;margin-top:90px}
+#login .lg{width:84px;height:84px;border-radius:50%;border:4px solid #fff;box-shadow:0 6px 18px #0f327055;margin:-64px auto 8px;display:block;background:#fff}
+#login h1{font-size:21px;color:var(--navy);font-weight:800}
+#login p.sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.f{text-align:right;margin-bottom:10px}
+.f label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:var(--navy)}
+.f input,.f select,.f textarea{width:100%;padding:11px 13px;border:2px solid #d5e0f2;border-radius:12px;background:#fff;outline:none;transition:.15s}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--blue2);box-shadow:0 0 0 4px #2f6fd622}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;cursor:pointer;border-radius:12px;padding:11px 18px;font-weight:700;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;box-shadow:0 4px 0 var(--navy),0 8px 16px #0f32703a;transition:.1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--navy)}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3a2a00;box-shadow:0 4px 0 #a97c0c,0 8px 16px #a97c0c33}
+.btn.ghost{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 2px #d5e0f2}
+.btn.sm{padding:6px 12px;font-size:13px;box-shadow:none}
+.btn[disabled]{opacity:.55;pointer-events:none}
+#login .btn{width:100%;margin-top:4px}
+.lnk{background:none;border:0;color:var(--blue);cursor:pointer;font-size:13px;margin-top:10px;text-decoration:underline}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+.ok{color:var(--ok)}
+/* app shell */
+#app{display:none;position:fixed;inset:30px 0 0 0}
+.side{position:absolute;top:0;bottom:0;right:0;width:250px;background:linear-gradient(180deg,var(--navy),var(--blue));color:#fff;display:flex;flex-direction:column;box-shadow:-6px 0 24px #0f327033}
+.side .brand{display:flex;align-items:center;gap:10px;padding:16px 14px;border-bottom:1px solid #ffffff22}
+.side .brand img{width:52px;height:52px;border-radius:50%;border:3px solid var(--gold2);background:#fff}
+.side .brand b{font-size:15px;line-height:1.3}
+.side nav{flex:1;overflow:auto;padding:10px}
+.side nav a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;color:#e6efff;cursor:pointer;margin-bottom:3px;font-weight:600;text-decoration:none}
+.side nav a:hover{background:#ffffff1c}
+.side nav a.on{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#3a2a00}
+.side nav a.soon{opacity:.5;cursor:default}
+.side nav a i{font-style:normal;width:22px;text-align:center}
+.side .who{padding:12px 14px;border-top:1px solid #ffffff22;font-size:13px}
+.main{position:absolute;top:0;bottom:0;left:0;right:250px;overflow:auto;padding:18px 22px 40px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.top h2{font-size:22px;font-weight:800;color:var(--navy);flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:18px}
+.c{background:#fff;border-radius:var(--r);padding:16px;box-shadow:0 6px 20px #1b4fa31a;border:1px solid #e3ebf8}
+.c .n{font-size:32px;font-weight:800;color:var(--blue)}
+.c .l{color:var(--mut);font-size:13px;font-weight:600}
+.hero{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,var(--blue),var(--blue2));color:#fff;border-radius:22px;padding:16px 20px;margin-bottom:18px;box-shadow:0 10px 28px #1b4fa340;position:relative;overflow:hidden;border:3px solid var(--gold2)}
+.hero .av{width:92px;height:92px;border-radius:50%;border:4px solid #fff;object-fit:cover;box-shadow:0 6px 16px #0003;flex:none}
+.hero h3{font-size:20px}
+.hero p{opacity:.92;font-size:14px}
+.hero .sp{flex:1}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.mod{background:#fff;border-radius:16px;padding:14px 10px;text-align:center;border:1px solid #e3ebf8;font-weight:700;font-size:14px;position:relative;cursor:pointer;transition:.12s;box-shadow:0 4px 12px #1b4fa312}
+.mod:hover{transform:translateY(-3px)}
+.mod i{display:block;font-style:normal;font-size:28px;margin-bottom:4px}
+.mod.soon{opacity:.55;cursor:default}
+.mod.soon:hover{transform:none}
+.mod .tag{position:absolute;top:6px;inset-inline-start:6px;font-size:10px;background:var(--gold2);color:#3a2a00;border-radius:8px;padding:1px 6px}
+.panel{background:#fff;border-radius:var(--r);box-shadow:0 6px 20px #1b4fa31a;border:1px solid #e3ebf8;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:#eaf1fc;color:var(--navy);text-align:right;padding:10px 12px;font-weight:700;position:sticky;top:0;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid #edf2fb;vertical-align:top}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#f6f9ff}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700;background:#e6efff;color:var(--blue)}
+.badge.g{background:#dff5ea;color:var(--ok)}.badge.r{background:#fde4e4;color:var(--bad)}.badge.y{background:#fff1cc;color:#8a6500}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.bar input,.bar select{padding:9px 12px;border:2px solid #d5e0f2;border-radius:12px;background:#fff;min-width:140px}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+.modal{position:fixed;inset:0;background:#0b1f4a88;z-index:80;display:none;align-items:center;justify-content:center;padding:14px}
+.modal .box{background:#fff;border-radius:22px;width:min(520px,100%);max-height:90vh;overflow:auto;padding:20px;box-shadow:0 20px 60px #0006}
+.modal h3{margin-bottom:12px;color:var(--navy)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size:12px;overflow:auto;direction:ltr;text-align:left;max-height:220px}
+.tree details{background:#fff;border:1px solid #e3ebf8;border-radius:14px;margin-bottom:8px;padding:6px 12px}
+.tree summary{cursor:pointer;font-weight:700;padding:6px 0;color:var(--navy)}
+.tree .std{padding:8px 0;border-top:1px dashed #dbe5f6}
+.tree .me{margin:4px 18px;color:#40507a;font-size:14px}
+.mx td,.mx th{text-align:center;font-size:12px;padding:7px 6px}.mx td:first-child,.mx th:first-child{text-align:right}
+.bot{display:none}
+@media(max-width:820px){
+ .side{display:none}
+ .main{right:0;padding:14px 12px 90px}
+ .bot{display:flex;position:absolute;bottom:0;inset-inline:0;background:#fff;border-top:3px solid var(--gold);box-shadow:0 -6px 20px #0f32702a;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+ .bot a{flex:1;text-align:center;padding:8px 2px 7px;font-size:11px;font-weight:700;color:var(--mut);cursor:pointer}
+ .bot a i{display:block;font-style:normal;font-size:21px}
+ .bot a.on{color:var(--blue)}
+ .hero{flex-wrap:wrap}.hero .av{width:70px;height:70px}
+ .row2{grid-template-columns:1fr}
+ #login{background-position:center top}
+ #login .card{margin-top:140px}
+}
+</style>
+</head>
+<body>
+<div class="demo">نسخة تجريبية – ممنوع إدخال بيانات مرضى حقيقية</div>
+
+<section id="login">
+  <form class="card" id="lf" autocomplete="on">
+    <img class="lg" src="logo.jpg" alt="">
+    <h1>إدارة سلامة المرضى بمطروح</h1>
+    <p class="sub">نظام إدارة الجودة وسلامة المرضى</p>
+    <div class="f"><label for="em">البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" required dir="ltr"></div>
+    <div class="f"><label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" required dir="ltr"></div>
+    <button class="btn gold" id="lb" type="submit">دخول</button>
+    <div class="err" id="le"></div>
+    <button class="lnk" type="button" id="fp">نسيت كلمة المرور؟</button>
+  </form>
+</section>
+
+<section id="app">
+  <aside class="side">
+    <div class="brand"><img src="logo.jpg" alt=""><b>إدارة سلامة المرضى<br>بمطروح</b></div>
+    <nav id="nav"></nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main" id="main"></main>
+  <div class="bot" id="bot"></div>
+</section>
+
+<div class="modal" id="md"><div class="box" id="mb"></div></div>
+
+<script>
+const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
+const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLES={super_admin:'Super Admin',directorate_manager:'مدير المديرية',facility_admin:'Facility Admin',quality_manager:'مدير الجودة',department_head:'رئيس قسم',auditor:'مقيّم داخلي',staff:'موظف',viewer:'مشاهد'};
+const ROLE_ORDER=Object.keys(ROLES);
+const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
+let me=null, facs=[], route='home';
+const isHQ=()=>me&&['super_admin','directorate_manager'].includes(me.role);
+const isSuper=()=>me&&me.role==='super_admin';
+const canAdminFac=()=>me&&['super_admin','facility_admin'].includes(me.role);
+const canAudit=()=>me&&['super_admin','directorate_manager','facility_admin'].includes(me.role);
+
+function show(id){['login','app'].forEach(x=>$('#'+x).style.display='none');$('#'+id).style.display=id==='login'?'flex':'block'}
+function openModal(html){$('#mb').innerHTML=html;$('#md').style.display='flex'}
+function closeModal(){$('#md').style.display='none'}
+$('#md').addEventListener('click',e=>{if(e.target.id==='md')closeModal()});
+
+/* ---------- auth ---------- */
+$('#lf').addEventListener('submit',async e=>{
+  e.preventDefault();$('#le').textContent='';$('#lb').disabled=true;
+  const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+  $('#lb').disabled=false;
+  if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
+  boot();
+});
+$('#fp').addEventListener('click',async()=>{
+  const em=$('#em').value.trim();
+  if(!em){$('#le').textContent='اكتب بريدك الإلكتروني أولاً';return}
+  const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+  $('#le').innerHTML=error?'تعذر الإرسال، تواصل مع مسؤول النظام':'<span class="ok">لو الحساب موجود هيوصلك رابط على البريد</span>';
+});
+async function logout(){await sb.auth.signOut();me=null;show('login')}
+
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){show('login');return}
+  const {data:p,error}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+  if(error||!p||p.status!=='active'){await sb.auth.signOut();show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
+  me=p;me.email=session.user.email;
+  sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
+  await loadFacs();
+  show('app');buildNav();go(location.hash.slice(1)||'home');
+}
+async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=data||[]}
+const facName=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:'—'};
+
+/* ---------- navigation ---------- */
+const NAV=[
+ ['home','🏠','الرئيسية',()=>true],
+ ['dir','📊','نظرة المديرية',isHQ],
+ ['fac','🏥','المنشآت',()=>true],
+ ['dep','🧩','الأقسام',()=>true],
+ ['usr','👥','المستخدمون',()=>me.role!=='staff'&&me.role!=='viewer'],
+ ['perm','🔐','مصفوفة الصلاحيات',()=>true],
+ ['gahar','📚','مكتبة معايير GAHAR',()=>true],
+ ['audit','📜','سجل التدقيق',canAudit],
+ ['me','👤','الملف الشخصي',()=>true]
+];
+const MOBILE=['home','gahar','dep','fac'];
+function buildNav(){
+  const items=NAV.filter(n=>n[3]());
+  $('#nav').innerHTML=items.map(n=>`<a data-r="${n[0]}"><i>${n[1]}</i>${n[2]}</a>`).join('')+
+   `<a class="soon"><i>🚧</i>وحدات قادمة</a>`;
+  const mob=items.filter(n=>MOBILE.includes(n[0])).slice(0,4);
+  $('#bot').innerHTML=mob.map(n=>`<a data-r="${n[0]}"><i>${n[1]}</i>${n[2].replace('مكتبة معايير ','')}</a>`).join('')+`<a data-r="more"><i>☰</i>المزيد</a>`;
+  $('#who').innerHTML=`<b>${esc(me.full_name)}</b><br>${ROLES[me.role]}${me.facility_id?'<br>'+esc(facName(me.facility_id)):''}<br><button class="btn sm ghost" style="margin-top:8px" onclick="logout()">خروج</button>`;
+  document.querySelectorAll('[data-r]').forEach(a=>a.onclick=()=>{
+    const r=a.dataset.r;
+    if(r==='more'){openModal('<h3>المزيد</h3>'+items.map(n=>`<div style="padding:11px 4px;border-bottom:1px solid #edf2fb;font-weight:700" onclick="closeModal();go('${n[0]}')">${n[1]} ${n[2]}</div>`).join('')+'<div style="padding:11px 4px;color:#b33;font-weight:700" onclick="closeModal();logout()">🚪 خروج</div>');return}
+    go(r);
+  });
+}
+function go(r){
+  route=r;location.hash=r;
+  document.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
+  const fn=PAGES[r]||PAGES.home;$('#main').scrollTop=0;fn();
+}
+const title=(t,extra='')=>`<div class="top"><h2>${t}</h2>${extra}</div>`;
+const M=$('#main');
+
+/* ---------- pages ---------- */
+const PAGES={
+async home(){
+  const cnt=async(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});if(f)q=f(q);const {count}=await q;return count??0};
+  const [nf,nd,nu,ns]=await Promise.all([cnt('facilities'),cnt('departments'),cnt('profiles',q=>q.eq('status','active')),cnt('gahar_standards')]);
+  const soon=[['⚠️','الحوادث (OVR)'],['📈','مؤشرات KPI'],['🛡️','إدارة المخاطر'],['🧯','عدم المطابقة'],['🔄','خطط التحسين CAPA'],['✅','التقييم الداخلي'],['🎓','التدريب'],['📋','السياسات'],['📊','التقارير']];
+  $('#main').innerHTML=`
+  <div class="hero"><img class="av" src="doc.jpg" alt=""><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="av" src="nurse.jpg" alt=""></div>
+  <div class="cards">
+   <div class="c"><div class="n">${nf}</div><div class="l">المنشآت</div></div>
+   <div class="c"><div class="n">${nd}</div><div class="l">الأقسام</div></div>
+   <div class="c"><div class="n">${nu}</div><div class="l">مستخدمون نشطون</div></div>
+   <div class="c"><div class="n">${ns}</div><div class="l">معايير GAHAR المحمّلة</div></div>
+  </div>
+  <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
+  <div class="mods">
+   <div class="mod" onclick="go('gahar')"><i>📚</i>معايير GAHAR</div>
+   <div class="mod" onclick="go('fac')"><i>🏥</i>المنشآت</div>
+   <div class="mod" onclick="go('dep')"><i>🧩</i>الأقسام</div>
+   ${soon.map(s=>`<div class="mod soon"><span class="tag">قريباً</span><i>${s[0]}</i>${s[1]}</div>`).join('')}
+  </div>`;
+},
+async dir(){
+  await loadFacs();
+  const {data:us}=await sb.from('profiles').select('facility_id,status');
+  const cu={};(us||[]).forEach(u=>{if(u.status==='active')cu[u.facility_id]=(cu[u.facility_id]||0)+1});
+  let flt='',q='';
+  const draw=()=>{
+    const rows=facs.filter(f=>(!flt||f.type===flt)&&(!q||(f.name_ar+(f.name_en||'')+f.code).toLowerCase().includes(q.toLowerCase())));
+    $('#dt').innerHTML=rows.length?rows.map(f=>`<tr><td>${esc(f.name_ar)}</td><td>${FT[f.type]}</td><td>${cu[f.id]||0}</td><td><span class="badge ${f.status==='active'?'g':'r'}">${f.status==='active'?'نشطة':'موقوفة'}</span></td></tr>`).join(''):'<tr><td colspan=4 class="empty">لا توجد منشآت</td></tr>';
+  };
+  $('#main').innerHTML=title('نظرة المديرية')+`<div class="bar"><input id="dq" placeholder="بحث بالاسم"><select id="dfl"><option value="">كل الأنواع</option><option value="hospital">مستشفى</option><option value="phc">رعاية أولية</option></select></div><div class="panel"><table><thead><tr><th>المنشأة</th><th>النوع</th><th>المستخدمون</th><th>الحالة</th></tr></thead><tbody id="dt"></tbody></table></div>`;
+  $('#dq').oninput=e=>{q=e.target.value;draw()};$('#dfl').onchange=e=>{flt=e.target.value;draw()};draw();
+},
+async fac(){
+  await loadFacs();
+  $('#main').innerHTML=title('المنشآت',isSuper()?'<button class="btn gold" onclick="facForm()">+ إضافة منشأة</button>':'')+
+  `<div class="panel"><table><thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th>المدينة</th><th>الأسرّة</th><th>الحالة</th></tr></thead><tbody>${
+   facs.length?facs.map(f=>`<tr class="row" ${isSuper()?`onclick="facForm('${f.id}')"`:''}><td>${esc(f.code)}</td><td>${esc(f.name_ar)}<br><small style="color:var(--mut)">${esc(f.name_en||'')}</small></td><td>${FT[f.type]}</td><td>${esc(f.city||'')}</td><td>${f.beds??''}</td><td><span class="badge ${f.status==='active'?'g':'r'}">${f.status==='active'?'نشطة':'موقوفة'}</span></td></tr>`).join(''):'<tr><td colspan=6 class="empty">لا توجد منشآت بعد</td></tr>'}</tbody></table></div>`;
+},
+async dep(){
+  await loadFacs();
+  const fid=PAGES._df||(me.facility_id||'');
+  let q=sb.from('departments').select('*').order('name_ar');if(fid)q=q.eq('facility_id',fid);
+  const {data}=await q;
+  const sel=isHQ()||facs.length>1?`<select id="dsel"><option value="">كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===fid?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select>`:'';
+  const can=me.role==='super_admin'||(me.role==='facility_admin');
+  $('#main').innerHTML=title('الأقسام',(can?'<button class="btn gold" onclick="depForm()">+ إضافة قسم</button>':''))+`<div class="bar">${sel}</div><div class="panel"><table><thead><tr><th>الكود</th><th>القسم</th><th>المنشأة</th><th>الحالة</th></tr></thead><tbody>${
+   (data||[]).length?data.map(d=>`<tr class="row" ${can?`onclick='depForm(${JSON.stringify(d.id)})'`:''}><td>${esc(d.code||'')}</td><td>${esc(d.name_ar)}</td><td>${esc(facName(d.facility_id))}</td><td><span class="badge ${d.status==='active'?'g':'r'}">${d.status==='active'?'نشط':'موقوف'}</span></td></tr>`).join(''):'<tr><td colspan=4 class="empty">لا توجد أقسام</td></tr>'}</tbody></table></div>`;
+  const s=$('#dsel');if(s)s.onchange=e=>{PAGES._df=e.target.value;PAGES.dep()};
+  PAGES._deps=data||[];
+},
+async usr(){
+  await loadFacs();
+  const {data}=await sb.from('profiles').select('*').order('full_name');
+  PAGES._us=data||[];
+  $('#main').innerHTML=title('المستخدمون',canAdminFac()?'<button class="btn gold" onclick="userForm()">+ إضافة مستخدم</button>':'')+
+  `<div class="panel"><table><thead><tr><th>الاسم</th><th>الدور</th><th>المنشأة</th><th>الحالة</th><th>آخر دخول</th></tr></thead><tbody>${
+   PAGES._us.map(u=>`<tr class="row" onclick="userEdit('${u.id}')"><td>${esc(u.full_name)}</td><td>${ROLES[u.role]}</td><td>${esc(facName(u.facility_id))}</td><td><span class="badge ${u.status==='active'?'g':'r'}">${u.status==='active'?'نشط':'معطّل'}</span></td><td>${u.last_login?new Date(u.last_login).toLocaleString('ar-EG'):'—'}</td></tr>`).join('')}</tbody></table></div>`;
+},
+perm(){
+  const mods=['المنشآت والأقسام','المستخدمون','مكتبة GAHAR','سجل التدقيق'];
+  const P={super_admin:['عدل','عدل','عدل','عرض'],directorate_manager:['عرض','عرض','عرض','عرض'],facility_admin:['أقسام','منشأته','عرض','منشأته'],quality_manager:['عرض','عرض','عرض','—'],department_head:['عرض','—','عرض','—'],auditor:['عرض','—','عرض','—'],staff:['عرض','—','عرض','—'],viewer:['عرض','—','عرض','—']};
+  $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel"><table class="mx"><thead><tr><th>الدور</th>${mods.map(m=>`<th>${m}</th>`).join('')}</tr></thead><tbody>${ROLE_ORDER.map((r,i)=>`<tr><td><b>${i+1}. ${ROLES[r]}</b></td>${P[r].map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p style="color:var(--mut);margin-top:10px;font-size:13px">للعرض فقط في المرحلة الأولى. الصلاحيات مفروضة داخل قاعدة البيانات نفسها. مدير المديرية يعرض ولا يعدّل البيانات التشغيلية.</p>`;
+},
+async gahar(){
+  const {data:ms}=await sb.from('gahar_manuals').select('*').order('facility_type');
+  if(!ms||!ms.length){$('#main').innerHTML=title('مكتبة معايير GAHAR')+'<div class="empty panel">لا يوجد دليل متاح لمنشأتك</div>';return}
+  const cur=PAGES._gm&&ms.find(m=>m.id===PAGES._gm)?PAGES._gm:ms[0].id;PAGES._gm=cur;
+  const {data:ch}=await sb.from('gahar_chapters').select('*').eq('manual_id',cur).order('sort_order').order('code');
+  const ids=(ch||[]).map(c=>c.id);
+  let st=[];if(ids.length){const r=await sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code');st=r.data||[]}
+  let me_=[];if(st.length){const r=await sb.from('gahar_measurable_elements').select('*').in('standard_id',st.map(s=>s.id)).order('sort_order').order('code');me_=r.data||[]}
+  $('#main').innerHTML=title('مكتبة معايير GAHAR',isSuper()?'<button class="btn ghost" disabled title="يُفعّل بعد رفع ملف الدليل الرسمي">استيراد من Excel (قريباً)</button>':'')+
+  `<div class="bar">${ms.length>1?`<select id="gms">${ms.map(m=>`<option value="${m.id}" ${m.id===cur?'selected':''}>${esc(m.name_ar)} ${esc(m.version)}</option>`).join('')}</select>`:`<b>${esc(ms[0].name_ar)} ${esc(ms[0].version)}</b>`}<input id="gq" placeholder="بحث بالكود أو الكلمة" style="flex:1"></div>
+   <div class="tree" id="gt"></div>`;
+  const draw=q=>{
+    q=(q||'').toLowerCase();
+    const html=(ch||[]).map(c=>{
+      const ss=st.filter(s=>s.chapter_id===c.id&&(!q||(s.code+(s.text_ar||'')+(s.text_en||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
+      if(q&&!ss.length)return '';
+      return `<details ${q?'open':''}><summary>${esc(c.code)} – ${esc(c.name_ar||c.name_en||'')} <span class="badge">${ss.length}</span></summary>${ss.map(s=>`<div class="std"><b>${esc(s.code)}</b> ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}<div>${esc(s.text_ar||s.text_en||'')}</div>${me_.filter(m=>m.standard_id===s.id).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||m.text_en||'')}</div>`).join('')}</div>`).join('')}</details>`}).join('');
+    $('#gt').innerHTML=html||'<div class="empty panel">لم يتم تحميل معايير بعد. يتم الاستيراد من ملف Excel الرسمي للدليل.</div>';
+  };
+  draw('');$('#gq').oninput=e=>draw(e.target.value);const g=$('#gms');if(g)g.onchange=e=>{PAGES._gm=e.target.value;PAGES.gahar()};
+},
+async audit(){
+  await loadFacs();
+  let fid='',act='';
+  const load=async()=>{
+    let q=sb.from('audit_log').select('*').order('ts',{ascending:false}).limit(200);
+    if(fid)q=q.eq('facility_id',fid);if(act)q=q.eq('action',act);
+    const {data}=await q;PAGES._al=data||[];
+    $('#at').innerHTML=PAGES._al.length?PAGES._al.map((a,i)=>`<tr class="row" onclick="auditView(${i})"><td>${new Date(a.ts).toLocaleString('ar-EG')}</td><td>${esc(a.user_id?(PAGES._un?.[a.user_id]||a.user_id.slice(0,8)):'النظام')}</td><td>${esc(facName(a.facility_id))}</td><td><span class="badge ${a.action==='DELETE'?'r':a.action==='UPDATE'?'y':'g'}">${a.action}</span></td><td dir="ltr">${esc(a.table_name)}</td></tr>`).join(''):'<tr><td colspan=5 class="empty">لا توجد سجلات</td></tr>';
+  };
+  const {data:us}=await sb.from('profiles').select('id,full_name');PAGES._un={};(us||[]).forEach(u=>PAGES._un[u.id]=u.full_name);
+  $('#main').innerHTML=title('سجل التدقيق')+`<div class="bar"><select id="afl"><option value="">كل المنشآت</option>${facs.map(f=>`<option value="${f.id}">${esc(f.name_ar)}</option>`).join('')}</select><select id="aac"><option value="">كل العمليات</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select></div><div class="panel"><table><thead><tr><th>التاريخ</th><th>المستخدم</th><th>المنشأة</th><th>العملية</th><th>الجدول</th></tr></thead><tbody id="at"></tbody></table></div><p style="color:var(--mut);font-size:12px;margin-top:8px">آخر 200 سجل. السجل للإضافة فقط ولا يمكن تعديله أو حذفه.</p>`;
+  $('#afl').onchange=e=>{fid=e.target.value;load()};$('#aac').onchange=e=>{act=e.target.value;load()};load();
+},
+me(){
+  $('#main').innerHTML=title('الملف الشخصي')+`<div class="panel" style="padding:18px;max-width:520px"><p><b>${esc(me.full_name)}</b></p><p style="color:var(--mut)">${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):''}</p><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><h3 style="margin-bottom:8px">تغيير كلمة المرور</h3><div class="f"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="np" type="password" dir="ltr" autocomplete="new-password"></div><button class="btn" id="npb">حفظ</button><div class="err" id="npe"></div></div>`;
+  $('#npb').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#npe').textContent='كلمة المرور قصيرة';return}
+    const {error}=await sb.auth.updateUser({password:v});$('#npe').innerHTML=error?esc(error.message):'<span class="ok">تم التغيير</span>';
+    if(!error)sb.from('profiles').update({must_change_password:false}).eq('id',me.id).then(()=>{})};
+},
+};
+PAGES.home=PAGES.home;
+
+/* ---------- forms ---------- */
+function facForm(id){
+  const f=facs.find(x=>x.id===id)||{type:'hospital',status:'active'};
+  openModal(`<h3>${id?'تعديل منشأة':'إضافة منشأة'}</h3>
+  <div class="row2"><div class="f"><label>الاسم (عربي)</label><input id="f_ar" value="${esc(f.name_ar||'')}"></div><div class="f"><label>الاسم (English)</label><input id="f_en" dir="ltr" value="${esc(f.name_en||'')}"></div></div>
+  <div class="row2"><div class="f"><label>الكود</label><input id="f_code" dir="ltr" value="${esc(f.code||'')}"></div>
+  <div class="f"><label>النوع</label><select id="f_type" ${id?'disabled':''}><option value="hospital" ${f.type==='hospital'?'selected':''}>مستشفى</option><option value="phc" ${f.type==='phc'?'selected':''}>وحدة رعاية أولية</option></select></div></div>
+  <div class="row2"><div class="f"><label>المدينة أو المركز</label><input id="f_city" value="${esc(f.city||'')}"></div><div class="f"><label>عدد الأسرّة</label><input id="f_beds" type="number" min="0" value="${f.beds??''}"></div></div>
+  <div class="f"><label>الحالة</label><select id="f_st"><option value="active" ${f.status==='active'?'selected':''}>نشطة</option><option value="suspended" ${f.status==='suspended'?'selected':''}>موقوفة</option></select></div>
+  <div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
+  $('#fs').onclick=async()=>{
+    const row={name_ar:$('#f_ar').value.trim(),name_en:$('#f_en').value.trim()||null,code:$('#f_code').value.trim(),city:$('#f_city').value.trim()||null,beds:$('#f_beds').value===''?null:+$('#f_beds').value,status:$('#f_st').value};
+    if(!row.name_ar||!row.code){$('#fe').textContent='الاسم والكود مطلوبان';return}
+    let r;if(id)r=await sb.from('facilities').update(row).eq('id',id);else{row.type=$('#f_type').value;r=await sb.from('facilities').insert(row)}
+    if(r.error){$('#fe').textContent=r.error.message.includes('duplicate')?'الكود مستخدم من قبل':'تعذر الحفظ';return}
+    closeModal();PAGES.fac();
+  };
+}
+function depForm(id){
+  const d=PAGES._deps?.find(x=>x.id===id)||{status:'active',facility_id:me.facility_id||''};
+  const fl=isSuper()?facs:facs.filter(f=>f.id===me.facility_id);
+  openModal(`<h3>${id?'تعديل قسم':'إضافة قسم'}</h3>
+  <div class="f"><label>المنشأة</label><select id="d_f" ${id?'disabled':''}>${fl.map(f=>`<option value="${f.id}" ${f.id===d.facility_id?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
+  <div class="row2"><div class="f"><label>اسم القسم</label><input id="d_ar" value="${esc(d.name_ar||'')}"></div><div class="f"><label>الكود</label><input id="d_code" dir="ltr" value="${esc(d.code||'')}"></div></div>
+  <div class="f"><label>الحالة</label><select id="d_st"><option value="active" ${d.status==='active'?'selected':''}>نشط</option><option value="suspended" ${d.status==='suspended'?'selected':''}>موقوف</option></select></div>
+  <div class="err" id="de"></div><div style="display:flex;gap:8px"><button class="btn gold" id="ds">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
+  $('#ds').onclick=async()=>{
+    const row={name_ar:$('#d_ar').value.trim(),code:$('#d_code').value.trim()||null,status:$('#d_st').value};
+    if(!row.name_ar){$('#de').textContent='اسم القسم مطلوب';return}
+    let r;if(id)r=await sb.from('departments').update(row).eq('id',id);else{row.facility_id=$('#d_f').value;if(!row.facility_id){$('#de').textContent='اختر المنشأة';return}r=await sb.from('departments').insert(row)}
+    if(r.error){$('#de').textContent='تعذر الحفظ';return}closeModal();PAGES.dep();
+  };
+}
+function userEdit(id){
+  const u=PAGES._us.find(x=>x.id===id);if(!u)return;
+  const canEdit=u.id!==me.id&&canAdminFac()&&(isSuper()||(u.facility_id===me.facility_id&&!['super_admin','directorate_manager'].includes(u.role)));
+  const roles=ROLE_ORDER.filter(r=>isSuper()||!['super_admin','directorate_manager'].includes(r));
+  openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))}</p>
+   <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
+   <div class="f"><label>الحالة</label><select id="u_s" ${canEdit?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
+   <p style="font-size:12px;color:var(--mut)">لا يوجد حذف نهائي للمستخدمين، فقط تعطيل.</p><div class="err" id="ue"></div>
+   <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':''}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
+  const b=$('#us');if(b)b.onclick=async()=>{const r=await sb.from('profiles').update({role:$('#u_r').value,status:$('#u_s').value}).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}closeModal();PAGES.usr()};
+}
+function userForm(){
+  const fl=isSuper()?facs:facs.filter(f=>f.id===me.facility_id);
+  const roles=ROLE_ORDER.filter(r=>isSuper()||!['super_admin','directorate_manager'].includes(r));
+  openModal(`<h3>إضافة مستخدم</h3>
+  <div class="row2"><div class="f"><label>الاسم</label><input id="n_name"></div><div class="f"><label>رقم الموبايل</label><input id="n_ph" dir="ltr"></div></div>
+  <div class="f"><label>البريد الإلكتروني</label><input id="n_em" type="email" dir="ltr"></div>
+  <div class="row2"><div class="f"><label>الدور</label><select id="n_r">${roles.map(r=>`<option value="${r}">${ROLES[r]}</option>`).join('')}</select></div>
+  <div class="f"><label>المنشأة</label><select id="n_f">${fl.map(f=>`<option value="${f.id}">${esc(f.name_ar)}</option>`).join('')}</select></div></div>
+  <div class="f"><label>كلمة مرور مؤقتة (8 أحرف على الأقل)</label><input id="n_pw" dir="ltr" type="text" autocomplete="off"></div>
+  <div class="err" id="ne"></div><div style="display:flex;gap:8px"><button class="btn gold" id="ns">إضافة</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
+  $('#ns').onclick=async()=>{
+    const body={full_name:$('#n_name').value.trim(),phone:$('#n_ph').value.trim(),email:$('#n_em').value.trim(),role:$('#n_r').value,facility_id:['super_admin','directorate_manager'].includes($('#n_r').value)?null:$('#n_f').value,password:$('#n_pw').value};
+    if(!body.full_name||!body.email||body.password.length<8){$('#ne').textContent='اكمل الاسم والبريد وكلمة مرور 8 أحرف';return}
+    $('#ns').disabled=true;
+    const {data,error}=await sb.functions.invoke('create-user',{body});
+    $('#ns').disabled=false;
+    if(error||data?.error){$('#ne').textContent=(data&&data.error)||'تعذر إنشاء المستخدم';return}
+    closeModal();PAGES.usr();
+  };
+}
+function auditView(i){
+  const a=PAGES._al[i];
+  openModal(`<h3>${a.action} – ${esc(a.table_name)}</h3><p style="color:var(--mut);margin-bottom:8px">${new Date(a.ts).toLocaleString('ar-EG')}</p><b>قبل</b><pre class="j">${esc(a.old_data?JSON.stringify(a.old_data,null,2):'—')}</pre><b>بعد</b><pre class="j">${esc(a.new_data?JSON.stringify(a.new_data,null,2):'—')}</pre><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">إغلاق</button>`);
+}
+window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)go(location.hash.slice(1)||'home')});
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;show('login')}});
+boot();
+</script>
+</body>
+</html>
