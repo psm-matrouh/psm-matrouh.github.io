@@ -325,10 +325,11 @@ async gahar(){
   if(ms)ms.sort((a,b)=>(/EOC/.test(a.version)?1:0)-(/EOC/.test(b.version)?1:0)||(a.facility_type<b.facility_type?-1:1));
   if(!ms||!ms.length){$('#main').innerHTML=title('مكتبة معايير GAHAR')+'<div class="empty panel">لا يوجد دليل متاح لمنشأتك</div>';return}
   const cur=PAGES._gm&&ms.find(m=>m.id===PAGES._gm)?PAGES._gm:ms[0].id;PAGES._gm=cur;
-  const {data:ch}=await sb.from('gahar_chapters').select('*').eq('manual_id',cur).order('sort_order').order('code');
-  const ids=(ch||[]).map(c=>c.id);
-  let st=[];if(ids.length){const r=await sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code');st=r.data||[]}
-  let me_=[];if(st.length){const r=await sb.from('gahar_measurable_elements').select('*').in('standard_id',st.map(s=>s.id)).order('sort_order').order('code');me_=r.data||[]}
+  const pAll=async mk=>{let out=[];for(let f=0;;f+=1000){const r=await mk().range(f,f+999);const d=r.data||[];out=out.concat(d);if(d.length<1000||out.length>30000)break}return out};
+  const ch=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',cur).order('sort_order').order('code').order('id'));
+  const ids=ch.map(c=>c.id);
+  let st=[];if(ids.length){st=await pAll(()=>sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code').order('id'))}
+  let me_=[];if(st.length){me_=await pAll(()=>sb.from('gahar_measurable_elements').select('*').in('standard_id',st.map(s=>s.id)).order('sort_order').order('code').order('id'))}
   $('#main').innerHTML=title('مكتبة معايير GAHAR',isSuper()?'<button class="btn ghost" disabled title="يُفعّل بعد رفع ملف الدليل الرسمي">استيراد من Excel (قريباً)</button>':'')+
   `<div class="bar">${ms.length>1?`<select id="gms">${ms.map(m=>`<option value="${m.id}" ${m.id===cur?'selected':''}>${esc(m.name_ar)}${/-/.test(m.version)?'':' '+esc(m.version)}</option>`).join('')}</select>`:`<b>${esc(ms[0].name_ar)}${/-/.test(ms[0].version)?'':' '+esc(ms[0].version)}</b>`}<input id="gq" placeholder="بحث بالكود أو الكلمة" style="flex:1"><label style="font-size:13px;white-space:nowrap"><input type="checkbox" id="gun"> عرض المعايير غير المؤكدة</label></div>
    <div class="tree" id="gt"></div>`;
@@ -336,9 +337,9 @@ async gahar(){
   const draw=q=>{
     q=(q||'').toLowerCase();
     const html=(ch||[]).map(c=>{
-      const ss=st.filter(s=>s.chapter_id===c.id&&(SHOWUN||!s.needs_review)&&(!q||(s.code+(s.text_ar||'')+(s.text_en||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
+      const ss=st.filter(s=>s.chapter_id===c.id&&(SHOWUN||!s.needs_review)&&(!q||(s.code+(s.text_ar||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
       if(q&&!ss.length)return '';
-      return `<details ${q?'open':''}><summary>${esc(c.code)} – ${esc(c.name_ar||c.name_en||'')} <span class="badge">${ss.length}</span></summary>${ss.map(s=>`<div class="std"><b>${esc(s.code)}</b> ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}${s.needs_review?'<span class="badge r">غير مؤكد</span>':''}<div>${esc(s.text_ar||s.text_en||'')}</div>${me_.filter(m=>m.standard_id===s.id).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||m.text_en||'')}</div>`).join('')}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}${s.review_note?`<div>ملاحظة المراجعة: ${esc(s.review_note)}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`).join('')}</details>`}).join('');
+      return `<details ${q?'open':''}><summary>${esc(c.code)} – ${esc(c.name_ar||'')} <span class="badge">${ss.length}</span></summary>${ss.map(s=>`<div class="std"><b>${esc(s.code)}</b> ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}${s.needs_review?'<span class="badge r">غير مؤكد</span>':''}<div>${esc(s.text_ar||'')}</div>${me_.filter(m=>m.standard_id===s.id).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||'')}</div>`).join('')}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}${s.review_note?`<div>ملاحظة المراجعة: ${esc(s.review_note)}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`).join('')}</details>`}).join('');
     $('#gt').innerHTML=html||'<div class="empty panel">لم يتم تحميل معايير بعد. يتم الاستيراد من ملف Excel الرسمي للدليل.</div>';
   };
   draw('');$('#gq').oninput=e=>draw(e.target.value);$('#gun').onchange=e=>{SHOWUN=e.target.checked;draw($('#gq').value)};if(hidden)$('#gt').insertAdjacentHTML('beforebegin',`<div class="muted" style="font-size:13px;margin:6px 0">${hidden} معيار غير مؤكد مخفي من العرض المعتمد</div>`);const g=$('#gms');if(g)g.onchange=e=>{PAGES._gm=e.target.value;PAGES.gahar()};
