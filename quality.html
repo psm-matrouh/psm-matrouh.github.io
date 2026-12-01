@@ -399,7 +399,7 @@ async gahar(){
     C={ch:ch,st:st,me:{}};window._gcache[cur]=C;
   }
   PAGES._gm=cur;
-  $('#main').innerHTML=title('مكتبة معايير GAHAR',isSuper()?'<button class="btn ghost" disabled title="يُفعّل بعد رفع ملف الدليل الرسمي">استيراد من Excel (قريباً)</button>':'')+
+  $('#main').innerHTML=title('مكتبة معايير GAHAR')+
   `<div class="bar">${ms.length>1?`<select id="gms">${ms.map(m=>`<option value="${m.id}" ${m.id===cur?'selected':''}>${esc(m.name_ar)}${/-/.test(m.version)?'':' '+esc(m.version)}</option>`).join('')}</select>`:`<b>${esc(ms[0].name_ar)}${/-/.test(ms[0].version)?'':' '+esc(ms[0].version)}</b>`}<input id="gq" placeholder="بحث بالكود أو الكلمة" style="flex:1"></div>
    <div class="tree" id="gt"></div>`;
   let SHOWUN=true,QQ='';
