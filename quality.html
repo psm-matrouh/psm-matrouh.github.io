@@ -406,7 +406,7 @@ async home(){
   const gcnt=async()=>{let ch=null;{const r=await sb.from('gahar_chapters').select('id').eq('manual_id','1840dcea-feab-4acd-b0d9-a3a76b7229a4');ch=r.data||[]}
    if(!ch.length){const {data:m}=await sb.from('gahar_manuals').select('id').ilike('name_ar','%معايير المستشفيات%').limit(1);if(m&&m.length){const r2=await sb.from('gahar_chapters').select('id').eq('manual_id',m[0].id);ch=r2.data||[]}}
    if(!ch.length)return 0;const {count}=await sb.from('gahar_standards').select('*',{count:'exact',head:true}).in('chapter_id',ch.map(c=>c.id));return count??0};
-  const [nf,nu,ns]=await Promise.all([cnt('facilities'),cnt('profiles',q=>q.eq('status','active')),gcnt()]);
+  const [nf,nu,ns]=await Promise.all([cnt('facilities',q=>q.neq('status','archived')),cnt('profiles',q=>q.eq('status','active')),gcnt()]);
   const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';
@@ -630,8 +630,8 @@ window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261201t"></script>
-<script src="ach.js?v=20261201g"></script>
+<script src="sections.js?v=20261202b"></script>
+<script src="ach.js?v=20261202b"></script>
 </body>
 </html>
 
