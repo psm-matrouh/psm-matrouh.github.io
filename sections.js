@@ -21,6 +21,9 @@ function inp(f,v){const [k,t,l,o]=f;v=v??'';
  if(t==='select')return `<div class="f"><label>${l}</label><select id="q_${k}">${o.map(x=>`<option value="${esc(x[0])}" ${String(x[0])===String(v)?'selected':''}>${esc(x[1])}</option>`).join('')}</select></div>`;
  if(t==='area')return `<div class="f"><label>${l}</label><textarea id="q_${k}" rows="3" style="width:100%">${esc(v)}</textarea></div>`;
  return `<div class="f"><label>${l}</label><input id="q_${k}" type="${t}" value="${esc(v)}"></div>`}
+function fileIn(id){return `<div class="fpick" style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><div style="font-size:12px;color:#667;margin-bottom:3px">📷 صورة (من المعرض أو الكاميرا)</div><input type="file" id="${id}_img" accept="image/*" onchange="if(this.files.length)document.getElementById('${id}_doc').value=''"></div><div style="flex:1;min-width:150px"><div style="font-size:12px;color:#667;margin-bottom:3px">📄 مستند (PDF أو Word)</div><input type="file" id="${id}_doc" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="if(this.files.length)document.getElementById('${id}_img').value=''"></div></div>`}
+function pickFile(id){const a=document.getElementById(id+'_img'),b=document.getElementById(id+'_doc');return (a&&a.files[0])||(b&&b.files[0])||undefined}
+function saveErr(e){return (e&&(e.code==='42501'||/row-level security|permission/i.test(e.message||'')))?'لا تملك صلاحية الحفظ لهذه المنشأة':'تعذر الحفظ، حاول مرة أخرى'}
 function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id);return `<div class="f"><label>المنشأة</label><select id="q_fac">${list.map(f=>`<option value="${f.id}" ${f.id===sel?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`}
 /* ---- xlsx writer (no deps) ---- */
 
@@ -264,7 +267,7 @@ function mk(table,m){
     const det={};m.fields.forEach(f=>det[f[0]]=$('#q_'+f[0]).value);
     const row={facility_id:$('#q_fac').value,title:t,status:$('#q_status').value,details:det,updated_at:new Date().toISOString()};
     const res=r?await sb.from(table).update(row).eq('id',r.id):await sb.from(table).insert(row);
-    if(res.error){$('#q_err').textContent='تعذر الحفظ (صلاحية)';return}closeModal();PAGES[m.r]()};
+    if(res.error){$('#q_err').textContent=saveErr(res.error);return}closeModal();PAGES[m.r]()};
    const bf=$('#q_files');if(bf)bf.onclick=()=>filesFor(table,r);
   };
   const nb=$('#q_new');if(nb)nb.onclick=()=>edit(null);
@@ -280,7 +283,7 @@ let FLIST=[];
 async function filesFor(table,rec){
  const {data}=await sb.from('qfiles').select('*').eq('link_table',table).eq('link_id',rec.id).order('created_at',{ascending:false});
  FLIST=data||[];
- openModal(`<h3>ملفات: ${esc(rec.title)}</h3>`+(FLIST.map((f,i)=>`<div style="padding:6px 0;border-bottom:1px solid #edf2fb"><a href="#" data-i="${i}">${esc(f.file_name||f.title)}</a></div>`).join('')||'<p>لا توجد ملفات</p>')+(CAN_W()?`<div class="f"><label>رفع ملف (حتى 20 ميجا، بدون بيانات مرضى)</label><input type="file" id="q_file"></div><div class="err" id="q_ferr"></div><button class="btn gold" id="q_up">رفع</button>`:''));
+ openModal(`<h3>ملفات: ${esc(rec.title)}</h3>`+(FLIST.map((f,i)=>`<div style="padding:6px 0;border-bottom:1px solid #edf2fb"><a href="#" data-i="${i}">${esc(f.file_name||f.title)}</a></div>`).join('')||'<p>لا توجد ملفات</p>')+(CAN_W()?`<div class="f"><label>رفع ملف (حتى 20 ميجا، بدون بيانات مرضى)</label>${fileIn('q_file')}</div><div class="err" id="q_ferr"></div><button class="btn gold" id="q_up">رفع</button>`:''));
  const b=$('#q_up');if(b)b.onclick=()=>upload(table,rec);
  document.querySelectorAll('#mb a[data-i]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(FLIST[+a.dataset.i])});
 }
@@ -330,7 +333,7 @@ async function putFile(table,rec,f,msg,cat){
  }catch(e){msg('تعذر الرفع');return false}
 }
 async function upload(table,rec){
- const f=$('#q_file').files[0],er=$('#q_ferr');
+ const f=pickFile('q_file'),er=$('#q_ferr');
  if(!f){er.textContent='اختر ملفاً';return}
  if(await putFile(table,rec,f,t=>er.textContent=t))filesFor(table,rec);
 }
@@ -397,12 +400,12 @@ PAGES.pol=async function(){
  $('#pl_l').onchange=e=>{st.last=e.target.checked;draw()};
  const nb=$('#pl_new');if(nb)nb.onclick=()=>{
   let code='';
-  openModal(`<h3>رفع سياسة جديدة</h3>`+facSel(hq?(st.fac||null):me.facility_id)+`<div class="f"><label>كود المعيار</label>${codeBox('pl_mcb','',false)}</div><div class="f"><label>عنوان السياسة</label><input id="q_title"></div><div class="f"><label>ملاحظة (اختياري)</label><textarea id="q_note" rows="2" style="width:100%"></textarea></div><div class="f"><label>ملف السياسة (PDF أو Word أو صورة، حتى 20 ميجا، بدون بيانات مرضى)</label><input type="file" id="q_file" accept=".pdf,.doc,.docx,image/*"></div><div id="pl_info" style="color:#667;font-size:13px;margin-bottom:6px"></div><div class="err" id="q_err"></div><button class="btn gold" id="q_save">حفظ ورفع</button>`);
+  openModal(`<h3>رفع سياسة جديدة</h3>`+facSel(hq?(st.fac||null):me.facility_id)+`<div class="f"><label>كود المعيار</label>${codeBox('pl_mcb','',false)}</div><div class="f"><label>عنوان السياسة</label><input id="q_title"></div><div class="f"><label>ملاحظة (اختياري)</label><textarea id="q_note" rows="2" style="width:100%"></textarea></div><div class="f"><label>ملف السياسة (PDF أو Word أو صورة، حتى 20 ميجا، بدون بيانات مرضى)</label>${fileIn('q_file')}</div><div id="pl_info" style="color:#667;font-size:13px;margin-bottom:6px"></div><div class="err" id="q_err"></div><button class="btn gold" id="q_save">حفظ ورفع</button>`);
   const info=()=>{const fid=$('#q_fac').value;if(!code){$('#pl_info').textContent='';return}const n=rows.filter(r=>r.facility_id===fid&&(r.details||{}).standard_code===code).length;$('#pl_info').textContent=n?`يوجد ${n} إصدار سابق لنفس المنشأة والمعيار. الرفع هيضيف إصدار جديد (رقم ${n+1}) والقديم يفضل محفوظ.`:'أول سياسة لهذا المعيار في هذه المنشأة (إصدار 1).'};
   wireCodeBox('pl_mcb',c=>{code=c;info()},false);
   $('#q_fac').onchange=info;
   $('#q_save').onclick=async()=>{
-   const er=$('#q_err'),t=$('#q_title').value.trim(),f=$('#q_file').files[0],fid=$('#q_fac').value;
+   const er=$('#q_err'),t=$('#q_title').value.trim(),f=pickFile('q_file'),fid=$('#q_fac').value;
    if(!code||!(POLSTD||[]).some(s=>s.code===code)){er.textContent='اختر كود المعيار من القائمة';return}
    if(!t){er.textContent='اكتب عنوان السياسة';return}
    if(!f){er.textContent='اختر ملف السياسة';return}
@@ -412,7 +415,7 @@ PAGES.pol=async function(){
    const vn=(count||0)+1;
    const {data:{user}}=await sb.auth.getUser();
    const ins=await sb.from('policies').insert({facility_id:fid,title:t,status:'open',details:{standard_code:code,code:code,version_no:vn,note:$('#q_note').value.trim()},created_by:user.id}).select().single();
-   if(ins.error||!ins.data){er.textContent='تعذر الحفظ (صلاحية)';$('#q_save').disabled=false;return}
+   if(ins.error||!ins.data){er.textContent=saveErr(ins.error);$('#q_save').disabled=false;return}
    const rec=Object.assign({},ins.data,{code:code});
    const ok=await putFile('policies',rec,f,m=>er.textContent=m,'policies');
    if(!ok){await sb.from('policies').delete().eq('id',ins.data.id);$('#q_save').disabled=false;return}
@@ -491,7 +494,7 @@ PAGES.cs=async function(){
  function edit(cid){
   const r=byKey[st.fac+'|'+st.month+'|'+cid],d=(r&&r.details)||{},s=d.scores||[];
   openModal(`<h3>${CNAME[cid]} - ${st.month}</h3>`+CRIT.map((c,i)=>`<div class="f"><label>${c}</label><select id="cs_s${i}"><option value="">-</option>${[0,1,2].map(v=>`<option value="${v}" ${String(s[i])===String(v)?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')+
-   `<div class="f"><label>موعد الاجتماع القادم</label><input type="date" id="cs_nm" value="${esc(d.next_meeting||'')}"></div><div class="f"><label>عدد التوصيات المنفذة من اجتماع الشهر السابق</label><input type="number" min="0" id="cs_im" value="${esc(d.implemented??'')}"></div><div class="f"><label>إجمالي توصيات الاجتماع السابق</label><input type="number" min="0" id="cs_tt" value="${esc(d.total??'')}"></div><div class="f"><label>ملاحظات</label><textarea id="cs_nt" rows="3" style="width:100%">${esc(d.notes||'')}</textarea></div><div class="f"><label>محضر الاجتماع (ملف اختياري، حتى 20 ميجا، بدون بيانات مرضى)</label><input type="file" id="cs_file"></div><div class="err" id="cs_err"></div><button class="btn gold" id="cs_save">حفظ</button> `+(r?`<button class="btn sm ghost" id="cs_files">ملفات اللجنة (تنزيل / رفع إضافي)</button>`:''));
+   `<div class="f"><label>موعد الاجتماع القادم</label><input type="date" id="cs_nm" value="${esc(d.next_meeting||'')}"></div><div class="f"><label>عدد التوصيات المنفذة من اجتماع الشهر السابق</label><input type="number" min="0" id="cs_im" value="${esc(d.implemented??'')}"></div><div class="f"><label>إجمالي توصيات الاجتماع السابق</label><input type="number" min="0" id="cs_tt" value="${esc(d.total??'')}"></div><div class="f"><label>ملاحظات</label><textarea id="cs_nt" rows="3" style="width:100%">${esc(d.notes||'')}</textarea></div><div class="f"><label>محضر الاجتماع (ملف اختياري، حتى 20 ميجا، بدون بيانات مرضى)</label>${fileIn('cs_file')}</div><div class="err" id="cs_err"></div><button class="btn gold" id="cs_save">حفظ</button> `+(r?`<button class="btn sm ghost" id="cs_files">ملفات اللجنة (تنزيل / رفع إضافي)</button>`:''));
   $('#cs_save').onclick=async()=>{
    const sc=CRIT.map((_,i)=>$('#cs_s'+i).value);
    if(sc.some(x=>x==='')){$('#cs_err').textContent='أكمل كل المعايير (0 أو 1 أو 2)';return}
@@ -500,8 +503,8 @@ PAGES.cs=async function(){
    const det={scores:sc.map(Number),next_meeting:$('#cs_nm').value,implemented:im===''?null:+im,total:tt===''?null:+tt,notes:$('#cs_nt').value};
    const row={facility_id:st.fac,month:st.month,committee:cid,title:CNAME[cid]+' - '+st.month,status:'open',details:det,updated_at:new Date().toISOString()};
    const res=await sb.from('committee_scores').upsert(row,{onConflict:'facility_id,month,committee'}).select().single();
-   if(res.error){$('#cs_err').textContent='تعذر الحفظ (صلاحية)';return}
-   const fl=$('#cs_file')&&$('#cs_file').files[0];
+   if(res.error){$('#cs_err').textContent=saveErr(res.error);return}
+   const fl=pickFile('cs_file');
    if(fl){const ok=await putFile('committee_scores',res.data,fl,t=>{$('#cs_err').textContent=t});if(!ok)return}
    closeModal();await PAGES.cs();if(!r&&!fl&&PAGES._cs.edit)PAGES._cs.edit(cid);
   };
@@ -562,7 +565,7 @@ PAGES.psikpi=async function(){
   const resp=(monthRows.find(r=>r.facility_id===st.fac&&r.responsible)||{}).responsible||'';
   body=`<div class="card" style="margin-bottom:10px"><b>${esc(f?f.name_ar:'')}</b> - المتوسط العام: ${kBadge(a.avg)} (${a.n} من ${KPIS.length} مؤشر)</div>
   <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المؤشر</th><th>البسط</th><th>المقام</th><th>النسبة</th></tr></thead><tbody>${KPIS.map(k=>{const r=map[key(st.fac,st.month,k[0])];return `<tr><td><div>${k[1]}</div><div style="font-size:11px;color:#667;line-height:1.5">البسط: ${esc(k[2])}<br>المقام: ${esc(k[3])}</div></td><td><input class="kpi_in" data-k="${k[0]}" data-f="num" type="number" min="0" step="any" style="width:90px" title="البسط: ${esc(k[2])}" value="${r&&r.num!==null?r.num:''}"></td><td><input class="kpi_in" data-k="${k[0]}" data-f="den" type="number" min="0" step="any" style="width:90px" title="المقام: ${esc(k[3])}" value="${r&&r.den!==null?r.den:''}"></td><td id="kp_${k[0]}">${kBadge(r?kPct(r.num,r.den):null)}</td></tr>`}).join('')}</tbody></table></div>
-  <div class="card" style="margin-top:10px"><div class="f"><label>مسؤول المؤشرات بالمنشأة</label><input id="kp_resp" value="${esc(resp)}"></div><div class="f"><label>المؤشرات الشهرية معتمدة (ملف)</label><input type="file" id="kp_f1"></div><div class="f"><label>استمارة التطبيق اليومية (ملف)</label><input type="file" id="kp_f2"></div><div class="err" id="kp_err"></div><button class="btn gold" id="kp_save">حفظ المؤشرات</button> <span id="kp_ok" style="color:#1a8f4c"></span></div>
+  <div class="card" style="margin-top:10px"><div class="f"><label>مسؤول المؤشرات بالمنشأة</label><input id="kp_resp" value="${esc(resp)}"></div><div class="f"><label>المؤشرات الشهرية معتمدة (ملف)</label>${fileIn('kp_f1')}</div><div class="f"><label>استمارة التطبيق اليومية (ملف)</label>${fileIn('kp_f2')}</div><div class="err" id="kp_err"></div><button class="btn gold" id="kp_save">حفظ المؤشرات</button> <span id="kp_ok" style="color:#1a8f4c"></span></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const ps=KPIS.map(k=>{const r=map[key(st.fac,m,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const p=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*10)/10:null;return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${kCol(p)};height:14px;border-radius:6px"></div></div><span style="width:60px">${kBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
  $('#main').innerHTML=title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (xlsx) للشهر</button>')+
@@ -580,9 +583,9 @@ PAGES.psikpi=async function(){
   const rows=KPIS.map(k=>{const n=document.querySelector(`.kpi_in[data-k="${k[0]}"][data-f="num"]`).value;const d=document.querySelector(`.kpi_in[data-k="${k[0]}"][data-f="den"]`).value;return {facility_id:st.fac,month:st.month,kpi:k[0],num:n===''?null:+n,den:d===''?null:+d,responsible:resp,updated_at:new Date().toISOString()}}).filter(r=>r.num!==null||r.den!==null);
   if(!rows.length){er.textContent='أدخل رقم واحد على الأقل';return}
   const res=await sb.from('psikpi_values').upsert(rows,{onConflict:'facility_id,month,kpi'});
-  if(res.error){er.textContent='تعذر الحفظ (صلاحية)';return}
+  if(res.error){er.textContent=saveErr(res.error);return}
   er.textContent='';
-  const f1=$('#kp_f1').files[0],f2=$('#kp_f2').files[0];
+  const f1=pickFile('kp_f1'),f2=pickFile('kp_f2');
   const rec={facility_id:st.fac,month:st.month,id:st.fac};
   if(f1){const ok=await putFile('kpi_files',rec,f1,t=>{er.textContent='المؤشرات المعتمدة: '+t},st.month);if(!ok)return}
   if(f2){const ok=await putFile('kpi_files',rec,f2,t=>{er.textContent='استمارة التطبيق: '+t},st.month);if(!ok)return}
