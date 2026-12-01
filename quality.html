@@ -258,7 +258,7 @@ const PAGES={
 async home(){
   const cnt=async(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});if(f)q=f(q);const {count}=await q;return count??0};
   const [nf,nd,nu,ns]=await Promise.all([cnt('facilities'),cnt('departments'),cnt('profiles',q=>q.eq('status','active')),cnt('gahar_standards')]);
-  const soon=[['⚠️','الحوادث (OVR)'],['📈','مؤشرات KPI'],['🛡️','إدارة المخاطر'],['🧯','عدم المطابقة'],['🔄','خطط التحسين CAPA'],['✅','التقييم الداخلي'],['🎓','التدريب'],['📋','السياسات'],['📊','التقارير']];
+  const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   $('#main').innerHTML=`
   <div class="hero"><img class="av" src="doc.jpg" alt=""><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="av" src="nurse.jpg" alt=""></div>
   <div class="cards">
@@ -268,12 +268,7 @@ async home(){
    <div class="c"><div class="n">${ns}</div><div class="l">معايير GAHAR المحمّلة</div></div>
   </div>
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
-  <div class="mods">
-   <div class="mod" onclick="go('gahar')"><i>📚</i>معايير GAHAR</div>
-   <div class="mod" onclick="go('fac')"><i>🏥</i>المنشآت</div>
-   <div class="mod" onclick="go('dep')"><i>🧩</i>الأقسام</div>
-   ${soon.map(s=>`<div class="mod soon"><span class="tag">قريباً</span><i>${s[0]}</i>${s[1]}</div>`).join('')}
-  </div>`;
+  <div class="mods">${tiles}</div>`;
 },
 async dir(){
   await loadFacs();
