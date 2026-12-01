@@ -1,0 +1,59 @@
+(function(){
+const V='20261201a';
+const SECS=[
+ {id:'s1',sh:'السياسات',ic:'🗂️',t:'تنظيم العمل وتطوير السياسات',p:'مراجعة دورية للسياسات حتى تواكب أحدث معايير الجودة، مع توضيح الأدوار والمسؤوليات وتدريب الكوادر الطبية ومتابعة النتائج.',tags:['تحديث مستمر','هيكل تنظيمي واضح','تهيئة الكوادر'],img:'policies'},
+ {id:'s2',sh:'التحسين المستمر',ic:'🔄',t:'محرك التحسين المستمر FOCUS-PDCA',p:'فرق سلامة نشطة في المستشفيات والإدارات الصحية تجتمع شهرياً لمتابعة الإجراءات، وتنفذ مشروعات التحسين بمنهجية FOCUS-PDCA.',tags:['فرق السلامة','اجتماعات شهرية','تدريب مكثف'],img:'focus'},
+ {id:'s3',sh:'الابتكار والتلعيب',ic:'🎮',t:'الابتكار في نشر ثقافة السلامة',p:'نحوّل التعلم إلى لعبة. مسابقة «نجم السلامة الرمضاني» وتحدي الفيديو الأسبوعي «اكتشف الخطأ» يشجعان الكوادر على التقاط الخطأ وربطه بالمعيار الصحيح.',tags:['التلعيب Gamification','مسابقة رمضانية','فيديو أسبوعي'],img:'gamification',img2:'challenge',cap2:'تحدي جهار 2025: أربع محطات تغطي تعريف المريض، مخاطر السقوط، النتائج الحرجة، والإنعاش القلبي الرئوي.'},
+ {id:'s4',sh:'حملة 365',ic:'♾️',t:'حملة 365 يوم سلامة',p:'حملة مستمرة طوال العام: أنشطة توعوية يومية ورسائل مبسطة داخل المنشآت وفيديوهات قصيرة، لرفع الوعي وبناء الثقة بين المريض والمنظومة.',tags:['توعية يومية','رسائل مبسطة','فيديوهات قصيرة'],img:'campaign365'},
+ {id:'s5',sh:'الإبلاغ OVR',ic:'📲',t:'السرعة والشفافية في الإبلاغ عن الأحداث OVR',p:'خدمة إبلاغ إلكترونية عن الأحداث العارضة تعمل بمسح رمز سريع من الهاتف. فُعّلت في مستشفيات مطروح العام والنجيلة والحمام ومارينا، والتعميم جارٍ.',tags:['إبلاغ لحظي','أدوية ومعدات ودم','تعميم جارٍ'],img:'ovr',phone:true},
+ {id:'s6',sh:'مؤشرات الأداء',ic:'📈',t:'مؤشرات الأداء KPIs',p:'قياس دقيق يدعم القرار: سقوط المرضى، الإبلاغ عن النتائج الحرجة، فريق الاستجابة السريعة، والأوامر الشفوية. وتُجمع البيانات من الأقسام عبر استمارات إلكترونية.',tags:['سقوط المرضى','النتائج الحرجة','RRT','الأوامر الشفوية'],img:'kpi'},
+ {id:'s7',sh:'ثقافة السلامة',ic:'🌐',t:'النظام البيئي لثقافة السلامة',p:'الإنجاز الحقيقي أن تعمل المبادرات معاً كمنظومة واحدة: تمكين المريض، وتمكين تقني، وتمكين معرفي، وتفاعل ثقافي، يشارك فيها الجميع.',tags:['تمكين المريض','تمكين تقني','تمكين معرفي','تفاعل ثقافي'],img:'ecosystem'}
+];
+const css=`
+.ach-hero{background:linear-gradient(120deg,var(--navy),var(--blue2));color:#fff;border-radius:22px;padding:22px 24px;margin-bottom:18px;box-shadow:0 10px 28px #1b4fa340;position:relative;overflow:hidden}
+.ach-hero:after{content:"";position:absolute;inset-inline-start:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(#f3cf6a55,transparent 70%)}
+.ach-hero h3{font-size:22px;font-weight:800;position:relative}.ach-hero p{opacity:.92;margin-top:6px;font-size:14px;line-height:1.9;position:relative;max-width:760px}
+.ach-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.ach-chips a{background:#fff;border:1px solid #e3ebf8;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;color:var(--blue);cursor:pointer;box-shadow:0 3px 10px #1b4fa310;transition:.12s}
+.ach-chips a:active{transform:scale(.96)}
+.ach-card{background:#fff;border-radius:var(--r);border:1px solid #e3ebf8;box-shadow:0 6px 20px #1b4fa31a;margin-bottom:18px;overflow:hidden;display:grid;grid-template-columns:1.05fr 1fr;scroll-margin-top:12px}
+.ach-card.alt .ach-tx{order:2}
+.ach-tx{padding:22px 24px;display:flex;flex-direction:column;justify-content:center}
+.ach-n{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ach-n b{width:38px;height:38px;border-radius:12px;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.ach-tx h3{color:var(--navy);font-size:18px;font-weight:800;line-height:1.5}
+.ach-tx p{color:var(--ink);line-height:2;font-size:14.5px}
+.ach-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ach-im{background:#eef3fc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+.ach-im img,.ach-comm img{cursor:zoom-in}.ach-im img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 6px 18px #0f327033}
+.ach-im.ph img{max-width:230px}
+.ach-im small{color:var(--mut);font-size:12.5px;line-height:1.8;text-align:center}
+.ach-comm{background:#fff;border-radius:var(--r);border:1px solid #e3ebf8;box-shadow:0 6px 20px #1b4fa31a;overflow:hidden;margin-bottom:18px}
+.ach-comm img{width:100%;max-height:430px;object-fit:cover;object-position:center 30%;display:block}
+.ach-comm .cb{padding:18px 22px}
+.ach-comm h3{color:var(--navy);font-size:18px;font-weight:800;margin-bottom:6px}
+.ach-comm p{line-height:2;font-size:14.5px}
+.ach-ppl{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ach-ppl div{flex:1 1 220px;background:var(--bg);border:1px solid #e3ebf8;border-radius:14px;padding:10px 14px;font-size:13px;color:var(--mut)}
+.ach-ppl b{display:block;color:var(--navy);font-size:14.5px;margin-top:2px}
+@media(max-width:820px){.ach-card{grid-template-columns:1fr}.ach-card.alt .ach-tx{order:0}.ach-tx{padding:16px 16px 14px}.ach-hero{padding:16px}.ach-hero h3{font-size:18px}.ach-im.ph img{max-width:200px}.ach-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.ach-chips a{white-space:nowrap}}
+`;
+if(!document.getElementById('achCss')){const s=document.createElement('style');s.id='achCss';s.textContent=css;document.head.appendChild(s)}
+const im=n=>`achv/${n}.jpg?v=${V}`;
+window.achZoom=src=>openModal(`<img src="${src}" style="width:100%;max-height:78vh;object-fit:contain;border-radius:14px;display:block"><button class="btn ghost" style="margin-top:10px;width:100%" onclick="closeModal()">إغلاق</button>`);
+PAGES.ach=function(){
+  const secs=SECS.map((s,i)=>`<section class="ach-card${i%2?' alt':''}" id="ach_${s.id}">
+   <div class="ach-tx"><div class="ach-n"><b>${s.ic}</b><h3>${s.t}</h3></div><p>${s.p}</p><div class="ach-tags">${s.tags.map(t=>`<span class="badge">${t}</span>`).join('')}</div></div>
+   <div class="ach-im${s.phone?' ph':''}"><img src="${im(s.img)}" alt="${esc(s.t)}" loading="lazy" onclick="achZoom(this.src)">${s.img2?`<img src="${im(s.img2)}" alt="" loading="lazy" onclick="achZoom(this.src)"><small>${s.cap2}</small>`:''}</div></section>`).join('');
+  $('#main').innerHTML=title('انجازات إدارة سلامة المرضى بمطروح')+
+  `<div class="ach-hero"><h3>سلامة المرضى أولوية، وهذه خطواتنا</h3><p>سبع محطات تلخص عمل إدارة سلامة المرضى بمطروح: من تنظيم العمل وتطوير السياسات إلى بناء ثقافة سلامة يشارك فيها المجتمع كله.</p></div>
+   <div class="ach-chips">${SECS.map((s,i)=>`<a onclick="document.getElementById('ach_${s.id}').scrollIntoView({behavior:'smooth',block:'start'})">${s.ic} ${s.sh}</a>`).join('')}<a onclick="document.getElementById('ach_comm').scrollIntoView({behavior:'smooth',block:'start'})">🤝 المشاركة المجتمعية</a></div>
+   ${secs}
+   <section class="ach-comm" id="ach_comm"><img src="${im('community')}" alt="المشاركة المجتمعية" loading="lazy" onclick="achZoom(this.src)"><div class="cb"><h3>المشاركة المجتمعية</h3><p>المنظومة الصحية جزء من نسيج مطروح. نمد الرعاية إلى ما وراء أسوار المستشفيات، ونكرّم الشركاء الذين يصنعون معنا هذا النجاح.</p>
+   <div class="ach-ppl"><div>وكيل وزارة الصحة بمطروح<b>د/ محمد يحيى بدران</b></div><div>مدير إدارة سلامة المرضى<b>د/ ليلي صلاح عباس</b></div></div></div></section>`;
+};
+try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='ach'))GM.splice(1,0,['ach','🏆','انجازات سلامة المرضى بمطروح'])}catch(e){}
+try{const _ma=modAllowed;modAllowed=k=>k==='ach'?!!(me&&isHQ()):_ma(k)}catch(e){}
+if(!NAV.some(n=>n[0]==='ach')){const at=NAV.findIndex(n=>n[0]==='dir');NAV.splice(at<0?1:at+1,0,['ach','🏆','انجازات إدارة سلامة المرضى بمطروح',isHQ])}
+if(typeof me!=='undefined'&&me)buildNav();
+})();
