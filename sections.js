@@ -17,6 +17,9 @@ const MODS={
  trainings:{r:'trn',icon:'🎓',name:'التدريب',fields:[['session_date','date','تاريخ الجلسة'],['trainer','text','المدرب'],['attendees','text','عدد الحضور'],['topic','area','الموضوع']]}
 };
 const CAN_W=()=>me&&me.role!=='viewer';
+(function(){if(document.getElementById('dlb_css'))return;const st=document.createElement('style');st.id='dlb_css';st.textContent='.dlb{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;cursor:pointer;border-radius:12px;padding:7px 14px;font:inherit;font-weight:700;font-size:13px;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;box-shadow:0 3px 0 var(--navy),0 6px 12px #0f32703a;transition:.1s;white-space:nowrap;text-decoration:none}.dlb:active{transform:translateY(2px);box-shadow:0 1px 0 var(--navy)}.dlb svg{width:16px;height:16px;flex:none}.dlb[disabled]{opacity:.55;pointer-events:none}@media(max-width:640px){.dlb{width:100%;padding:12px 14px;font-size:15px}}';document.head.appendChild(st)})();
+const DLI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>';
+const dlb=(label,attrs)=>`<button type="button" class="dlb" ${attrs||''}>${DLI}<span>${label}</span></button>`;
 const CAN_MIN=()=>me&&(me.role==='master_admin'||me.role==='super_admin');
 function inp(f,v){const [k,t,l,o]=f;v=v??'';
  if(t==='select')return `<div class="f"><label>${l}</label><select id="q_${k}">${o.map(x=>`<option value="${esc(x[0])}" ${String(x[0])===String(v)?'selected':''}>${esc(x[1])}</option>`).join('')}</select></div>`;
@@ -284,9 +287,9 @@ let FLIST=[];
 async function filesFor(table,rec){
  const {data}=await sb.from('qfiles').select('*').eq('link_table',table).eq('link_id',rec.id).order('created_at',{ascending:false});
  FLIST=data||[];
- openModal(`<h3>ملفات: ${esc(rec.title)}</h3>`+(FLIST.map((f,i)=>`<div style="padding:6px 0;border-bottom:1px solid #edf2fb">${table==='committee_scores'&&!CAN_MIN()?'<span>✔ ملف مرفوع</span>':`<a href="#" data-i="${i}">${esc(f.file_name||f.title)}</a>`}</div>`).join('')||'<p>لا توجد ملفات</p>')+(CAN_W()?`<div class="f"><label>رفع ملف (حتى 20 ميجا، بدون بيانات مرضى)</label>${fileIn('q_file')}</div><div class="err" id="q_ferr"></div><button class="btn gold" id="q_up">رفع</button>`:''));
+ openModal(`<h3>ملفات: ${esc(rec.title)}</h3>`+(FLIST.map((f,i)=>`<div style="padding:6px 0;border-bottom:1px solid #edf2fb">${table==='committee_scores'&&!CAN_MIN()?'<span>✔ ملف مرفوع</span>':`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span style="word-break:break-all">${esc(f.file_name||f.title)}</span>${dlb('تحميل','data-i="'+i+'"')}</div>`}</div>`).join('')||'<p>لا توجد ملفات</p>')+(CAN_W()?`<div class="f"><label>رفع ملف (حتى 20 ميجا، بدون بيانات مرضى)</label>${fileIn('q_file')}</div><div class="err" id="q_ferr"></div><button class="btn gold" id="q_up">رفع</button>`:''));
  const b=$('#q_up');if(b)b.onclick=()=>upload(table,rec);
- document.querySelectorAll('#mb a[data-i]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(FLIST[+a.dataset.i])});
+ document.querySelectorAll('#mb button[data-i]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(FLIST[+a.dataset.i])});
 }
 async function dl(f){
  try{
@@ -313,7 +316,7 @@ async function viewFile(f){
   const j=await res.json();if(!j.ok){alert(j.e==='role'?'غير مسموح لك بفتح هذا الملف':'تعذر فتح الملف');return}
   const bin=atob(j.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([u8],{type:j.mime}));
-  openModal(`<h3>${esc(j.name||'')}</h3><img id="vf_img" src="${url}" style="max-width:100%;border-radius:8px"><p><a class="btn sm" href="${url}" download="${esc(j.name||'file')}">تنزيل</a></p>`);
+  openModal(`<h3>${esc(j.name||'')}</h3><img id="vf_img" src="${url}" style="max-width:100%;border-radius:8px"><p><a class="dlb" href="${url}" download="${esc(j.name||'file')}">${DLI}<span>تحميل</span></a></p>`);
  }catch(e){alert('تعذر فتح الملف')}
 }
 async function putFile(table,rec,f,msg,cat){
@@ -402,8 +405,8 @@ PAGES.pol=async function(){
  const draw=()=>{
   const q=st.q.trim().toLowerCase();
   const list=rows.filter(r=>{const d=r.details||{};return (!st.fac||r.facility_id===st.fac)&&(!st.code||d.standard_code===st.code)&&(!st.last||latest[r.facility_id+'|'+(d.standard_code||'')]===r)&&(!q||(r.title+' '+(d.standard_code||'')+' '+facName(r.facility_id)).toLowerCase().includes(q))});
-  $('#pl_t').innerHTML=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>كود المعيار</th><th>عنوان السياسة</th><th>الإصدار</th><th>الحالة</th><th>رفعها</th><th>التاريخ</th><th>الملف</th></tr></thead><tbody>${error?'<tr><td colspan=8>تعذر التحميل</td></tr>':list.length?list.map(r=>{const d=r.details||{},f=fileOf(r.id),isL=latest[r.facility_id+'|'+(d.standard_code||'')]===r;return `<tr><td>${esc(facName(r.facility_id))}</td><td><b>${esc(d.standard_code||'-')}</b></td><td>${esc(r.title)}</td><td>${esc(d.version_no||'')}</td><td>${isL?'<span style="color:#1a8f4c;font-weight:700">الأحدث</span>':'<span style="color:#889">إصدار سابق</span>'}</td><td>${esc(users[r.created_by]||'')}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td><td>${f?`<a href="#" data-f="${f.id}">فتح</a>`:'-'}</td></tr>`}).join(''):'<tr><td colspan=8>لا توجد سياسات</td></tr>'}</tbody></table></div>`;
-  document.querySelectorAll('#pl_t a[data-f]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(files.find(x=>x.id===a.dataset.f))});
+  $('#pl_t').innerHTML=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>كود المعيار</th><th>عنوان السياسة</th><th>الإصدار</th><th>الحالة</th><th>رفعها</th><th>التاريخ</th><th>الملف</th></tr></thead><tbody>${error?'<tr><td colspan=8>تعذر التحميل</td></tr>':list.length?list.map(r=>{const d=r.details||{},f=fileOf(r.id),isL=latest[r.facility_id+'|'+(d.standard_code||'')]===r;return `<tr><td>${esc(facName(r.facility_id))}</td><td><b>${esc(d.standard_code||'-')}</b></td><td>${esc(r.title)}</td><td>${esc(d.version_no||'')}</td><td>${isL?'<span style="color:#1a8f4c;font-weight:700">الأحدث</span>':'<span style="color:#889">إصدار سابق</span>'}</td><td>${esc(users[r.created_by]||'')}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td><td>${f?dlb('تحميل','data-f="'+f.id+'"'):'-'}</td></tr>`}).join(''):'<tr><td colspan=8>لا توجد سياسات</td></tr>'}</tbody></table></div>`;
+  document.querySelectorAll('#pl_t button[data-f]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(files.find(x=>x.id===a.dataset.f))});
  };
  draw();
  wireCodeBox('pl_cb',c=>{st.code=c;draw()},true);
@@ -464,7 +467,7 @@ PAGES.cs=async function(){
   const ps=COMMS.map(c=>csPct(byKey[st.fac+'|'+st.month+'|'+c[0]]));
   const months=[...new Set(all.filter(r=>r.facility_id===st.fac).map(r=>r.month))].sort().reverse();
   body=`<div class="card" style="margin-bottom:10px"><b>${esc(f?f.name_ar:'')}</b> - متوسط الشهر: ${csBadge(csAvg(ps))}</div>
-  <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>اللجنة</th><th>النسبة</th><th>الاجتماع القادم</th><th>التوصيات المنفذة / الإجمالي</th><th>المحضر</th><th></th></tr></thead><tbody>${COMMS.map((c,i)=>{const r=byKey[st.fac+'|'+st.month+'|'+c[0]],d=(r&&r.details)||{};return `<tr><td>${c[1]}</td><td>${csBadge(ps[i])}</td><td>${esc(d.next_meeting||'-')}</td><td>${r?esc((d.implemented??'-')+' / '+(d.total??'-')):'-'}</td><td>${r&&FM[r.id]?(!CAN_MIN()?'<span style="color:#1e8449">✔ تم رفع المحضر</span>':`<button class="btn sm" data-m="${c[0]}">📎 فتح المحضر${FM[r.id].length>1?' ('+FM[r.id].length+')':''}</button>`):(r?'<span style="color:#c0392b">لا يوجد محضر</span>':'-')}</td><td>${CAN_W()?`<button class="btn sm ghost" data-c="${c[0]}">${r?'تعديل':'إدخال'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>اللجنة</th><th>النسبة</th><th>الاجتماع القادم</th><th>التوصيات المنفذة / الإجمالي</th><th>المحضر</th><th></th></tr></thead><tbody>${COMMS.map((c,i)=>{const r=byKey[st.fac+'|'+st.month+'|'+c[0]],d=(r&&r.details)||{};return `<tr><td>${c[1]}</td><td>${csBadge(ps[i])}</td><td>${esc(d.next_meeting||'-')}</td><td>${r?esc((d.implemented??'-')+' / '+(d.total??'-')):'-'}</td><td>${r&&FM[r.id]?(!CAN_MIN()?'<span style="color:#1e8449">✔ تم رفع المحضر</span>':dlb('تحميل المحضر'+(FM[r.id].length>1?' ('+FM[r.id].length+')':''),'data-m="'+c[0]+'"')):(r?'<span style="color:#c0392b">لا يوجد محضر</span>':'-')}</td><td>${CAN_W()?`<button class="btn sm ghost" data-c="${c[0]}">${r?'تعديل':'إدخال'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const p=csAvg(COMMS.map(c=>csPct(byKey[st.fac+'|'+m+'|'+c[0]])));return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${csCol(p)};height:14px;border-radius:6px"></div></div><span style="width:45px">${csBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
  $('#main').innerHTML=title('📋 تقييم أداء اللجان','<button class="btn sm ghost" id="cs_exp">تصدير Excel (xlsx) للشهر</button>')+
@@ -571,7 +574,7 @@ PAGES.psikpi=async function(){
  const visFacs=hq?facs:facs.filter(f=>f.id===me.facility_id);
  const monthRows=all.filter(r=>r.month===st.month);
  const avgFor=f=>{const ps=KPIS.map(k=>{const r=map[key(f,st.month,k[0])];return r?kPct(r.num,r.den):null});const v=ps.filter(x=>x!==null);return {avg:v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null,n:v.length}};
- let body='';
+ let body='';let KF=[];
  if(error)body='<div class="err">تعذر التحميل</div>';
  else if(st.fac==='all'){
   body=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>المؤشرات المسجلة</th><th>المتوسط العام</th><th>أقل مؤشر</th></tr></thead><tbody>${visFacs.map(f=>{const a=avgFor(f.id);const ps=KPIS.map(k=>{const r=map[key(f.id,st.month,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const min=ps.length?Math.min(...ps):null;return `<tr data-f="${f.id}" style="cursor:pointer"><td>${esc(f.name_ar)}</td><td>${a.n} / ${KPIS.length}</td><td>${kBadge(a.avg)}</td><td>${min===null?'-':kBadge(min)}</td></tr>`}).join('')}</tbody></table></div><p style="color:#667">اضغط على مستشفى لإدخال المؤشرات.</p>`;
@@ -580,14 +583,17 @@ PAGES.psikpi=async function(){
   const a=avgFor(st.fac);
   const months=[...new Set(all.filter(r=>r.facility_id===st.fac).map(r=>r.month))].sort().reverse();
   const resp=(monthRows.find(r=>r.facility_id===st.fac&&r.responsible)||{}).responsible||'';
+  const kq=await sb.from('qfiles').select('*').eq('link_table','kpi_files').eq('link_id',st.fac).eq('category',st.month).order('created_at',{ascending:false});KF=kq.data||[];
   body=`<div class="card" style="margin-bottom:10px"><b>${esc(f?f.name_ar:'')}</b> - المتوسط العام: ${kBadge(a.avg)} (${a.n} من ${KPIS.length} مؤشر)</div>
   <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المؤشر</th><th>البسط</th><th>المقام</th><th>النسبة</th></tr></thead><tbody>${KPIS.map(k=>{const r=map[key(st.fac,st.month,k[0])];return `<tr><td><div>${k[1]}</div><div style="font-size:11px;color:#667;line-height:1.5">البسط: ${esc(k[2])}<br>المقام: ${esc(k[3])}</div></td><td><input class="kpi_in" data-k="${k[0]}" data-f="num" type="number" min="0" step="any" style="width:90px" title="البسط: ${esc(k[2])}" value="${r&&r.num!==null?r.num:''}"></td><td><input class="kpi_in" data-k="${k[0]}" data-f="den" type="number" min="0" step="any" style="width:90px" title="المقام: ${esc(k[3])}" value="${r&&r.den!==null?r.den:''}"></td><td id="kp_${k[0]}">${kBadge(r?kPct(r.num,r.den):null)}</td></tr>`}).join('')}</tbody></table></div>
   <div class="card" style="margin-top:10px"><div class="f"><label>مسؤول المؤشرات بالمنشأة</label><input id="kp_resp" value="${esc(resp)}"></div><div class="f"><label>المؤشرات الشهرية معتمدة (ملف)</label>${fileIn('kp_f1')}</div><div class="f"><label>استمارة التطبيق اليومية (ملف)</label>${fileIn('kp_f2')}</div><div class="err" id="kp_err"></div><button class="btn gold" id="kp_save">حفظ المؤشرات</button> <span id="kp_ok" style="color:#1a8f4c"></span></div>
+  <div class="card" style="margin-top:10px"><b>ملفات الشهر</b><div style="margin-top:8px">${KF.length?KF.map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0"><span style="word-break:break-all">${esc(x.file_name||x.title)}</span>${dlb('تحميل','data-k="'+i+'"')}</div>`).join(''):'<span style="color:#667">لا توجد ملفات لهذا الشهر</span>'}</div></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const ps=KPIS.map(k=>{const r=map[key(st.fac,m,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const p=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*10)/10:null;return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${kCol(p)};height:14px;border-radius:6px"></div></div><span style="width:60px">${kBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
  $('#main').innerHTML=title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (xlsx) للشهر</button>')+
   `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="kp_m" value="${st.month}"></div><div class="f" style="margin:0"><label>إلى شهر (للفترة، اختياري)</label><input type="month" id="kp_m2" value="${st.to||''}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="kp_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
   '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. النسبة = البسط ÷ المقام. اللون: 80% فأكثر أخضر، 50% إلى أقل من 80% أصفر، أقل من 50% أحمر.</div>'+body;
+ document.querySelectorAll('#main button[data-k]').forEach(b=>b.onclick=()=>viewFile(KF[+b.dataset.k]));
  $('#kp_m2').onchange=e=>{st.to=e.target.value;PAGES.psikpi()};
  $('#kp_m').onchange=e=>{if(e.target.value){st.month=e.target.value;PAGES.psikpi()}};
  const sf=$('#kp_f');if(sf)sf.onchange=e=>{st.fac=e.target.value;PAGES.psikpi()};
