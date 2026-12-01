@@ -649,12 +649,14 @@ PAGES.space=async function(){
  let d;try{d=await post({op:'sp_list'})}catch(e){d=null}
  if(!d||!d.ok){const em=(d&&d.e==='auth')?'انتهت صلاحية الجلسة. حدّث الصفحة وأعد المحاولة، وإذا تكرر سجّل الدخول من جديد.':(d&&d.e?' ('+esc(d.e)+')':'');$('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="err">تعذر تحميل بيانات المساحة '+em+'</div>';return}
  const months=Object.keys(d.months).sort().reverse();
+ const files=(d.files||[]).slice().sort(function(a,b){return (b.month+'-'+b.hospital+'-'+b.name).localeCompare(a.month+'-'+a.hospital+'-'+a.name)});
  const pct=d.limit?Math.min(100,Math.round(d.used/d.limit*100)):0;
  let tf=0,tb=0;months.forEach(m=>{tf+=d.months[m].files;tb+=d.months[m].bytes});
  $('#main').innerHTML=title('💾 مساحة درايف','')+
   `<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:18px;flex-wrap:wrap"><div><small>المستخدم من درايف</small><div style="font-size:20px;font-weight:800">${fb(d.used)}</div></div><div><small>الحد الكلي</small><div style="font-size:20px;font-weight:800">${fb(d.limit)}</div></div><div><small>ملفات المنصة</small><div style="font-size:20px;font-weight:800">${fb(tb)} (${tf} ملف)</div></div></div><div style="height:10px;background:#edf2fb;border-radius:6px;margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>=90?'#c0392b':pct>=70?'#e0a800':'#2e9e5b'}"></div></div><small>${pct}% مستخدم</small></div>`+
-  '<div class="err" style="margin:0 0 10px">الحذف ينقل الملفات إلى سلة درايف ولا يحرر المساحة إلا بعد تفريغ سلة درايف. حمّل نسخة ZIP قبل الحذف.</div>'+
-  (months.length?months.map(m=>{const x=d.months[m];const hs=Object.keys(x.hospitals).sort();return `<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(m)} - ${fb(x.bytes)} (${x.files} ملف)</b><span><button class="btn sm ghost" data-z="${esc(m)}">⬇️ تحميل ZIP</button> <button class="btn sm" style="background:#c0392b;color:#fff" data-t="${esc(m)}">🗑️ نقل للسلة</button></span></div><table class="t" style="margin-top:8px"><thead><tr><th>المستشفى</th><th>الملفات</th><th>الحجم</th></tr></thead><tbody>${hs.map(h=>`<tr><td>${esc(h)}</td><td>${x.hospitals[h].files}</td><td>${fb(x.hospitals[h].bytes)}</td></tr>`).join('')}</tbody></table></div>`}).join(''):'<div class="card">لا توجد ملفات شهرية</div>');
+  '<div class="err" style="margin:0 0 10px">الحذف ينقل الملفات المحددة فقط إلى سلة درايف ولا يحذف أي شيء نهائياً، ولا يحرر المساحة إلا بعد تفريغ سلة درايف.</div>'+
+  (files.length?`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><b>${files.length} ملف</b><button class="btn" id="sp_del" disabled style="background:#c0392b;color:#fff;min-height:48px;padding:0 18px;font-size:15px">🗑️ حذف المحدد</button></div><div style="overflow:auto"><table class="t"><thead><tr><th style="width:52px;text-align:center"><input type="checkbox" id="sp_all" style="width:24px;height:24px"></th><th>الملف</th><th>الشهر</th><th>القسم</th><th>المستشفى</th><th>الحجم</th></tr></thead><tbody>${files.map(f=>`<tr><td style="text-align:center"><input type="checkbox" class="sp_cb" data-id="${esc(f.id)}" style="width:24px;height:24px"></td><td>${esc(f.name)}</td><td>${esc(f.month)}</td><td>${esc(f.section)}</td><td>${esc(f.hospital)}</td><td>${fb(f.size)}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="card">لا توجد ملفات شهرية</div>')+
+  (months.length?'<div class="card"><b>تحميل ZIP لكل شهر</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+months.map(m=>`<button class="btn sm ghost" data-z="${esc(m)}">⬇️ ${esc(m)}</button>`).join('')+'</div></div>':'');
  document.querySelectorAll('#main [data-z]').forEach(b=>b.onclick=async()=>{
   const m=b.dataset.z;b.disabled=true;const o=b.textContent;b.textContent='جاري التجهيز...';
   try{const r=await post({op:'sp_zip',month:m});
@@ -662,16 +664,20 @@ PAGES.space=async function(){
    else{const bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/zip'}));a.download=r.name;document.body.appendChild(a);a.click();a.remove()}
   }catch(e){alert('تعذر التحميل')}
   b.disabled=false;b.textContent=o});
- document.querySelectorAll('#main [data-t]').forEach(b=>b.onclick=async()=>{
-  const m=b.dataset.t;
-  const t=prompt('سيتم نقل ملفات شهر '+m+' إلى سلة درايف (لا حذف نهائي). اكتب الشهر '+m+' للتأكيد:');
-  if(t===null)return;
-  if(t.trim()!==m){alert('الشهر غير مطابق، لم يتم أي حذف');return}
-  b.disabled=true;
-  try{const r=await post({op:'sp_trash',month:m,confirm:t.trim()});
-   if(!r.ok){alert('تعذر التنفيذ ('+r.e+')')}else{alert('تم نقل '+r.files+' ملف إلى سلة درايف. لتحرير المساحة فرّغ سلة درايف.')}
+ const cbs=()=>[...document.querySelectorAll('#main .sp_cb')];
+ const upd=()=>{const n=cbs().filter(c=>c.checked).length;const b=$('#sp_del');if(!b)return;b.disabled=n===0;b.textContent=n?('🗑️ حذف المحدد ('+n+')'):'🗑️ حذف المحدد';b.style.opacity=n?'1':'0.55'};
+ cbs().forEach(c=>c.onchange=upd);
+ const allb=$('#sp_all');if(allb)allb.onchange=()=>{cbs().forEach(c=>c.checked=allb.checked);upd()};
+ upd();
+ const delb=$('#sp_del');if(delb)delb.onclick=async()=>{
+  const ids=cbs().filter(c=>c.checked).map(c=>c.dataset.id);
+  if(!ids.length)return;
+  if(!confirm('سيتم نقل '+ids.length+' ملف إلى سلة درايف (لا حذف نهائي). متابعة؟'))return;
+  delb.disabled=true;const o=delb.textContent;delb.textContent='جاري التنفيذ...';
+  try{const r=await post({op:'sp_trash_files',ids:ids});
+   if(!r.ok){alert('تعذر التنفيذ ('+(r.e||'')+')')}else{alert('تم نقل '+r.files+' ملف إلى سلة درايف. لتحرير المساحة فرّغ سلة درايف.')}
   }catch(e){alert('تعذر التنفيذ')}
-  PAGES.space()});
+  PAGES.space()};
 };
 try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='space'))GM.push(['space','💾','مساحة درايف'])}catch(e){}
 
