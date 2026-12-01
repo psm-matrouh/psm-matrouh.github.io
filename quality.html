@@ -122,7 +122,7 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 
 <section id="app">
   <aside class="side">
-    <div class="brand"><img src="logo.jpg" alt=""><b>إدارة سلامة المرضى<br>بمطروح</b></div>
+    <div class="brand"><img id="brandLogo" src="logo.jpg" alt="" onerror="this.onerror=null;this.src='logo.jpg'"><b id="brandTx">إدارة سلامة المرضى<br>بمطروح</b></div>
     <nav id="nav"></nav>
     <div class="who" id="who"></div>
   </aside>
@@ -183,7 +183,13 @@ async function boot(){
   me=p;me.email=session.user.email;
   sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
   await loadFacs();
-  show('app');buildNav();loadBot();go(p.must_change_password?'me':(location.hash.slice(1)||'home'));
+  applyBrand();show('app');buildNav();loadBot();go(p.must_change_password?'me':(location.hash.slice(1)||'home'));
+}
+function applyBrand(){
+  const f=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
+  const im=$('#brandLogo'),tx=$('#brandTx');if(!im||!tx)return;
+  if(f&&f.logo_url){im.src=f.logo_url}else{im.src='logo.jpg'}
+  tx.innerHTML=f?'إدارة سلامة المرضى<br>'+esc(f.name_ar):'إدارة سلامة المرضى<br>بمطروح';
 }
 async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=data||[]}
 const facName=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:'—'};
@@ -340,15 +346,24 @@ function facForm(id){
   <div class="row2"><div class="f"><label>الكود</label><input id="f_code" dir="ltr" value="${esc(f.code||'')}"></div>
   <div class="f"><label>النوع</label><select id="f_type" ${id?'disabled':''}><option value="hospital" ${f.type==='hospital'?'selected':''}>مستشفى</option><option value="phc" ${f.type==='phc'?'selected':''}>وحدة رعاية أولية</option></select></div></div>
   <div class="row2"><div class="f"><label>المدينة أو المركز</label><input id="f_city" value="${esc(f.city||'')}"></div><div class="f"><label>عدد الأسرّة</label><input id="f_beds" type="number" min="0" value="${f.beds??''}"></div></div>
+  ${id?`<div class="f"><label>شعار المنشأة (PNG أو JPG، حتى 1 ميجا)</label><div style="display:flex;align-items:center;gap:12px"><img id="f_lp" src="${esc(f.logo_url||'logo.jpg')}" style="width:56px;height:56px;border-radius:50%;border:2px solid var(--gold2);object-fit:cover;background:#fff"><input id="f_lg" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn ghost" type="button" id="f_lx">حذف الشعار</button></div></div>`:''}
   <div class="f"><label>الحالة</label><select id="f_st"><option value="active" ${f.status==='active'?'selected':''}>نشطة</option><option value="suspended" ${f.status==='suspended'?'selected':''}>موقوفة</option></select></div>
   <div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
   $('#fs').onclick=async()=>{
     const row={name_ar:$('#f_ar').value.trim(),name_en:$('#f_en').value.trim()||null,code:$('#f_code').value.trim(),city:$('#f_city').value.trim()||null,beds:$('#f_beds').value===''?null:+$('#f_beds').value,status:$('#f_st').value};
     if(!row.name_ar||!row.code){$('#fe').textContent='الاسم والكود مطلوبان';return}
+    if(id){const fl=$('#f_lg')&&$('#f_lg').files[0];
+      if(fl){if(fl.size>1048576||!/^image\/(png|jpeg|webp)$/.test(fl.type)){$('#fe').textContent='الشعار لازم يكون PNG أو JPG أو WEBP وأقل من 1 ميجا';return}
+        const ext=fl.type==='image/png'?'png':fl.type==='image/webp'?'webp':'jpg',path=id+'/logo-'+Date.now()+'.'+ext;
+        const up=await sb.storage.from('facility-logos').upload(path,fl,{contentType:fl.type,upsert:true});
+        if(up.error){$('#fe').textContent='تعذر رفع الشعار';return}
+        row.logo_url=sb.storage.from('facility-logos').getPublicUrl(path).data.publicUrl}
+      else if(window._rmLogo)row.logo_url=null}
     let r;if(id)r=await sb.from('facilities').update(row).eq('id',id);else{row.type=$('#f_type').value;r=await sb.from('facilities').insert(row)}
     if(r.error){$('#fe').textContent=r.error.message.includes('duplicate')?'الكود مستخدم من قبل':'تعذر الحفظ';return}
-    closeModal();PAGES.fac();
+    window._rmLogo=false;await loadFacs();applyBrand();closeModal();PAGES.fac();
   };
+  window._rmLogo=false;const lx=$('#f_lx');if(lx)lx.onclick=()=>{window._rmLogo=true;$('#f_lp').src='logo.jpg';$('#f_lg').value=''};
 }
 function depForm(id){
   const d=PAGES._deps?.find(x=>x.id===id)||{status:'active',facility_id:me.facility_id||''};
