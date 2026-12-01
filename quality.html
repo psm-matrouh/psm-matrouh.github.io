@@ -154,7 +154,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
-const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
+const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الحوادث (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
 let me=null, facs=[], route='home';
@@ -164,10 +164,12 @@ const isHQ=()=>me&&['master_admin','super_admin'].includes(me.role);
 const canAdminFac=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const canAudit=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
+const OFFICER_DENY=['fac','usr','perm','space'];
 function modAllowed(k){
   if(!me)return false;
   if(ALWAYS.includes(k))return true;
   if(isMaster())return true;
+  if(me.role==='patient_safety_officer'&&OFFICER_DENY.includes(k))return false;
   const m=Array.isArray(me.modules)?me.modules:null;
   if(m)return m.includes(k);
   return me.role!=='super_admin';
@@ -320,16 +322,15 @@ const M=$('#main');
 const PAGES={
 async home(){
   const cnt=async(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});if(f)q=f(q);const {count}=await q;return count??0};
-  const [nf,nd,nu,ns]=await Promise.all([cnt('facilities'),cnt('departments'),cnt('profiles',q=>q.eq('status','active')),cnt('gahar_standards')]);
+  const [nf,nu,ns]=await Promise.all([cnt('facilities'),cnt('profiles',q=>q.eq('status','active')),cnt('gahar_standards')]);
   const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';
   $('#main').innerHTML=`
   <div class="hero"><img class="${avc}" src="${hlogo||'doc.jpg'}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${hlogo||'nurse.jpg'}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'"></div>
   <div class="cards">
-   <div class="c"><div class="n">${nf}</div><div class="l">المنشآت</div></div>
-   <div class="c"><div class="n">${nd}</div><div class="l">الأقسام</div></div>
-   <div class="c"><div class="n">${nu}</div><div class="l">مستخدمون نشطون</div></div>
+   ${isSuper()?`<div class="c"><div class="n">${nf}</div><div class="l">المنشآت</div></div>
+   <div class="c"><div class="n">${nu}</div><div class="l">مستخدمون نشطون</div></div>`:''}
    <div class="c"><div class="n">${ns}</div><div class="l">معايير GAHAR المحمّلة</div></div>
   </div>
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
@@ -523,8 +524,8 @@ window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261201m"></script>
-<script src="ach.js?v=20261201d"></script>
+<script src="sections.js?v=20261201n"></script>
+<script src="ach.js?v=20261201e"></script>
 </body>
 </html>
 
