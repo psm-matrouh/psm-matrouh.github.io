@@ -255,6 +255,13 @@ function buildNav(){
     go(r);
   });
 }
+function biEsc(t){return esc(t).replace(/\(([A-Z]{2,4}\.[0-9]+[^)]{0,20})\)/g,'<bdi dir="ltr">($1)</bdi>')}
+function intentBlock(s){
+  if(!s.intent_ar)return '';
+  const lines=String(s.intent_ar).split(/\n+/).filter(x=>x.trim());
+  const body=lines.map(l=>{const m=l.match(/^([\u0621-\u064Aa-j])\)\s*(.+)$/);return m?`<div class="li"><span class="lt">${m[1]} -</span><span>${biEsc(m[2])}</span></div>`:`<div>${biEsc(l)}</div>`}).join('');
+  return `<div class="int"><div class="ih">المقصود من المعيار</div>${body}</div>`;
+}
 function go(r){
   if(!modAllowed(r))r='home';
   route=r;location.hash=r;
@@ -324,13 +331,6 @@ perm(){
   const P={master_admin:['عدل','عدل','عدل','عدل'],super_admin:['عدل','عدل','عدل','عرض'],patient_safety_officer:['منشأته','منشأته','عرض','منشأته']};
   $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel"><table class="mx"><thead><tr><th>الدور</th>${mods.map(m=>`<th>${m}</th>`).join('')}</tr></thead><tbody>${ROLE_ORDER.map((r,i)=>`<tr><td><b>${i+1}. ${ROLES[r]}</b></td>${P[r].map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p style="color:var(--mut);margin-top:10px;font-size:13px">للعرض فقط في المرحلة الأولى. الصلاحيات مفروضة داخل قاعدة البيانات نفسها. مدير المديرية يعرض ولا يعدّل البيانات التشغيلية.</p>`;
 },
-function biEsc(t){return esc(t).replace(/\(([A-Z]{2,4}\.[0-9]+[^)]{0,20})\)/g,'<bdi dir="ltr">($1)</bdi>')}
-function intentBlock(s){
-  if(!s.intent_ar)return '';
-  const lines=String(s.intent_ar).split(/\n+/).filter(x=>x.trim());
-  const body=lines.map(l=>{const m=l.match(/^([\u0621-\u064Aa-j])\)\s*(.+)$/);return m?`<div class="li"><span class="lt">${m[1]} -</span><span>${biEsc(m[2])}</span></div>`:`<div>${biEsc(l)}</div>`}).join('');
-  return `<div class="int"><div class="ih">النية</div>${body}</div>`;
-}
 async gahar(){
   let {data:ms}=await sb.from('gahar_manuals').select('*').order('facility_type');
   if(ms)ms.sort((a,b)=>(/EOC/.test(a.version)?1:0)-(/EOC/.test(b.version)?1:0)||(a.facility_type<b.facility_type?-1:1));
