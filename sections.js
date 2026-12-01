@@ -8,10 +8,10 @@ const MODS={
  incidents:{r:'inc',icon:'⚠️',name:'الحوادث (OVR)',note:'ممنوع كتابة اسم مريض أو رقم ملف أو أي بيانات تعريفية.',
   fields:[['occurred','date','تاريخ الحدوث'],['type','select','النوع',[['fall','سقوط'],['medication','دواء'],['infection','عدوى'],['equipment','جهاز'],['near_miss','حادث وشيك'],['other','أخرى']]],['severity','select','الخطورة',Object.entries(SEV)],['description','area','وصف الحدث (بدون بيانات مريض)'],['action','area','الإجراء الفوري']]},
  nonconformities:{r:'nc',icon:'🧯',name:'عدم المطابقة',fields:[['source','text','المصدر'],['standard','text','كود المعيار (مثال QPI.01)'],['description','area','الوصف'],['root_cause','area','السبب الجذري']]},
- capa:{r:'capa',icon:'🔄',name:'خطط التحسين CAPA',fields:[['linked','text','مرتبطة بـ (حادث / عدم مطابقة)'],['action','area','الإجراء التصحيحي/الوقائي'],['owner','text','المسؤول'],['due','date','تاريخ الاستحقاق']]},
+ capa:{r:'capa',icon:'🔄',name:'خطط التحسين',fields:[['linked','text','مرتبطة بـ (حادث / عدم مطابقة)'],['action','area','الإجراء التصحيحي/الوقائي'],['owner','text','المسؤول'],['due','date','تاريخ الاستحقاق']]},
  kpis:{r:'kpi',icon:'📈',name:'مؤشرات KPI',fields:[['unit','text','وحدة القياس'],['target','text','المستهدف'],['period','select','الدورية',[['monthly','شهري'],['quarterly','ربع سنوي']]],['value','text','القيمة الحالية']]},
  risks:{r:'risk',icon:'🛡️',name:'إدارة المخاطر',fields:[['likelihood','select','الاحتمالية (1-5)',[1,2,3,4,5].map(x=>[x,x])],['impact','select','الأثر (1-5)',[1,2,3,4,5].map(x=>[x,x])],['description','area','الوصف'],['mitigation','area','خطة التخفيف'],['owner','text','المسؤول']]},
- audits:{r:'aud',icon:'✅',name:'التقييم الداخلي',fields:[['audit_date','date','تاريخ التقييم'],['scope','text','النطاق (قسم/فصل)'],['findings','area','الملاحظات'],['score','text','النتيجة %']]},
+ audits:{r:'aud',icon:'✅',name:'التقييم الداخلي (SAT)',fields:[['audit_date','date','تاريخ التقييم'],['scope','text','النطاق (قسم/فصل)'],['findings','area','الملاحظات'],['score','text','النتيجة %']]},
  policies:{r:'pol',icon:'📄',name:'السياسات والإجراءات',fields:[['code','text','الكود'],['version','text','الإصدار'],['review_date','date','تاريخ المراجعة'],['summary','area','ملخص']]},
  committees:{r:'com',icon:'🏥',name:'اللجان الطبية',note:'ممنوع كتابة اسم مريض أو رقم ملف أو أي بيانات تعريفية.',fields:[['committee','select','اللجنة',[['infection','مكافحة العدوى'],['quality','الجودة وسلامة المرضى'],['pharmacy','الدواء والعلاج'],['mortality','الوفيات والمراجعة'],['blood','نقل الدم'],['ethics','أخلاقيات المهنة'],['safety','السلامة والصحة المهنية'],['other','أخرى']]],['meeting_date','date','تاريخ الاجتماع'],['members','area','الأعضاء الحاضرون'],['agenda','area','جدول الأعمال'],['decisions','area','القرارات والتوصيات'],['followup','area','متابعة التنفيذ (المسؤول والموعد)'],['next_meeting','date','موعد الاجتماع القادم']]},
  trainings:{r:'trn',icon:'🎓',name:'التدريب',fields:[['session_date','date','تاريخ الجلسة'],['trainer','text','المدرب'],['attendees','text','عدد الحضور'],['topic','area','الموضوع']]}
@@ -681,8 +681,68 @@ PAGES.space=async function(){
 };
 try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='space'))GM.push(['space','💾','مساحة درايف'])}catch(e){}
 
+
+/* ---- CAPA plan file + SAT file per hospital: Drive <hospital>/خطط التحسين or <hospital>/SAT/<month> ---- */
+const PLANK={capa_files:{sec:'خطط التحسين',month:false,label:'خطة التحسين'},sat_files:{sec:'SAT',month:true,label:'ملف SAT'}};
+const canDlPlan=()=>!!(me&&(me.role==='master_admin'||me.role==='super_admin'));
+async function planUp(kind,fid,month,f){
+ try{
+  const s0=await sb.auth.getSession();const tok=s0.data.session?s0.data.session.access_token:'';
+  if(!tok)return {ok:false,e:'auth'};
+  const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+  const mime=f.type||'application/octet-stream';
+  const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,facility_id:fid,section:PLANK[kind].sec,layout:'section_first',path:PLANK[kind].month?[month]:[],name:f.name,mime,data:b64})});
+  const j=await res.json();
+  if(!j.ok)return {ok:false,e:j.e||'up'};
+  const ins=await sb.from('qfiles').insert({facility_id:fid,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:kind,link_id:fid,category:kind,details:PLANK[kind].month?{month:month}:{}});
+  if(ins.error)return {ok:false,e:'db'};
+  return {ok:true};
+ }catch(e){return {ok:false,e:'net'}}
+}
+async function planMount(kind){
+ const k=PLANK[kind];const main=$('#main');
+ const list=isHQ()?facs:facs.filter(f=>me&&f.id===me.facility_id);
+ if(!list.length)return;
+ const host=document.createElement('div');host.id='pk_'+kind;
+ host.innerHTML=`<div class="card" style="margin-bottom:10px">
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+   <div class="f" style="margin:0;min-width:190px"><label>المنشأة</label><select class="pk_fac">${list.map(f=>`<option value="${f.id}" ${f.id===((me&&me.facility_id)||list[0].id)?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
+   ${k.month?`<div class="f" style="margin:0"><label>الشهر</label><input type="month" class="pk_mon" value="${new Date().toISOString().slice(0,7)}"></div>`:''}
+   <div class="f" style="margin:0;flex:1;min-width:210px"><label>${esc(k.label)}</label><input type="file" class="pk_file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx"></div>
+   <button class="btn gold pk_btn" style="min-height:44px">رفع الملف</button>
+  </div>
+  <div class="err pk_err" style="margin-top:8px"></div>
+  <div class="pk_list" style="margin-top:8px"></div>
+ </div>`;
+ const top=main.querySelector('.top');
+ if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
+ const fs=host.querySelector('.pk_fac'),mo=host.querySelector('.pk_mon'),fi=host.querySelector('.pk_file'),bt=host.querySelector('.pk_btn'),er=host.querySelector('.pk_err'),ls=host.querySelector('.pk_list');
+ const draw=async()=>{
+  ls.innerHTML='<div style="color:#889">جاري التحميل...</div>';
+  const q=await sb.from('qfiles').select('*').eq('link_table',kind).eq('facility_id',fs.value).order('created_at',{ascending:false}).limit(100);
+  const rows=q.data||[];
+  ls.innerHTML=rows.length?rows.map(f=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span>${esc(f.file_name||f.title)} <small style="color:#889">${new Date(f.created_at).toLocaleDateString('ar-EG')}</small></span>${canDlPlan()?`<button class="dlb" data-f="${f.id}">تحميل</button>`:'<small style="color:#889">التحميل للمستر والسوبر أدمن</small>'}</div>`).join(''):'<div style="color:#889">لا توجد ملفات مرفوعة بعد</div>';
+  ls.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=rows.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
+ };
+ fs.onchange=draw; if(mo)mo.onchange=draw;
+ bt.onclick=async()=>{
+  const f=fi.files[0];
+  if(!f){er.textContent='اختر ملفاً';return}
+  if(k.month&&!mo.value){er.textContent='اختر الشهر';return}
+  bt.disabled=true;er.textContent='جاري الرفع...';
+  const r=await planUp(kind,fs.value,mo?mo.value:'',f);
+  bt.disabled=false;er.textContent=r.ok?'تم رفع الملف':('تعذر الرفع ('+(r.e||'')+')');
+  if(r.ok){fi.value='';draw()}
+ };
+ await draw();
+}
+const _capaBase=PAGES.capa;
+PAGES.capa=async function(){await _capaBase();await planMount('capa_files')};
+const _audBase=PAGES.aud;
+PAGES.aud=async function(){await _audBase();await planMount('sat_files')};
+
 /* ---- nav ---- */
-const ins=[['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
+const ins=[['inc','⚠️','الحوادث (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const at=NAV.findIndex(n=>n[0]==='audit');
 ins.forEach((n,i)=>NAV.splice((at<0?NAV.length:at)+i,0,[n[0],n[1],n[2],()=>true]));
 NAV.splice(NAV.findIndex(n=>n[0]==='audit')+1||NAV.length,0,['space','💾','مساحة درايف',()=>me&&(me.role==='master_admin'||(me.role==='super_admin'&&Array.isArray(me.modules)&&me.modules.includes('space')))]);
