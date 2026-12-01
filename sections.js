@@ -692,7 +692,7 @@ async function planUp(kind,fid,month,f){
   if(!tok)return {ok:false,e:'auth'};
   const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
   const mime=f.type||'application/octet-stream';
-  const send=async t=>(await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:t,facility_id:fid,section:PLANK[kind].sec,layout:'section_first',path:PLANK[kind].month?[month]:[],name:f.name,mime,data:b64})})).json();
+  const send=async t=>(await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:t,facility_id:fid,section:PLANK[kind].sec,name:(PLANK[kind].month&&month?month+'_':'')+f.name,mime,data:b64})})).json();
   let j=await send(tok);
   if(j&&j.ok===false&&j.e==='auth'){tok=await getTok(true);j=await send(tok)}
   if(!j.ok)return {ok:false,e:j.e||'up'};
