@@ -174,6 +174,7 @@ const modSummary=u=>u.role==='master_admin'?'كل الوحدات':(Array.isArray
 function show(id){['login','app'].forEach(x=>$('#'+x).style.display='none');$('#'+id).style.display=id==='login'?'flex':'block'}
 function openModal(html){$('#mb').innerHTML=html;$('#md').style.display='flex'}
 function closeModal(){$('#md').style.display='none'}
+function pwPrompt(){openModal(`<div class="panel" style="padding:18px;max-width:420px"><h3 style="margin-bottom:8px">كلمة المرور مؤقتة</h3><p style="color:var(--mut);font-size:14px;margin-bottom:12px">حسابك مستخدم بكلمة مرور مؤقتة. غيّرها من صفحة حسابي.</p><button class="btn gold" onclick="closeModal();go('me')">غيّر كلمة المرور</button> <button class="btn ghost" style="margin-top:10px" onclick="closeModal()">لاحقاً</button></div>`)}
 $('#md').addEventListener('click',e=>{if(e.target.id==='md')closeModal()});
 
 /* ---------- auth ---------- */
@@ -183,6 +184,7 @@ $('#lf').addEventListener('submit',async e=>{
   const {error}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value});
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
   boot();
 });
 async function logout(){await sb.auth.signOut();me=null;show('login')}
@@ -212,7 +214,7 @@ async function boot(){
   me=p;me.email=session.user.email;
   sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
   await loadFacs();
-  applyBrand();show('app');buildNav();loadBot();go(p.must_change_password?'me':(location.hash.slice(1)||'home'));
+  applyBrand();show('app');buildNav();loadBot();go('home');if(p.must_change_password)setTimeout(pwPrompt,500);
 }
 function applyBrand(){
   const f=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
