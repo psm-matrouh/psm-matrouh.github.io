@@ -40,6 +40,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side{position:absolute;top:0;bottom:0;right:0;width:250px;background:linear-gradient(180deg,var(--navy),var(--blue));color:#fff;display:flex;flex-direction:column;box-shadow:-6px 0 24px #0f327033;padding-bottom:84px}
 .side .brand{display:flex;align-items:center;gap:10px;padding:16px 14px;border-bottom:1px solid #ffffff22}
 .side .brand img{width:52px;height:52px;border-radius:50%;border:3px solid var(--gold2);background:#fff}
+.side .brand img.fl{width:78px;height:78px;border-radius:16px;object-fit:contain;padding:3px;border-width:2px}
 .side .brand b{font-size:15px;line-height:1.3}
 .side nav{flex:1;overflow:auto;padding:10px}
 .side nav a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;color:#e6efff;cursor:pointer;margin-bottom:3px;font-weight:600;text-decoration:none}
@@ -188,7 +189,7 @@ async function boot(){
 function applyBrand(){
   const f=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const im=$('#brandLogo'),tx=$('#brandTx');if(!im||!tx)return;
-  if(f&&f.logo_url){im.src=f.logo_url}else{im.src='logo.jpg'}
+  if(f&&f.logo_url){im.src=f.logo_url;im.classList.add('fl')}else{im.src='logo.jpg';im.classList.remove('fl')}
   tx.innerHTML=f?'إدارة سلامة المرضى<br>'+esc(f.name_ar):'إدارة سلامة المرضى<br>بمطروح';
 }
 async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=data||[]}
