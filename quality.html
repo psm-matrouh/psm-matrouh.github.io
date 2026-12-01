@@ -200,6 +200,18 @@ $('#lf').addEventListener('submit',async e=>{
   try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
   boot();
 });
+
+function facLogo(id){const i=document.createElement('input');i.type='file';i.accept='image/png,image/jpeg,image/webp';
+ i.onchange=async()=>{const fl=i.files[0];if(!fl)return;
+  if(fl.size>1048576||!/^image\/(png|jpeg|webp)$/.test(fl.type)){alert('اللوجو لازم يكون PNG أو JPG أو WEBP وأقل من 1 ميجا');return}
+  const ext=fl.type==='image/png'?'png':fl.type==='image/webp'?'webp':'jpg',path=id+'/logo-'+Date.now()+'.'+ext;
+  const up=await sb.storage.from('facility-logos').upload(path,fl,{contentType:fl.type,upsert:true});
+  if(up.error){alert('تعذر رفع اللوجو');return}
+  const url=sb.storage.from('facility-logos').getPublicUrl(path).data.publicUrl;
+  const r=await sb.from('facilities').update({logo_url:url}).eq('id',id);
+  if(r.error){alert('تعذر الحفظ');return}
+  await loadFacs();applyBrand();PAGES.fac()};
+ i.click()}
 async function logout(){await sb.auth.signOut();me=null;show('login')}
 
 let botLoaded=false;
@@ -303,6 +315,7 @@ async fac(){
      <div class="flogo">${f.logo_url?`<img src="${esc(f.logo_url)}" alt="${esc(f.name_ar)}" loading="lazy">`:'<span class="flogo_none">لا يوجد لوجو</span>'}</div>
      <div class="fname">${esc(f.name_ar)}</div>
      <div class="fmeta">${esc(f.code||'')} • ${FT[f.type]||''}</div>
+     ${isSuper()?`<button class="btn sm ghost" style="margin-top:8px;width:100%" onclick="event.stopPropagation();facLogo('${f.id}')">${f.logo_url?'تغيير اللوجو':'رفع لوجو'}</button>`:''}
    </div>`).join('')}</div>`;
  },
 async dep(){
