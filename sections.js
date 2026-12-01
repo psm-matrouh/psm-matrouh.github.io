@@ -687,12 +687,14 @@ const PLANK={capa_files:{sec:'خطط التحسين',month:false,label:'خطة �
 const canDlPlan=()=>!!(me&&(me.role==='master_admin'||me.role==='super_admin'));
 async function planUp(kind,fid,month,f){
  try{
-  const s0=await sb.auth.getSession();const tok=s0.data.session?s0.data.session.access_token:'';
+  const getTok=async force=>{let s=(await sb.auth.getSession()).data.session;if(!s||force||(s.expires_at&&s.expires_at*1000-Date.now()<300000)){try{const r=await sb.auth.refreshSession();if(r&&r.data&&r.data.session)s=r.data.session}catch(e){}}return s?s.access_token:''};
+  let tok=await getTok(false);
   if(!tok)return {ok:false,e:'auth'};
   const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
   const mime=f.type||'application/octet-stream';
-  const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,facility_id:fid,section:PLANK[kind].sec,layout:'section_first',path:PLANK[kind].month?[month]:[],name:f.name,mime,data:b64})});
-  const j=await res.json();
+  const send=async t=>(await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:t,facility_id:fid,section:PLANK[kind].sec,layout:'section_first',path:PLANK[kind].month?[month]:[],name:f.name,mime,data:b64})})).json();
+  let j=await send(tok);
+  if(j&&j.ok===false&&j.e==='auth'){tok=await getTok(true);j=await send(tok)}
   if(!j.ok)return {ok:false,e:j.e||'up'};
   const ins=await sb.from('qfiles').insert({facility_id:fid,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:kind,link_id:fid,category:kind,details:PLANK[kind].month?{month:month}:{}});
   if(ins.error)return {ok:false,e:'db'};
