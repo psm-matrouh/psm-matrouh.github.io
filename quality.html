@@ -492,7 +492,7 @@ function userForm(){
   openModal(`<h3>إضافة مستخدم</h3>
   <div class="row2"><div class="f"><label>الاسم</label><input id="n_name"></div><div class="f"><label>رقم الموبايل</label><input id="n_ph" dir="ltr"></div></div>
   <div class="f"><label>اسم المستخدم (إنجليزي، بدون مسافات)</label><input id="n_un" dir="ltr" autocomplete="off" placeholder="username"></div>
-  <div class="row2"><div class="f"><label>الدور</label><select id="n_r">${roles.map(r=>`<option value="${r}">${ROLES[r]}</option>`).join('')}</select></div>
+  <div class="row2"><div class="f"><label>الدور</label><select id="n_r">${roles.map(r=>`<option value="${r}" ${r==='patient_safety_officer'?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
   <div class="f"><label>المنشأة</label><select id="n_f"><option value="">بدون منشأة (المديرية)</option>${fl.map(f=>`<option value="${f.id}">${esc(f.name_ar)}</option>`).join('')}</select></div></div>
   ${canMod?modBox('nm',MODS.map(m=>m[0]),'الوحدات المسموح بها'):''}
   <div class="f"><label>كلمة مرور مؤقتة (8 أحرف على الأقل)</label><input id="n_pw" dir="ltr" type="text" autocomplete="off"></div>
