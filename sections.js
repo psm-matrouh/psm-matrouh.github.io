@@ -146,6 +146,7 @@ PAGES.cs=async function(){
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='committees-'+st.month+'.csv';a.click();
  };
+ st.edit=edit;
  function edit(cid){
   const r=byKey[st.fac+'|'+st.month+'|'+cid],d=(r&&r.details)||{},s=d.scores||[];
   openModal(`<h3>${CNAME[cid]} - ${st.month}</h3>`+CRIT.map((c,i)=>`<div class="f"><label>${c}</label><select id="cs_s${i}"><option value="">-</option>${[0,1,2].map(v=>`<option value="${v}" ${String(s[i])===String(v)?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')+
@@ -159,7 +160,7 @@ PAGES.cs=async function(){
    const row={facility_id:st.fac,month:st.month,committee:cid,title:CNAME[cid]+' - '+st.month,status:'open',details:det,updated_at:new Date().toISOString()};
    const res=await sb.from('committee_scores').upsert(row,{onConflict:'facility_id,month,committee'}).select().single();
    if(res.error){$('#cs_err').textContent='تعذر الحفظ (صلاحية)';return}
-   closeModal();await PAGES.cs();if(!r)edit(cid);
+   closeModal();await PAGES.cs();if(!r&&PAGES._cs.edit)PAGES._cs.edit(cid);
   };
   const bf=$('#cs_files');if(bf)bf.onclick=()=>filesFor('committee_scores',r);
  }
