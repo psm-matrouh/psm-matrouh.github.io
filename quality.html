@@ -183,7 +183,7 @@ async function boot(){
   me=p;me.email=session.user.email;
   sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
   await loadFacs();
-  show('app');buildNav();loadBot();go(location.hash.slice(1)||'home');
+  show('app');buildNav();loadBot();go(p.must_change_password?'me':(location.hash.slice(1)||'home'));
 }
 async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=data||[]}
 const facName=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:'—'};
@@ -372,8 +372,13 @@ function userEdit(id){
   openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))}</p>
    <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
    <div class="f"><label>الحالة</label><select id="u_s" ${canEdit?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
+   ${canEdit?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb"><div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button><div class="err" id="upe"></div>`:''}
    <p style="font-size:12px;color:var(--mut)">لا يوجد حذف نهائي للمستخدمين، فقط تعطيل.</p><div class="err" id="ue"></div>
    <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':''}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
+  const rp=$('#urp');if(rp)rp.onclick=async()=>{const pw=$('#u_pw').value;if(pw.length<8){$('#upe').textContent='كلمة المرور 8 أحرف على الأقل';return}
+    rp.disabled=true;const {data,error}=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}});rp.disabled=false;
+    if(error||data?.error){$('#upe').textContent=(data&&data.error)||'تعذر تغيير كلمة المرور';return}
+    $('#upe').innerHTML='<span class="ok">تم تغيير كلمة المرور. سيُطلب من المستخدم تغييرها عند الدخول.</span>';$('#u_pw').value=''};
   const b=$('#us');if(b)b.onclick=async()=>{const r=await sb.from('profiles').update({role:$('#u_r').value,status:$('#u_s').value}).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}closeModal();PAGES.usr()};
 }
 function userForm(){
