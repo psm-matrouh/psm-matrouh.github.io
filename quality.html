@@ -403,7 +403,7 @@ function depForm(id){
 function userEdit(id){
   const u=PAGES._us.find(x=>x.id===id);if(!u)return;
   const canEdit=u.id!==me.id&&canAdminFac()&&(isSuper()||(u.facility_id===me.facility_id&&!['master_admin','super_admin','directorate_manager'].includes(u.role)));
-  const canMod=isMaster()||(me.role==='super_admin'&&!['master_admin','super_admin'].includes(u.role));
+  const canMod=isMaster()&&u.role!=='master_admin';
   const roles=roleChoices();
   const cur=Array.isArray(u.modules)?u.modules:(u.role==='super_admin'?[]:MODS.map(m=>m[0]));
   openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))} · ${ROLES[u.role]||u.role}</p>
@@ -422,7 +422,7 @@ function userEdit(id){
 function userForm(){
   const fl=isSuper()?facs:facs.filter(f=>f.id===me.facility_id);
   const roles=roleChoices();
-  const canMod=isMaster()||me.role==='super_admin';
+  const canMod=isMaster();
   openModal(`<h3>إضافة مستخدم</h3>
   <div class="row2"><div class="f"><label>الاسم</label><input id="n_name"></div><div class="f"><label>رقم الموبايل</label><input id="n_ph" dir="ltr"></div></div>
   <div class="f"><label>البريد الإلكتروني</label><input id="n_em" type="email" dir="ltr"></div>
