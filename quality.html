@@ -114,11 +114,10 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
     <img class="lg" src="logo.jpg" alt="">
     <h1>إدارة سلامة المرضى بمطروح</h1>
     <p class="sub">نظام إدارة الجودة وسلامة المرضى</p>
-    <div class="f"><label for="em">البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" required dir="ltr"></div>
+    <div class="f"><label for="em">اسم المستخدم</label><input id="em" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required dir="ltr" placeholder="username"></div>
     <div class="f"><label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" required dir="ltr"></div>
     <button class="btn gold" id="lb" type="submit">دخول</button>
     <div class="err" id="le"></div>
-    <button class="lnk" type="button" id="fp">نسيت كلمة المرور؟</button>
   </form>
 </section>
 
@@ -180,16 +179,11 @@ $('#md').addEventListener('click',e=>{if(e.target.id==='md')closeModal()});
 /* ---------- auth ---------- */
 $('#lf').addEventListener('submit',async e=>{
   e.preventDefault();$('#le').textContent='';$('#lb').disabled=true;
-  const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+  const uv=$('#em').value.trim().toLowerCase();const em=uv.includes('@')?uv:uv+'@psm.local';
+  const {error}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value});
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
   boot();
-});
-$('#fp').addEventListener('click',async()=>{
-  const em=$('#em').value.trim();
-  if(!em){$('#le').textContent='اكتب بريدك الإلكتروني أولاً';return}
-  const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
-  $('#le').innerHTML=error?'تعذر الإرسال، تواصل مع مسؤول النظام':'<span class="ok">لو الحساب موجود هيوصلك رابط على البريد</span>';
 });
 async function logout(){await sb.auth.signOut();me=null;show('login')}
 
@@ -306,8 +300,8 @@ async usr(){
   const {data}=await sb.from('profiles').select('*').order('full_name');
   PAGES._us=data||[];
   $('#main').innerHTML=title('المستخدمون',canAdminFac()?'<button class="btn gold" onclick="userForm()">+ إضافة مستخدم</button>':'')+
-  `<div class="panel"><table><thead><tr><th>الاسم</th><th>الدور</th><th>المنشأة</th><th>الوحدات</th><th>الحالة</th><th>آخر دخول</th></tr></thead><tbody>${
-   PAGES._us.map(u=>`<tr class="row" onclick="userEdit('${u.id}')"><td>${esc(u.full_name)}</td><td>${ROLES[u.role]||u.role}</td><td>${esc(facName(u.facility_id))}</td><td>${modSummary(u)}</td><td><span class="badge ${u.status==='active'?'g':'r'}">${u.status==='active'?'نشط':'معطّل'}</span></td><td>${u.last_login?new Date(u.last_login).toLocaleString('ar-EG'):'—'}</td></tr>`).join('')}</tbody></table></div>`;
+  `<div class="panel"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>المنشأة</th><th>الوحدات</th><th>الحالة</th><th>آخر دخول</th></tr></thead><tbody>${
+   PAGES._us.map(u=>`<tr class="row" onclick="userEdit('${u.id}')"><td>${esc(u.full_name)}</td><td dir="ltr">${esc(u.username||'—')}</td><td>${ROLES[u.role]||u.role}</td><td>${esc(facName(u.facility_id))}</td><td>${modSummary(u)}</td><td><span class="badge ${u.status==='active'?'g':'r'}">${u.status==='active'?'نشط':'معطّل'}</span></td><td>${u.last_login?new Date(u.last_login).toLocaleString('ar-EG'):'—'}</td></tr>`).join('')}</tbody></table></div>`;
 },
 perm(){
   const mods=['المنشآت والأقسام','المستخدمون','مكتبة GAHAR','سجل التدقيق'];
@@ -408,16 +402,21 @@ function userEdit(id){
   const roles=roleChoices();
   const cur=Array.isArray(u.modules)?u.modules:(u.role==='super_admin'?[]:MODS.map(m=>m[0]));
   openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))} · ${ROLES[u.role]||u.role}</p>
+   ${canEdit?`<div class="f"><label>اسم المستخدم</label><input id="u_un" dir="ltr" autocomplete="off" value="${esc(u.username||'')}"></div>`:''}
    <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
    <div class="f"><label>الحالة</label><select id="u_s" ${canEdit?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
    ${canMod?modBox('um',cur,'الوحدات المسموح بها لهذا الحساب'):''}
-   ${canEdit?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb"><div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button><div class="err" id="upe"></div>`:''}
+   ${canEdit?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb"><div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button> <button class="btn ghost" id="urn" type="button">حفظ اسم المستخدم</button><div class="err" id="upe"></div>`:''}
    <p style="font-size:12px;color:var(--mut)">لا يوجد حذف نهائي للمستخدمين، فقط تعطيل.</p><div class="err" id="ue"></div>
    <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':''}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
   const rp=$('#urp');if(rp)rp.onclick=async()=>{const pw=$('#u_pw').value;if(pw.length<8){$('#upe').textContent='كلمة المرور 8 أحرف على الأقل';return}
     rp.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}})}const data=rr.data,error=rr.error;rp.disabled=false;
     if(error||data?.error){$('#upe').textContent=(data&&data.error)||'تعذر تغيير كلمة المرور';return}
     $('#upe').innerHTML='<span class="ok">تم تغيير كلمة المرور. سيُطلب من المستخدم تغييرها عند الدخول.</span>';$('#u_pw').value=''};
+  const rn=$('#urn');if(rn)rn.onclick=async()=>{const un=$('#u_un').value.trim().toLowerCase();if(!/^[a-z0-9._-]{3,30}$/.test(un)){$('#upe').textContent='اسم المستخدم 3 إلى 30 حرف إنجليزي أو أرقام أو . _ -';return}
+    rn.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}})}rn.disabled=false;
+    if(rr.error||rr.data?.error){$('#upe').textContent=(rr.data&&rr.data.error)||'تعذر تغيير اسم المستخدم';return}
+    $('#upe').innerHTML='<span class="ok">تم تغيير اسم المستخدم</span>';PAGES.usr()};
   const b=$('#us');if(b)b.onclick=async()=>{const row={role:$('#u_r').value,status:$('#u_s').value};if(canMod)row.modules=readMods('um');const r=await sb.from('profiles').update(row).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}closeModal();PAGES.usr()};
 }
 function userForm(){
@@ -426,7 +425,7 @@ function userForm(){
   const canMod=isMaster();
   openModal(`<h3>إضافة مستخدم</h3>
   <div class="row2"><div class="f"><label>الاسم</label><input id="n_name"></div><div class="f"><label>رقم الموبايل</label><input id="n_ph" dir="ltr"></div></div>
-  <div class="f"><label>البريد الإلكتروني</label><input id="n_em" type="email" dir="ltr"></div>
+  <div class="f"><label>اسم المستخدم (إنجليزي، بدون مسافات)</label><input id="n_un" dir="ltr" autocomplete="off" placeholder="username"></div>
   <div class="row2"><div class="f"><label>الدور</label><select id="n_r">${roles.map(r=>`<option value="${r}">${ROLES[r]}</option>`).join('')}</select></div>
   <div class="f"><label>المنشأة</label><select id="n_f"><option value="">بدون منشأة (المديرية)</option>${fl.map(f=>`<option value="${f.id}">${esc(f.name_ar)}</option>`).join('')}</select></div></div>
   ${canMod?modBox('nm',MODS.map(m=>m[0]),'الوحدات المسموح بها'):''}
@@ -434,8 +433,9 @@ function userForm(){
   <div class="err" id="ne"></div><div style="display:flex;gap:8px"><button class="btn gold" id="ns">إضافة</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
   $('#ns').onclick=async()=>{
     const rv=$('#n_r').value;const hq=['master_admin','super_admin','directorate_manager'].includes(rv);
-    const body={full_name:$('#n_name').value.trim(),phone:$('#n_ph').value.trim(),email:$('#n_em').value.trim(),role:rv,facility_id:hq?null:($('#n_f').value||null),password:$('#n_pw').value};
-    if(!body.full_name||!body.email||body.password.length<8){$('#ne').textContent='اكمل الاسم والبريد وكلمة مرور 8 أحرف';return}
+    const body={full_name:$('#n_name').value.trim(),phone:$('#n_ph').value.trim(),username:$('#n_un').value.trim().toLowerCase(),role:rv,facility_id:hq?null:($('#n_f').value||null),password:$('#n_pw').value};
+    if(!/^[a-z0-9._-]{3,30}$/.test(body.username)){$('#ne').textContent='اسم المستخدم 3 إلى 30 حرف إنجليزي أو أرقام أو . _ -';return}
+    if(!body.full_name||body.password.length<8){$('#ne').textContent='اكمل الاسم وكلمة مرور 8 أحرف';return}
     if(!hq&&!body.facility_id){$('#ne').textContent='اختر المنشأة';return}
     $('#ns').disabled=true;
     let r1=await sb.functions.invoke('create-user',{body});let data=r1.data,error=r1.error;
