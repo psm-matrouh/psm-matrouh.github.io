@@ -144,7 +144,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
-const MODS=[['dir','📊','نظرة المديرية'],['fac','🏥','المنشآت'],['dep','🧩','الأقسام'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['audit','📜','سجل التدقيق'],['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
+const MODS=[['fac','🏥','المنشآت'],['dep','🧩','الأقسام'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['audit','📜','سجل التدقيق'],['inc','⚠️','الحوادث (OVR)'],['nc','🧯','عدم المطابقة'],['capa','🔄','خطط التحسين CAPA'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
 const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
@@ -218,7 +218,7 @@ async function boot(){
   me=p;me.email=session.user.email;
   sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
   await loadFacs();
-  applyBrand();show('app');buildNav();loadBot();go('home');if(p.must_change_password)setTimeout(pwPrompt,500);
+  applyBrand();show('app');buildNav();loadBot();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);
 }
 function applyBrand(){
   const f=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
@@ -232,7 +232,6 @@ const facName=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:'—'};
 /* ---------- navigation ---------- */
 const NAV=[
  ['home','🏠','الرئيسية',()=>true],
- ['dir','📊','نظرة المديرية',isHQ],
  ['fac','🏥','المنشآت',()=>true],
  ['dep','🧩','الأقسام',()=>true],
  ['usr','👥','المستخدمون',()=>true],
