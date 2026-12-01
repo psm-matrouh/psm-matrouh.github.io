@@ -200,7 +200,7 @@ const KPIS=[
 ['forbidden_abbrev','الاختصارات الممنوعة','عدد مرات استخدام اختصارات ممنوعة','إجمالي عدد الوصفات المراجعة',1]];
 const KNAME=Object.fromEntries(KPIS.map(k=>[k[0],k[1]]));
 const kPct=(n,d)=>(n===null||n===undefined||n===''||d===null||d===undefined||d===''||+d===0)?null:Math.round((+n/+d)*1000)/10;
-const kCol=p=>p===null?'#999':p>=90?'#1a8f4c':p>=75?'#c9a100':'#c0392b';
+const kCol=p=>p===null?'#999':p>=80?'#1a8f4c':p>=50?'#c9a100':'#c0392b';
 const kBadge=p=>p===null?'<span style="color:#999">لم يُسجل</span>':`<b style="color:${kCol(p)}">${p}%</b>`;
 PAGES.psikpi=async function(){
  await loadFacs();
@@ -230,7 +230,7 @@ PAGES.psikpi=async function(){
  }
  $('#main').innerHTML=title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (CSV) للشهر</button>')+
   `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="kp_m" value="${st.month}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="kp_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
-  '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. النسبة = البسط ÷ المقام. اللون: 90% فأكثر أخضر، 75% إلى أقل من 90% أصفر، أقل من 75% أحمر (والأقل أفضل في قرح الفراش والاختصارات الممنوعة).</div>'+body;
+  '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. النسبة = البسط ÷ المقام. اللون: 80% فأكثر أخضر، 50% إلى أقل من 80% أصفر، أقل من 50% أحمر (والأقل أفضل في قرح الفراش والاختصارات الممنوعة).</div>'+body;
  $('#kp_m').onchange=e=>{if(e.target.value){st.month=e.target.value;PAGES.psikpi()}};
  const sf=$('#kp_f');if(sf)sf.onchange=e=>{st.fac=e.target.value;PAGES.psikpi()};
  document.querySelectorAll('#main tr[data-f]').forEach(tr=>tr.onclick=()=>{st.fac=tr.dataset.f;PAGES.psikpi()});
