@@ -202,7 +202,7 @@ try{['sb-xqmkrqonnjvspljbupbs-auth-token'].forEach(k=>localStorage.removeItem(k)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
-const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
+const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى'],['gsr','🕵️','زيارة مسؤول جهار المفاجئة']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
 let me=null, facs=[], route='home';
@@ -212,7 +212,7 @@ const isHQ=()=>me&&['master_admin','super_admin'].includes(me.role);
 const canAdminFac=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const canAudit=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
-const OFFICER_DEFAULT=['gahar','inc','capa','risk','aud','pol','trn','cs','psikpi','rep'];
+const OFFICER_DEFAULT=['gahar','inc','capa','risk','aud','pol','trn','cs','psikpi','rep','gsr'];
 function modAllowed(k){
   if(!me)return false;
   if(ALWAYS.includes(k))return true;
@@ -449,6 +449,15 @@ function intentBlock(s){
   const body=lines.map(l=>{const m=l.match(/^([\u0621-\u064Aa-j])\)\s*(.+)$/);return m?`<div class="li"><span class="lt">${m[1]} -</span><span>${biEsc(m[2])}</span></div>`:`<div>${biEsc(l)}</div>`}).join('');
   return `<div class="int"><div class="ih">المقصود من المعيار</div>${body}</div>`;
 }
+function gsrOpen(){
+  if($('#gsr_ov'))return;
+  const o=document.createElement('div');o.id='gsr_ov';
+  o.style.cssText='position:fixed;inset:0;z-index:1200;background:#0b1626;display:flex;flex-direction:column';
+  o.innerHTML='<div style="display:flex;align-items:center;gap:10px;background:#0f3270;color:#fff;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;flex:0 0 auto"><b style="flex:1;font-size:15px">🕵️ زيارة مسؤول جهار المفاجئة</b><button onclick="gsrClose()" style="background:#d9a521;color:#0f3270;border:0;border-radius:8px;padding:7px 18px;font:800 14px Cairo;cursor:pointer">✕ إغلاق</button></div>'+
+  '<iframe src="gsr.html" title="زيارة مسؤول جهار المفاجئة" style="flex:1 1 auto;width:100%;border:0;background:#0b1626"></iframe>';
+  document.body.appendChild(o);
+}
+function gsrClose(){const o=$('#gsr_ov');if(o)o.remove()}
 function go(r){
   if(!modAllowed(r))r='home';
   route=r;location.hash=r;
@@ -684,7 +693,7 @@ async home(){
    <div class="c"><div class="n">${ns}</div><div class="l">معايير GAHAR المحمّلة</div></div>
   </div>
   ${isMaster()?`<div style="margin:0 0 12px"><button class="btn gold" id="bkbtn" onclick="backupNow()">⬇ نسخة احتياطية الآن</button> <span id="bks" style="font-size:13px;color:var(--mut)"></span></div>`:''}
-  <div style="margin:0 0 14px"><button class="btn gold" onclick="reportModal()">📄 التقرير الشهري PDF</button></div>
+  ${me.role!=='patient_safety_officer'?'<div style="margin:0 0 14px"><button class="btn gold" onclick="reportModal()">📄 التقرير الشهري PDF</button></div>':''}
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
   <div class="mods">${tiles}${isSuper()?"<div class='mod' onclick=\"go('kfu')\"><i>📊</i>متابعة الأقسام</div>":""}</div>`;
 },
@@ -776,6 +785,16 @@ me(){
   $('#npb').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#npe').textContent='كلمة المرور قصيرة';return}
     const {error}=await sb.auth.updateUser({password:v});$('#npe').innerHTML=error?esc(error.message):'<span class="ok">تم التغيير</span>';
     if(!error)sb.from('profiles').update({must_change_password:false}).eq('id',me.id).then(()=>{})};
+},
+async gsr(){
+  $('#main').innerHTML=title('زيارة مسؤول جهار المفاجئة')+
+  '<div class="card" style="max-width:640px;margin:14px auto;text-align:center;padding:28px 18px">'+
+  '<div style="font-size:54px">🕵️</div>'+
+  '<h3 style="margin:10px 0 8px;color:var(--navy);font-size:20px">زيارة مسؤول جهار المفاجئة</h3>'+
+  '<p style="color:var(--mut);line-height:2;margin:0 0 18px">محاكاة تدريبية: أنت مراجع GAHAR في زيارة مفاجئة لمستشفيات مطروح. تجوّل في المناطق وافحص المواقف المرتبطة بمتطلبات GSR من كتيّب 2025، وفي النهاية تُرسَل إجاباتك ونتيجتك إلى النموذج مباشرة.</p>'+
+  '<button class="btn gold" style="font-size:19px;padding:13px 40px" onclick="gsrOpen()">▶ ابدأ الزيارة</button>'+
+  '<div style="margin-top:12px"><a href="gsr.html" target="_blank" rel="noopener" style="color:var(--mut);font-size:13px">فتح في تبويب جديد</a></div>'+
+  '</div>';
 },
 };
 /* ---------- monthly sections follow-up matrix (master/super only; Q32) ----------
