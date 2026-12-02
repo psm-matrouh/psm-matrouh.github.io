@@ -400,7 +400,7 @@ let FLIST=[];
 async function filesFor(table,rec){
  const {data}=await sb.from('qfiles').select('*').eq('link_table',table).eq('link_id',rec.id).order('created_at',{ascending:false});
  FLIST=data||[];
- openModal(`<h3>ملفات: ${esc(rec.title)}</h3>`+(FLIST.map((f,i)=>`<div style="padding:6px 0;border-bottom:1px solid #edf2fb">${table==='committee_scores'&&!CAN_MIN()?'<span>✔ ملف مرفوع</span>':`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span style="word-break:break-all">${esc(f.file_name||f.title)}</span>${dlb('تحميل','data-i="'+i+'"')}</div>`}</div>`).join('')||'<p>لا توجد ملفات</p>')+(CAN_W()?`<div class="f"><label>رفع ملف (حتى 20 ميجا، بدون بيانات مرضى)</label>${fileIn('q_file')}</div><div class="err" id="q_ferr"></div><button class="btn gold" id="q_up">رفع</button>`:''));
+ openModal(`<h3>ملفات: ${esc(rec.title)}</h3>`+(FLIST.map((f,i)=>`<div style="padding:6px 0;border-bottom:1px solid #edf2fb">${!CAN_MIN()?'<span>✔ ملف مرفوع</span>':`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span style="word-break:break-all">${esc(f.file_name||f.title)}</span>${dlb('تحميل','data-i="'+i+'"')}</div>`}</div>`).join('')||'<p>لا توجد ملفات</p>')+(CAN_W()?`<div class="f"><label>رفع ملف (حتى 20 ميجا، بدون بيانات مرضى)</label>${fileIn('q_file')}</div><div class="err" id="q_ferr"></div><button class="btn gold" id="q_up">رفع</button>`:''));
  const b=$('#q_up');if(b)b.onclick=()=>upload(table,rec);
  document.querySelectorAll('#mb button[data-i]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(FLIST[+a.dataset.i])});
 }
@@ -516,7 +516,7 @@ PAGES.pol=async function(){
  const draw=()=>{
   const q=st.q.trim().toLowerCase();
   const list=rows.filter(r=>{const d=r.details||{};return (!st.fac||r.facility_id===st.fac)&&(!st.code||polChap(d)===st.code)&&(!st.last||latest[r.facility_id+'|'+polChap(d)]===r)&&(!q||(r.title+' '+polChap(d)+' '+facName(r.facility_id)).toLowerCase().includes(q))});
-  $('#pl_t').innerHTML=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>الفصل</th><th>عنوان السياسة</th><th>الإصدار</th><th>الحالة</th><th>رفعها</th><th>التاريخ</th><th>الملف</th></tr></thead><tbody>${error?'<tr><td colspan=8>تعذر التحميل</td></tr>':list.length?list.map(r=>{const d=r.details||{},f=fileOf(r.id),isL=latest[r.facility_id+'|'+polChap(d)]===r;return `<tr><td>${esc(facName(r.facility_id))}</td><td><b>${esc(polChap(d)||'-')}</b></td><td>${esc(r.title)}</td><td>${esc(d.version_no||'')}</td><td>${isL?'<span style="color:#1a8f4c;font-weight:700">الأحدث</span>':'<span style="color:#889">إصدار سابق</span>'}</td><td>${esc(users[r.created_by]||'')}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td><td>${f?dlb('تحميل','data-f="'+f.id+'"'):'-'}</td></tr>`}).join(''):'<tr><td colspan=8>لا توجد سياسات</td></tr>'}</tbody></table></div>`;
+  $('#pl_t').innerHTML=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>الفصل</th><th>عنوان السياسة</th><th>الإصدار</th><th>الحالة</th><th>رفعها</th><th>التاريخ</th><th>الملف</th></tr></thead><tbody>${error?'<tr><td colspan=8>تعذر التحميل</td></tr>':list.length?list.map(r=>{const d=r.details||{},f=fileOf(r.id),isL=latest[r.facility_id+'|'+polChap(d)]===r;return `<tr><td>${esc(facName(r.facility_id))}</td><td><b>${esc(polChap(d)||'-')}</b></td><td>${esc(r.title)}</td><td>${esc(d.version_no||'')}</td><td>${isL?'<span style="color:#1a8f4c;font-weight:700">الأحدث</span>':'<span style="color:#889">إصدار سابق</span>'}</td><td>${esc(users[r.created_by]||'')}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td><td>${f?(CAN_MIN()?dlb('تحميل','data-f="'+f.id+'"'):'<span style="color:#1e8449">✔ ملف مرفوع</span>'):'-'}</td></tr>`}).join(''):'<tr><td colspan=8>لا توجد سياسات</td></tr>'}</tbody></table></div>`;
   document.querySelectorAll('#pl_t button[data-f]').forEach(a=>a.onclick=async e=>{e.preventDefault();await dl(files.find(x=>x.id===a.dataset.f))});
  };
  draw();
@@ -698,7 +698,7 @@ PAGES.psikpi=async function(){
   body=`<div class="card" style="margin-bottom:10px"><b>${esc(f?f.name_ar:'')}</b> - المتوسط العام: ${kBadge(a.avg)} (${a.n} من ${KPIS.length} مؤشر)</div>
   <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المؤشر</th><th>البسط</th><th>المقام</th><th>النسبة</th></tr></thead><tbody>${KPIS.map(k=>{const r=map[key(st.fac,st.month,k[0])];return `<tr><td><div>${k[1]}</div><div style="font-size:11px;color:#667;line-height:1.5"><b style="color:#b3261e">البسط:</b> ${esc(k[2])}<br><b style="color:#b3261e">المقام:</b> ${esc(k[3])}</div></td><td><input class="kpi_in" data-k="${k[0]}" data-f="num" type="number" min="0" step="any" style="width:90px" title="البسط: ${esc(k[2])}" value="${r&&r.num!==null?r.num:''}"></td><td><input class="kpi_in" data-k="${k[0]}" data-f="den" type="number" min="0" step="any" style="width:90px" title="المقام: ${esc(k[3])}" value="${r&&r.den!==null?r.den:''}"></td><td id="kp_${k[0]}">${kBadge(r?kPct(r.num,r.den):null)}</td></tr>`}).join('')}</tbody></table></div>
   <div class="card" style="margin-top:10px"><div class="f"><label>مسؤول المؤشرات بالمنشأة</label><input id="kp_resp" value="${esc(resp)}"></div><div class="f"><label>المؤشرات الشهرية معتمدة (ملف)</label>${fileIn('kp_f1')}</div><div class="f"><label>استمارة التطبيق اليومية (ملف)</label>${fileIn('kp_f2')}</div><div class="err" id="kp_err"></div><button class="btn gold" id="kp_save">حفظ المؤشرات</button> <span id="kp_ok" style="color:#1a8f4c"></span></div>
-  <div class="card" style="margin-top:10px"><b>ملفات الشهر</b><div style="margin-top:8px">${KF.length?KF.map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0"><span style="word-break:break-all">${esc(x.file_name||x.title)}</span>${dlb('تحميل','data-k="'+i+'"')}</div>`).join(''):'<span style="color:#667">لا توجد ملفات لهذا الشهر</span>'}</div></div>
+  <div class="card" style="margin-top:10px"><b>ملفات الشهر</b><div style="margin-top:8px">${KF.length?KF.map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0"><span style="word-break:break-all">${esc(x.file_name||x.title)}</span>${CAN_MIN()?dlb('تحميل','data-k="'+i+'"'):'<span style="color:#1e8449">✔ ملف مرفوع</span>'}</div>`).join(''):'<span style="color:#667">لا توجد ملفات لهذا الشهر</span>'}</div></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const ps=KPIS.map(k=>{const r=map[key(st.fac,m,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const p=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*10)/10:null;return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${kCol(p)};height:14px;border-radius:6px"></div></div><span style="width:60px">${kBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
  $('#main').innerHTML=title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (xlsx) للشهر</button>')+
@@ -856,10 +856,160 @@ PAGES.capa=async function(){await _capaBase();await planMount('capa_files')};
 const _audBase=PAGES.aud;
 PAGES.aud=async function(){await _audBase();await planMount('sat_files')};
 
+/* ---- التقارير: quarterly report (التقرير الربع سنوي) ---- */
+PLANK.rep_files={sec:'التقارير',month:false,label:'التقرير الربع سنوي المعتمد (ممسوح بعد التوقيع)'};
+const QN=['الأول','الثاني','الثالث','الرابع'];
+const qRange=(y,q)=>{const s=y+'-'+String((q-1)*3+1).padStart(2,'0');const e=y+'-'+String(q*3).padStart(2,'0');const ms=[0,1,2].map(i=>y+'-'+String((q-1)*3+1+i).padStart(2,'0'));return {s:s+'-01',e:(q===4?(y+1)+'-01':y+'-'+String(q*3+1).padStart(2,'0'))+'-01',ms}};
+const repPriority=(l,i)=>{const s=(+l||0)*(+i||0);return s>=15?'عالية':s>=8?'متوسطة':s>0?'منخفضة':'-'};
+const RSET_DEF={risk_name:'',risk_dir:'مديرية الشئون الصحية بمطروح',risk_dept:'إدارة سلامة المرضى',director:'',coord:'',target_nur:'',target_dr:'',collectors:{}};
+async function repGather(fac,y,q){
+ const R=qRange(y,q);
+ const [cp,tr,rk,tm,pj,st,kv,rp,inc]=await Promise.all([
+  sb.from('capa').select('id,title,status,details,created_at').eq('facility_id',fac).gte('created_at',R.s).lt('created_at',R.e).order('created_at'),
+  sb.from('trainings').select('id,title,status,details,created_at').eq('facility_id',fac).order('created_at').limit(2000),
+  sb.from('risks').select('id,title,status,details,created_at').eq('facility_id',fac).order('created_at').limit(500),
+  sb.from('ps_team').select('*').eq('facility_id',fac).order('created_at'),
+  sb.from('ps_projects').select('*').eq('facility_id',fac).order('created_at'),
+  sb.from('ps_settings').select('*').eq('facility_id',fac).limit(1),
+  sb.from('psikpi_values').select('month,kpi,num,den,responsible').eq('facility_id',fac).in('month',R.ms),
+  sb.from('ps_reports').select('*').eq('facility_id',fac).eq('title',y+'-Q'+q).limit(1),
+  sb.from('incidents').select('id',{count:'exact',head:true}).eq('facility_id',fac).gte('created_at',R.s).lt('created_at',R.e)]);
+ const sets=Object.assign({},RSET_DEF,(st.data&&st.data[0]&&st.data[0].details)||{});
+ const sessions=(tr.data||[]).filter(r=>{const d=r.details||{};return d.kind==='session'&&String(d.session_date||'').slice(0,10)>=R.s&&String(d.session_date||'').slice(0,10)<R.e});
+ const projects=(pj.data||[]).filter(r=>{const dt=String((r.details||{}).date||'');return !dt||(dt>=R.s&&dt<R.e)});
+ const kpiAgg={};(kv.data||[]).forEach(r=>{const p=kPct(r.num,r.den);if(p===null)return;(kpiAgg[r.kpi]=kpiAgg[r.kpi]||[]).push(p)});
+ return {fac,y,q,R,sets,capa:cp.data||[],sessions,risks:rk.data||[],team:tm.data||[],projects,kpiAgg,kpiResp:Object.fromEntries((kv.data||[]).filter(r=>r.responsible).map(r=>[r.kpi,r.responsible])),rep:(rp.data&&rp.data[0])||null,ovr:inc.count||0,manual:((rp.data&&rp.data[0]&&rp.data[0].details)||{}).manual||{}};
+}
+function repModel(d){
+ const M=d.manual,S=d.sets;
+ const stl=s=>ST[s]||s||'';
+ const capa=d.capa.map((r,i)=>{const x=r.details||{},m=(M.capa||{})[r.id]||{};return [i+1,r.title||x.action||'',x.owner||'',m.obst||'',m.done||stl(r.status)]});
+ const tgtN=+S.target_nur||0,tgtD=+S.target_dr||0;
+ const trn=d.sessions.map((r,i)=>{const x=r.details||{},a=x.att||{},m=(M.trn||{})[r.id]||{};const nur=+a.nur||0,dr=+a.dr||0;return [i+1,String(x.session_date||'').slice(0,10),r.title||x.topic||'',tgtN||'',dr?dr:'',nur||'',tgtN&&nur?Math.min(100,Math.round(nur/tgtN*100))+'%':'',m.place||'المستشفى']});
+ const months={};d.sessions.forEach(r=>{const x=r.details||{},a=x.att||{},mo=String(x.session_date||'').slice(0,7);const t=Object.values(a).reduce((s,v)=>s+(+v||0),0);const o=months[mo]=months[mo]||{n:0,t:0};o.n++;o.t+=t});
+ const trnF=d.R.ms.map(mo=>[mTxt(mo),(months[mo]||{n:0}).n,(months[mo]||{t:0}).t]);
+ const team=d.team.map((r,i)=>{const x=r.details||{};return [i+1,r.title,x.qual||'',x.job||'',x.phone||'',x.email||'']});
+ const proj=d.projects.map((r,i)=>{const x=r.details||{};return [i+1,x.fac||facName(d.fac),r.title,x.method||'FOCUS PDCA',x.owner||'',x.date||'']});
+ const risk=d.risks.map((r,i)=>{const x=r.details||{};return [i+1,r.title||x.description||'',x.likelihood||'',x.impact||'',repPriority(x.likelihood,x.impact),x.mitigation||'',x.owner||'']});
+ const kp=KPIS.map((k,i)=>{const a=d.kpiAgg[k[0]];const c=(S.collectors||{})[k[0]]||{};return [i+1,facName(d.fac),k[1],c.name||d.kpiResp[k[0]]||'',c.job||'',a&&a.length?avgArr(a,1)+'%':'لم يُسجل']});
+ return {capa,trn,trnF,team,proj,risk,kp};
+}
+const RH={capa:['م','الخطة التصحيحية','المسئول','المعوقات','ما تم'],trn:['م','التاريخ','موضوع التدريب','المستهدف (تمريض)','عدد الأطباء','عدد التمريض','النسبة','مكان التدريب'],trnF:['الشهر','عدد الجلسات','إجمالي الحضور'],team:['م','الاسم','المؤهل','الوظيفة','الهاتف','البريد الإلكتروني'],proj:['م','المنشأة','المشروع','المنهج','المسئول','التاريخ'],risk:['م','الخطر','الاحتمالية','الأثر','الأولوية','خطة التحسين / FMEA','المسئول'],kp:['م','المستشفى','المؤشر','مسئول التجميع','الوظيفة','متوسط الربع']};
+function repHtml(d,logoUrl){
+ const M=d.manual,S=d.sets,mdl=repModel(d);
+ const tbl=(h,rows,emp)=>`<table><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${h.length}" style="color:#888">${emp||'لا توجد بيانات'}</td></tr>`}</tbody></table>`;
+ const sec=(n,t,b)=>`<div class="sec"><div class="sh">${n}) ${t}</div>${b}</div>`;
+ const sign=(a)=>`<div class="sg">${a.map(x=>`<div><b>${esc(x[0])}</b><div>${esc(x[1]||'')}</div><div class="ln">التوقيع: ....................</div></div>`).join('')}</div>`;
+ return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التقرير الربع سنوي</title><style>
+@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:11.5px;color:#111;margin:0}
+.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #0f3270;padding-bottom:8px;margin-bottom:10px}.hd img{height:70px}.hd .c{text-align:center;font-weight:700;line-height:1.7}
+h1{text-align:center;font-size:17px;color:#0f3270;margin:6px 0 2px}.sub{text-align:center;margin-bottom:10px;font-weight:700}
+.sec{margin:10px 0;page-break-inside:auto}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;margin:3px 0}th,td{border:1px solid #556;padding:4px 5px;text-align:center;vertical-align:middle;word-break:break-word}th{background:#dfe8f7}tr{page-break-inside:avoid}tbody tr:nth-child(even){background:#f6f8fc}
+.nt{border:1px solid #556;padding:6px;min-height:34px;white-space:pre-wrap;margin:3px 0;text-align:right}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:22px;text-align:center}.sg>div{flex:1}.ln{margin-top:26px;color:#555}
+.pb{page-break-before:always}</style></head><body>
+<div class="hd"><div class="c">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="${logoUrl||''}" alt=""><div class="c">${esc(facName(d.fac))}<br>الربع ${QN[d.q-1]} ${d.y}</div></div>
+<h1>التقرير الربع سنوي لسلامة المرضى</h1><div class="sub">${esc(facName(d.fac))} - الربع ${QN[d.q-1]} من عام ${d.y} (${mTxt(d.R.ms[0])} إلى ${mTxt(d.R.ms[2])})</div>
+${sec(1,'الخطط الموضوعة',tbl(RH.capa,mdl.capa))}
+${sec(2,'تدريب العاملين',tbl(RH.trn,mdl.trn)+'<div style="margin-top:6px"><b>على مستوى المنشأة</b></div>'+tbl(RH.trnF,mdl.trnF))}
+${sec(3,'فريق سلامة المرضى',tbl(RH.team,mdl.team))}
+${sec(4,'مشاريع التحسين (FOCUS PDCA)',tbl(RH.proj,mdl.proj))}
+${sec(5,'مسئول المخاطر',tbl(['الاسم','المديرية','الإدارة'],[[S.risk_name,S.risk_dir,S.risk_dept]])+`<div>عدد الأحداث العارضة (OVR) خلال الربع: <b>${d.ovr}</b></div>`)}
+${sec(6,'التقييم الدوري للمخاطر',tbl(RH.risk,mdl.risk)+(M.risk_matrix?`<div><b>مصفوفة المخاطر / الأولويات:</b></div><div class="nt">${esc(M.risk_matrix)}</div>`:'')+(M.risk_fmea?`<div><b>FMEA:</b></div><div class="nt">${esc(M.risk_fmea)}</div>`:'')+(M.risk_plans?`<div><b>الخطط:</b></div><div class="nt">${esc(M.risk_plans)}</div>`:''))}
+${sec(7,'المؤشرات',tbl(RH.kp,mdl.kp))}
+${M.notes?`<div class="sec"><div class="sh">ملاحظات</div><div class="nt">${esc(M.notes)}</div></div>`:''}
+${sign([['أعضاء فريق سلامة المرضى',''],['منسق سلامة المرضى',S.coord],['مدير المستشفى',S.director]])}
+<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`;
+}
+async function repXls(d){
+ const PX=window.PSM_XLSX,mdl=repModel(d);
+ const tb=await PX.tbx('c','التقرير الربع سنوي لسلامة المرضى - '+facName(d.fac)+' - الربع '+QN[d.q-1]+' '+d.y);
+ tb.signers=['فريق سلامة المرضى','منسق سلامة المرضى '+(d.sets.coord||''),'مدير المستشفى '+(d.sets.director||'')];
+ const sh=(n,t,k)=>({sheetName:n,title:t,header:RH[k],rows:mdl[k].length?mdl[k]:[RH[k].map((x,i)=>i?'':'لا توجد بيانات')],col1W:8,colW:20});
+ PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logoExt:tb.logoExt,colW:16,sheets:[
+  sh('الخطط','1) الخطط الموضوعة','capa'),sh('التدريب','2) تدريب العاملين','trn'),sh('التدريب بالمنشأة','2) التدريب على مستوى المنشأة','trnF'),sh('الفريق','3) فريق سلامة المرضى','team'),sh('المشاريع','4) مشاريع التحسين FOCUS PDCA','proj'),sh('المخاطر','6) التقييم الدوري للمخاطر','risk'),sh('المؤشرات','7) المؤشرات','kp')]}),'التقرير الربع سنوي - '+facName(d.fac)+' - '+d.y+' Q'+d.q+'.xlsx');
+}
+async function repSaveManual(d,manual){
+ const row={facility_id:d.fac,title:d.y+'-Q'+d.q,status:(d.rep&&d.rep.status)||'draft',details:Object.assign({},(d.rep&&d.rep.details)||{},{year:d.y,quarter:d.q,manual:manual}),updated_at:new Date().toISOString()};
+ const r=d.rep?await sb.from('ps_reports').update(row).eq('id',d.rep.id):await sb.from('ps_reports').insert(Object.assign({created_by:me&&me.id},row));
+ return !r.error;
+}
+const REP_CRUD={team:{tbl:'ps_team',label:'عضو الفريق',fields:[['title','الاسم'],['qual','المؤهل'],['job','الوظيفة'],['phone','الهاتف'],['email','البريد الإلكتروني']],cols:RH.team.slice(1),pick:r=>{const x=r.details||{};return [r.title,x.qual,x.job,x.phone,x.email]}},
+ proj:{tbl:'ps_projects',label:'مشروع تحسين',fields:[['title','اسم المشروع'],['method','المنهج (FOCUS PDCA)'],['owner','المسئول'],['date','التاريخ','date']],cols:['المشروع','المنهج','المسئول','التاريخ'],pick:r=>{const x=r.details||{};return [r.title,x.method||'FOCUS PDCA',x.owner,x.date]}}};
+PAGES.rep=async function(){
+ await loadFacs();
+ const hq=isHQ();const now=new Date();
+ const st=PAGES._rep=PAGES._rep||{tab:'gen',fac:hq?(facs.find(f=>f.status!=='archived')||facs[0]).id:me.facility_id,y:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1};
+ if(!hq)st.fac=me.facility_id;
+ const list=hq?facs.filter(f=>f.status!=='archived'):facs.filter(f=>f.id===me.facility_id);
+ const tabs=[['gen','التقرير الربع سنوي'],['team','فريق سلامة المرضى'],['proj','مشاريع التحسين'],['set','إعدادات التقرير'],['files','الملفات المعتمدة']];
+ const hdr=`<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+  <div class="f" style="margin:0;min-width:190px"><label>المنشأة</label><select id="rp_fac">${list.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
+  <div class="f" style="margin:0"><label>السنة</label><select id="rp_y">${[0,1,2,3].map(i=>now.getFullYear()-i).map(y=>`<option ${y===st.y?'selected':''}>${y}</option>`).join('')}</select></div>
+  <div class="f" style="margin:0"><label>الربع</label><select id="rp_q">${[1,2,3,4].map(q=>`<option value="${q}" ${q===st.q?'selected':''}>الربع ${QN[q-1]}</option>`).join('')}</select></div></div>
+  <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${tabs.map(t=>`<button class="btn sm ${st.tab===t[0]?'gold':'ghost'}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div>`;
+ const draw=()=>PAGES.rep();
+ const body=document.createElement('div');
+ $('#main').innerHTML=title('🗂️ التقارير','')+hdr;
+ $('#main').appendChild(body);
+ $('#rp_fac').onchange=e=>{st.fac=e.target.value;draw()};$('#rp_y').onchange=e=>{st.y=+e.target.value;draw()};$('#rp_q').onchange=e=>{st.q=+e.target.value;draw()};
+ document.querySelectorAll('#main button[data-t]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;draw()});
+ body.innerHTML='<div class="card">جاري التحميل...</div>';
+ if(st.tab==='gen'){
+  const d=await repGather(st.fac,st.y,st.q);const mdl=repModel(d);const M=d.manual;
+  const inpx=(cls,id,v,ph)=>`<input class="${cls}" data-id="${id}" value="${esc(v||'')}" placeholder="${ph||''}" style="width:100%;min-width:90px">`;
+  const rows=(h,rr)=>`<div style="overflow:auto"><table class="t"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rr||'<tr><td colspan="9" style="color:#889">لا توجد بيانات من الموقع لهذا الربع</td></tr>'}</tbody></table></div>`;
+  const capaR=d.capa.map((r,i)=>{const m=(M.capa||{})[r.id]||{};return `<tr><td>${i+1}</td><td>${esc(mdl.capa[i][1])}</td><td>${esc(mdl.capa[i][2])}</td><td>${inpx('m_obst',r.id,m.obst)}</td><td>${inpx('m_done',r.id,m.done,mdl.capa[i][4])}</td></tr>`}).join('');
+  const trnR=d.sessions.map((r,i)=>{const m=(M.trn||{})[r.id]||{};return `<tr><td>${i+1}</td><td>${esc(mdl.trn[i][1])}</td><td>${esc(mdl.trn[i][2])}</td><td>${esc(mdl.trn[i][4])}</td><td>${esc(mdl.trn[i][5])}</td><td>${esc(mdl.trn[i][6])}</td><td>${inpx('m_place',r.id,m.place,'المستشفى')}</td></tr>`}).join('');
+  const simple=(h,k)=>rows(h,mdl[k].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''));
+  const ta=(id,l,v)=>`<div class="f"><label>${l}</label><textarea id="${id}" rows="3" style="width:100%">${esc(v||'')}</textarea></div>`;
+  body.innerHTML=`<div class="card" style="margin-bottom:10px"><b>الربع ${QN[st.q-1]} ${st.y} - ${esc(facName(st.fac))}</b> ${d.rep&&d.rep.status==='approved'?'<span style="color:#1e8449">(معتمد)</span>':'<span style="color:#889">(مسودة)</span>'}<div style="margin-top:6px;color:#667;font-size:13px">البيانات تُجمّع تلقائياً من الموقع. الخانات البيضاء يدوية وتُحفظ مع التقرير. بعد الطباعة والتوقيع والاعتماد على الورق، ارفع الملف الممسوح من تبويب «الملفات المعتمدة».</div></div>
+  <div class="card" style="margin-bottom:10px"><b>1) الخطط الموضوعة</b>${rows(['م','الخطة التصحيحية','المسئول','المعوقات','ما تم'],capaR)}</div>
+  <div class="card" style="margin-bottom:10px"><b>2) تدريب العاملين</b>${rows(['م','التاريخ','الموضوع','أطباء','تمريض','النسبة','مكان التدريب'],trnR)}<div style="margin-top:6px"><b>على مستوى المنشأة</b></div>${simple(RH.trnF,'trnF')}</div>
+  <div class="card" style="margin-bottom:10px"><b>3) فريق سلامة المرضى</b> (يُدار من تبويب الفريق)${simple(RH.team,'team')}</div>
+  <div class="card" style="margin-bottom:10px"><b>4) مشاريع التحسين</b> (تُدار من تبويب المشاريع)${simple(RH.proj,'proj')}</div>
+  <div class="card" style="margin-bottom:10px"><b>5) مسئول المخاطر:</b> ${esc(d.sets.risk_name||'— (من الإعدادات)')} | الأحداث العارضة في الربع: <b>${d.ovr}</b></div>
+  <div class="card" style="margin-bottom:10px"><b>6) التقييم الدوري للمخاطر</b>${simple(RH.risk,'risk')}${ta('m_rmx','مصفوفة المخاطر والأولويات',M.risk_matrix)}${ta('m_fmea','FMEA',M.risk_fmea)}${ta('m_rpl','الخطط',M.risk_plans)}</div>
+  <div class="card" style="margin-bottom:10px"><b>7) المؤشرات</b>${simple(RH.kp,'kp')}</div>
+  <div class="card" style="margin-bottom:10px">${ta('m_notes','ملاحظات إضافية',M.notes)}<div class="err" id="rp_err"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" id="rp_save">حفظ</button><button class="btn" id="rp_print">طباعة / PDF</button><button class="btn" id="rp_xls">تنزيل Excel</button></div></div>`;
+  const collect=()=>{const m={capa:{},trn:{}};document.querySelectorAll('.m_obst').forEach(i=>{(m.capa[i.dataset.id]=m.capa[i.dataset.id]||{}).obst=i.value});document.querySelectorAll('.m_done').forEach(i=>{(m.capa[i.dataset.id]=m.capa[i.dataset.id]||{}).done=i.value});document.querySelectorAll('.m_place').forEach(i=>{(m.trn[i.dataset.id]=m.trn[i.dataset.id]||{}).place=i.value});m.risk_matrix=$('#m_rmx').value;m.risk_fmea=$('#m_fmea').value;m.risk_plans=$('#m_rpl').value;m.notes=$('#m_notes').value;return m};
+  const apply=async()=>{d.manual=collect();const ok=await repSaveManual(d,d.manual);if(!ok){$('#rp_err').textContent='تعذر الحفظ';return false}return true};
+  $('#rp_save').onclick=async()=>{const ok=await apply();$('#rp_err').textContent=ok?'تم الحفظ':'';if(ok){const x=await repGather(st.fac,st.y,st.q);d.rep=x.rep}};
+  $('#rp_print').onclick=async()=>{d.manual=collect();const w=window.open('','_blank');if(!w){$('#rp_err').textContent='اسمح بالنوافذ المنبثقة';return}w.document.write(repHtml(d,location.origin+location.pathname.replace(/[^\/]*$/,'')+'logo.jpg'));w.document.close()};
+  $('#rp_xls').onclick=async()=>{d.manual=collect();await repXls(d)};
+ }else if(st.tab==='team'||st.tab==='proj'){
+  const C=REP_CRUD[st.tab];const {data}=await sb.from(C.tbl).select('*').eq('facility_id',st.fac).order('created_at');const rows=data||[];
+  body.innerHTML=`<div class="card"><div style="overflow:auto"><table class="t"><thead><tr><th>م</th>${C.cols.map(c=>`<th>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td>${C.pick(r).map(c=>`<td>${esc(c||'')}</td>`).join('')}<td><button class="btn sm ghost" data-e="${r.id}">تعديل</button> <button class="btn sm ghost" data-x="${r.id}">حذف</button></td></tr>`).join('')||`<tr><td colspan="9" style="color:#889">لا يوجد</td></tr>`}</tbody></table></div><button class="btn gold" id="rc_add" style="margin-top:10px">+ إضافة ${C.label}</button></div>`;
+  const form=r=>{const x=(r&&r.details)||{};openModal(`<h3>${r?'تعديل':'إضافة'} ${C.label}</h3>`+C.fields.map(f=>`<div class="f"><label>${f[1]}</label><input id="rc_${f[0]}" type="${f[2]||'text'}" value="${esc(f[0]==='title'?(r?r.title:''):(x[f[0]]||''))}"></div>`).join('')+'<div class="err" id="rc_err"></div><button class="btn gold" id="rc_ok">حفظ</button>');
+   $('#rc_ok').onclick=async()=>{const t=$('#rc_title').value.trim();if(!t){$('#rc_err').textContent='الحقل الأول مطلوب';return}const det={};C.fields.forEach(f=>{if(f[0]!=='title')det[f[0]]=$('#rc_'+f[0]).value.trim()});const row={facility_id:st.fac,title:t,details:det,status:'active'};const res=r?await sb.from(C.tbl).update(Object.assign({},row,{updated_at:new Date().toISOString()})).eq('id',r.id):await sb.from(C.tbl).insert(Object.assign({created_by:me&&me.id},row));if(res.error){$('#rc_err').textContent=saveErr(res.error);return}closeModal();draw()}};
+  $('#rc_add').onclick=()=>form(null);
+  body.querySelectorAll('button[data-e]').forEach(b=>b.onclick=()=>form(rows.find(x=>x.id===b.dataset.e)));
+  body.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async()=>{if(!confirm('حذف هذا السجل؟'))return;await sb.from(C.tbl).delete().eq('id',b.dataset.x);draw()});
+ }else if(st.tab==='set'){
+  const {data}=await sb.from('ps_settings').select('*').eq('facility_id',st.fac).limit(1);const row=data&&data[0];const S=Object.assign({},RSET_DEF,(row&&row.details)||{});
+  const fi=(id,l,v,t)=>`<div class="f"><label>${l}</label><input id="${id}" type="${t||'text'}" value="${esc(v||'')}"></div>`;
+  body.innerHTML=`<div class="card">${fi('s_rn','اسم مسئول المخاطر',S.risk_name)}${fi('s_rd','المديرية',S.risk_dir)}${fi('s_rp','الإدارة',S.risk_dept)}${fi('s_co','منسق سلامة المرضى (للتوقيع)',S.coord)}${fi('s_di','مدير المستشفى (للتوقيع)',S.director)}${fi('s_tn','المستهدف تدريبه من التمريض (عدد)',S.target_nur,'number')}${fi('s_td','المستهدف تدريبه من الأطباء (عدد)',S.target_dr,'number')}
+  <details style="margin:8px 0"><summary><b>مسئولو تجميع المؤشرات</b></summary>${KPIS.map(k=>{const c=(S.collectors||{})[k[0]]||{};return `<div style="display:flex;gap:6px;margin:4px 0;flex-wrap:wrap"><span style="min-width:200px">${esc(k[1])}</span><input class="s_cn" data-k="${k[0]}" placeholder="الاسم" value="${esc(c.name||'')}"><input class="s_cj" data-k="${k[0]}" placeholder="الوظيفة" value="${esc(c.job||'')}"></div>`}).join('')}</details>
+  <div class="err" id="s_err"></div><button class="btn gold" id="s_ok">حفظ الإعدادات</button></div>`;
+  $('#s_ok').onclick=async()=>{const col={};document.querySelectorAll('.s_cn').forEach(i=>{col[i.dataset.k]={name:i.value.trim(),job:''}});document.querySelectorAll('.s_cj').forEach(i=>{col[i.dataset.k].job=i.value.trim()});const det={risk_name:$('#s_rn').value.trim(),risk_dir:$('#s_rd').value.trim(),risk_dept:$('#s_rp').value.trim(),coord:$('#s_co').value.trim(),director:$('#s_di').value.trim(),target_nur:$('#s_tn').value,target_dr:$('#s_td').value,collectors:col};const rr={facility_id:st.fac,title:'settings',status:'active',details:det,updated_at:new Date().toISOString()};const res=row?await sb.from('ps_settings').update(rr).eq('id',row.id):await sb.from('ps_settings').insert(Object.assign({created_by:me&&me.id},rr));$('#s_err').textContent=res.error?saveErr(res.error):'تم الحفظ'};
+ }else{
+  body.innerHTML='<div class="card" id="rp_files_host"></div>';
+  const host=body.firstChild;
+  const q=await sb.from('qfiles').select('*').eq('link_table','rep_files').eq('facility_id',st.fac).order('created_at',{ascending:false}).limit(100);const rows=q.data||[];
+  host.innerHTML=`<div style="color:#667;font-size:13px;margin-bottom:8px">ارفع هنا التقرير بعد الطباعة والتوقيع والاعتماد (صورة أو PDF). ${canDlPlan()?'':'لا يمكن لمسئول سلامة المرضى تنزيل الملفات المرفوعة؛ يمكنه تنزيل النسخة المولّدة من الموقع (غير المعتمدة) فقط.'}</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0;flex:1;min-width:210px"><label>التقرير المعتمد - الربع ${QN[st.q-1]} ${st.y}</label><input type="file" id="rf_file" accept="image/*,application/pdf,.doc,.docx"></div><button class="btn gold" id="rf_up" style="min-height:44px">رفع الملف المعتمد</button></div><div class="err" id="rf_err" style="margin:8px 0"></div>
+  <div>${rows.length?rows.map(f=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span>${esc(f.file_name||f.title)} <small style="color:#889">${new Date(f.created_at).toLocaleDateString('ar-EG')}</small></span>${canDlPlan()?`<button class="dlb" data-f="${f.id}">تحميل</button>`:'<span style="color:#1e8449">✔ ملف مرفوع</span>'}</div>`).join(''):'<div style="color:#889">لا توجد ملفات معتمدة بعد</div>'}</div>`;
+  host.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=rows.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
+  $('#rf_up').onclick=async()=>{const f=$('#rf_file').files[0];const er=$('#rf_err');if(!f){er.textContent='اختر ملفاً';return}if(f.size>20*1024*1024){er.textContent='الحد 20 ميجا';return}$('#rf_up').disabled=true;er.textContent='جاري الرفع...';const nf=new File([f],st.y+'-Q'+st.q+'_'+f.name,{type:f.type});const r=await planUp('rep_files',st.fac,'',nf);$('#rf_up').disabled=false;if(r.ok){const x=await repGather(st.fac,st.y,st.q);await repSaveManual(x,x.manual);const y=await repGather(st.fac,st.y,st.q);if(y.rep)await sb.from('ps_reports').update({status:'approved'}).eq('id',y.rep.id);er.textContent='تم رفع الملف المعتمد';draw()}else er.textContent='تعذر الرفع ('+(r.e||'')+')'};
+ }
+};
+try{const GM2=(0,eval)('MODS');if(Array.isArray(GM2)&&!GM2.some(m=>m[0]==='rep'))GM2.push(['rep','🗂️','التقارير'])}catch(e){}
+
 /* ---- nav ---- */
 const ins=[['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const at=NAV.findIndex(n=>n[0]==='audit');
 ins.forEach((n,i)=>NAV.splice((at<0?NAV.length:at)+i,0,[n[0],n[1],n[2],()=>true]));
+NAV.splice((NAV.findIndex(n=>n[0]==='audit')+1)||NAV.length,0,['rep','🗂️','التقارير',()=>true]);
 NAV.splice(NAV.findIndex(n=>n[0]==='audit')+1||NAV.length,0,['space','💾','مساحة درايف',()=>me&&(me.role==='master_admin'||(me.role==='super_admin'&&Array.isArray(me.modules)&&me.modules.includes('space')))]);
 if(typeof me!=='undefined'&&me)buildNav();
 })();
