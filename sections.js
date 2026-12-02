@@ -353,7 +353,7 @@ function dlXlsx(bytes,name){if(window.__PRN){const P=window.__PRN;window.__PRN=n
 function prnB2U(b){if(!b)return '';let s='';const n=b.length;for(let i=0;i<n;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,Math.min(n,i+8192)));return 'data:image/jpeg;base64,'+btoa(s)}
 function prnChart(c,x){
  const li=l=>String(l).split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;
- const rows=(x.rows||[]).slice(0,c.nrows||(x.rows||[]).length);
+ const rows=(c.rows||x.rows||[]).slice(0,c.nrows||(c.rows||x.rows||[]).length);
  const num=v=>{if(v==null||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v));return isNaN(n)?null:n};
  const hx=h=>{h=String(h||'999999').replace('#','');if(h.length===3)h=h.split('').map(z=>z+z).join('');return '#'+h};
  const wrap=(t,m)=>{const w=String(t).split(/\s+/),l=[];let cur='';w.forEach(k=>{if((cur+' '+k).trim().length>m&&cur){l.push(cur);cur=k}else cur=(cur+' '+k).trim()});if(cur)l.push(cur);return l.slice(0,3)};
@@ -382,7 +382,7 @@ function prnChart(c,x){
   o+='</svg>';
   leg='<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:2px 0 10px;font-size:12.5px;color:'+NAVY+'">'+series.map(se=>'<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px;vertical-align:middle;background:'+se.color+'"></span>'+esc(se.name)+'</span>').join('')+'</div>';
  }else{
-  const rh=n<=10?44:(n<=16?32:26),bh=Math.round(rh*0.62),top=34,W=1000,labW=300,bx0=60,bx1=W-labW-10,H=top+n*rh+8;
+  const rh=c.rh||(n<=10?44:(n<=16?32:26)),bh=Math.round(rh*0.62),top=34,W=1000,labW=300,bx0=60,bx1=W-labW-10,H=top+n*rh+8;
   const sx=v=>bx1-(Math.max(0,Math.min(v,ymax))/ymax)*(bx1-bx0);
   o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="direction:ltr;display:block">';
   for(let t=0;t<=5;t++){const v=ymax*t/5,xx=sx(v);o+='<line x1="'+xx+'" y1="'+(top-8)+'" x2="'+xx+'" y2="'+(H-6)+'" stroke="'+(t?'#e1e6f0':'#9aa6c0')+'" stroke-width="1"/><text x="'+xx+'" y="'+(top-14)+'" font-size="12" '+F+' text-anchor="middle" fill="#556">'+Math.round(v)+'%</text>'}
@@ -1270,4 +1270,55 @@ document.addEventListener('click',function(ev){
   }
  }
 },true);
+})();
+
+/* ---- all-hospitals indicators report: table + charts, PDF + Excel ---- */
+(function(){
+const CN=i=>{let s='';i=i+1;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const HEXC=p=>(p===null||p===undefined)?'999999':p>=80?'1a8f4c':p>=50?'c9a100':'c0392b';
+const PAL=['1b4fa3','d9a521','1a8f4c','c0392b','7b3fa0','16a2b8','e67e22','6c757d','e84393','2d3436','0f3270','8e6b00'];
+async function build(){
+ const st=PAGES._kpi;
+ const r=await sb.from('psikpi_values').select('*').limit(20000);
+ if(r.error)throw new Error('load');
+ const map={};(r.data||[]).forEach(x=>map[x.facility_id+'|'+x.month+'|'+x.kpi]=x);
+ const range=st.to&&st.to>st.month;
+ const ms=range?rangeMonths(st.month,st.to):[st.month];
+ const fl=facs.slice();
+ const pct=(f,k,mm)=>{let sn=0,sd=0;mm.forEach(m=>{const x=map[f.id+'|'+m+'|'+k[0]];if(x&&x.den>0&&x.num!==null&&x.num!==''){sn+=+x.num;sd+=+x.den}});return sd>0?kPct(sn,sd):null};
+ const M=fl.map(f=>KPIS.map(k=>pct(f,k,ms)));
+ const sum=fl.map((f,i)=>{const v=M[i];const n=v.filter(x=>x!==null).length;let lo=null,li=-1;v.forEach((x,j)=>{if(x!==null&&(lo===null||x<lo)){lo=x;li=j}});return [f.name_ar,n+' / '+KPIS.length,avgArr(v,1),li>=0?KPIS[li][1]:'-',lo]});
+ const mat=KPIS.map((k,j)=>{const col=fl.map((f,i)=>M[i][j]);return [k[1],...col,avgArr(col,1)]});
+ const label=range?('عن الفترة من '+mTxt(st.month)+' إلى '+mTxt(ms[ms.length-1])):('عن شهر '+mTxt(st.month));
+ const charts=[
+  {title:'متوسط مؤشرات سلامة المرضى بكل مستشفى',catCol:'A',valCol:'C',valTitle:'المتوسط العام %',colors:sum.map(x=>HEXC(x[2]))},
+  {title:'متوسط كل مؤشر على مستوى المستشفيات',rows:mat.map(x=>[x[0],x[x.length-1]]),catCol:'A',valCol:'B',valTitle:'المتوسط %',colors:mat.map(x=>HEXC(x[x.length-1])),rh:21}
+ ];
+ if(range){
+  const tr=ms.map(m=>[mTxt(m),...fl.map(f=>avgArr(KPIS.map(k=>pct(f,k,[m])),1))]);
+  charts.push({title:'تطور المتوسط العام لكل مستشفى خلال الفترة',kind:'multi',rows:tr,series:fl.map((f,i)=>({name:f.name_ar,col:CN(i+1),color:PAL[i%PAL.length]}))});
+ }
+ const o=Object.assign(await tbx('k','مؤشرات سلامة المرضى بالمستشفيات '+label,'all'),{pretty:true,headerH:40,
+  sheetName:'ملخص المستشفيات',header:['المستشفى','المؤشرات المسجلة','المتوسط العام %','أقل مؤشر','نسبة أقل مؤشر %'],rows:sum,
+  detail:{sheetName:'المؤشرات حسب المستشفى',header:['المؤشر',...fl.map(f=>f.name_ar),'متوسط المستشفيات %'],rows:mat},
+  chart:{title:'متوسط مؤشرات سلامة المرضى بكل مستشفى',catCol:'A',valCol:'C',valTitle:'المتوسط العام %',colors:sum.map(x=>HEXC(x[2])),anchorCol:0,anchorRow:sum.length+3,height:3600000},
+  charts:charts});
+ return {o:o,name:'kpi-all-'+st.month+(range?'_'+st.to:'')+'.xlsx'};
+}
+async function run(mode){
+ const go=async()=>{const b=await build();dlXlsx(XB.build(b.o),b.name)};
+ if(mode==='prn')return prnRun(go);
+ return go();
+}
+const _p=PAGES.psikpi;
+PAGES.psikpi=async function(){
+ await _p.apply(this,arguments);
+ try{
+  if(!isHQ()||!PAGES._kpi||PAGES._kpi.fac!=='all')return;
+  const a=document.getElementById('kp_prn');if(!a||document.getElementById('kp_full'))return;
+  a.insertAdjacentHTML('afterend',' <button class="btn sm gold" id="kp_full">تقرير شامل بالرسومات (PDF)</button> <button class="btn sm ghost" id="kp_fullx">تقرير شامل (Excel)</button>');
+  document.getElementById('kp_full').onclick=()=>run('prn');
+  document.getElementById('kp_fullx').onclick=()=>run('xl');
+ }catch(e){}
+};
 })();
