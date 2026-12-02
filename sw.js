@@ -1,6 +1,6 @@
 /* PSM Matrouh service worker - caches ONLY the static app shell.
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response. */
-const CACHE = 'psm-shell-v1';
+const CACHE = 'psm-shell-v2';
 const SHELL = [
   'quality.html',
   'sections.js',
@@ -11,6 +11,8 @@ const SHELL = [
   'nurse.jpg',
   'icon-192.png',
   'icon-512.png',
+  'icon-maskable-192.png',
+  'icon-maskable-512.png',
   'apple-touch-icon.png',
   'offline.html'
 ];
