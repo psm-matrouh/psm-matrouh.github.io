@@ -350,6 +350,33 @@ async function tbx(kind,title,fid){let logo=null;try{logo=new Uint8Array(await (
 function dlXlsx(bytes,name){const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();}
 window.PSM_XLSX={XB:XB,tbx:tbx,dlXlsx:dlXlsx};
 const INC_TYPES=[['fall','سقوط'],['medication','دواء'],['infection','عدوى'],['equipment','جهاز'],['near_miss','حادث وشيك'],['other','أخرى']];
+const PIE_COLORS=['#1b4fa3','#d9a521','#1a8f4c','#c0392b','#7b3fa0','#16a2b8','#e67e22','#6c757d','#e84393','#2d3436'];
+function pieSvg(items,size){
+ const tot=items.reduce((a,x)=>a+x.n,0);if(!tot)return '';
+ const r=size/2-4,cx=size/2,cy=size/2;let a0=-Math.PI/2;
+ let o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" style="max-width:100%;height:auto">';
+ items.forEach((x,i)=>{if(!x.n)return;const col=PIE_COLORS[i%PIE_COLORS.length],fr=x.n/tot;
+  if(fr>=0.9999){o+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+col+'"/><text x="'+cx+'" y="'+(cy+6)+'" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" font-family="Tahoma,Arial">100%</text>';return}
+  const a1=a0+fr*2*Math.PI,x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+  o+='<path d="M'+cx+' '+cy+' L'+x0.toFixed(2)+' '+y0.toFixed(2)+' A'+r+' '+r+' 0 '+(fr>.5?1:0)+' 1 '+x1.toFixed(2)+' '+y1.toFixed(2)+' Z" fill="'+col+'" stroke="#fff" stroke-width="2"/>';
+  if(fr>=0.05){const am=(a0+a1)/2;o+='<text x="'+(cx+r*.64*Math.cos(am)).toFixed(1)+'" y="'+(cy+r*.64*Math.sin(am)+5).toFixed(1)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="Tahoma,Arial">'+(Math.round(fr*1000)/10)+'%</text>'}
+  a0=a1});
+ return o+'</svg>';
+}
+function pieLegend(items){
+ const tot=items.reduce((a,x)=>a+x.n,0);
+ return '<table style="border-collapse:collapse;min-width:260px"><thead><tr><th style="padding:5px 8px;text-align:right">المستشفى</th><th style="padding:5px 8px">العدد</th><th style="padding:5px 8px">النسبة</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td style="padding:5px 8px;text-align:right"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px;vertical-align:middle;background:'+PIE_COLORS[i%PIE_COLORS.length]+';-webkit-print-color-adjust:exact;print-color-adjust:exact"></span>'+esc(x.name)+'</td><td style="padding:5px 8px;text-align:center;font-weight:700">'+x.n+'</td><td style="padding:5px 8px;text-align:center">'+(tot?Math.round(x.n/tot*1000)/10:0)+'%</td></tr>').join('')+'<tr style="font-weight:700"><td style="padding:5px 8px;text-align:right">الإجمالي</td><td style="padding:5px 8px;text-align:center">'+tot+'</td><td style="padding:5px 8px;text-align:center">100%</td></tr></tbody></table>';
+}
+async function incPieFill(){
+ const box=$('#inc_pie');if(!box)return;
+ try{
+  const act=facs.filter(f=>f.status!=='archived');
+  const cs=await Promise.all(act.map(async f=>{const r=await sb.from('incidents').select('*',{count:'exact',head:true}).eq('facility_id',f.id);return {name:f.name_ar,n:r.count||0}}));
+  const items=cs.filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
+  if(!$('#inc_pie'))return;
+  box.innerHTML=items.length?'<div style="font-weight:800;color:#0f3270;margin-bottom:8px">حصة كل مستشفى من الأحداث العارضة</div><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center"><div style="width:240px;max-width:100%">'+pieSvg(items,240)+'</div><div style="overflow:auto">'+pieLegend(items)+'</div></div>':'<div style="color:#6b7a99">لا توجد أحداث مسجلة</div>';
+ }catch(e){box.innerHTML='<div style="color:#c0392b">تعذر تحميل الرسم</div>'}
+}
 async function incAggXls(mode){
  let pw=null;if(mode==='print'){pw=window.open('','_blank');if(!pw){alert('اسمح بالنوافذ المنبثقة');return}}
  const btn=$(mode==='print'?'#inc_prn':'#inc_exp');const _t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='جاري التصدير...'}
@@ -367,6 +394,7 @@ async function incAggXls(mode){
   const thead=['المنشأة',...INC_TYPES.map(x=>x[1]),'الإجمالي','مفتوح','قيد التنفيذ','مغلق','متأخر','غير محدد'];
   const frows=Object.values(facRows).filter(f=>f.total>0).sort((a,b)=>b.total-a.total).map(f=>[f.name,...INC_TYPES.map(x=>f.types[x[0]]||0),f.total,f.open,f.in_progress,f.closed,f.overdue,f.unspecified]);
   const tot=['الإجمالي',...INC_TYPES.map(x=>byType[x[0]]||0),all.length,all.filter(r=>r.status==='open').length,all.filter(r=>r.status==='in_progress').length,all.filter(r=>r.status==='closed').length,all.filter(r=>r.status==='overdue').length,all.filter(r=>r.status==='unspecified').length];
+  const shareItems=Object.values(facRows).filter(f=>f.total>0).sort((a,b)=>b.total-a.total).map(f=>({name:f.name,n:f.total}));
   frows.push(tot);
   const mrows=Object.keys(byMonth).sort().reverse().map(m=>[mTxt(m),...INC_TYPES.map(x=>byMonth[m].types[x[0]]||0),byMonth[m].total]);
   mrows.push(['الإجمالي',...INC_TYPES.map(x=>byType[x[0]]||0),all.length]);
@@ -377,9 +405,9 @@ async function incAggXls(mode){
    const sec=(t,h,rows,pb)=>'<div class="sec'+(pb?' pb':'')+'"><div class="sh">'+t+'</div>'+tbl(h,rows)+'</div>';
    const sg='<div class="sg"><div><b>مسئول سلامة المرضى</b><div class="ln">التوقيع: ....................</div></div><div><b>مدير إدارة سلامة المرضى</b><div class="ln">التوقيع: ....................</div></div><div><b>مدير مديرية مطروح</b><div class="ln">التوقيع: ....................</div></div></div>';
    const head='<div class="hd"><img src="'+base+'logo.jpg" alt=""><div class="ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="data:image/jpeg;base64,'+DIR_LOGO_B64+'" alt=""></div>';
-   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير OVR مجمع - كل المنشآت</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:11.5px;color:#111;margin:0}.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.ht{text-align:center;font-weight:700;line-height:1.7}h1{text-align:center;font-size:18px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:4px 0 10px;border-bottom:3px solid #d9a521}.sec{margin:10px 0}.sec.pb{page-break-before:always}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px;page-break-after:avoid}table{width:100%;border-collapse:collapse;margin:3px 0}th,td{border:1px solid #556;padding:4px 5px;text-align:center}th{background:#dfe8f7}tr{page-break-inside:avoid}tbody tr:nth-child(even){background:#f6f8fc}tr.tt td{font-weight:700;background:#e9eefb}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid}.sg>div{flex:1}.ln{margin-top:26px;color:#555}</style></head><body>'+
+   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير OVR مجمع - كل المنشآت</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:11.5px;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.ht{text-align:center;font-weight:700;line-height:1.7}h1{text-align:center;font-size:18px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:4px 0 10px;border-bottom:3px solid #d9a521}.sec{margin:10px 0}.sec.pb{page-break-before:always}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px;page-break-after:avoid}table{width:100%;border-collapse:collapse;margin:3px 0}th,td{border:1px solid #556;padding:4px 5px;text-align:center}th{background:#dfe8f7}tr{page-break-inside:avoid}tbody tr:nth-child(even){background:#f6f8fc}tr.tt td{font-weight:700;background:#e9eefb}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid}.sg>div{flex:1}.ln{margin-top:26px;color:#555}</style></head><body>'+
     '<table style="border:0;width:100%"><thead><tr><td style="border:0;padding:0;background:none">'+head+'</td></tr></thead><tbody><tr><td style="border:0;padding:0;background:none"><h1>تقرير مجمع للأحداث العارضة (OVR) بجميع المنشآت</h1>'+
-    sec('الأحداث العارضة مجمعة بالمنشأة',thead,frows)+sec('الأحداث العارضة مجمعة بالشهر - جميع المنشآت',['الشهر',...INC_TYPES.map(x=>x[1]),'الإجمالي'],mrows,true)+sec('الأحداث العارضة مجمعة بالنوع - جميع المنشآت',['النوع','العدد','النسبة %'],trows.map(r=>[r[0],r[1],r[2]+'%']),true)+sg+
+    '<div class="sec" style="page-break-inside:avoid"><div class="sh">حصة كل مستشفى من الأحداث العارضة</div><div style="display:flex;gap:30px;align-items:center;justify-content:center;margin:10px 0"><div style="width:260px">'+pieSvg(shareItems,260)+'</div><div style="font-size:12.5px">'+pieLegend(shareItems)+'</div></div></div>'+sec('الأحداث العارضة مجمعة بالمنشأة',thead,frows,true)+sec('الأحداث العارضة مجمعة بالشهر - جميع المنشآت',['الشهر',...INC_TYPES.map(x=>x[1]),'الإجمالي'],mrows,true)+sec('الأحداث العارضة مجمعة بالنوع - جميع المنشآت',['النوع','العدد','النسبة %'],trows.map(r=>[r[0],r[1],r[2]+'%']),true)+sg+
     '</td></tr></tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
    pw.document.write(html);pw.document.close();return;
   }
@@ -387,6 +415,7 @@ async function incAggXls(mode){
   const tb=await PX.tbx('c','تقرير مجمع للأحداث العارضة (OVR) بجميع المنشآت','all');
   tb.signers=['مسئول سلامة المرضى','مدير إدارة سلامة المرضى','مدير مديرية مطروح'];
   PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:12,sheets:[
+   {sheetName:'حصة المنشآت',title:'حصة كل مستشفى من الأحداث العارضة',header:['المنشأة','عدد الأحداث','النسبة %'],rows:[...shareItems.map(x=>[x.name,x.n,all.length?Math.round(x.n/all.length*1000)/10:0]),['الإجمالي',all.length,100]],col1W:30,colW:16},
    {sheetName:'بالمنشأة',title:'الأحداث العارضة مجمعة بالمنشأة',header:thead,rows:frows,col1W:26,colW:9},
    {sheetName:'بالشهر',title:'الأحداث العارضة مجمعة بالشهر - جميع المنشآت',header:['الشهر',...INC_TYPES.map(x=>x[1]),'الإجمالي'],rows:mrows,col1W:18,colW:11},
    {sheetName:'بالنوع',title:'الأحداث العارضة مجمعة بالنوع - جميع المنشآت',header:['النوع','العدد','النسبة %'],rows:trows,col1W:22,colW:14}
@@ -397,7 +426,8 @@ function mk(table,m){
  PAGES[m.r]=async function(){
   await loadFacs();
   const hq=isHQ();
-  const st=PAGES['_st_'+m.r]=PAGES['_st_'+m.r]||{fac:(table==='incidents'&&hq)?'all':((me&&me.facility_id)||'all')};
+  const st=PAGES['_st_'+m.r]=PAGES['_st_'+m.r]||{fac:(table==='incidents'&&hq)?((facs.filter(f=>f.status!=='archived')[0]||{}).id||'all'):((me&&me.facility_id)||'all')};
+  if(table==='incidents'&&hq&&st.fac==='all'){const f0=facs.filter(f=>f.status!=='archived')[0];if(f0)st.fac=f0.id}
   let data=[],error=null;
   if(table==='incidents'){
    let off=0;
@@ -409,7 +439,7 @@ function mk(table,m){
    data=r.data;error=r.error;
   }
   const rows=data||[];
-  const incHead=table==='incidents'&&hq?`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><label style="font-weight:700">المنشأة: <select id="inc_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.filter(f=>f.status!=='archived').map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></label><button class="btn sm gold" id="inc_exp">تصدير Excel مجمع لكل المنشآت</button><button class="btn sm" id="inc_prn">طباعة / PDF</button></div>`:'';
+  const incHead=table==='incidents'&&hq?`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><label style="font-weight:700">المنشأة: <select id="inc_f">${facs.filter(f=>f.status!=='archived').map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></label><button class="btn sm gold" id="inc_exp">تصدير Excel مجمع لكل المنشآت</button><button class="btn sm" id="inc_prn">طباعة / PDF</button></div><div class="card" id="inc_pie" style="margin:0 0 10px"><span style="color:#6b7a99">جارٍ تحميل الرسم…</span></div>`:'';
   $('#main').innerHTML=title(m.icon+' '+m.name,CAN_W()?`<button class="btn gold" id="q_new">+ جديد</button>`:'')+(m.note?`<div class="err" style="margin:0 0 10px">${m.note}</div>`:'')+incHead+
   `<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>العنوان</th><th>المنشأة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${error?'<tr><td colspan=4>تعذر التحميل</td></tr>':rows.length?rows.map(r=>`<tr data-id="${r.id}" style="cursor:pointer"><td>${esc(r.title)}</td><td>${esc(facName(r.facility_id))}</td><td>${ST[r.status]||esc(r.status)}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td></tr>`).join(''):'<tr><td colspan=4>لا توجد سجلات</td></tr>'}</tbody></table></div>`;
   const edit=r=>{const d=(r&&r.details)||{};
@@ -424,7 +454,7 @@ function mk(table,m){
   };
   const nb=$('#q_new');if(nb)nb.onclick=()=>edit(null);
   const incF=$('#inc_f');if(incF)incF.onchange=e=>{st.fac=e.target.value;PAGES[m.r]()};
-  const incX=$('#inc_exp');if(incX)incX.onclick=()=>incAggXls();const incP=$('#inc_prn');if(incP)incP.onclick=()=>incAggXls('print');
+  const incX=$('#inc_exp');if(incX)incX.onclick=()=>incAggXls();const incP=$('#inc_prn');if(incP)incP.onclick=()=>incAggXls('print');if($('#inc_pie'))incPieFill();
   document.querySelectorAll('#main tr[data-id]').forEach(tr=>tr.onclick=()=>edit(rows.find(x=>x.id===tr.dataset.id)));
  };
 }
