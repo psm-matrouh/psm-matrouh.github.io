@@ -169,7 +169,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
-const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
+const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['capa','🔄','خطط التحسين'],['aud','✅','التقييم الداخلي (SAT)'],['pol','📄','السياسات'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
 let me=null, facs=[], route='home';
@@ -179,15 +179,15 @@ const isHQ=()=>me&&['master_admin','super_admin'].includes(me.role);
 const canAdminFac=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const canAudit=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
-const OFFICER_DENY=['fac','usr','perm','space'];
+const OFFICER_DEFAULT=['gahar','capa','aud','pol','cs','psikpi'];
 function modAllowed(k){
   if(!me)return false;
   if(ALWAYS.includes(k))return true;
+  if(k==='perm')return isMaster();
   if(isMaster())return true;
-  if(me.role==='patient_safety_officer'&&OFFICER_DENY.includes(k))return false;
-  const m=Array.isArray(me.modules)?me.modules:null;
-  if(m)return m.includes(k);
-  return me.role!=='super_admin';
+  if(me.role==='super_admin')return true;
+  const m=Array.isArray(me.modules)?me.modules:OFFICER_DEFAULT;
+  return m.includes(k);
 }
 function roleChoices(){
   if(isMaster())return ROLE_ORDER;
@@ -200,7 +200,7 @@ function modBox(pre,sel,label){
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px">${MODS.map(m=>`<label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" data-mb="${pre}" value="${m[0]}" ${sel.includes(m[0])?'checked':''}>${m[1]} ${m[2]}</label>`).join('')}</div></div>`;
 }
 const readMods=pre=>Array.from(document.querySelectorAll('[data-mb='+pre+']')).filter(c=>c.checked).map(c=>c.value);
-const modSummary=u=>u.role==='master_admin'?'كل الوحدات':(Array.isArray(u.modules)?(u.modules.length?u.modules.length+' وحدة':'لا شيء'):'افتراضي');
+const modSummary=u=>u.role!=='patient_safety_officer'?'كل الوحدات':(Array.isArray(u.modules)?(u.modules.length?u.modules.length+' وحدة':'لا شيء'):'افتراضي');
 
 function show(id){['login','app'].forEach(x=>$('#'+x).style.display='none');$('#'+id).style.display=id==='login'?'flex':'block'}
 function openModal(html){$('#mb').innerHTML='<button class="mclose" type="button" onclick="closeModal()" aria-label="إغلاق">✕</button>'+html;$('#md').style.display='flex'}
@@ -365,11 +365,35 @@ const NAV=[
  ['home','🏠','الرئيسية',()=>true],
  ['fac','🏥','المنشآت',()=>true],
  ['usr','👥','المستخدمون',()=>true],
- ['perm','🔐','مصفوفة الصلاحيات',()=>true],
+ ['perm','🔐','مصفوفة الصلاحيات',()=>isMaster()],
  ['gahar','📚','مكتبة معايير GAHAR',()=>true],
  ['me','👤','الملف الشخصي',()=>true]
 ];
-const MOBILE=['home','gahar','dep','fac'];
+const MOBILE=['home','gahar','fac'];
+async function backupNow(){
+  const b=$('#bkbtn'),s=$('#bks');if(!b||b.disabled)return;
+  b.disabled=true;s.textContent='جاري إنشاء النسخة… قد تستغرق دقيقة';
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'bk_now',token:session.access_token})});
+    const j=await res.json();
+    if(j&&j.ok)s.innerHTML='<span class="ok">تم إنشاء النسخة في Drive: '+esc(j.folder||'')+' ('+(j.tables||0)+' جدول)</span>';
+    else s.textContent='تعذر إنشاء النسخة: '+esc((j&&j.e)||'خطأ');
+  }catch(e){s.textContent='تعذر الاتصال بخدمة النسخ'}
+  b.disabled=false;
+}
+async function permToggle(uid,key,el){
+  el.disabled=true;
+  const u=(PAGES._pm||[]).find(x=>x.id===uid);if(!u){el.disabled=false;return}
+  const cur=new Set(Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT);
+  if(el.checked)cur.add(key);else cur.delete(key);
+  const arr=[...cur];
+  const r=await sb.from('profiles').update({modules:arr}).eq('id',uid);
+  el.disabled=false;
+  if(r.error){el.checked=!el.checked;$('#pms').textContent='تعذر الحفظ';return}
+  u.modules=arr;$('#pms').textContent='تم الحفظ ✓';
+  clearTimeout(window._pmsT);window._pmsT=setTimeout(()=>{const s=$('#pms');if(s)s.textContent=''},2000);
+}
 function buildNav(){
   const items=NAV.filter(n=>n[3]()&&modAllowed(n[0]));
   $('#nav').innerHTML=items.map(n=>`<a data-r="${n[0]}"><i>${n[1]}</i>${n[2]}</a>`).join('')+
@@ -417,6 +441,7 @@ async home(){
    <div class="c"><div class="n">${nu}</div><div class="l">مستخدمون نشطون</div></div>`:''}
    <div class="c"><div class="n">${ns}</div><div class="l">معايير GAHAR المحمّلة</div></div>
   </div>
+  ${isMaster()?`<div style="margin:0 0 12px"><button class="btn gold" id="bkbtn" onclick="backupNow()">⬇ نسخة احتياطية الآن</button> <span id="bks" style="font-size:13px;color:var(--mut)"></span></div>`:''}
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
   <div class="mods">${tiles}</div>`;
 },
@@ -434,18 +459,6 @@ async fac(){
      ${isMaster()?(f.status==='archived'?`<button class="btn sm ghost" style="width:100%" onclick="event.stopPropagation();masterRestore('facility','${f.id}')">↩ إعادة التفعيل</button>`:`<button class="btn sm" style="width:100%;background:#b3261e;color:#fff" onclick="event.stopPropagation();masterRemove('facility','${f.id}')">🗑 إزالة</button>`):''}
    </div>`).join('')}</div>`;
  },
-async dep(){
-  await loadFacs();
-  const fid=PAGES._df||(me.facility_id||'');
-  let q=sb.from('departments').select('*').order('name_ar');if(fid)q=q.eq('facility_id',fid);
-  const {data}=await q;
-  const sel=isHQ()||facs.length>1?`<select id="dsel"><option value="">كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===fid?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select>`:'';
-  const can=me.role==='super_admin'||(me.role==='patient_safety_officer');
-  $('#main').innerHTML=title('الأقسام',(can?'<button class="btn gold" onclick="depForm()">+ إضافة قسم</button>':''))+`<div class="bar">${sel}</div><div class="panel"><table><thead><tr><th>الكود</th><th>القسم</th><th>المنشأة</th><th>الحالة</th></tr></thead><tbody>${
-   (data||[]).length?data.map(d=>`<tr class="row" ${can?`onclick='depForm(${JSON.stringify(d.id)})'`:''}><td>${esc(d.code||'')}</td><td>${esc(d.name_ar)}</td><td>${esc(facName(d.facility_id))}</td><td><span class="badge ${d.status==='active'?'g':'r'}">${d.status==='active'?'نشط':'موقوف'}</span></td></tr>`).join(''):'<tr><td colspan=4 class="empty">لا توجد أقسام</td></tr>'}</tbody></table></div>`;
-  const s=$('#dsel');if(s)s.onchange=e=>{PAGES._df=e.target.value;PAGES.dep()};
-  PAGES._deps=data||[];
-},
 async usr(){
   await loadFacs();
   const {data}=await sb.from('profiles').select('*').order('full_name');
@@ -454,10 +467,18 @@ async usr(){
   `<div class="panel"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>المنشأة</th><th>الوحدات</th><th>الحالة</th><th>آخر دخول</th></tr></thead><tbody>${
    PAGES._us.map(u=>`<tr class="row" onclick="userEdit('${u.id}')"><td>${esc(u.full_name)}</td><td dir="ltr">${esc(u.username||'—')}</td><td>${ROLES[u.role]||u.role}</td><td>${esc(facName(u.facility_id))}</td><td>${modSummary(u)}</td><td><span class="badge ${u.status==='active'?'g':'r'}">${u.status==='active'?'نشط':'معطّل'}</span></td><td>${u.last_login?new Date(u.last_login).toLocaleString('ar-EG'):'—'}</td></tr>`).join('')}</tbody></table></div>`;
 },
-perm(){
-  const mods=['المنشآت والأقسام','المستخدمون','مكتبة GAHAR','سجل التدقيق'];
-  const P={master_admin:['عدل','عدل','عدل','عدل'],super_admin:['عدل','عدل','عدل','عرض'],patient_safety_officer:['منشأته','منشأته','عرض','منشأته']};
-  $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel"><table class="mx"><thead><tr><th>الدور</th>${mods.map(m=>`<th>${m}</th>`).join('')}</tr></thead><tbody>${ROLE_ORDER.map((r,i)=>`<tr><td><b>${i+1}. ${ROLES[r]}</b></td>${P[r].map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p style="color:var(--mut);margin-top:10px;font-size:13px">للعرض فقط في المرحلة الأولى. الصلاحيات مفروضة داخل قاعدة البيانات نفسها. مدير المديرية يعرض ولا يعدّل البيانات التشغيلية.</p>`;
+async perm(){
+  if(!isMaster()){go('home');return}
+  await loadFacs();
+  const {data}=await sb.from('profiles').select('*').order('full_name');
+  PAGES._pm=data||[];
+  const cols=MODS.filter(m=>m[0]!=='perm');
+  const cell=(u,k)=>{
+    if(u.role!=='patient_safety_officer')return '<td><input type="checkbox" checked disabled title="صلاحية ثابتة"></td>';
+    const cur=Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT;
+    return `<td><input type="checkbox" ${cur.includes(k)?'checked':''} onchange="permToggle('${u.id}','${k}',this)"></td>`;
+  };
+  $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel" style="overflow-x:auto"><table class="mx"><thead><tr><th>المستخدم</th>${cols.map(m=>`<th>${m[1]}<br><span style="font-size:11px;font-weight:400">${m[2]}</span></th>`).join('')}</tr></thead><tbody>${PAGES._pm.map(u=>`<tr><td style="text-align:right;white-space:nowrap"><b>${esc(u.full_name)}</b><br><span style="font-size:12px;color:var(--mut)">${ROLES[u.role]||u.role}${u.facility_id?' · '+esc(facName(u.facility_id)):''}</span></td>${cols.map(m=>cell(u,m[0])).join('')}</tr>`).join('')}</tbody></table></div><div id="pms" style="margin-top:8px;font-size:13px;color:var(--mut);min-height:18px"></div>`;
 },
 async gahar(){
   let {data:ms}=await sb.from('gahar_manuals').select('*').order('facility_type');
@@ -506,19 +527,6 @@ async gahar(){
   $('#gt').addEventListener('toggle',e=>{const det=e.target;if(det.tagName==='DETAILS'&&det.open&&det.dataset.c){const c=C.ch.find(x=>x.id===det.dataset.c);if(c)fillChap(det,c)}},true);
   draw('');$('#gq').oninput=e=>draw(e.target.value);const g=$('#gms');if(g)g.onchange=e=>{PAGES._gm=e.target.value;PAGES.gahar()};
 },
-async audit(){
-  await loadFacs();
-  let fid='',act='';
-  const load=async()=>{
-    let q=sb.from('audit_log').select('*').order('ts',{ascending:false}).limit(200);
-    if(fid)q=q.eq('facility_id',fid);if(act)q=q.eq('action',act);
-    const {data}=await q;PAGES._al=data||[];
-    $('#at').innerHTML=PAGES._al.length?PAGES._al.map((a,i)=>`<tr class="row" onclick="auditView(${i})"><td>${new Date(a.ts).toLocaleString('ar-EG')}</td><td>${esc(a.user_id?(PAGES._un?.[a.user_id]||a.user_id.slice(0,8)):'النظام')}</td><td>${esc(facName(a.facility_id))}</td><td><span class="badge ${a.action==='DELETE'?'r':a.action==='UPDATE'?'y':'g'}">${a.action}</span></td><td dir="ltr">${esc(a.table_name)}</td></tr>`).join(''):'<tr><td colspan=5 class="empty">لا توجد سجلات</td></tr>';
-  };
-  const {data:us}=await sb.from('profiles').select('id,full_name');PAGES._un={};(us||[]).forEach(u=>PAGES._un[u.id]=u.full_name);
-  $('#main').innerHTML=title('سجل التدقيق')+`<div class="bar"><select id="afl"><option value="">كل المنشآت</option>${facs.map(f=>`<option value="${f.id}">${esc(f.name_ar)}</option>`).join('')}</select><select id="aac"><option value="">كل العمليات</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select></div><div class="panel"><table><thead><tr><th>التاريخ</th><th>المستخدم</th><th>المنشأة</th><th>العملية</th><th>الجدول</th></tr></thead><tbody id="at"></tbody></table></div><p style="color:var(--mut);font-size:12px;margin-top:8px">آخر 200 سجل. السجل للإضافة فقط ولا يمكن تعديله أو حذفه.</p>`;
-  $('#afl').onchange=e=>{fid=e.target.value;load()};$('#aac').onchange=e=>{act=e.target.value;load()};load();
-},
 me(){
   $('#main').innerHTML=title('الملف الشخصي')+`<div class="panel" style="padding:18px;max-width:520px"><p><b>${esc(me.full_name)}</b></p><p style="color:var(--mut)">${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):''}</p><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><h3 style="margin-bottom:8px">تغيير كلمة المرور</h3><div class="f"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="np" type="password" dir="ltr" autocomplete="new-password"></div><button class="btn" id="npb">حفظ</button><div class="err" id="npe"></div></div>`;
   $('#npb').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#npe').textContent='كلمة المرور قصيرة';return}
@@ -556,27 +564,12 @@ function facForm(id){
   };
   window._rmLogo=false;const lx=$('#f_lx');if(lx)lx.onclick=()=>{window._rmLogo=true;$('#f_lp').src='logo.jpg';$('#f_lg').value=''};
 }
-function depForm(id){
-  const d=PAGES._deps?.find(x=>x.id===id)||{status:'active',facility_id:me.facility_id||''};
-  const fl=isSuper()?facs:facs.filter(f=>f.id===me.facility_id);
-  openModal(`<h3>${id?'تعديل قسم':'إضافة قسم'}</h3>
-  <div class="f"><label>المنشأة</label><select id="d_f" ${id?'disabled':''}>${fl.map(f=>`<option value="${f.id}" ${f.id===d.facility_id?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
-  <div class="row2"><div class="f"><label>اسم القسم</label><input id="d_ar" value="${esc(d.name_ar||'')}"></div><div class="f"><label>الكود</label><input id="d_code" dir="ltr" value="${esc(d.code||'')}"></div></div>
-  <div class="f"><label>الحالة</label><select id="d_st"><option value="active" ${d.status==='active'?'selected':''}>نشط</option><option value="suspended" ${d.status==='suspended'?'selected':''}>موقوف</option></select></div>
-  <div class="err" id="de"></div><div style="display:flex;gap:8px"><button class="btn gold" id="ds">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
-  $('#ds').onclick=async()=>{
-    const row={name_ar:$('#d_ar').value.trim(),code:$('#d_code').value.trim()||null,status:$('#d_st').value};
-    if(!row.name_ar){$('#de').textContent='اسم القسم مطلوب';return}
-    let r;if(id)r=await sb.from('departments').update(row).eq('id',id);else{row.facility_id=$('#d_f').value;if(!row.facility_id){$('#de').textContent='اختر المنشأة';return}r=await sb.from('departments').insert(row)}
-    if(r.error){$('#de').textContent='تعذر الحفظ';return}closeModal();PAGES.dep();
-  };
-}
 function userEdit(id){
   const u=PAGES._us.find(x=>x.id===id);if(!u)return;
   const canEdit=u.id!==me.id&&canAdminFac()&&(isSuper()||(u.facility_id===me.facility_id&&u.role==='patient_safety_officer'));
-  const canMod=isMaster()&&u.role!=='master_admin';
+  const canMod=isMaster()&&u.role==='patient_safety_officer';
   const roles=roleChoices();
-  const cur=Array.isArray(u.modules)?u.modules:(u.role==='super_admin'?[]:MODS.map(m=>m[0]));
+  const cur=Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT;
   openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))} · ${ROLES[u.role]||u.role}</p>
    ${canEdit?`<div class="f"><label>اسم المستخدم</label><input id="u_un" dir="ltr" autocomplete="off" value="${esc(u.username||'')}"></div>`:''}
    <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
@@ -604,7 +597,7 @@ function userForm(){
   <div class="f"><label>اسم المستخدم (إنجليزي، بدون مسافات)</label><input id="n_un" dir="ltr" autocomplete="off" placeholder="username"></div>
   <div class="row2"><div class="f"><label>الدور</label><select id="n_r">${roles.map(r=>`<option value="${r}" ${r==='patient_safety_officer'?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
   <div class="f"><label>المنشأة</label><select id="n_f"><option value="">بدون منشأة (المديرية)</option>${fl.map(f=>`<option value="${f.id}">${esc(f.name_ar)}</option>`).join('')}</select></div></div>
-  ${canMod?modBox('nm',MODS.map(m=>m[0]),'الوحدات المسموح بها'):''}
+  ${canMod?modBox('nm',OFFICER_DEFAULT,'الوحدات المسموح بها'):''}
   <div class="f"><label>كلمة مرور مؤقتة (8 أحرف على الأقل)</label><input id="n_pw" dir="ltr" type="text" autocomplete="off"></div>
   <div class="err" id="ne"></div><div style="display:flex;gap:8px"><button class="btn gold" id="ns">إضافة</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
   $('#ns').onclick=async()=>{
@@ -621,10 +614,6 @@ function userForm(){
     if(error||data?.error){const st=error&&error.context&&error.context.status;$('#ne').textContent=(data&&data.error)||(st===401?'انتهت الجلسة. اعمل خروج ودخول تاني وحاول':st===403?'مش مسموح لك تعمل الحساب ده':'تعذر إنشاء المستخدم');return}
     closeModal();PAGES.usr();
   };
-}
-function auditView(i){
-  const a=PAGES._al[i];
-  openModal(`<h3>${a.action} – ${esc(a.table_name)}</h3><p style="color:var(--mut);margin-bottom:8px">${new Date(a.ts).toLocaleString('ar-EG')}</p><b>قبل</b><pre class="j">${esc(a.old_data?JSON.stringify(a.old_data,null,2):'—')}</pre><b>بعد</b><pre class="j">${esc(a.new_data?JSON.stringify(a.new_data,null,2):'—')}</pre><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">إغلاق</button>`);
 }
 window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)go(location.hash.slice(1)||'home')});
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;if(botLoaded){location.reload();return}show('login')}});
