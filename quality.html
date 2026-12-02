@@ -517,7 +517,10 @@ async function buildReport(fid,m){
   const capaClosed=(capaR.data||[]).filter(r=>r.status==='closed').length;
   const ovrN=ovrR.count||0;
   let trnAtt=0,trnNoNum=0;
-  (trnR.data||[]).forEach(r=>{const d=r.details||{};const x=String(d.attendees||'').match(/\d+/);if(x)trnAtt+=+x[0];else trnNoNum++});
+  const trnSess=(trnR.data||[]).filter(r=>((r.details||{}).kind||'session')==='session');
+  const trnPlans=(trnR.data||[]).filter(r=>(r.details||{}).kind==='plan');
+  const trnPlanPct=trnPlans.length?Math.round(trnPlans.filter(x=>x.status==='closed').length/trnPlans.length*100):null;
+  trnSess.forEach(r=>{const d=r.details||{};const x=String(d.attendees||'').match(/\d+/);if(x)trnAtt+=+x[0];else trnNoNum++});
   st.textContent='جارٍ تجهيز الصفحات…';
   const logoD=await _pdfImg('logo.jpg');
   const facLogoD=f&&f.logo_url?await _pdfImg(f.logo_url):null;
@@ -575,7 +578,7 @@ async function buildReport(fid,m){
    '<div style="margin-top:10px;font-size:11.5px;color:#6b7a99">التقييم من 7 معايير (درجة 0–2 لكل معيار). اللون بنفس قاعدة 80/50.</div></div>'+foot(4,TP)+'</div>';
   /* page 5: CAPA + SAT + OVR + training */
   const audRows=(audR.data||[]).map(r=>{const d=r.details||{};return '<tr><td style="'+TD+'">'+esc(d.audit_date||String(r.created_at).slice(0,10))+'</td><td style="'+TD+'">'+esc(r.title||d.scope||'—')+'</td><td style="'+TD+';text-align:center;width:100px"><b>'+esc(d.score||'—')+'</b></td></tr>'}).join('');
-  const trnRows=(trnR.data||[]).map(r=>{const d=r.details||{};return '<tr><td style="'+TD+'">'+esc(d.session_date||String(r.created_at).slice(0,10))+'</td><td style="'+TD+'">'+esc(d.trainer||'—')+'</td><td style="'+TD+'">'+esc(d.topic||r.title||'—')+'</td><td style="'+TD+';text-align:center;width:70px">'+esc(d.attendees||'—')+'</td></tr>'}).join('');
+  const trnRows=(trnSess).map(r=>{const d=r.details||{};return '<tr><td style="'+TD+'">'+esc(d.session_date||String(r.created_at).slice(0,10))+'</td><td style="'+TD+'">'+esc(d.trainer||'—')+'</td><td style="'+TD+'">'+esc(d.topic||r.title||'—')+'</td><td style="'+TD+';text-align:center;width:70px">'+esc(d.attendees||'—')+'</td></tr>'}).join('');
   const secH=t=>'<div style="margin:14px 0 8px;padding:6px 12px;background:#eef3fc;border-right:4px solid '+GOLD+';color:'+NAVY+';font-weight:800;font-size:15px;border-radius:8px">'+t+'</div>';
   const pg5='<div class="pdfpage">'+band('الخطط والتقييم والتدريب والأحداث')+
    '<div style="padding:14px 26px 60px">'+
@@ -587,8 +590,8 @@ async function buildReport(fid,m){
    '<div style="display:flex;gap:10px">'+statChip('عدد الأحداث المبلغ عنها',ovrN,ovrN?'#c0392b':'#1a8f4c')+'</div>'+
    '<div style="font-size:11.5px;color:#6b7a99;margin-top:4px">العدد فقط — التفاصيل متاحة في النظام.</div>'+
    secH('🎓 التدريب')+
-   '<div style="display:flex;gap:10px;margin-bottom:8px">'+statChip('جلسات التدريب',(trnR.data||[]).length,'#1b4fa3')+statChip('إجمالي الحضور',trnAtt+(trnNoNum?'+':''),'#1b4fa3')+'</div>'+
-   ((trnR.data||[]).length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+';width:100px">التاريخ</th><th style="'+TH+';width:130px">المدرب</th><th style="'+TH+'">الموضوع</th><th style="'+TH+';text-align:center">الحضور</th></tr></thead><tbody>'+trnRows+'</tbody></table>':'<div style="font-size:13px;color:#6b7a99;padding:4px 2px">لا توجد جلسات تدريب مسجلة هذا الشهر.</div>')+
+   '<div style="display:flex;gap:10px;margin-bottom:8px">'+statChip('جلسات التدريب',trnSess.length,'#1b4fa3')+statChip('إجمالي الحضور',trnAtt+(trnNoNum?'+':''),'#1b4fa3')+statChip('تنفيذ الخطة التدريبية',trnPlanPct===null?'—':trnPlanPct+'%',trnPlanPct===null?'#6b7a99':pdfCol(trnPlanPct))+'</div>'+
+   (trnSess.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+';width:100px">التاريخ</th><th style="'+TH+';width:130px">المدرب</th><th style="'+TH+'">الموضوع</th><th style="'+TH+';text-align:center">الحضور</th></tr></thead><tbody>'+trnRows+'</tbody></table>':'<div style="font-size:13px;color:#6b7a99;padding:4px 2px">لا توجد جلسات تدريب مسجلة هذا الشهر.</div>')+
    '<div style="font-size:11.5px;color:#6b7a99;margin-top:6px">ملحوظة: نسبة تغطية التدريب من إجمالي العاملين غير متاحة حاليًا لعدم تسجيل إجمالي عدد العاملين بالمنشأة في النظام.</div>'+
    '</div>'+foot(5,TP)+'</div>';
   /* page 6 (conditional): SAT self-assessment Excel chapter detail */
@@ -929,6 +932,183 @@ function satHook(){
 }
 window.addEventListener('load',satHook);
 
+
+/* ---------- Training system (منظومة التدريب) ----------
+   All records live in the trainings table; details.kind: session|plan|program (phase 1),
+   need|eval|visit (phase 2). Sessions carry a photo/PDF proof of the paper attendance
+   sheet in Drive (qfiles category 'trn_files', link_table 'trainings', link_id = row id).
+   TRN_DRIVE_URL duplicates DRIVE_URL from sections.js (private to its IIFE). */
+const TRN_DRIVE_URL='https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec';
+const TRN_TABS=[['session','📋 سجل الجلسات'],['program','📚 البرامج'],['plan','🗓️ الخطة التدريبية']];
+const TRN_PLAN_ST={open:'مخططة',in_progress:'قيد التنفيذ',closed:'نُفذت',overdue:'مؤجلة'};
+const TRN_PLAN_COL={open:'#1b4fa3',in_progress:'#c9a100',closed:'#1a8f4c',overdue:'#c0392b'};
+const trnCanW=()=>!!(me&&me.role!=='viewer');
+const trnSup=()=>!!(me&&(me.role==='master_admin'||me.role==='super_admin'));
+const trnKind=r=>(r.details&&r.details.kind)||'session';
+async function trnDl(f){
+ try{
+  let s=await sb.auth.getSession();s=s.data.session;
+  if(!s){alert('سجل الدخول من جديد');return}
+  const res=await fetch(TRN_DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'get',token:s.access_token,fid:f.drive_file_id})});
+  const j=await res.json();if(!j.ok){alert(j.e==='role'?'غير مسموح لك بفتح هذا الملف':'تعذر فتح الملف');return}
+  const bin=atob(j.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u8],{type:j.mime}));a.download=j.name;a.click();
+ }catch(e){alert('تعذر فتح الملف')}
+}
+function trnFacSel(id,cur){
+ if(!trnSup())return '';
+ const fl=facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
+ return '<div class="f"><label>المنشأة</label><select id="'+id+'">'+fl.map(f=>'<option value="'+f.id+'"'+(f.id===cur?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select></div>';
+}
+function trnModal(title,body,okId){
+ openModal('<h3>'+title+'</h3>'+body+'<div class="err" id="trn_e"></div><button class="btn gold" id="'+okId+'">حفظ</button>');
+}
+async function trnProofUp(fid,recId,file,msg){
+ let s=await sb.auth.getSession();s=s.data.session;
+ if(!s||(s.expires_at&&s.expires_at*1000-Date.now()<300000)){const rr=await sb.auth.refreshSession();if(rr.data.session)s=rr.data.session}
+ if(!s)throw new Error('انتهت الجلسة — سجل الدخول من جديد');
+ const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(file)});
+ const mime=file.type||'application/octet-stream';
+ const m=(msg||new Date().toISOString().slice(0,7));
+ const send=async t=>(await fetch(TRN_DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:t,facility_id:fid,section:'التدريب',name:m+'_'+file.name,mime:mime,data:b64})})).json();
+ let j=await send(s.access_token);
+ if(j&&j.ok===false&&j.e==='auth'){const rr=await sb.auth.refreshSession();if(rr.data.session)s=rr.data.session;j=await send(s.access_token)}
+ if(!j||!j.ok)throw new Error('تعذر رفع صورة الإثبات');
+ const ins=await sb.from('qfiles').insert({facility_id:fid,title:file.name,file_name:file.name,mime:mime,size_bytes:file.size,drive_file_id:j.id,drive_url:j.url,link_table:'trainings',link_id:recId,category:'trn_files',details:{kind:'proof'}});
+ if(ins.error)throw new Error('تم الرفع لكن تعذر تسجيل الملف');
+}
+async function trnPage(){
+ if(typeof facs==='undefined'||!facs.length)await loadFacs();
+ const st=PAGES._trn=PAGES._trn||{tab:'session',month:new Date().toISOString().slice(0,7),fac:trnSup()?'all':me.facility_id};
+ const m=st.month;
+ const r=await sb.from('trainings').select('*').order('created_at',{ascending:false}).limit(500);
+ const fq=await sb.from('qfiles').select('*').eq('category','trn_files').order('created_at',{ascending:false}).limit(300);
+ const all=(r.data||[]).filter(x=>st.fac==='all'||x.facility_id===st.fac);
+ const files=fq.data||[];
+ const fileOf=id=>files.find(f=>f.link_id===id);
+ const inMonth=x=>String(x.created_at).slice(0,7)===m||((x.details||{}).month===m)||((x.details||{}).session_date||'').slice(0,7)===m;
+ const sessions=all.filter(x=>trnKind(x)==='session');
+ const mSessions=sessions.filter(inMonth);
+ const plans=all.filter(x=>trnKind(x)==='plan');
+ const mPlans=plans.filter(inMonth);
+ const programs=all.filter(x=>trnKind(x)==='program');
+ const att=mSessions.reduce((a,x)=>{const v=parseInt((x.details||{}).attendees)||0;return a+v},0);
+ const planPct=mPlans.length?Math.round(mPlans.filter(x=>x.status==='closed').length/mPlans.length*100):null;
+ const chip=(l,v,c)=>'<div style="flex:1;min-width:110px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:10px;text-align:center"><div style="font-size:23px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:12px;color:#6b7a99;margin-top:2px">'+l+'</div></div>';
+ const TH2='padding:7px 8px;background:#0f3270;color:#fff;font-size:12.5px;font-weight:700;text-align:right';
+ const TD2='padding:7px 8px;border-bottom:1px solid #edf2fb;font-size:13px;text-align:right';
+ const tabs='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">'+TRN_TABS.map(t=>'<button class="btn '+(st.tab===t[0]?'gold':'')+'" data-tab="'+t[0]+'" style="min-height:40px">'+t[1]+'</button>').join('')+'</div>';
+ const addLabels={session:'+ جلسة تدريب',program:'+ برنامج',plan:'+ بند خطة'};
+ let rowsHtml='';
+ if(st.tab==='session'){
+  rowsHtml=mSessions.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">التاريخ</th><th style="'+TH2+'">الموضوع</th><th style="'+TH2+'">المدرب</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+';text-align:center">الحضور</th><th style="'+TH2+';text-align:center">الإثبات</th></tr></thead><tbody>'+
+   mSessions.map(x=>{const d=x.details||{};const f=fileOf(x.id);return '<tr><td style="'+TD2+'">'+esc(d.session_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+'">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.trainer||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+';text-align:center;font-weight:700">'+esc(d.attendees||'—')+'</td><td style="'+TD2+';text-align:center">'+(f?(trnSup()?'<button class="dlb" data-f="'+f.id+'">تحميل</button>':'<span style="color:#1a8f4c">✔ مرفوع</span>'):'<span style="color:#c0392b">—</span>')+'</td></tr>'}).join('')+'</tbody></table>'
+   :'<div style="padding:14px;color:#889">لا توجد جلسات مسجلة هذا الشهر.</div>';
+ }else if(st.tab==='plan'){
+  rowsHtml=mPlans.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">البند</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+'">الشهر</th><th style="'+TH2+';text-align:center;width:150px">الحالة</th></tr></thead><tbody>'+
+   mPlans.map(x=>{const d=x.details||{};return '<tr><td style="'+TD2+'">'+esc(x.title)+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+'">'+esc(d.month||m)+'</td><td style="'+TD2+';text-align:center">'+(trnCanW()?'<select data-pl="'+x.id+'" style="padding:5px 8px;border-radius:8px;border:1.5px solid #e4e9f5;font-weight:700;color:'+TRN_PLAN_COL[x.status]+'">'+Object.entries(TRN_PLAN_ST).map(o=>'<option value="'+o[0]+'"'+(x.status===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>':'<b style="color:'+TRN_PLAN_COL[x.status]+'">'+TRN_PLAN_ST[x.status]+'</b>')+'</td></tr>'}).join('')+'</tbody></table>'
+   :'<div style="padding:14px;color:#889">لا توجد بنود خطة لهذا الشهر.</div>';
+ }else if(st.tab==='program'){
+  rowsHtml=programs.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">البرنامج</th><th style="'+TH2+'">الموضوع</th><th style="'+TH2+'">المدرب</th><th style="'+TH2+'">التاريخ</th><th style="'+TH2+';text-align:center">الحالة</th></tr></thead><tbody>'+
+   programs.map(x=>{const d=x.details||{};const STX={open:'قادم',in_progress:'جارٍ',closed:'انتهى',overdue:'مؤجل'};return '<tr><td style="'+TD2+';font-weight:700">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.topic||'—')+'</td><td style="'+TD2+'">'+esc(d.trainer||'—')+'</td><td style="'+TD2+'">'+esc(d.session_date||'—')+'</td><td style="'+TD2+';text-align:center"><b style="color:'+TRN_PLAN_COL[x.status]+'">'+(STX[x.status]||x.status)+'</b></td></tr>'}).join('')+'</tbody></table>'
+   :'<div style="padding:14px;color:#889">لا توجد برامج مسجلة بعد.</div>';
+ }
+ $('#main').innerHTML=title('🎓 منظومة التدريب')+
+  '<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">'+
+  '<div class="f" style="margin:0"><label>الشهر</label><input type="month" id="trn_m" value="'+m+'"></div>'+
+  (trnSup()?'<div class="f" style="margin:0;min-width:180px"><label>المنشأة</label><select id="trn_f"><option value="all">كل المنشآت</option>'+facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar')).map(f=>'<option value="'+f.id+'"'+(st.fac===f.id?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select></div>':'')+
+  '<button class="btn gold" id="trn_add" style="min-height:44px">'+addLabels[st.tab]+'</button>'+
+  '<button class="btn" id="trn_xls" style="min-height:44px">⬇ تصدير Excel</button>'+
+  '</div></div>'+
+  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px">'+
+  chip('جلسات '+pdfMTxt(m),mSessions.length,'#1b4fa3')+chip('إجمالي الحضور',att,'#1b4fa3')+chip('تنفيذ الخطة',planPct===null?'—':planPct+'%',planPct===null?'#6b7a99':pdfCol(planPct))+chip('برامج مسجلة',programs.length,'#1b4fa3')+
+  '</div>'+tabs+'<div class="card" style="overflow:auto">'+rowsHtml+'</div>';
+ $('#trn_m').onchange=e=>{st.month=e.target.value||st.month;trnPage()};
+ const sf=$('#trn_f');if(sf)sf.onchange=e=>{st.fac=e.target.value;trnPage()};
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.tab;trnPage()});
+ document.querySelectorAll('select[data-pl]').forEach(sl=>sl.onchange=async e=>{await sb.from('trainings').update({status:e.target.value}).eq('id',sl.dataset.pl)});
+ $('#trn_add').onclick=()=>trnAdd(st);
+ $('#trn_xls').onclick=()=>trnXls(st,{sessions:mSessions,plans:mPlans,programs:programs});
+ document.querySelectorAll('#main button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=files.find(x=>x.id===b.dataset.f);if(f)await trnDl(f)});
+};
+function trnAdd(st){
+ const fid=trnSup()?'':me.facility_id;
+ if(st.tab==='session'){
+  trnModal('📋 جلسة تدريب جديدة',
+   trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
+   '<div class="f"><label>التاريخ</label><input type="date" id="trn_d" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+   '<div class="f"><label>الموضوع</label><input id="trn_t"></div>'+
+   '<div class="f"><label>المدرب</label><input id="trn_tr"></div>'+
+   '<div class="f"><label>عدد الحضور (من الورقة)</label><input type="number" min="0" id="trn_a" dir="ltr"></div>'+
+   '<div class="f"><label>صورة / PDF ورقة الحضور (إثبات، اختياري)</label><input type="file" id="trn_p" accept="image/*,application/pdf"></div>','trn_ok');
+  $('#trn_ok').onclick=async()=>{
+   const er=$('#trn_e');er.textContent='';
+   const fac=trnSup()?$('#trn_fac').value:fid;
+   const t=$('#trn_t').value.trim();
+   if(!t){er.textContent='اكتب الموضوع';return}
+   $('#trn_ok').disabled=true;
+   try{
+    const det={kind:'session',session_date:$('#trn_d').value,trainer:$('#trn_tr').value.trim(),attendees:$('#trn_a').value.trim(),topic:t};
+    const r=await sb.from('trainings').insert({facility_id:fac,title:t,status:'closed',details:det}).select('id').single();
+    if(r.error)throw new Error(r.error.message);
+    const pf=$('#trn_p').files[0];
+    if(pf){er.textContent='';$('#trn_ok').textContent='جارٍ رفع الإثبات…';await trnProofUp(fac,r.data.id,pf,det.session_date.slice(0,7))}
+    closeModal();trnPage();
+   }catch(e){er.textContent=e.message||'حدث خطأ';$('#trn_ok').disabled=false;$('#trn_ok').textContent='حفظ'}
+  };
+ }else if(st.tab==='plan'){
+  trnModal('🗓️ بند خطة تدريبية',
+   trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
+   '<div class="f"><label>الشهر</label><input type="month" id="trn_pm" value="'+st.month+'"></div>'+
+   '<div class="f"><label>البند / الموضوع</label><input id="trn_t"></div>'+
+   '<div class="f"><label>الحالة</label><select id="trn_st">'+Object.entries(TRN_PLAN_ST).map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></div>','trn_ok');
+  $('#trn_ok').onclick=async()=>{
+   const er=$('#trn_e');er.textContent='';
+   const fac=trnSup()?$('#trn_fac').value:fid;
+   const t=$('#trn_t').value.trim();
+   if(!t){er.textContent='اكتب البند';return}
+   $('#trn_ok').disabled=true;
+   const det={kind:'plan',month:$('#trn_pm').value};
+   const r=await sb.from('trainings').insert({facility_id:fac,title:t,status:$('#trn_st').value,details:det});
+   if(r.error){er.textContent=r.error.message;$('#trn_ok').disabled=false;return}
+   closeModal();trnPage();
+  };
+ }else if(st.tab==='program'){
+  trnModal('📚 برنامج تدريبي',
+   trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
+   '<div class="f"><label>اسم البرنامج</label><input id="trn_t"></div>'+
+   '<div class="f"><label>الموضوع</label><input id="trn_to"></div>'+
+   '<div class="f"><label>المدرب</label><input id="trn_tr"></div>'+
+   '<div class="f"><label>التاريخ</label><input type="date" id="trn_d"></div>'+
+   '<div class="f"><label>الحالة</label><select id="trn_st"><option value="open">قادم</option><option value="in_progress">جارٍ</option><option value="closed">انتهى</option><option value="overdue">مؤجل</option></select></div>','trn_ok');
+  $('#trn_ok').onclick=async()=>{
+   const er=$('#trn_e');er.textContent='';
+   const fac=trnSup()?$('#trn_fac').value:fid;
+   const t=$('#trn_t').value.trim();
+   if(!t){er.textContent='اكتب اسم البرنامج';return}
+   $('#trn_ok').disabled=true;
+   const det={kind:'program',topic:$('#trn_to').value.trim(),trainer:$('#trn_tr').value.trim(),session_date:$('#trn_d').value};
+   const r=await sb.from('trainings').insert({facility_id:fac,title:t,status:$('#trn_st').value,details:det});
+   if(r.error){er.textContent=r.error.message;$('#trn_ok').disabled=false;return}
+   closeModal();trnPage();
+  };
+ }
+}
+async function trnXls(st,d){
+ try{
+  await loadXlsx();
+  const wb=XLSX.utils.book_new();
+  const sh1=[['التاريخ','الموضوع','المدرب','المنشأة','عدد الحضور']].concat(d.sessions.map(x=>{const dd=x.details||{};return [dd.session_date||String(x.created_at).slice(0,10),x.title,dd.trainer||'',facName(x.facility_id),parseInt(dd.attendees)||0]}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sh1),'الجلسات');
+  const sh2=[['الشهر','البند','المنشأة','الحالة']].concat(d.plans.map(x=>{const dd=x.details||{};return [dd.month||st.month,x.title,facName(x.facility_id),TRN_PLAN_ST[x.status]||x.status]}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sh2),'الخطة');
+  const sh3=[['البرنامج','الموضوع','المدرب','التاريخ','المنشأة']].concat(d.programs.map(x=>{const dd=x.details||{};return [x.title,dd.topic||'',dd.trainer||'',dd.session_date||'',facName(x.facility_id)]}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sh3),'البرامج');
+  XLSX.writeFile(wb,'تقرير التدريب - '+st.month+'.xlsx');
+ }catch(e){alert('تعذر تصدير الملف')}
+}
+window.addEventListener('load',()=>{if(typeof PAGES!=='undefined')PAGES.trn=trnPage});
+
 PAGES.home=PAGES.home;
 
 /* ---------- PWA (Q33): offline shell + friendly install helper ----------
@@ -1083,7 +1263,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261202b"></script>
+<script src="sections.js?v=20261202c"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
