@@ -1528,6 +1528,8 @@ PAGES.pe=async function(){
  const rr=()=>{const a=$('#pe_r1').value,b=$('#pe_r2').value;if(!a){alert('اختر الشهر');return null}return [a,b]};
  const ap=$('#pe_ap');if(ap){ap.onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'prn')};$('#pe_ax').onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'xl')}}
 };
+/* users management: officer has no access (UI); data layer enforced by RLS + create-user function */
+try{window.__ma0=(0,eval)('modAllowed');(0,eval)('modAllowed=function(k){if(k===\'usr\'&&me&&me.role===\'patient_safety_officer\')return false;return window.__ma0(k)}')}catch(e){}
 /* report print/PDF/Excel buttons: master + super only (quarterly report page keeps officer print) */
 (function(){const IDS=['cs_exp','cs_prn','kp_exp','kp_prn','kp_full','kp_fullx','pe_hp','pe_hx','pe_ap','pe_ax','inc_exp','inc_prn'];
  const strip=()=>{if(!me||hq())return;IDS.forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})};
