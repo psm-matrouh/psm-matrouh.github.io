@@ -1255,6 +1255,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
  window.addEventListener('appinstalled',function(){dismiss();var d=document.getElementById('pwahelp');if(d)d.remove()});
  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;show()});
  [2500,7000,15000,30000].forEach(function(t){setTimeout(show,t)}); /* retry timers cover late logins and browsers that never fire beforeinstallprompt (iOS) */
+ var _tries=0,_iv=setInterval(function(){_tries++;if(installed||dismissed()||_tries>72){clearInterval(_iv);return}show();if(document.getElementById('pwahelp'))clearInterval(_iv)},5000); /* keep offering for 6 minutes so nobody misses it after a slow login */
  function show(){
   if(installed||dismissed())return;
   if(!me)return; /* only after login (me is a top-level let, not on window) */
