@@ -361,9 +361,16 @@ function mk(table,m){
   await loadFacs();
   const hq=isHQ();
   const st=PAGES['_st_'+m.r]=PAGES['_st_'+m.r]||{fac:(table==='incidents'&&hq)?'all':((me&&me.facility_id)||'all')};
-  let qq=sb.from(table).select('*').order('created_at',{ascending:false}).limit(table==='incidents'?500:300);
-  if(table==='incidents'&&st.fac&&st.fac!=='all')qq=qq.eq('facility_id',st.fac);
-  const {data,error}=await qq;
+  let data=[],error=null;
+  if(table==='incidents'){
+   let off=0;
+   for(;;){let qq=sb.from(table).select('*').order('created_at',{ascending:false}).range(off,off+999);
+    if(st.fac&&st.fac!=='all')qq=qq.eq('facility_id',st.fac);
+    const r=await qq;if(r.error){error=r.error;break}data=data.concat(r.data||[]);if(!r.data||r.data.length<1000||off>=3000)break;off+=1000}
+  }else{
+   const r=await sb.from(table).select('*').order('created_at',{ascending:false}).limit(300);
+   data=r.data;error=r.error;
+  }
   const rows=data||[];
   const incHead=table==='incidents'&&hq?`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><label style="font-weight:700">المنشأة: <select id="inc_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.filter(f=>f.status!=='archived').map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></label><button class="btn sm gold" id="inc_exp">تصدير Excel مجمع لكل المنشآت</button></div>`:'';
   $('#main').innerHTML=title(m.icon+' '+m.name,CAN_W()?`<button class="btn gold" id="q_new">+ جديد</button>`:'')+(m.note?`<div class="err" style="margin:0 0 10px">${m.note}</div>`:'')+incHead+
