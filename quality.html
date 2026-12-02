@@ -499,7 +499,7 @@ async function buildReport(fid,m){
    sb.from('capa').select('status,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re),
    sb.from('audits').select('title,details,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re).order('created_at'),
    sb.from('incidents').select('id',{count:'exact',head:true}).eq('facility_id',fid).gte('created_at',rs).lt('created_at',re),
-   sb.from('trainings').select('title,details,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re).order('created_at')]);
+   sb.from('trainings').select('title,status,details,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re).order('created_at')]);
   for(const r of [kpiR,csR,capaR,audR,ovrR,trnR])if(r.error)throw new Error('تعذر جلب البيانات: '+(r.error.message||''));
   const kv={};(kpiR.data||[]).forEach(r=>kv[r.month+'|'+r.kpi]=r);
   const pctOf=(mo,k)=>{const r=kv[mo+'|'+k];return r?pdfPct(r.num,r.den):null};
