@@ -450,6 +450,193 @@ async function loadKfu(){
  el.querySelectorAll('[data-f]').forEach(d=>d.onclick=()=>{PAGES._kpi={month:m,fac:d.dataset.f};go('psikpi')});
 }
 
+
+/* ================= Monthly PDF report (Q31) =================
+   Fully client-side: jsPDF + html2canvas lazy-load from jsdelivr ONLY on "توليد التقرير" click.
+   No Drive/Apps Script calls; nothing is uploaded or stored. 6 light Supabase queries per report.
+   NOTE: PDF_KPIS / PDF_COMMS duplicate lists private to sections.js (IIFE). If indicators or
+   committees change in sections.js, update these copies too (same as TOT=24 in loadKfu). */
+const PDF_KPIS=[
+['patient_id','تعريف المريض'],['verbal','الأوامر الشفهية والتليفونية'],['critical_results','النتائج الحرجة'],
+['handover','التسليم والتسلم'],['falls','حماية المرضى الأكثر عرضة للسقوط'],['pressure_ulcer','نسبة قرح الفراش'],
+['vte','حماية المرضى الأكثر عرضة للجلطات الوريدية'],['critical_alarms','الإنذارات الحرجة'],
+['catheters','التوصيل غير السليم للقساطر والأنابيب'],['rrt','فريق الاستجابة السريعة'],['cpr','الإنعاش القلبي الرئوي'],
+['radiation','نسبة العاملين المعرضين للإشعاع'],['marking','وضع العلامة الجراحية'],['doc_check','التحقق من الوثائق والمعدات'],
+['timeout','الوقت المستقطع'],['instrument_count','عد الآلات والأدوات'],['med_rec','التوافق الدوائي'],
+['drug_label','تعريف الأدوية'],['high_risk_drugs','الأدوية عالية الخطورة والالكتروليتات المركزة'],
+['lookalike','الأدوية المتشابهة في الشكل أو النطق'],['hand_hygiene','غسيل الأيدي'],
+['fire_safety','سلامة البيئة والمنشآت'],['devices','معايير الأجهزة الطبية'],['forbidden_abbrev','الاختصارات الممنوعة']];
+const PDF_COMMS=[['patient_safety','لجنة سلامة المرضى'],['drug','لجنة مجلس الدواء'],['mortality','لجنة المراضة والوفيات'],['records','لجنة السجلات الطبية'],['infection','لجنة مكافحة العدوى'],['ohs','لجنة السلامة والصحة المهنية'],['pcc','لجنة الرعاية المتمركزة للمريض']];
+const pdfPct=(n,d)=>(n===null||n===undefined||n===''||d===null||d===undefined||d===''||+d===0)?null:Math.round((+n/+d)*1000)/10;
+const pdfCol=p=>p===null?'#999999':p>=80?'#1a8f4c':p>=50?'#c9a100':'#c0392b';
+const PDF_AM=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const pdfMTxt=m=>PDF_AM[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const pdfChip=(p,extra)=>'<span style="display:inline-block;padding:2px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;background:'+pdfCol(p)+';'+(extra||'')+'">'+(p===null?'لم يُسجل':p+'%')+'</span>';
+const PDF_LIBS=[
+ 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
+ 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];
+let _pdfLibsP=null;
+function loadPdfLibs(){
+ if(_pdfLibsP)return _pdfLibsP;
+ _pdfLibsP=(async()=>{for(const u of PDF_LIBS){await new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('تعذر تحميل مكتبة PDF — تحقق من الإنترنت'));document.head.appendChild(s)})}})();
+ return _pdfLibsP;
+}
+function reportModal(){
+ const sup=isSuper();
+ const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
+ const m=new Date().toISOString().slice(0,7);
+ openModal('<h3>📄 التقرير الشهري PDF</h3>'+
+  '<div class="f"><label>الشهر</label><input type="month" id="rp_m" value="'+m+'"></div>'+
+  (sup?'<div class="f"><label>المنشأة</label><select id="rp_f">'+fl.map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>'
+      :'<div class="f"><label>المنشأة</label><div style="padding:8px 0"><b>'+esc(facName(me.facility_id))+'</b></div></div>')+
+  '<div class="err" id="rp_e"></div>'+
+  '<button class="btn gold" id="rp_go">توليد التقرير</button> <span id="rp_s" style="font-size:13px;color:var(--mut)"></span>');
+ $('#rp_go').onclick=()=>{const mv=$('#rp_m').value;const fid=sup?$('#rp_f').value:me.facility_id;buildReport(fid,mv)};
+}
+async function _pdfImg(url){
+ try{const b=await (await fetch(url,{mode:'cors'})).blob();
+  return await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(b)});
+ }catch(e){return null}
+}
+async function buildReport(fid,m){
+ const btn=$('#rp_go'),st=$('#rp_s'),er=$('#rp_e');er.textContent='';
+ if(!fid){er.textContent='لا توجد منشأة مرتبطة بحسابك';return}
+ if(!/^\d{4}-\d{2}$/.test(m)){er.textContent='اختر الشهر';return}
+ btn.disabled=true;
+ try{
+  st.textContent='جارٍ تحميل مكتبة PDF (أول مرة فقط)…';
+  await loadPdfLibs();
+  st.textContent='جارٍ جلب البيانات…';
+  const f=facs.find(x=>x.id===fid);const fname=f?f.name_ar:'—';
+  const [y,mm]=m.split('-').map(Number);
+  const pm=(mm===1?(y-1):y)+'-'+String(mm===1?12:mm-1).padStart(2,'0');
+  const off=(mo)=>((mo>=4&&mo<=10)?'+03:00':'+02:00'); /* Cairo: UTC+3 Apr-Oct, else +2 */
+  const ny=mm===12?y+1:y,nm=mm===12?1:mm+1;
+  const rs=m+'-01T00:00:00'+off(mm), re=ny+'-'+String(nm).padStart(2,'0')+'-01T00:00:00'+off(nm);
+  const [kpiR,csR,capaR,audR,ovrR,trnR]=await Promise.all([ /* 6 queries total per report */
+   sb.from('psikpi_values').select('month,kpi,num,den').eq('facility_id',fid).in('month',[m,pm]),
+   sb.from('committee_scores').select('committee,details').eq('facility_id',fid).eq('month',m),
+   sb.from('capa').select('status,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re),
+   sb.from('audits').select('title,details,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re).order('created_at'),
+   sb.from('incidents').select('id',{count:'exact',head:true}).eq('facility_id',fid).gte('created_at',rs).lt('created_at',re),
+   sb.from('trainings').select('title,details,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re).order('created_at')]);
+  for(const r of [kpiR,csR,capaR,audR,ovrR,trnR])if(r.error)throw new Error('تعذر جلب البيانات: '+(r.error.message||''));
+  const kv={};(kpiR.data||[]).forEach(r=>kv[r.month+'|'+r.kpi]=r);
+  const pctOf=(mo,k)=>{const r=kv[mo+'|'+k];return r?pdfPct(r.num,r.den):null};
+  const numDen=(mo,k)=>{const r=kv[mo+'|'+k];return r?[r.num,r.den]:[null,null]};
+  const kPcts=PDF_KPIS.map(k=>pctOf(m,k[0]));
+  const kRec=kPcts.filter(p=>p!==null);
+  const kAvg=kRec.length?Math.round(kRec.reduce((a,b)=>a+b,0)/kRec.length*10)/10:null;
+  const pPcts=PDF_KPIS.map(k=>pctOf(pm,k[0]));
+  const pRec=pPcts.filter(p=>p!==null);
+  const pAvg=pRec.length?Math.round(pRec.reduce((a,b)=>a+b,0)/pRec.length*10)/10:null;
+  const csMap={};(csR.data||[]).forEach(r=>{const s=r.details&&r.details.scores;if(Array.isArray(s)&&s.length)csMap[r.committee]=Math.round(s.reduce((a,b)=>a+(+b||0),0)/14*100)});
+  const csVals=PDF_COMMS.map(c=>csMap[c[0]]).filter(v=>v!==null&&v!==undefined);
+  const csAvg=csVals.length?Math.round(csVals.reduce((a,b)=>a+b,0)/csVals.length):null;
+  const capaOpen=(capaR.data||[]).filter(r=>r.status!=='closed').length;
+  const capaClosed=(capaR.data||[]).filter(r=>r.status==='closed').length;
+  const ovrN=ovrR.count||0;
+  let trnAtt=0,trnNoNum=0;
+  (trnR.data||[]).forEach(r=>{const d=r.details||{};const x=String(d.attendees||'').match(/\d+/);if(x)trnAtt+=+x[0];else trnNoNum++});
+  st.textContent='جارٍ تجهيز الصفحات…';
+  const logoD=await _pdfImg('logo.jpg');
+  const facLogoD=f&&f.logo_url?await _pdfImg(f.logo_url):null;
+  const today=new Date().toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
+  const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
+  const band=t=>'<div style="background:linear-gradient(135deg,#0f3270,#1b4fa3);color:#fff;padding:16px 26px;display:flex;align-items:center;gap:13px;border-bottom:4px solid '+GOLD+'">'+
+   (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover">':'')+
+   '<div style="flex:1"><div style="font-size:19px;font-weight:800">'+t+'</div><div style="font-size:13px;color:#cfe0ff">'+esc(fname)+' — شهر '+pdfMTxt(m)+'</div></div></div>';
+  const foot=(i,n)=>'<div style="position:absolute;bottom:0;left:0;right:0;padding:9px 26px;font-size:11px;color:#6b7a99;border-top:1px solid #edf2fb;display:flex;justify-content:space-between"><span>إدارة سلامة المرضى — محافظة مطروح</span><span>صفحة '+i+' من '+n+'</span></div>';
+  const TH='padding:7px 8px;background:'+NAVY+';color:#fff;font-size:12.5px;font-weight:700;text-align:right';
+  const TD='padding:6px 8px;border-bottom:1px solid #edf2fb;font-size:12.5px;text-align:right';
+  const statChip=(l,v,c)=>'<div style="flex:1;min-width:130px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:12px;text-align:center"><div style="font-size:26px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:12.5px;color:#6b7a99;margin-top:2px">'+l+'</div></div>';
+  /* page 1: cover */
+  const pg1='<div class="pdfpage" style="background:linear-gradient(160deg,#0f3270 0%,#1b4fa3 70%,#2f6fd6 100%)">'+
+   '<div style="position:absolute;top:26px;bottom:26px;left:26px;right:26px;border:3px solid '+GOLD+';border-radius:26px;display:flex;flex-direction:column;align-items:center;padding:44px 40px;box-sizing:border-box;text-align:center;color:#fff">'+
+   (logoD?'<img src="'+logoD+'" style="width:140px;height:140px;border-radius:50%;border:4px solid '+GOLD2+';object-fit:cover;background:#fff">':'')+
+   (facLogoD?'<img src="'+facLogoD+'" style="width:76px;height:76px;border-radius:16px;border:2px solid '+GOLD2+';object-fit:cover;background:#fff;margin-top:14px">':'')+
+   '<div style="font-size:17px;margin-top:18px">محافظة مطروح — مديرية الشئون الصحية</div>'+
+   '<div style="font-size:15px;color:'+GOLD2+';font-weight:700">إدارة سلامة المرضى</div>'+
+   '<div style="font-size:33px;font-weight:800;margin:24px 0 4px">التقرير الشهري لسلامة المرضى</div>'+
+   '<div style="font-size:23px;color:'+GOLD2+';font-weight:800">'+esc(fname)+'</div>'+
+   '<div style="font-size:18px;margin-top:6px">عن شهر '+pdfMTxt(m)+'</div>'+
+   '<div style="margin:26px 0 8px;width:150px;height:150px;border-radius:50%;border:5px solid '+GOLD2+';display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.08)">'+
+    '<div style="font-size:38px;font-weight:800;color:'+(kAvg===null?'#fff':pdfCol(kAvg)==='#999999'?'#fff':pdfCol(kAvg))+'">'+(kAvg===null?'—':kAvg+'%')+'</div>'+
+    '<div style="font-size:12.5px;color:#cfe0ff">متوسط المؤشرات ('+kRec.length+'/'+PDF_KPIS.length+')</div></div>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px">'+
+    '<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:5px 14px;font-size:13px">اللجان المسجلة: '+csVals.length+'/'+PDF_COMMS.length+'</span>'+
+    '<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:5px 14px;font-size:13px">أحداث OVR: '+ovrN+'</span>'+
+    '<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:5px 14px;font-size:13px">خطط تحسين مفتوحة: '+capaOpen+'</span>'+
+    '<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:5px 14px;font-size:13px">جلسات تدريب: '+(trnR.data||[]).length+'</span></div>'+
+   '<div style="margin-top:auto;font-size:12.5px;color:#cfe0ff">صدر بتاريخ '+today+' — إعداد إدارة سلامة المرضى بمحافظة مطروح</div></div></div>';
+  /* page 2: indicators */
+  const krows=PDF_KPIS.map((k,i)=>{const nd=numDen(m,k[0]);return '<tr><td style="'+TD+'">'+esc(k[1])+'</td><td style="'+TD+';text-align:center">'+(nd[0]===null?'—':nd[0])+'</td><td style="'+TD+';text-align:center">'+(nd[1]===null?'—':nd[1])+'</td><td style="'+TD+';text-align:center">'+pdfChip(kPcts[i])+'</td></tr>'}).join('');
+  const pg2='<div class="pdfpage">'+band('مؤشرات سلامة المرضى (٢٤ مؤشرًا)')+
+   '<div style="padding:16px 26px 60px">'+
+   '<div style="display:flex;gap:10px;margin-bottom:12px">'+statChip('متوسط المؤشرات',kAvg===null?'—':kAvg+'%',kAvg===null?'#6b7a99':pdfCol(kAvg))+statChip('مؤشرات مسجلة',kRec.length+'/'+PDF_KPIS.length,'#1b4fa3')+statChip('اللجان المسجلة',csVals.length+'/'+PDF_COMMS.length,'#1b4fa3')+'</div>'+
+   '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">المؤشر</th><th style="'+TH+';text-align:center;width:70px">البسط</th><th style="'+TH+';text-align:center;width:70px">المقام</th><th style="'+TH+';text-align:center;width:90px">النسبة</th></tr></thead><tbody>'+krows+'</tbody></table>'+
+   '<div style="margin-top:10px;font-size:11.5px;color:#6b7a99">الألوان: <b style="color:#1a8f4c">أخضر ≥ 80%</b> · <b style="color:#c9a100">أصفر 50–79%</b> · <b style="color:#c0392b">أحمر &lt; 50%</b></div></div>'+foot(2,5)+'</div>';
+  /* page 3: comparison with previous month */
+  const crows=PDF_KPIS.map((k,i)=>{const p=kPcts[i],q=pPcts[i];let d='—',dc='#6b7a99';
+   if(p!==null&&q!==null){const df=Math.round((p-q)*10)/10;if(df>0){d='▲ '+df;dc='#1a8f4c'}else if(df<0){d='▼ '+Math.abs(df);dc='#c0392b'}else{d='—';dc='#6b7a99'}}
+   return '<tr><td style="'+TD+'">'+esc(k[1])+'</td><td style="'+TD+';text-align:center">'+pdfChip(q)+'</td><td style="'+TD+';text-align:center">'+pdfChip(p)+'</td><td style="'+TD+';text-align:center;font-weight:800;color:'+dc+'">'+d+'</td></tr>'}).join('');
+  const pg3='<div class="pdfpage">'+band('مقارنة بالشهر السابق ('+pdfMTxt(pm)+')')+
+   '<div style="padding:16px 26px 60px">'+
+   '<div style="display:flex;gap:10px;margin-bottom:12px">'+statChip('متوسط '+pdfMTxt(pm),pAvg===null?'—':pAvg+'%',pAvg===null?'#6b7a99':pdfCol(pAvg))+statChip('متوسط '+pdfMTxt(m),kAvg===null?'—':kAvg+'%',kAvg===null?'#6b7a99':pdfCol(kAvg))+statChip('التغير العام',(kAvg!==null&&pAvg!==null)?((kAvg-pAvg>0?'+':'')+(Math.round((kAvg-pAvg)*10)/10)):'—',(kAvg!==null&&pAvg!==null)?(kAvg>=pAvg?'#1a8f4c':'#c0392b'):'#6b7a99')+'</div>'+
+   '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">المؤشر</th><th style="'+TH+';text-align:center;width:110px">'+pdfMTxt(pm)+'</th><th style="'+TH+';text-align:center;width:110px">'+pdfMTxt(m)+'</th><th style="'+TH+';text-align:center;width:80px">التغير</th></tr></thead><tbody>'+crows+'</tbody></table></div>'+foot(3,5)+'</div>';
+  /* page 4: committees */
+  const comRows=PDF_COMMS.map(c=>{const v=(csMap[c[0]]===undefined)?null:csMap[c[0]];return '<tr><td style="'+TD+'">'+esc(c[1])+'</td><td style="'+TD+';text-align:center;width:110px">'+pdfChip(v)+'</td><td style="'+TD+';width:46%"><div style="background:#edf2fb;border-radius:6px;height:13px;width:100%"><div style="width:'+(v||0)+'%;background:'+pdfCol(v)+';height:13px;border-radius:6px"></div></div></td></tr>'}).join('');
+  const pg4='<div class="pdfpage">'+band('تقييم أداء اللجان الطبية')+
+   '<div style="padding:16px 26px 60px">'+
+   '<div style="display:flex;gap:10px;margin-bottom:12px">'+statChip('متوسط اللجان',csAvg===null?'—':csAvg+'%',csAvg===null?'#6b7a99':pdfCol(csAvg))+statChip('لجان مسجلة',csVals.length+'/'+PDF_COMMS.length,'#1b4fa3')+'</div>'+
+   '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">اللجنة</th><th style="'+TH+';text-align:center">النسبة</th><th style="'+TH+'">المستوى</th></tr></thead><tbody>'+comRows+'</tbody></table>'+
+   '<div style="margin-top:10px;font-size:11.5px;color:#6b7a99">التقييم من 7 معايير (درجة 0–2 لكل معيار). اللون بنفس قاعدة 80/50.</div></div>'+foot(4,5)+'</div>';
+  /* page 5: CAPA + SAT + OVR + training */
+  const audRows=(audR.data||[]).map(r=>{const d=r.details||{};return '<tr><td style="'+TD+'">'+esc(d.audit_date||String(r.created_at).slice(0,10))+'</td><td style="'+TD+'">'+esc(r.title||d.scope||'—')+'</td><td style="'+TD+';text-align:center;width:100px"><b>'+esc(d.score||'—')+'</b></td></tr>'}).join('');
+  const trnRows=(trnR.data||[]).map(r=>{const d=r.details||{};return '<tr><td style="'+TD+'">'+esc(d.session_date||String(r.created_at).slice(0,10))+'</td><td style="'+TD+'">'+esc(d.trainer||'—')+'</td><td style="'+TD+'">'+esc(d.topic||r.title||'—')+'</td><td style="'+TD+';text-align:center;width:70px">'+esc(d.attendees||'—')+'</td></tr>'}).join('');
+  const secH=t=>'<div style="margin:14px 0 8px;padding:6px 12px;background:#eef3fc;border-right:4px solid '+GOLD+';color:'+NAVY+';font-weight:800;font-size:15px;border-radius:8px">'+t+'</div>';
+  const pg5='<div class="pdfpage">'+band('الخطط والتقييم والتدريب والأحداث')+
+   '<div style="padding:14px 26px 60px">'+
+   secH('🔄 خطط التحسين (CAPA) خلال الشهر')+
+   '<div style="display:flex;gap:10px">'+statChip('مفتوحة / قيد التنفيذ',capaOpen,capaOpen?'#c9a100':'#1a8f4c')+statChip('مغلقة',capaClosed,'#1a8f4c')+'</div>'+
+   secH('✅ التقييم الداخلي (SAT)')+
+   ((audR.data||[]).length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+';width:100px">التاريخ</th><th style="'+TH+'">النطاق / العنوان</th><th style="'+TH+';text-align:center">النتيجة</th></tr></thead><tbody>'+audRows+'</tbody></table>':'<div style="font-size:13px;color:#6b7a99;padding:4px 2px">لا توجد تقييمات مسجلة هذا الشهر.</div>')+
+   secH('⚠️ الأحداث العارضة (OVR)')+
+   '<div style="display:flex;gap:10px">'+statChip('عدد الأحداث المبلغ عنها',ovrN,ovrN?'#c0392b':'#1a8f4c')+'</div>'+
+   '<div style="font-size:11.5px;color:#6b7a99;margin-top:4px">العدد فقط — التفاصيل متاحة في النظام.</div>'+
+   secH('🎓 التدريب')+
+   '<div style="display:flex;gap:10px;margin-bottom:8px">'+statChip('جلسات التدريب',(trnR.data||[]).length,'#1b4fa3')+statChip('إجمالي الحضور',trnAtt+(trnNoNum?'+':''),'#1b4fa3')+'</div>'+
+   ((trnR.data||[]).length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+';width:100px">التاريخ</th><th style="'+TH+';width:130px">المدرب</th><th style="'+TH+'">الموضوع</th><th style="'+TH+';text-align:center">الحضور</th></tr></thead><tbody>'+trnRows+'</tbody></table>':'<div style="font-size:13px;color:#6b7a99;padding:4px 2px">لا توجد جلسات تدريب مسجلة هذا الشهر.</div>')+
+   '<div style="font-size:11.5px;color:#6b7a99;margin-top:6px">ملحوظة: نسبة تغطية التدريب من إجمالي العاملين غير متاحة حاليًا لعدم تسجيل إجمالي عدد العاملين بالمنشأة في النظام.</div>'+
+   '</div>'+foot(5,5)+'</div>';
+  st.textContent='جارٍ توليد الـ PDF…';
+  const stage=document.createElement('div');
+  stage.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;direction:rtl;z-index:-1';
+  stage.innerHTML='<style>.pdfpage{width:794px;height:1122px;box-sizing:border-box;background:#fff;overflow:hidden;position:relative;font-family:\'Cairo\',system-ui,sans-serif;color:#16294d}</style>'+pg1+pg2+pg3+pg4+pg5;
+  document.body.appendChild(stage);
+  try{
+   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+   let first=true;
+   for(const pg of stage.querySelectorAll('.pdfpage')){
+    const canvas=await html2canvas(pg,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false});
+    const sliceH=Math.ceil(canvas.width*297/210);
+    let yy=0;
+    while(yy<canvas.height){
+     const h=Math.min(sliceH,canvas.height-yy);
+     const t=document.createElement('canvas');t.width=canvas.width;t.height=h;
+     t.getContext('2d').drawImage(canvas,0,yy,canvas.width,h,0,0,canvas.width,h);
+     if(!first)doc.addPage();first=false;
+     doc.addImage(t.toDataURL('image/jpeg',0.93),'JPEG',0,0,210,h*210/canvas.width);
+     yy+=h;
+    }
+   }
+   doc.save('تقرير سلامة المرضى - '+fname+' - '+pdfMTxt(m)+'.pdf');
+   st.textContent='تم ✔ تم تنزيل التقرير';
+  }finally{stage.remove()}
+ }catch(e){er.textContent=e.message||'حدث خطأ أثناء توليد التقرير';st.textContent=''}
+ finally{btn.disabled=false}
+}
+
 /* ---------- pages ---------- */
 const PAGES={
 async home(){
@@ -470,6 +657,7 @@ async home(){
   </div>
   ${isMaster()?`<div style="margin:0 0 12px"><button class="btn gold" id="bkbtn" onclick="backupNow()">⬇ نسخة احتياطية الآن</button> <span id="bks" style="font-size:13px;color:var(--mut)"></span></div>`:''}
   ${isSuper()?'<div class="card" id="kfu" style="margin:0 0 14px"></div>':''}
+  <div style="margin:0 0 14px"><button class="btn gold" onclick="reportModal()">📄 التقرير الشهري PDF</button></div>
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
   <div class="mods">${tiles}</div>`;
   if(isSuper())loadKfu();
