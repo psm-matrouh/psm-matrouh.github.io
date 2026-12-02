@@ -87,6 +87,8 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
       '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews>' +
       '<sheetFormatPr defaultRowHeight="15"/><cols>' + (o.widths ? o.widths.map(function (w, wi) { return '<col min="' + (wi + 1) + '" max="' + (wi + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') : '<col min="1" max="1" width="' + (o.col1W || 24) + '" customWidth="1"/><col min="2" max="' + Math.max(2, nc) + '" width="' + (o.colW || 14) + '" customWidth="1"/>') + '</cols>' +
       '<sheetData>';
+    var colWs = []; for (var cwi = 0; cwi < nc; cwi++) colWs.push(o.widths ? o.widths[cwi] : (cwi === 0 ? (o.col1W || 24) : (o.colW || 14)));
+    var fitH = function (arr, minH) { var mx = 1; arr.forEach(function (v, ci) { var t = String(v == null ? '' : v); var per = Math.max(3, Math.floor(colWs[ci] * 0.95)); var ln = 0; t.split('\n').forEach(function (p) { ln += Math.max(1, Math.ceil(p.length / per)); }); if (ln > mx) mx = ln; }); return Math.max(minH, mx * 16 + 8); };
     var merges = [];
     if (tb) {
       var lines = o.titleLines || [];
@@ -103,10 +105,10 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
       }
       xml += '<row r="4"/>';
     }
-    xml += '<row r="' + T + '"' + (tb ? (pretty ? ' ht="' + (o.headerH || 34) + '" customHeight="1"' : ' ht="62" customHeight="1"') : '') + '>' + header.map(function (h, i) { return cell(colName(i) + T, h, pretty ? 7 : 1); }).join('') + '</row>';
+    xml += '<row r="' + T + '"' + (tb ? (pretty ? ' ht="' + (pretty ? fitH(header, o.headerH || 34) : (o.headerH || 34)) + '" customHeight="1"' : ' ht="62" customHeight="1"') : '') + '>' + header.map(function (h, i) { return cell(colName(i) + T, h, pretty ? 7 : 1); }).join('') + '</row>';
     rows.forEach(function (r, ri) {
       var cs = pretty ? (ri % 2 === 1 ? 8 : 9) : 3;
-      xml += '<row r="' + (T + 1 + ri) + '"' + (pretty ? ' ht="30" customHeight="1"' : '') + '>' + r.map(function (v, ci) { return cell(colName(ci) + (T + 1 + ri), v, cs); }).join('') + '</row>';
+      xml += '<row r="' + (T + 1 + ri) + '"' + (pretty ? ' ht="' + fitH(r, 30) + '" customHeight="1"' : '') + '>' + r.map(function (v, ci) { return cell(colName(ci) + (T + 1 + ri), v, cs); }).join('') + '</row>';
     });
     if (tb && o.signers && pretty) {
       var a1 = Math.max(1, Math.round(nc / 3)), a2 = Math.max(a1 + 1, Math.round(2 * nc / 3));
