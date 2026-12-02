@@ -1251,7 +1251,7 @@ async function trnXls(st,d){
    {sheetName:'التقييم',title:'تقييم قبل / بعد عن شهر '+MN,header:['التاريخ','الموضوع','قبل %','بعد %','التحسن','عدد المشاركين','المنشأة'],widths:[24,34,12,12,12,18,34],rows:(d.evals||[]).map(x=>{const dd=x.details||{};const pre=parseFloat(dd.pre),post=parseFloat(dd.post);const diff=(!isNaN(pre)&&!isNaN(post))?Math.round((post-pre)*10)/10:'';return [dd.session_date||String(x.created_at).slice(0,10),x.title,isNaN(pre)?'':pre,isNaN(post)?'':post,diff,dd.count||'',facName(x.facility_id)]})},
    {sheetName:'المتابعة',title:'المتابعة الميدانية عن شهر '+MN,header:['التاريخ','الغرض','القسم / المنطقة','ملاحظات','المنشأة','الحالة'],widths:[24,36,22,34,26,15],rows:(d.visits||[]).map(x=>{const dd=x.details||{};return [dd.visit_date||String(x.created_at).slice(0,10),x.title,dd.area||'',dd.notes||'',facName(x.facility_id),TRN_VISIT_ST[x.status]||x.status]})}
   ];
-  PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logoExt:tb.logoExt,colW:14,sheets:sheets}),'تقرير التدريب - '+st.month+'.xlsx');
+  PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:14,sheets:sheets}),'تقرير التدريب - '+st.month+'.xlsx');
  }catch(e){alert('تعذر تصدير الملف')}
 }
 window.addEventListener('load',()=>{if(typeof PAGES!=='undefined')PAGES.trn=trnPage});
@@ -1442,7 +1442,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261202y"></script>
+<script src="sections.js?v=20261202z"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
