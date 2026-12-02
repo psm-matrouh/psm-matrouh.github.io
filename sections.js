@@ -1242,7 +1242,7 @@ function zeroRule(){
 const SUB=/(^|\s)(حفظ|رفع)/;
 document.addEventListener('click',function(ev){
  if(!isOff()||inInc())return;
- const b=ev.target.closest&&ev.target.closest('button,a,[data-r]');if(!b)return;
+ const b=ev.target.closest&&ev.target.closest('button,a,[data-r]');if(!b||b.closest('#psm-cf'))return;
  const mb=document.getElementById('mb');
  const inM=mb&&mb.contains(b);
  const txt=(b.textContent||'').trim();
@@ -1258,10 +1258,16 @@ document.addEventListener('click',function(ev){
  if(kind==='save'){
   if(miss.length){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,miss,'أكمل الحقول المطلوبة (باللون الأحمر) قبل الحفظ')}else clear(scope);
  }else{
+  if(window.__offAllow){window.__offAllow=false;return}
   const filled=fl.some(evid);
-  if(filled&&miss.length){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,miss,'أكمل كل الحقول المطلوبة قبل الخروج من الصفحة');return}
   const z=!modalOpen()&&zeroRule();
-  if(z){ev.preventDefault();ev.stopImmediatePropagation();mark(document.getElementById('main'),[],z)}
+  if((filled&&miss.length)||z){ev.preventDefault();ev.stopImmediatePropagation();
+   const bd=document.createElement('div');bd.id='psm-cf';bd.style.cssText='position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
+   bd.innerHTML='<div style="background:#fff;border-radius:14px;max-width:360px;width:100%;padding:20px;text-align:center;font-family:Cairo,Tahoma,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="font-size:34px">⚠️</div><div style="font-weight:800;font-size:17px;color:#0f3270;margin:6px 0">البيانات ما اتحفظتش، متأكد؟</div>'+((!filled||!miss.length)&&z?'<div style="color:#c0392b;font-size:13px;margin-bottom:6px">'+z+'</div>':'')+'<div style="display:flex;gap:10px;margin-top:14px"><button type="button" id="psm-cf-ok" style="flex:1;padding:11px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:700;font-family:inherit;font-size:15px">متأكد، اخرج</button><button type="button" id="psm-cf-no" style="flex:1;padding:11px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:700;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
+   document.body.appendChild(bd);
+   bd.querySelector('#psm-cf-no').onclick=()=>bd.remove();
+   bd.querySelector('#psm-cf-ok').onclick=()=>{bd.remove();window.__offAllow=true;b.click();window.__offAllow=false};
+  }
  }
 },true);
 })();
