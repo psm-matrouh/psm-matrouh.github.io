@@ -169,7 +169,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
-const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['capa','🔄','خطط التحسين'],['aud','✅','التقييم الداخلي (SAT)'],['pol','📄','السياسات'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
+const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الداخلي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
 let me=null, facs=[], route='home';
@@ -179,7 +179,7 @@ const isHQ=()=>me&&['master_admin','super_admin'].includes(me.role);
 const canAdminFac=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const canAudit=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
-const OFFICER_DEFAULT=['gahar','capa','aud','pol','cs','psikpi'];
+const OFFICER_DEFAULT=['gahar','inc','capa','risk','aud','pol','trn','cs','psikpi'];
 function modAllowed(k){
   if(!me)return false;
   if(ALWAYS.includes(k))return true;
@@ -197,7 +197,7 @@ function roleChoices(){
 function modBox(pre,sel,label){
   return `<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb"><div class="f"><label>${label}</label>
   <div style="display:flex;gap:6px;margin-bottom:8px"><button type="button" class="btn sm ghost" onclick="document.querySelectorAll('[data-mb=${pre}]').forEach(c=>c.checked=true)">تحديد الكل</button><button type="button" class="btn sm ghost" onclick="document.querySelectorAll('[data-mb=${pre}]').forEach(c=>c.checked=false)">إلغاء الكل</button></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px">${MODS.map(m=>`<label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" data-mb="${pre}" value="${m[0]}" ${sel.includes(m[0])?'checked':''}>${m[1]} ${m[2]}</label>`).join('')}</div></div>`;
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px">${MODS.filter(m=>m[0]!=='perm').map(m=>`<label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" data-mb="${pre}" value="${m[0]}" ${sel.includes(m[0])?'checked':''}>${m[1]} ${m[2]}</label>`).join('')}</div></div>`;
 }
 const readMods=pre=>Array.from(document.querySelectorAll('[data-mb='+pre+']')).filter(c=>c.checked).map(c=>c.value);
 const modSummary=u=>u.role!=='patient_safety_officer'?'كل الوحدات':(Array.isArray(u.modules)?(u.modules.length?u.modules.length+' وحدة':'لا شيء'):'افتراضي');
@@ -375,7 +375,7 @@ async function backupNow(){
   b.disabled=true;s.textContent='جاري إنشاء النسخة… قد تستغرق دقيقة';
   try{
     const {data:{session}}=await sb.auth.getSession();
-    const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'bk_now',token:session.access_token})});
+    const res=await fetch(window.PSM_DRIVE_URL||'https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'bk_now',token:session.access_token})});
     const j=await res.json();
     if(j&&j.ok)s.innerHTML='<span class="ok">تم إنشاء النسخة في Drive: '+esc(j.folder||'')+' ('+(j.tables||0)+' جدول)</span>';
     else s.textContent='تعذر إنشاء النسخة: '+esc((j&&j.e)||'خطأ');
