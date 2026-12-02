@@ -672,10 +672,10 @@ PAGES.space=async function(){
  const delb=$('#sp_del');if(delb)delb.onclick=async()=>{
   const ids=cbs().filter(c=>c.checked).map(c=>c.dataset.id);
   if(!ids.length)return;
-  if(!confirm('سيتم نقل '+ids.length+' ملف إلى سلة درايف (لا حذف نهائي). متابعة؟'))return;
+  if(!confirm('سيتم نقل '+ids.length+' ملف إلى سلة درايف (لا حذف نهائي)، وحذف سجلاته المرتبطة في المنصة (مثل سجل التقييم الذاتي SAT للملف). متابعة؟'))return;
   delb.disabled=true;const o=delb.textContent;delb.textContent='جاري التنفيذ...';
   try{const r=await post({op:'sp_trash_files',ids:ids});
-   if(!r.ok){alert('تعذر التنفيذ ('+(r.e||'')+')')}else{alert('تم نقل '+r.files+' ملف إلى سلة درايف. لتحرير المساحة فرّغ سلة درايف.')}
+   if(!r.ok){alert('تعذر التنفيذ ('+(r.e||'')+')')}else{alert('تم نقل '+r.files+' ملف إلى سلة درايف'+(r.audits?(' وحذف '+r.audits+' سجل تقييم ذاتي مرتبط'):'')+'. لتحرير المساحة فرّغ سلة درايف.')}
   }catch(e){alert('تعذر التنفيذ')}
   PAGES.space()};
 };
