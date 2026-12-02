@@ -325,12 +325,48 @@ async function tbx(kind,title){let logo=null;try{logo=new Uint8Array(await (awai
 
 function dlXlsx(bytes,name){const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();}
 window.PSM_XLSX={XB:XB,tbx:tbx,dlXlsx:dlXlsx};
+const INC_TYPES=[['fall','سقوط'],['medication','دواء'],['infection','عدوى'],['equipment','جهاز'],['near_miss','حادث وشيك'],['other','أخرى']];
+async function incAggXls(){
+ const btn=$('#inc_exp');if(btn){btn.disabled=true;btn.textContent='جاري التصدير...'}
+ try{
+  let all=[];const STEP=1000;let off=0;
+  for(;;){const {data,error}=await sb.from('incidents').select('facility_id,status,created_at,details').order('created_at',{ascending:true}).range(off,off+STEP-1);if(error){alert('تعذر التحميل');return}all=all.concat(data||[]);if(!data||data.length<STEP)break;off+=STEP;if(off>20000)break}
+  const facRows={};
+  facs.forEach(f=>{facRows[f.id]={name:f.name_ar,types:{},open:0,in_progress:0,closed:0,overdue:0,total:0}});
+  const byMonth={},byType={};
+  all.forEach(r=>{const d=r.details||{};const t=INC_TYPES.some(x=>x[0]===d.type)?d.type:'other';
+   const fr=facRows[r.facility_id]||(facRows[r.facility_id]={name:facName(r.facility_id),types:{},open:0,in_progress:0,closed:0,overdue:0,total:0});
+   fr.types[t]=(fr.types[t]||0)+1;fr.total++;if(fr[r.status]!==undefined)fr[r.status]++;
+   const m=String(r.created_at).slice(0,7);const mr=byMonth[m]||(byMonth[m]={types:{},total:0});mr.types[t]=(mr.types[t]||0)+1;mr.total++;
+   byType[t]=(byType[t]||0)+1});
+  const thead=['المنشأة',...INC_TYPES.map(x=>x[1]),'الإجمالي','مفتوح','قيد التنفيذ','مغلق','متأخر'];
+  const frows=Object.values(facRows).filter(f=>f.total>0).sort((a,b)=>b.total-a.total).map(f=>[f.name,...INC_TYPES.map(x=>f.types[x[0]]||0),f.total,f.open,f.in_progress,f.closed,f.overdue]);
+  const tot=['الإجمالي',...INC_TYPES.map(x=>byType[x[0]]||0),all.length,all.filter(r=>r.status==='open').length,all.filter(r=>r.status==='in_progress').length,all.filter(r=>r.status==='closed').length,all.filter(r=>r.status==='overdue').length];
+  frows.push(tot);
+  const mrows=Object.keys(byMonth).sort().reverse().map(m=>[mTxt(m),...INC_TYPES.map(x=>byMonth[m].types[x[0]]||0),byMonth[m].total]);
+  mrows.push(['الإجمالي',...INC_TYPES.map(x=>byType[x[0]]||0),all.length]);
+  const trows=INC_TYPES.map(x=>[x[1],byType[x[0]]||0,all.length?Math.round((byType[x[0]]||0)/all.length*100):0]);
+  const PX=window.PSM_XLSX;
+  const tb=await PX.tbx('c','تقرير مجمع للأحداث العارضة (OVR) بجميع المنشآت');
+  tb.signers=['مسئول سلامة المرضى','مدير إدارة سلامة المرضى','مدير مديرية مطروح'];
+  PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logoExt:tb.logoExt,colW:12,sheets:[
+   {sheetName:'بالمنشأة',title:'الأحداث العارضة مجمعة بالمنشأة',header:thead,rows:frows,col1W:26,colW:9},
+   {sheetName:'بالشهر',title:'الأحداث العارضة مجمعة بالشهر - جميع المنشآت',header:['الشهر',...INC_TYPES.map(x=>x[1]),'الإجمالي'],rows:mrows,col1W:18,colW:11},
+   {sheetName:'بالنوع',title:'الأحداث العارضة مجمعة بالنوع - جميع المنشآت',header:['النوع','العدد','النسبة %'],rows:trows,col1W:22,colW:14}
+  ]}),'تقرير OVR مجمع - كل المنشآت.xlsx');
+ }finally{if(btn){btn.disabled=false;btn.textContent='تصدير Excel مجمع لكل المنشآت'}}
+}
 function mk(table,m){
  PAGES[m.r]=async function(){
   await loadFacs();
-  const {data,error}=await sb.from(table).select('*').order('created_at',{ascending:false}).limit(300);
+  const hq=isHQ();
+  const st=PAGES['_st_'+m.r]=PAGES['_st_'+m.r]||{fac:(table==='incidents'&&hq)?'all':((me&&me.facility_id)||'all')};
+  let qq=sb.from(table).select('*').order('created_at',{ascending:false}).limit(table==='incidents'?500:300);
+  if(table==='incidents'&&st.fac&&st.fac!=='all')qq=qq.eq('facility_id',st.fac);
+  const {data,error}=await qq;
   const rows=data||[];
-  $('#main').innerHTML=title(m.icon+' '+m.name,CAN_W()?`<button class="btn gold" id="q_new">+ جديد</button>`:'')+(m.note?`<div class="err" style="margin:0 0 10px">${m.note}</div>`:'')+
+  const incHead=table==='incidents'&&hq?`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><label style="font-weight:700">المنشأة: <select id="inc_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.filter(f=>f.status!=='archived').map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></label><button class="btn sm gold" id="inc_exp">تصدير Excel مجمع لكل المنشآت</button></div>`:'';
+  $('#main').innerHTML=title(m.icon+' '+m.name,CAN_W()?`<button class="btn gold" id="q_new">+ جديد</button>`:'')+(m.note?`<div class="err" style="margin:0 0 10px">${m.note}</div>`:'')+incHead+
   `<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>العنوان</th><th>المنشأة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${error?'<tr><td colspan=4>تعذر التحميل</td></tr>':rows.length?rows.map(r=>`<tr data-id="${r.id}" style="cursor:pointer"><td>${esc(r.title)}</td><td>${esc(facName(r.facility_id))}</td><td>${ST[r.status]||esc(r.status)}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td></tr>`).join(''):'<tr><td colspan=4>لا توجد سجلات</td></tr>'}</tbody></table></div>`;
   const edit=r=>{const d=(r&&r.details)||{};
    openModal(`<h3>${r?'تعديل':'جديد'} - ${m.name}</h3>`+facSel(r&&r.facility_id)+`<div class="f"><label>العنوان</label><input id="q_title" value="${esc(r&&r.title)}"></div>`+m.fields.map(f=>inp(f,d[f[0]])).join('')+`<div class="f"><label>الحالة</label><select id="q_status">${S_OPTS.map(x=>`<option value="${x[0]}" ${r&&r.status===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>`+
@@ -343,6 +379,8 @@ function mk(table,m){
    const bf=$('#q_files');if(bf)bf.onclick=()=>filesFor(table,r);
   };
   const nb=$('#q_new');if(nb)nb.onclick=()=>edit(null);
+  const incF=$('#inc_f');if(incF)incF.onchange=e=>{st.fac=e.target.value;PAGES[m.r]()};
+  const incX=$('#inc_exp');if(incX)incX.onclick=()=>incAggXls();
   document.querySelectorAll('#main tr[data-id]').forEach(tr=>tr.onclick=()=>edit(rows.find(x=>x.id===tr.dataset.id)));
  };
 }
