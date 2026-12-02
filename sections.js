@@ -1120,7 +1120,7 @@ const PP_PAGES=['inc','nc','capa','kpi','risk','aud','pol','com','trn','cs','psi
 function ppInject(){
  const main=document.querySelector('#main');if(!main||typeof me==='undefined'||!me)return;
  const r=location.hash.slice(1);
- const ok=(PP_PAGES.includes(r)||r==='rep')&&!main.querySelector('#rt_print,#rp_print');
+ const ok=PP_PAGES.includes(r)||(r==='rep'&&!!main.querySelector('#rc_add')&&!main.querySelector('#rt_print,#rp_print,#s_ok,#rf_up'));
  const top=main.querySelector('.top');const ex=document.getElementById('psm_pr');
  if(!ok||!top){if(ex)ex.parentNode.remove();return}
  if(ex&&top.contains(ex))return;if(ex)ex.parentNode.remove();
