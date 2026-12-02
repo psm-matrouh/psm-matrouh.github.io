@@ -253,6 +253,7 @@ $('#lf').addEventListener('submit',async e=>{
   const {error}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value});
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
+  try{localStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
   boot();
 });
@@ -294,7 +295,7 @@ async function masterRestore(kind,id){
  const x=await sb.rpc('master_restore',{kind:kind,target:id});
  if(x.error){alert('تعذر التنفيذ');return}
  closeModal();await loadFacs();go(kind==='user'?'usr':'fac')}
-async function logout(){await sb.auth.signOut();me=null;show('login')}
+async function logout(){clearSess();await sb.auth.signOut({scope:'local'});me=null;show('login')}
 
 let botLoaded=false;
 function sizeFab(){
@@ -342,14 +343,15 @@ function loadBot(){
   document.head.appendChild(sc);
 }
 async function boot(){
+  try{const om=sessionStorage.getItem('psm_out_msg');if(om){sessionStorage.removeItem('psm_out_msg');const le=$('#le');if(le)le.textContent=om}}catch(_){}
   const {data:{session}}=await sb.auth.getSession();
   if(!session){show('login');return}
   const {data:p,error}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
-  if(error||!p||p.status!=='active'){await sb.auth.signOut();show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
+  if(error||!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
   me=p;me.email=session.user.email;
   sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
   await loadFacs();
-  applyBrand();show('app');buildNav();loadBot();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);
+  applyBrand();show('app');buildNav();loadBot();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);startSessWatch();
 }
 function applyBrand(){
   const f=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
@@ -616,7 +618,42 @@ function userForm(){
   };
 }
 window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)go(location.hash.slice(1)||'home')});
-sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;if(botLoaded){location.reload();return}show('login')}});
+/* ---------- session lifetime: idle timeout 30m (warning at 25m) + absolute cap 12h ---------- */
+const IDLE_MIN=1, WARN_MIN=0.5, CAP_H=12;
+let lastAct=Date.now(), idleTimer=null;
+function stampSess(){try{if(!localStorage.getItem('psmSessStart'))localStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}}
+function clearSess(){try{localStorage.removeItem('psmSessStart')}catch(_){}}
+['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
+async function sessEnd(t){try{sessionStorage.setItem('psm_out_msg',t)}catch(_){}
+  clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}
+  me=null;hideIdleWarn();show('login');const le=$('#le');if(le)le.textContent=t}
+function showIdleWarn(){
+  if(document.getElementById('idleWarn'))return;
+  const d=document.createElement('div');d.id='idleWarn';
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div class="panel" style="padding:18px;max-width:420px;text-align:center"><h3 style="margin-bottom:8px">لسه موجود؟</h3><p style="color:var(--mut);font-size:14px;margin-bottom:12px">هيتم تسجيل خروجك بعد <b id="iwc">5:00</b> لعدم الاستخدام</p><button class="btn gold" id="iwb">أنا لسه موجود</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#iwb').onclick=()=>{lastAct=Date.now();hideIdleWarn()};
+}
+function hideIdleWarn(){const d=document.getElementById('idleWarn');if(d)d.remove()}
+function startSessWatch(){
+  stampSess();lastAct=Date.now();
+  if(idleTimer)clearInterval(idleTimer);
+  idleTimer=setInterval(()=>{
+    if(!me)return;
+    const now=Date.now();
+    const st=+(localStorage.getItem('psmSessStart')||now);
+    if(now-st>CAP_H*3600e3){sessEnd('انتهت صلاحية الجلسة (١٢ ساعة). سجّل الدخول من جديد');return}
+    const idle=now-lastAct;
+    if(idle>=IDLE_MIN*60e3){sessEnd('سجلنا خروجك لعدم الاستخدام');return}
+    if(idle>=(IDLE_MIN-WARN_MIN)*60e3){
+      showIdleWarn();
+      const left=Math.max(0,Math.ceil((IDLE_MIN*60e3-idle)/1000));
+      const c=document.getElementById('iwc');if(c)c.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+    }else hideIdleWarn();
+  },1000);
+}
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
 <script src="sections.js?v=20261202b"></script>
