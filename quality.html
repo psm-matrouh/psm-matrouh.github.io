@@ -627,9 +627,9 @@ async home(){
   const [nf,nu,ns]=await Promise.all([cnt('facilities',q=>q.neq('status','archived')),cnt('profiles',q=>q.eq('status','active')),gcnt()]);
   const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
-  const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';
+  const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';const _avc=localStorage.getItem('avatar_'+(me&&me.id))||'';const _av=hlogo||(_avc==='male'?'doc.jpg':_avc==='female'?'nurse.jpg':'logo.jpg');
   $('#main').innerHTML=`
-  <div class="hero"><img class="${avc}" src="${hlogo||'doc.jpg'}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${hlogo||'nurse.jpg'}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'"></div>
+  <div class="hero"><img class="${avc}" src="${_av}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${_av}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'"></div>
   <div class="cards">
    ${isSuper()?`<div class="c"><div class="n">${nf}</div><div class="l">المنشآت</div></div>
    <div class="c"><div class="n">${nu}</div><div class="l">مستخدمون نشطون</div></div>`:''}
@@ -723,7 +723,8 @@ async gahar(){
   draw('');$('#gq').oninput=e=>draw(e.target.value);const g=$('#gms');if(g)g.onchange=e=>{PAGES._gm=e.target.value;PAGES.gahar()};
 },
 me(){
-  $('#main').innerHTML=title('الملف الشخصي')+`<div class="panel" style="padding:18px;max-width:520px"><p><b>${esc(me.full_name)}</b></p><p style="color:var(--mut)">${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):''}</p><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><h3 style="margin-bottom:8px">تغيير كلمة المرور</h3><div class="f"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="np" type="password" dir="ltr" autocomplete="new-password"></div><button class="btn" id="npb">حفظ</button><div class="err" id="npe"></div></div>`;
+  $('#main').innerHTML=title('الملف الشخصي')+`<div class="panel" style="padding:18px;max-width:520px"><p><b>${esc(me.full_name)}</b></p><p style="color:var(--mut)">${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):''}</p><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><h3 style="margin-bottom:8px">الصورة الرمزية</h3><div class="f"><label>تظهر في الصفحة الرئيسية عندما لا يوجد شعار خاص بالمنشأة</label><select id="avs"><option value="">تلقائي (شعار الوزارة)</option><option value="male">دكتور</option><option value="female">ممرضة</option></select></div><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><h3 style="margin-bottom:8px">تغيير كلمة المرور</h3><div class="f"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="np" type="password" dir="ltr" autocomplete="new-password"></div><button class="btn" id="npb">حفظ</button><div class="err" id="npe"></div></div>`;
+  const _avs=$('#avs');_avs.value=localStorage.getItem('avatar_'+me.id)||'';_avs.onchange=e=>{if(e.target.value)localStorage.setItem('avatar_'+me.id,e.target.value);else localStorage.removeItem('avatar_'+me.id)};
   $('#npb').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#npe').textContent='كلمة المرور قصيرة';return}
     const {error}=await sb.auth.updateUser({password:v});$('#npe').innerHTML=error?esc(error.message):'<span class="ok">تم التغيير</span>';
     if(!error)sb.from('profiles').update({must_change_password:false}).eq('id',me.id).then(()=>{})};
@@ -780,6 +781,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
  var isStandalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
  if(isStandalone||dismissed())return;
+ window.addEventListener('appinstalled',function(){dismiss();var d=document.getElementById('pwahelp');if(d)d.remove()});
  var tries=function(kind){[1500,4000,9000,16000,30000].forEach(function(t){setTimeout(function(){showHelper(kind)},t)})};
  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;showHelper('android');tries('android')});
  if(isIOS)tries('ios');
