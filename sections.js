@@ -723,7 +723,7 @@ PAGES.psikpi=async function(){
   <div class="card" style="margin-top:10px"><b>ملفات الشهر</b><div style="margin-top:8px">${KF.length?KF.map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0"><span style="word-break:break-all">${esc(x.file_name||x.title)}</span>${CAN_MIN()?dlb('تحميل','data-k="'+i+'"'):'<span style="color:#1e8449">✔ ملف مرفوع</span>'}</div>`).join(''):'<span style="color:#667">لا توجد ملفات لهذا الشهر</span>'}</div></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const ps=KPIS.map(k=>{const r=map[key(st.fac,m,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const p=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*10)/10:null;return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${kCol(p)};height:14px;border-radius:6px"></div></div><span style="width:60px">${kBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
- $('#main').innerHTML=kpPrintHead()+title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (xlsx) للشهر</button>')+
+ $('#main').innerHTML=kpPrintHead(st)+title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (xlsx) للشهر</button>')+
   `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="kp_m" value="${st.month}"></div><div class="f" style="margin:0"><label>إلى شهر (للفترة، اختياري)</label><input type="month" id="kp_m2" value="${st.to||''}"></div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="kp_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
   '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. النسبة = البسط ÷ المقام. اللون: 80% فأكثر أخضر، 50% إلى أقل من 80% أصفر، أقل من 50% أحمر.</div>'+body;
  document.querySelectorAll('#main button[data-k]').forEach(b=>b.onclick=()=>viewFile(KF[+b.dataset.k]));
@@ -965,7 +965,7 @@ ${sign}
 </td></tr></tbody></table>
 <script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`;
 }
-function kpPrintHead(){
+function kpPrintHead(st){
  const lg=location.origin+location.pathname.replace(/[^\/]*$/,'')+'logo.jpg';
  const f=facs.find(x=>x.id===st.fac)||{};const fl=f.logo_url||lg;
  const nm=st.fac==='all'?'مؤشرات سلامة المرضى بالمستشفيات':f.name_ar||'';
