@@ -356,8 +356,9 @@ function prnChart(c,x){
  const rows=(x.rows||[]).slice(0,c.nrows||(x.rows||[]).length);
  const num=v=>{if(v==null||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v));return isNaN(n)?null:n};
  const hx=h=>{h=String(h||'999999').replace('#','');if(h.length===3)h=h.split('').map(z=>z+z).join('');return '#'+h};
- let cats,series;
- if(c.kind==='multi'){
+ const wrap=(t,m)=>{const w=String(t).split(/\s+/),l=[];let cur='';w.forEach(k=>{if((cur+' '+k).trim().length>m&&cur){l.push(cur);cur=k}else cur=(cur+' '+k).trim()});if(cur)l.push(cur);return l.slice(0,3)};
+ let cats,series,multi=c.kind==='multi';
+ if(multi){
   cats=rows.map(r=>String(r[0]==null?'':r[0]));
   series=(c.series||[]).map(se=>({name:se.name,color:hx(se.color),vals:rows.map(r=>num(r[li(se.col)]))}));
  }else{
@@ -367,18 +368,33 @@ function prnChart(c,x){
   series=[{name:c.valTitle||'',color:'#1b4fa3',vals:rows.map(r=>num(r[vi])),cols:cols.map(hx)}];
  }
  const ymax=c.yMax||100,n=cats.length;if(!n)return '';
- const S=series.length,bh=S>1?11:16,gap=10,grp=S*bh+gap,top=34,W=1000,labW=270,bx0=60,bx1=W-labW-10,H=top+n*grp+10;
- const sx=v=>bx1-(Math.max(0,Math.min(v,ymax))/ymax)*(bx1-bx0);
- let o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="direction:ltr;font-family:Tahoma,Arial">';
- for(let t=0;t<=5;t++){const v=ymax*t/5,xx=sx(v);o+='<line x1="'+xx+'" y1="'+(top-6)+'" x2="'+xx+'" y2="'+(H-6)+'" stroke="#d5dbe8" stroke-width="1"/><text x="'+xx+'" y="'+(top-12)+'" font-size="11" text-anchor="middle" fill="#556">'+Math.round(v)+'%</text>'}
- cats.forEach((cat,i)=>{const y0=top+i*grp;
-  o+='<text x="'+(W-4)+'" y="'+(y0+(S*bh)/2+4)+'" font-size="11.5" text-anchor="end" fill="#16294d">'+esc(cat.length>44?cat.slice(0,43)+'…':cat)+'</text>';
-  series.forEach((se,si)=>{const v=se.vals[i];if(v==null)return;const col=se.cols&&se.cols[i]?se.cols[i]:se.color,xx=sx(v),y=y0+si*bh;
-   o+='<rect x="'+xx.toFixed(1)+'" y="'+y+'" width="'+Math.max(1,bx1-xx).toFixed(1)+'" height="'+(bh-1)+'" fill="'+col+'" rx="2"/><text x="'+(xx-4).toFixed(1)+'" y="'+(y+bh-3)+'" font-size="'+(S>1?9:11)+'" text-anchor="end" fill="#16294d">'+(Math.round(v*10)/10)+'%</text>'})});
- o+='</svg>';
- let leg='';
- if(S>1)leg='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 2px;font-size:11px">'+series.map(se=>'<span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;margin-left:5px;vertical-align:middle;background:'+se.color+'"></span>'+esc(se.name)+'</span>').join('')+'</div>';
- return '<div class="chart" style="page-break-inside:avoid;margin-top:10px"><div class="sh">'+esc(c.title||'')+'</div>'+leg+o+'</div>';
+ const F='font-family="Tahoma,Arial"',NAVY='#16294d';
+ let o,leg='';
+ if(multi){
+  const S=series.length,W=1000,H=430,L=50,R=990,T=20,B=H-70,gw=(R-L)/n,bw=Math.min(24,(gw*0.82)/S);
+  const sy=v=>B-(Math.max(0,Math.min(v,ymax))/ymax)*(B-T);
+  o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="direction:ltr;display:block">';
+  for(let t=0;t<=5;t++){const v=ymax*t/5,y=sy(v);o+='<line x1="'+L+'" y1="'+y+'" x2="'+R+'" y2="'+y+'" stroke="'+(t?'#e1e6f0':'#9aa6c0')+'" stroke-width="1"/><text x="'+(L-6)+'" y="'+(y+4)+'" font-size="12" '+F+' text-anchor="end" fill="#556">'+Math.round(v)+'%</text>'}
+  cats.forEach((cat,i)=>{const cx=R-(i+0.5)*gw,x0=cx-(S*bw)/2;
+   series.forEach((se,si)=>{const v=se.vals[i];if(v==null)return;const xx=x0+si*bw,y=sy(v);
+    o+='<rect x="'+xx.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+(bw-1.5).toFixed(1)+'" height="'+Math.max(1,B-y).toFixed(1)+'" fill="'+se.color+'" rx="2"/><text x="'+(xx+(bw-1.5)/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" font-size="9.5" '+F+' text-anchor="middle" fill="'+NAVY+'">'+Math.round(v)+'</text>'});
+   wrap(cat.replace(/^مستشفى\s*/,''),15).forEach((ln,k)=>{o+='<text x="'+cx.toFixed(1)+'" y="'+(B+20+k*16)+'" font-size="12.5" '+F+' font-weight="bold" text-anchor="middle" fill="'+NAVY+'">'+esc(ln)+'</text>'})});
+  o+='</svg>';
+  leg='<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:2px 0 10px;font-size:12.5px;color:'+NAVY+'">'+series.map(se=>'<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px;vertical-align:middle;background:'+se.color+'"></span>'+esc(se.name)+'</span>').join('')+'</div>';
+ }else{
+  const rh=n<=10?44:(n<=16?32:26),bh=Math.round(rh*0.62),top=34,W=1000,labW=300,bx0=60,bx1=W-labW-10,H=top+n*rh+8;
+  const sx=v=>bx1-(Math.max(0,Math.min(v,ymax))/ymax)*(bx1-bx0);
+  o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="direction:ltr;display:block">';
+  for(let t=0;t<=5;t++){const v=ymax*t/5,xx=sx(v);o+='<line x1="'+xx+'" y1="'+(top-8)+'" x2="'+xx+'" y2="'+(H-6)+'" stroke="'+(t?'#e1e6f0':'#9aa6c0')+'" stroke-width="1"/><text x="'+xx+'" y="'+(top-14)+'" font-size="12" '+F+' text-anchor="middle" fill="#556">'+Math.round(v)+'%</text>'}
+  const se=series[0];
+  cats.forEach((cat,i)=>{const y0=top+i*rh+(rh-bh)/2;
+   const ls=wrap(cat,n>16?52:40).slice(0,2);
+   ls.forEach((ln,k)=>{o+='<text x="'+(W-4)+'" y="'+(y0+bh/2+4-(ls.length-1)*7+k*14)+'" font-size="'+(n>16?11:12.5)+'" '+F+' text-anchor="end" fill="'+NAVY+'">'+esc(ln)+'</text>'});
+   const v=se.vals[i];if(v==null)return;const col=se.cols&&se.cols[i]?se.cols[i]:se.color,xx=sx(v);
+   o+='<rect x="'+xx.toFixed(1)+'" y="'+y0+'" width="'+Math.max(1,bx1-xx).toFixed(1)+'" height="'+bh+'" fill="'+col+'" rx="3"/><text x="'+(xx-5).toFixed(1)+'" y="'+(y0+bh/2+4)+'" font-size="12" '+F+' font-weight="bold" text-anchor="end" fill="'+NAVY+'">'+(Math.round(v*10)/10)+'%</text>'});
+  o+='</svg>';
+ }
+ return '<div class="chart" style="page-break-before:always;page-break-inside:avoid;break-before:page;break-inside:avoid;margin-top:0"><div class="sh" style="page-break-after:avoid">'+esc(c.title||'')+'</div><div style="border:1px solid #d5dbe8;border-radius:8px;padding:14px 12px 10px;margin-top:8px;background:#fff">'+leg+o+'</div></div>';
 }
 function prnRender(P){
  const o=P.o||{},w=P.w;
