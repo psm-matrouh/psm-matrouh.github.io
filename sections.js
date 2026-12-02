@@ -239,7 +239,7 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
     var charts = o.charts || (o.chart ? [o.chart] : []);
     var chartParts = charts.map(function (c) {
       if (c.kind === 'multi') {
-        return chartXmlMulti({ title: c.title, sheet: S, catsRange: c.catsRange, series: c.series, rows: (c.nrows || o.rows.length), yMax: c.yMax, majorUnit: c.majorUnit });
+        return chartXmlMulti({ title: c.title, sheet: S, catsRange: c.catsRange || ('$A$2:$A$' + ((c.nrows || o.rows.length) + 1)), series: c.series, rows: (c.nrows || o.rows.length), yMax: c.yMax, majorUnit: c.majorUnit });
       }
       return chartXml({
         title: c.title, sheet: S, valCol: c.valCol, valTitle: c.valTitle || o.header[c.valCol.charCodeAt(0) - 65],
@@ -249,7 +249,23 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
       });
     });
     var T0 = o.titleBlock ? 5 : 1;
-    chartParts = chartParts.map(function (x) { return shiftRefs(x, T0 - 1); });
+    chartParts = chartParts.map(function (x, ci) {
+      var c = charts[ci];
+      if (c && c.rows && c.rows.length) {
+        var li = function (L) { return String(L).charCodeAt(0) - 65; };
+        var multi = c.kind === 'multi';
+        var cc = multi ? 0 : li(c.catCol || 'A');
+        var lit = function (colIdx) { var p = ''; c.rows.forEach(function (r, i) { var v = r[colIdx]; if (v === null || v === undefined || v === '' || isNaN(Number(v))) return; p += '<c:pt idx="' + i + '"><c:v>' + Number(v) + '</c:v></c:pt>'; }); return '<c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="' + c.rows.length + '"/>' + p + '</c:numLit>'; };
+        var cats = '<c:strLit><c:ptCount val="' + c.rows.length + '"/>' + c.rows.map(function (r, i) { return '<c:pt idx="' + i + '"><c:v>' + esc(String(r[cc] == null ? '' : r[cc])) + '</c:v></c:pt>'; }).join('') + '</c:strLit>';
+        var k = 0;
+        x = x.replace(/<c:tx><c:strRef>[\s\S]*?<\/c:strRef><\/c:tx>/g, function (m) { var nm = multi ? (c.series[k] && c.series[k].name) : c.valTitle; k++; return '<c:tx><c:v>' + esc(String(nm == null ? '' : nm)) + '</c:v></c:tx>'; });
+        x = x.replace(/<c:cat>[\s\S]*?<\/c:cat>/g, '<c:cat>' + cats + '</c:cat>');
+        k = 0;
+        x = x.replace(/<c:val>[\s\S]*?<\/c:val>/g, function (m) { var col = multi ? li(c.series[k].col) : li(c.valCol); k++; return '<c:val>' + lit(col) + '</c:val>'; });
+        return x;
+      }
+      return shiftRefs(x, T0 - 1);
+    });
     var dn = '';
     if (o.titleBlock && charts.length) { var Tn = 5, lastR = Tn + o.rows.length + (o.signers ? 5 : 0); dn = '<definedNames><definedName name="_xlnm.Print_Area" localSheetId="1">\'' + esc(S) + '\'!$A$1:$' + colName(o.header.length - 1) + '$' + lastR + '</definedName><definedName name="_xlnm.Print_Titles" localSheetId="1">\'' + esc(S) + '\'!$5:$5</definedName></definedNames>'; }
     var files = [];
@@ -1272,7 +1288,7 @@ async function build(m1,m2){
  const A=fl.map(f=>pick(f.id,ms));
  const tot=A.map(a=>a&&a.details?a.details.score!==undefined?parseFloat(String(a.details.score)):null:null).map(v=>isNaN(v)?null:v);
  const chv=(a,c)=>a&&a.details&&a.details.chapters&&a.details.chapters[c]!==undefined?a.details.chapters[c]:null;
- const ctv=(a,c)=>a&&a.details&&a.details.cats&&a.details.cats[c]!==undefined?a.details.cats[c]:null;
+ const ctv=(a,c)=>{const k=a&&a.details?(a.details.cats||a.details.categories):null;return k&&k[c]!==undefined?k[c]:null};
  const sum=fl.map((f,i)=>{const a=A[i];let lo=null,lc=null;CH.forEach(c=>{const v=chv(a,c[0]);if(v!==null&&(lo===null||v<lo)){lo=v;lc=c[0]}});return [f.name_ar,tot[i],...CT.map(c=>ctv(a,c)),lc||'-',lo]});
  const mat=CH.map(c=>{const col=fl.map((f,i)=>chv(A[i],c[0]));return [c[1],...col,avgArr(col,1)]});
  const label=range?('عن الفترة من '+mTxt(ms[0])+' إلى '+mTxt(ms[ms.length-1])):('عن شهر '+mTxt(ms[0]));
