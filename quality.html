@@ -15,6 +15,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+/* opening splash (offline-safe, pure CSS) */
+#splash{position:fixed;inset:0;z-index:99999;background:radial-gradient(120% 130% at 50% 18%,#1b4fa3 0%,#0f3270 55%,#0a2453 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;animation:spOut .5s ease 2.5s forwards}
+#splash .sp-logo{width:118px;height:118px;border-radius:50%;padding:6px;background:#fff;box-shadow:0 0 0 4px #d9a52166,0 12px 32px #0007;animation:spIn .7s cubic-bezier(.2,1.4,.4,1) both,spPulse 1.7s ease-in-out .8s 2}
+#splash .sp-logo img{width:100%;height:100%;border-radius:50%;display:block}
+#splash .sp-title{color:#fff;font-weight:800;font-size:21px;text-align:center;animation:spFade .8s ease .45s both}
+#splash .sp-sub{color:var(--gold2);font-weight:700;font-size:14px;animation:spFade .8s ease .65s both}
+#splash .sp-ecg{width:190px;height:38px;animation:spFade .6s ease .5s both}
+#splash .sp-ecg path{stroke:var(--gold2);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:320;stroke-dashoffset:320;animation:spEcg 1.5s ease .55s forwards}
+@keyframes spIn{from{transform:scale(.25);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes spFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spPulse{50%{box-shadow:0 0 0 12px #d9a52122,0 12px 32px #0007}}
+@keyframes spEcg{to{stroke-dashoffset:0}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{animation:spOut .2s ease .6s forwards}#splash *{animation-duration:.2s!important;animation-delay:0s!important}}
+
 :root{--blue:#1b4fa3;--blue2:#2f6fd6;--navy:#0f3270;--gold:#d9a521;--gold2:#f3cf6a;--bg:#f3f7fd;--ink:#16294d;--mut:#6b7a99;--ok:#1f9d63;--warn:#e0a100;--bad:#d64545;--r:18px}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -142,6 +157,14 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+ <div class="sp-logo"><img src="logo.jpg" alt=""></div>
+ <div class="sp-title">إدارة سلامة المرضى بمطروح</div>
+ <svg class="sp-ecg" viewBox="0 0 200 40"><path d="M0 22 H64 l9-16 11 30 9-22 6 8 H200"/></svg>
+ <div class="sp-sub">مديرية الشئون الصحية بمطروح</div>
+</div>
+<script>setTimeout(function(){var sp=document.getElementById('splash');if(sp)sp.remove()},3400);</script>
+
 <div class="demo">نسخة تجريبية – ممنوع إدخال بيانات مرضى حقيقية</div>
 
 <section id="login">
@@ -1213,17 +1236,20 @@ PAGES.home=PAGES.home;
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 (function(){
  var deferred=null;
- var dismissed=function(){try{return localStorage.getItem('pwa_no')}catch(e){return '1'}};
- var dismiss=function(){try{localStorage.setItem('pwa_no','1')}catch(e){}};
+ var dismissed=function(){try{return sessionStorage.getItem('pwa_no')==='1'}catch(e){return true}}; /* 'later' hides for this session only - banner returns next visit while app is not installed */
+ var dismiss=function(){try{sessionStorage.setItem('pwa_no','1')}catch(e){}};
+ try{localStorage.removeItem('pwa_no')}catch(e){} /* retire the old persistent dismiss flag */
  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
- var isStandalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+ var isStandalone=(window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.matchMedia('(display-mode: minimal-ui)').matches))||window.navigator.standalone===true;
+ var installed=isStandalone;
+ if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(a){if(a&&a.length){installed=true;var dd=document.getElementById('pwahelp');if(dd)dd.remove()}}).catch(function(){})}
  if(isStandalone||dismissed())return;
  window.addEventListener('appinstalled',function(){dismiss();var d=document.getElementById('pwahelp');if(d)d.remove()});
  var tries=function(kind){[1500,4000,9000,16000,30000].forEach(function(t){setTimeout(function(){showHelper(kind)},t)})};
  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;showHelper('android');tries('android')});
  if(isIOS)tries('ios');
  function showHelper(kind){
-  if(document.getElementById('pwahelp')||dismissed())return;
+  if(installed||document.getElementById('pwahelp')||dismissed())return;
   if(!me)return; /* only after login; the retry timers above cover late logins (me is a top-level let, not on window) */
   var d=document.createElement('div');d.id='pwahelp';
   d.style.cssText='position:fixed;bottom:76px;left:12px;right:12px;z-index:9998;background:#fff;border:1.5px solid #e4e9f5;border-radius:16px;box-shadow:0 8px 30px #0f327022;padding:12px 14px;display:flex;align-items:center;gap:10px';
