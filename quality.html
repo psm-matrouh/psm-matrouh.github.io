@@ -520,7 +520,8 @@ async function buildReport(fid,m){
   const trnSess=(trnR.data||[]).filter(r=>((r.details||{}).kind||'session')==='session');
   const trnPlans=(trnR.data||[]).filter(r=>(r.details||{}).kind==='plan');
   const trnPlanPct=trnPlans.length?Math.round(trnPlans.filter(x=>x.status==='closed').length/trnPlans.length*100):null;
-  trnSess.forEach(r=>{const d=r.details||{};const x=String(d.attendees||'').match(/\d+/);if(x)trnAtt+=+x[0];else trnNoNum++});
+  const trnProf={};TRN_PROF.forEach(p=>{trnProf[p[0]]=0});
+  trnSess.forEach(r=>{const d=r.details||{};const x=String(d.attendees||'').match(/\d+/);if(x)trnAtt+=+x[0];else trnNoNum++;if(d.att)TRN_PROF.forEach(p=>{trnProf[p[0]]+=parseInt(d.att[p[0]])||0})});
   st.textContent='جارٍ تجهيز الصفحات…';
   const logoD=await _pdfImg('logo.jpg');
   const facLogoD=f&&f.logo_url?await _pdfImg(f.logo_url):null;
@@ -591,6 +592,7 @@ async function buildReport(fid,m){
    '<div style="font-size:11.5px;color:#6b7a99;margin-top:4px">العدد فقط — التفاصيل متاحة في النظام.</div>'+
    secH('🎓 التدريب')+
    '<div style="display:flex;gap:10px;margin-bottom:8px">'+statChip('جلسات التدريب',trnSess.length,'#1b4fa3')+statChip('إجمالي الحضور',trnAtt+(trnNoNum?'+':''),'#1b4fa3')+statChip('تنفيذ الخطة التدريبية',trnPlanPct===null?'—':trnPlanPct+'%',trnPlanPct===null?'#6b7a99':pdfCol(trnPlanPct))+'</div>'+
+   (TRN_PROF.some(p=>trnProf[p[0]])?'<div style="font-size:12.5px;color:#16294d;margin:-2px 0 8px"><b>الحضور حسب الفئة:</b> '+TRN_PROF.filter(p=>trnProf[p[0]]).map(p=>p[1]+' <b style="color:#1b4fa3">'+trnProf[p[0]]+'</b>').join(' · ')+'</div>':'')+
    (trnSess.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+';width:100px">التاريخ</th><th style="'+TH+';width:130px">المدرب</th><th style="'+TH+'">الموضوع</th><th style="'+TH+';text-align:center">الحضور</th></tr></thead><tbody>'+trnRows+'</tbody></table>':'<div style="font-size:13px;color:#6b7a99;padding:4px 2px">لا توجد جلسات تدريب مسجلة هذا الشهر.</div>')+
    '<div style="font-size:11.5px;color:#6b7a99;margin-top:6px">ملحوظة: نسبة تغطية التدريب من إجمالي العاملين غير متاحة حاليًا لعدم تسجيل إجمالي عدد العاملين بالمنشأة في النظام.</div>'+
    '</div>'+foot(5,TP)+'</div>';
@@ -939,7 +941,11 @@ window.addEventListener('load',satHook);
    sheet in Drive (qfiles category 'trn_files', link_table 'trainings', link_id = row id).
    TRN_DRIVE_URL duplicates DRIVE_URL from sections.js (private to its IIFE). */
 const TRN_DRIVE_URL='https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec';
-const TRN_TABS=[['session','📋 سجل الجلسات'],['program','📚 البرامج'],['plan','🗓️ الخطة التدريبية']];
+const TRN_TABS=[['session','📋 الجلسات'],['program','📚 البرامج'],['plan','🗓️ الخطة'],['need','🧭 الاحتياجات'],['eval','📊 التقييم'],['visit','👣 المتابعة']];
+const TRN_NEED_ST={open:'مطلوب',in_progress:'مُدرج بالخطة',closed:'تمت تغطيته'};
+const TRN_VISIT_ST={open:'مخططة',closed:'تمت'};
+const TRN_PRI={high:['عالية','#c0392b'],mid:['متوسطة','#c9a100'],low:['منخفضة','#1a8f4c']};
+const TRN_PROF=[['dr','أطباء'],['nur','تمريض'],['tec','فنيين'],['adm','إداريين'],['sup','خدمات معاونة'],['oth','أخرى']];
 const TRN_PLAN_ST={open:'مخططة',in_progress:'قيد التنفيذ',closed:'نُفذت',overdue:'مؤجلة'};
 const TRN_PLAN_COL={open:'#1b4fa3',in_progress:'#c9a100',closed:'#1a8f4c',overdue:'#c0392b'};
 const trnCanW=()=>!!(me&&me.role!=='viewer');
@@ -992,17 +998,23 @@ async function trnPage(){
  const plans=all.filter(x=>trnKind(x)==='plan');
  const mPlans=plans.filter(inMonth);
  const programs=all.filter(x=>trnKind(x)==='program');
+ const needs=all.filter(x=>trnKind(x)==='need');
+ const mNeeds=needs.filter(inMonth);
+ const evals=all.filter(x=>trnKind(x)==='eval');
+ const mEvals=evals.filter(inMonth);
+ const visits=all.filter(x=>trnKind(x)==='visit');
+ const mVisits=visits.filter(inMonth);
  const att=mSessions.reduce((a,x)=>{const v=parseInt((x.details||{}).attendees)||0;return a+v},0);
  const planPct=mPlans.length?Math.round(mPlans.filter(x=>x.status==='closed').length/mPlans.length*100):null;
  const chip=(l,v,c)=>'<div style="flex:1;min-width:110px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:10px;text-align:center"><div style="font-size:23px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:12px;color:#6b7a99;margin-top:2px">'+l+'</div></div>';
  const TH2='padding:7px 8px;background:#0f3270;color:#fff;font-size:12.5px;font-weight:700;text-align:right';
  const TD2='padding:7px 8px;border-bottom:1px solid #edf2fb;font-size:13px;text-align:right';
  const tabs='<div class="trnt" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">'+TRN_TABS.map(t=>'<button class="btn '+(st.tab===t[0]?'gold':'')+'" data-tab="'+t[0]+'" style="min-height:40px">'+t[1]+'</button>').join('')+'</div>';
- const addLabels={session:'+ جلسة تدريب',program:'+ برنامج',plan:'+ بند خطة'};
+ const addLabels={session:'+ جلسة تدريب',program:'+ برنامج',plan:'+ بند خطة',need:'+ احتياج تدريبي',eval:'+ تقييم قبل/بعد',visit:'+ زيارة متابعة'};
  let rowsHtml='';
  if(st.tab==='session'){
   rowsHtml=mSessions.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">التاريخ</th><th style="'+TH2+'">الموضوع</th><th style="'+TH2+'">المدرب</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+';text-align:center">الحضور</th><th style="'+TH2+';text-align:center">الإثبات</th></tr></thead><tbody>'+
-   mSessions.map(x=>{const d=x.details||{};const f=fileOf(x.id);return '<tr><td style="'+TD2+'">'+esc(d.session_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+'">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.trainer||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+';text-align:center;font-weight:700">'+esc(d.attendees||'—')+'</td><td style="'+TD2+';text-align:center">'+(f?(trnSup()?'<button class="dlb" data-f="'+f.id+'">تحميل</button>':'<span style="color:#1a8f4c">✔ مرفوع</span>'):'<span style="color:#c0392b">—</span>')+'</td></tr>'}).join('')+'</tbody></table>'
+   mSessions.map(x=>{const d=x.details||{};const f=fileOf(x.id);return '<tr><td style="'+TD2+'">'+esc(d.session_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+'">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.trainer||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+';text-align:center;font-weight:700">'+esc(d.attendees||'—')+(d.att?'<div style="font-size:11px;font-weight:400;color:#6b7a99;margin-top:2px">'+TRN_PROF.filter(p=>+d.att[p[0]]).map(p=>p[1]+' '+(+d.att[p[0]])).join(' · ')+'</div>':'')+'</td><td style="'+TD2+';text-align:center">'+(f?(trnSup()?'<button class="dlb" data-f="'+f.id+'">تحميل</button>':'<span style="color:#1a8f4c">✔ مرفوع</span>'):'<span style="color:#c0392b">—</span>')+'</td></tr>'}).join('')+'</tbody></table>'
    :'<div style="padding:14px;color:#889">لا توجد جلسات مسجلة هذا الشهر.</div>';
  }else if(st.tab==='plan'){
   rowsHtml=mPlans.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">البند</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+'">الشهر</th><th style="'+TH2+';text-align:center;width:150px">الحالة</th></tr></thead><tbody>'+
@@ -1012,6 +1024,18 @@ async function trnPage(){
   rowsHtml=programs.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">البرنامج</th><th style="'+TH2+'">الموضوع</th><th style="'+TH2+'">المدرب</th><th style="'+TH2+'">التاريخ</th><th style="'+TH2+';text-align:center">الحالة</th></tr></thead><tbody>'+
    programs.map(x=>{const d=x.details||{};const STX={open:'قادم',in_progress:'جارٍ',closed:'انتهى',overdue:'مؤجل'};return '<tr><td style="'+TD2+';font-weight:700">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.topic||'—')+'</td><td style="'+TD2+'">'+esc(d.trainer||'—')+'</td><td style="'+TD2+'">'+esc(d.session_date||'—')+'</td><td style="'+TD2+';text-align:center"><b style="color:'+TRN_PLAN_COL[x.status]+'">'+(STX[x.status]||x.status)+'</b></td></tr>'}).join('')+'</tbody></table>'
    :'<div style="padding:14px;color:#889">لا توجد برامج مسجلة بعد.</div>';
+ }else if(st.tab==='need'){
+  rowsHtml=mNeeds.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">الشهر</th><th style="'+TH2+'">الاحتياج التدريبي</th><th style="'+TH2+'">الفئة المستهدفة</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+';text-align:center">الأولوية</th><th style="'+TH2+';text-align:center;width:150px">الحالة</th></tr></thead><tbody>'+
+   mNeeds.map(x=>{const d=x.details||{};const pr=TRN_PRI[d.priority]||['—','#6b7a99'];return '<tr><td style="'+TD2+'">'+esc(d.month||m)+'</td><td style="'+TD2+';font-weight:700">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.target||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+';text-align:center"><b style="color:'+pr[1]+'">'+pr[0]+'</b></td><td style="'+TD2+';text-align:center">'+(trnCanW()?'<select data-pl="'+x.id+'" style="padding:5px 8px;border-radius:8px;border:1.5px solid #e4e9f5;font-weight:700;color:'+TRN_PLAN_COL[x.status]+'">'+Object.entries(TRN_NEED_ST).map(o=>'<option value="'+o[0]+'"'+(x.status===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>':'<b style="color:'+TRN_PLAN_COL[x.status]+'">'+(TRN_NEED_ST[x.status]||x.status)+'</b>')+'</td></tr>'}).join('')+'</tbody></table>'
+   :'<div style="padding:14px;color:#889">لا توجد احتياجات مسجلة لهذا الشهر.</div>';
+ }else if(st.tab==='eval'){
+  rowsHtml=mEvals.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">التاريخ</th><th style="'+TH2+'">الموضوع</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+';text-align:center">المشاركون</th><th style="'+TH2+';text-align:center">قبل %</th><th style="'+TH2+';text-align:center">بعد %</th><th style="'+TH2+';text-align:center">التحسن</th></tr></thead><tbody>'+
+   mEvals.map(x=>{const d=x.details||{};const pre=parseFloat(d.pre),post=parseFloat(d.post);const diff=(!isNaN(pre)&&!isNaN(post))?Math.round((post-pre)*10)/10:null;return '<tr><td style="'+TD2+'">'+esc(d.session_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+';font-weight:700">'+esc(x.title)+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+';text-align:center">'+esc(d.count||'—')+'</td><td style="'+TD2+';text-align:center;font-weight:700;color:'+(isNaN(pre)?'#6b7a99':pdfCol(pre))+'">'+(isNaN(pre)?'—':pre+'%')+'</td><td style="'+TD2+';text-align:center;font-weight:700;color:'+(isNaN(post)?'#6b7a99':pdfCol(post))+'">'+(isNaN(post)?'—':post+'%')+'</td><td style="'+TD2+';text-align:center;font-weight:800;color:'+(diff===null?'#6b7a99':diff>=0?'#1a8f4c':'#c0392b')+'">'+(diff===null?'—':(diff>0?'+':'')+diff)+'</td></tr>'}).join('')+'</tbody></table>'
+   :'<div style="padding:14px;color:#889">لا توجد تقييمات مسجلة لهذا الشهر.</div>';
+ }else if(st.tab==='visit'){
+  rowsHtml=mVisits.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">التاريخ</th><th style="'+TH2+'">الغرض</th><th style="'+TH2+'">القسم / المنطقة</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+'">ملاحظات</th><th style="'+TH2+';text-align:center;width:120px">الحالة</th></tr></thead><tbody>'+
+   mVisits.map(x=>{const d=x.details||{};return '<tr><td style="'+TD2+'">'+esc(d.visit_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+';font-weight:700">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.area||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+'">'+esc(d.notes||'—')+'</td><td style="'+TD2+';text-align:center">'+(trnCanW()?'<select data-pl="'+x.id+'" style="padding:5px 8px;border-radius:8px;border:1.5px solid #e4e9f5;font-weight:700;color:'+(x.status==='closed'?'#1a8f4c':'#1b4fa3')+'">'+Object.entries(TRN_VISIT_ST).map(o=>'<option value="'+o[0]+'"'+(x.status===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>':'<b style="color:'+(x.status==='closed'?'#1a8f4c':'#1b4fa3')+'">'+(TRN_VISIT_ST[x.status]||x.status)+'</b>')+'</td></tr>'}).join('')+'</tbody></table>'
+   :'<div style="padding:14px;color:#889">لا توجد زيارات متابعة مسجلة لهذا الشهر.</div>';
  }
  $('#main').innerHTML=title('🎓 منظومة التدريب')+
   '<style>@media(max-width:640px){.trnf{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}.trnf .f{min-width:0!important}.trnf>button{width:100%}.trnc{display:grid!important;grid-template-columns:1fr 1fr}.trnt{flex-wrap:nowrap!important}.trnt button{flex:1;padding:0 4px!important;font-size:13px}}</style>'+
@@ -1029,7 +1053,7 @@ async function trnPage(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.tab;trnPage()});
  document.querySelectorAll('select[data-pl]').forEach(sl=>sl.onchange=async e=>{await sb.from('trainings').update({status:e.target.value}).eq('id',sl.dataset.pl)});
  $('#trn_add').onclick=()=>trnAdd(st);
- $('#trn_xls').onclick=()=>trnXls(st,{sessions:mSessions,plans:mPlans,programs:programs});
+ $('#trn_xls').onclick=()=>trnXls(st,{sessions:mSessions,plans:mPlans,programs:programs,needs:mNeeds,evals:mEvals,visits:mVisits});
  document.querySelectorAll('#main button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=files.find(x=>x.id===b.dataset.f);if(f)await trnDl(f)});
 };
 function trnAdd(st){
@@ -1040,8 +1064,11 @@ function trnAdd(st){
    '<div class="f"><label>التاريخ</label><input type="date" id="trn_d" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
    '<div class="f"><label>الموضوع</label><input id="trn_t"></div>'+
    '<div class="f"><label>المدرب</label><input id="trn_tr"></div>'+
-   '<div class="f"><label>عدد الحضور (من الورقة)</label><input type="number" min="0" id="trn_a" dir="ltr"></div>'+
+   '<div class="f"><label>الحضور حسب الفئة (من الورقة)</label><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+
+   TRN_PROF.map(p=>'<div><label style="font-size:12px;color:#6b7a99;margin:0">'+p[1]+'</label><input type="number" min="0" class="trn_att" data-k="'+p[0]+'" dir="ltr"></div>').join('')+
+   '</div><div style="margin-top:6px;font-size:13.5px">الإجمالي: <b id="trn_atot" style="color:#1b4fa3">0</b></div></div>'+
    '<div class="f"><label>صورة / PDF ورقة الحضور (إثبات، اختياري)</label><input type="file" id="trn_p" accept="image/*,application/pdf"></div>','trn_ok');
+  document.querySelectorAll('.trn_att').forEach(i=>i.oninput=()=>{let s=0;document.querySelectorAll('.trn_att').forEach(x=>s+=parseInt(x.value)||0);$('#trn_atot').textContent=s});
   $('#trn_ok').onclick=async()=>{
    const er=$('#trn_e');er.textContent='';
    const fac=trnSup()?$('#trn_fac').value:fid;
@@ -1049,7 +1076,9 @@ function trnAdd(st){
    if(!t){er.textContent='اكتب الموضوع';return}
    $('#trn_ok').disabled=true;
    try{
-    const det={kind:'session',session_date:$('#trn_d').value,trainer:$('#trn_tr').value.trim(),attendees:$('#trn_a').value.trim(),topic:t};
+    const att={};let atot=0;
+    document.querySelectorAll('.trn_att').forEach(i=>{const v=parseInt(i.value)||0;att[i.dataset.k]=v;atot+=v});
+    const det={kind:'session',session_date:$('#trn_d').value,trainer:$('#trn_tr').value.trim(),attendees:String(atot),att:att,topic:t};
     const r=await sb.from('trainings').insert({facility_id:fac,title:t,status:'closed',details:det}).select('id').single();
     if(r.error)throw new Error(r.error.message);
     const pf=$('#trn_p').files[0];
@@ -1093,19 +1122,83 @@ function trnAdd(st){
    if(r.error){er.textContent=r.error.message;$('#trn_ok').disabled=false;return}
    closeModal();trnPage();
   };
+ }else if(st.tab==='need'){
+  trnModal('🧭 احتياج تدريبي جديد',
+   trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
+   '<div class="f"><label>الشهر</label><input type="month" id="trn_pm" value="'+st.month+'"></div>'+
+   '<div class="f"><label>الاحتياج التدريبي</label><input id="trn_t"></div>'+
+   '<div class="f"><label>الفئة المستهدفة</label><input id="trn_tg" placeholder="مثال: تمريض العناية المركزة"></div>'+
+   '<div class="f"><label>الأولوية</label><select id="trn_pr">'+Object.entries(TRN_PRI).map(o=>'<option value="'+o[0]+'">'+o[1][0]+'</option>').join('')+'</select></div>'+
+   '<div class="f"><label>مصدر الاحتياج (اختياري)</label><input id="trn_so" placeholder="نتائج تقييم / أحداث / جولات"></div>'+
+   '<div class="f"><label>ملاحظات (اختياري)</label><input id="trn_no"></div>','trn_ok');
+  $('#trn_ok').onclick=async()=>{
+   const er=$('#trn_e');er.textContent='';
+   const fac=trnSup()?$('#trn_fac').value:fid;
+   const t=$('#trn_t').value.trim();
+   if(!t){er.textContent='اكتب الاحتياج التدريبي';return}
+   $('#trn_ok').disabled=true;
+   const det={kind:'need',month:$('#trn_pm').value,target:$('#trn_tg').value.trim(),priority:$('#trn_pr').value,source:$('#trn_so').value.trim(),notes:$('#trn_no').value.trim()};
+   const r=await sb.from('trainings').insert({facility_id:fac,title:t,status:'open',details:det});
+   if(r.error){er.textContent=r.error.message;$('#trn_ok').disabled=false;return}
+   closeModal();trnPage();
+  };
+ }else if(st.tab==='eval'){
+  trnModal('📊 تقييم قبل / بعد',
+   trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
+   '<div class="f"><label>الموضوع / الجلسة</label><input id="trn_t"></div>'+
+   '<div class="f"><label>التاريخ</label><input type="date" id="trn_d" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+   '<div class="f"><label>متوسط تقييم قبل %</label><input type="number" min="0" max="100" id="trn_pre" dir="ltr"></div>'+
+   '<div class="f"><label>متوسط تقييم بعد %</label><input type="number" min="0" max="100" id="trn_post" dir="ltr"></div>'+
+   '<div class="f"><label>عدد المشاركين</label><input type="number" min="0" id="trn_c" dir="ltr"></div>','trn_ok');
+  $('#trn_ok').onclick=async()=>{
+   const er=$('#trn_e');er.textContent='';
+   const fac=trnSup()?$('#trn_fac').value:fid;
+   const t=$('#trn_t').value.trim();
+   if(!t){er.textContent='اكتب الموضوع';return}
+   const pre=$('#trn_pre').value.trim(),post=$('#trn_post').value.trim();
+   if((pre&&(+pre<0||+pre>100))||(post&&(+post<0||+post>100))){er.textContent='النسب بين 0 و 100';return}
+   $('#trn_ok').disabled=true;
+   const det={kind:'eval',month:st.month,session_date:$('#trn_d').value,pre:pre,post:post,count:$('#trn_c').value.trim()};
+   const r=await sb.from('trainings').insert({facility_id:fac,title:t,status:'closed',details:det});
+   if(r.error){er.textContent=r.error.message;$('#trn_ok').disabled=false;return}
+   closeModal();trnPage();
+  };
+ }else if(st.tab==='visit'){
+  trnModal('👣 زيارة متابعة ميدانية',
+   trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
+   '<div class="f"><label>التاريخ</label><input type="date" id="trn_d" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+   '<div class="f"><label>الغرض</label><input id="trn_t" placeholder="مثال: متابعة تطبيق تدريب مكافحة العدوى"></div>'+
+   '<div class="f"><label>القسم / المنطقة</label><input id="trn_ar"></div>'+
+   '<div class="f"><label>ملاحظات (اختياري)</label><input id="trn_no"></div>'+
+   '<div class="f"><label>الحالة</label><select id="trn_st">'+Object.entries(TRN_VISIT_ST).map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></div>','trn_ok');
+  $('#trn_ok').onclick=async()=>{
+   const er=$('#trn_e');er.textContent='';
+   const fac=trnSup()?$('#trn_fac').value:fid;
+   const t=$('#trn_t').value.trim();
+   if(!t){er.textContent='اكتب الغرض';return}
+   $('#trn_ok').disabled=true;
+   const det={kind:'visit',month:st.month,visit_date:$('#trn_d').value,area:$('#trn_ar').value.trim(),notes:$('#trn_no').value.trim()};
+   const r=await sb.from('trainings').insert({facility_id:fac,title:t,status:$('#trn_st').value,details:det});
+   if(r.error){er.textContent=r.error.message;$('#trn_ok').disabled=false;return}
+   closeModal();trnPage();
+  };
  }
 }
 async function trnXls(st,d){
  try{
-  await loadXlsx();
-  const wb=XLSX.utils.book_new();
-  const sh1=[['التاريخ','الموضوع','المدرب','المنشأة','عدد الحضور']].concat(d.sessions.map(x=>{const dd=x.details||{};return [dd.session_date||String(x.created_at).slice(0,10),x.title,dd.trainer||'',facName(x.facility_id),parseInt(dd.attendees)||0]}));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sh1),'الجلسات');
-  const sh2=[['الشهر','البند','المنشأة','الحالة']].concat(d.plans.map(x=>{const dd=x.details||{};return [dd.month||st.month,x.title,facName(x.facility_id),TRN_PLAN_ST[x.status]||x.status]}));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sh2),'الخطة');
-  const sh3=[['البرنامج','الموضوع','المدرب','التاريخ','المنشأة']].concat(d.programs.map(x=>{const dd=x.details||{};return [x.title,dd.topic||'',dd.trainer||'',dd.session_date||'',facName(x.facility_id)]}));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sh3),'البرامج');
-  XLSX.writeFile(wb,'تقرير التدريب - '+st.month+'.xlsx');
+  const PX=window.PSM_XLSX;
+  if(!PX||!PX.XB.buildSheets){alert('تعذر تحميل مكتبة التصدير — حدث الصفحة');return}
+  const tb=await PX.tbx('t','');
+  const MN=pdfMTxt(st.month);
+  const sheets=[
+   {sheetName:'الجلسات',title:'سجل جلسات التدريب عن شهر '+MN,header:['التاريخ','الموضوع','المدرب','المنشأة','أطباء','تمريض','فنيين','إداريين','خدمات معاونة','أخرى','إجمالي الحضور'],widths:[24,28,15,22,8,8,8,8,12,8,15],rows:d.sessions.map(x=>{const dd=x.details||{};const num=k=>dd.att?(parseInt(dd.att[k])||0):'';return [dd.session_date||String(x.created_at).slice(0,10),x.title,dd.trainer||'',facName(x.facility_id),num('dr'),num('nur'),num('tec'),num('adm'),num('sup'),num('oth'),parseInt(dd.attendees)||0]})},
+   {sheetName:'الخطة',title:'الخطة التدريبية عن شهر '+MN,header:['الشهر','البند','المنشأة','الحالة'],widths:[24,60,40,20],rows:d.plans.map(x=>{const dd=x.details||{};return [dd.month||st.month,x.title,facName(x.facility_id),TRN_PLAN_ST[x.status]||x.status]})},
+   {sheetName:'البرامج',title:'البرامج التدريبية عن شهر '+MN,header:['البرنامج','الموضوع','المدرب','التاريخ','المنشأة'],widths:[24,44,30,14,40],rows:d.programs.map(x=>{const dd=x.details||{};return [x.title,dd.topic||'',dd.trainer||'',dd.session_date||'',facName(x.facility_id)]})},
+   {sheetName:'الاحتياجات',title:'الاحتياجات التدريبية عن شهر '+MN,header:['الشهر','الاحتياج التدريبي','الفئة المستهدفة','الأولوية','المصدر','المنشأة','الحالة'],widths:[24,34,22,12,24,26,15],rows:(d.needs||[]).map(x=>{const dd=x.details||{};const pr=TRN_PRI[dd.priority];return [dd.month||st.month,x.title,dd.target||'',pr?pr[0]:'',dd.source||'',facName(x.facility_id),TRN_NEED_ST[x.status]||x.status]})},
+   {sheetName:'التقييم',title:'تقييم قبل / بعد عن شهر '+MN,header:['التاريخ','الموضوع','قبل %','بعد %','التحسن','عدد المشاركين','المنشأة'],widths:[24,34,12,12,12,18,34],rows:(d.evals||[]).map(x=>{const dd=x.details||{};const pre=parseFloat(dd.pre),post=parseFloat(dd.post);const diff=(!isNaN(pre)&&!isNaN(post))?Math.round((post-pre)*10)/10:'';return [dd.session_date||String(x.created_at).slice(0,10),x.title,isNaN(pre)?'':pre,isNaN(post)?'':post,diff,dd.count||'',facName(x.facility_id)]})},
+   {sheetName:'المتابعة',title:'المتابعة الميدانية عن شهر '+MN,header:['التاريخ','الغرض','القسم / المنطقة','ملاحظات','المنشأة','الحالة'],widths:[24,36,22,34,26,15],rows:(d.visits||[]).map(x=>{const dd=x.details||{};return [dd.visit_date||String(x.created_at).slice(0,10),x.title,dd.area||'',dd.notes||'',facName(x.facility_id),TRN_VISIT_ST[x.status]||x.status]})}
+  ];
+  PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logoExt:tb.logoExt,colW:14,sheets:sheets}),'تقرير التدريب - '+st.month+'.xlsx');
  }catch(e){alert('تعذر تصدير الملف')}
 }
 window.addEventListener('load',()=>{if(typeof PAGES!=='undefined')PAGES.trn=trnPage});
@@ -1264,7 +1357,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261202c"></script>
+<script src="sections.js?v=20261202d"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
