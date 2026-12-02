@@ -161,7 +161,7 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
     }
     xml += '</sheetData>';
     if (merges.length) xml += '<mergeCells count="' + merges.length + '">' + merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>';
-    xml += '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' + (pretty ? '<headerFooter><oddFooter>&amp;C&amp;&quot;Calibri&amp;quot;&amp;9صفحة &amp;P من &amp;N</oddFooter></headerFooter>' : '') + (hasDrawing ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
+    xml += '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="' + (tb && rows.length <= 24 ? 1 : 0) + '"/>' + (pretty ? '<headerFooter><oddFooter>&amp;C&amp;&quot;Calibri&amp;quot;&amp;9صفحة &amp;P من &amp;N</oddFooter></headerFooter>' : '') + (hasDrawing ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
     return xml;
   }
   function shiftRefs(xml, d) {
@@ -958,10 +958,11 @@ ${sec(REP_SEC.team,tbl(RH.team,mdl.team))}
 ${sec(REP_SEC.proj,tbl(RH.proj,mdl.proj))}
 ${sec(REP_SEC.risk5,tbl(RH.risk5,mdl.risk5))}
 ${sec(REP_SEC.risk,tbl(RH.risk,mdl.risk))}
-${sec(REP_SEC.kp,'<div style="text-align:right;margin:2px 0 4px">الالتزام بالحصر الشامل للمؤشرات المطلوبة كمرحلة أولى لجميع المستشفيات بالمحافظة (شهريًا).</div>'+tbl(RH.kp,mdl.kp))}
+<div style="page-break-inside:avoid">${sec(REP_SEC.kp,'<div style="text-align:right;margin:2px 0 4px">الالتزام بالحصر الشامل للمؤشرات المطلوبة كمرحلة أولى لجميع المستشفيات بالمحافظة (شهريًا).</div>'+tbl(RH.kp,mdl.kp))}
 ${M.notes?`<div class="sec"><div class="sh">ملاحظات</div><div class="nt">${esc(M.notes)}</div></div>`:''}
 ${extra}
 ${sign}
+</div>
 </td></tr></tbody></table>
 <script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>`;
 }
