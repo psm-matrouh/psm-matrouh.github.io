@@ -924,8 +924,8 @@ ${sign([['أعضاء فريق سلامة المرضى',''],['منسق سلامة
 async function repXls(d){
  const PX=window.PSM_XLSX,mdl=repModel(d);
  const tb=await PX.tbx('c','التقرير الربع سنوي لسلامة المرضى - '+facName(d.fac)+' - الربع '+QN[d.q-1]+' '+d.y);
- tb.signers=['فريق سلامة المرضى','منسق سلامة المرضى '+(d.sets.coord||''),'مدير المستشفى '+(d.sets.director||'')];
- const sh=(n,t,k)=>({sheetName:n,title:t,header:RH[k],rows:mdl[k].length?mdl[k]:[RH[k].map((x,i)=>i?'':'لا توجد بيانات')],col1W:8,colW:20});
+ tb.signers=['فريق سلامة المرضى','منسق سلامة المرضى','مدير المستشفى'];
+ const sh=(n,t,k)=>({sheetName:n,title:t,header:RH[k],rows:mdl[k].length?mdl[k]:[RH[k].map((x,i)=>i?'':'لا توجد بيانات')],col1W:22,colW:20});
  PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logoExt:tb.logoExt,colW:16,sheets:[
   sh('الخطط','1) الخطط الموضوعة','capa'),sh('التدريب','2) تدريب العاملين','trn'),sh('التدريب بالمنشأة','2) التدريب على مستوى المنشأة','trnF'),sh('الفريق','3) فريق سلامة المرضى','team'),sh('المشاريع','4) مشاريع التحسين FOCUS PDCA','proj'),sh('المخاطر','6) التقييم الدوري للمخاطر','risk'),sh('المؤشرات','7) المؤشرات','kp')]}),'التقرير الربع سنوي - '+facName(d.fac)+' - '+d.y+' Q'+d.q+'.xlsx');
 }
