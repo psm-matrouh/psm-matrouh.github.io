@@ -1513,7 +1513,7 @@ PAGES.pe=async function(){
  let h='<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="pe_m" value="'+st.month+'"></div></div>';
  h+='<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>النتيجة الإجمالية</th><th>عناصر غير مطابقة/جزئية</th><th></th></tr></thead><tbody>'+fl.map(f=>{const r=byF[f.id];const nmn=r?r.details.stds.reduce((a,s)=>a+s.m,0):null;return '<tr><td>'+esc(f.name_ar)+'</td><td>'+(r?'<b style="color:'+COL(r.details.total)+'">'+(r.details.total===null?'—':r.details.total+'%')+'</b>':'<span style="color:#999">لم يُرفع</span>')+'</td><td>'+(r?nmn:'-')+'</td><td>'+(r?'<button class="btn sm ghost" data-v="'+f.id+'">عرض</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
  if(sel){const d=sel.details;
-  h+='<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>'+esc(nm(sel.facility_id))+' - '+esc(d.month)+' - الإجمالي: <span style="color:'+COL(d.total)+'">'+(d.total===null?'—':d.total+'%')+'</span></b><span><button class="btn sm ghost" id="pe_hp">طباعة / PDF</button> <button class="btn sm ghost" id="pe_hx">Excel</button></span></div>'+
+  h+='<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>'+esc(nm(sel.facility_id))+' - '+esc(d.month)+' - الإجمالي: <span style="color:'+COL(d.total)+'">'+(d.total===null?'—':d.total+'%')+'</span></b>'+(sup?'<span><button class="btn sm ghost" id="pe_hp">طباعة / PDF</button> <button class="btn sm ghost" id="pe_hx">Excel</button></span>':'')+'</div>'+
   '<div style="overflow:auto;margin-top:8px"><table class="t"><thead><tr>'+PEH.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+d.stds.map(s=>'<tr><td>'+esc(s.c)+'</td><td>'+esc(s.t)+'</td><td>'+s.n+' / '+s.k+'</td><td><b style="color:'+COL(s.p)+'">'+(s.p===null?'NA':s.p+'%')+'</b></td><td>'+ST(s.p)+'</td></tr>').join('')+'</tbody></table></div></div>';
  }
  h+='<div class="card" style="margin-top:10px"><b>'+(sup?'تقارير كل المستشفيات':'تقارير')+'</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0"><label>من شهر</label><input type="month" id="pe_r1" value="'+st.month+'"></div><div class="f" style="margin:0"><label>إلى شهر (اختياري)</label><input type="month" id="pe_r2"></div>'+(sup?'<button class="btn gold" id="pe_ap">تقرير شامل (PDF)</button><button class="btn ghost" id="pe_ax">تقرير شامل (Excel)</button>':'')+'</div></div>';
@@ -1524,10 +1524,25 @@ PAGES.pe=async function(){
  $('#pe_m').onchange=e=>{if(e.target.value){st.month=e.target.value;st.fac=null;PAGES.pe()}};
  document.querySelectorAll('#main button[data-v]').forEach(b=>b.onclick=()=>{st.fac=b.dataset.v;PAGES.pe()});
  document.querySelectorAll('#main button[data-fi]').forEach(b=>b.onclick=()=>satDl(files[+b.dataset.fi]));
- if(sel){$('#pe_hp').onclick=()=>repHosp(sel,'prn');$('#pe_hx').onclick=()=>repHosp(sel,'xl')}
+ if(sel&&sup&&$('#pe_hp')){$('#pe_hp').onclick=()=>repHosp(sel,'prn');$('#pe_hx').onclick=()=>repHosp(sel,'xl')}
  const rr=()=>{const a=$('#pe_r1').value,b=$('#pe_r2').value;if(!a){alert('اختر الشهر');return null}return [a,b]};
  const ap=$('#pe_ap');if(ap){ap.onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'prn')};$('#pe_ax').onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'xl')}}
 };
+/* report print/PDF/Excel buttons: master + super only (quarterly report page keeps officer print) */
+(function(){const IDS=['cs_exp','cs_prn','kp_exp','kp_prn','kp_full','kp_fullx','pe_hp','pe_hx','pe_ap','pe_ax','inc_exp','inc_prn'];
+ const strip=()=>{if(!me||hq())return;IDS.forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})};
+ try{new MutationObserver(strip).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
+/* sidebar = Home modules */
+(function(){
+ const sync=()=>{try{
+  const MD=(0,eval)('MODS');const have=new Set(NAV.map(n=>n[0]));let add=0;
+  const at=()=>{const i=NAV.findIndex(n=>n[0]==='me');return i<0?NAV.length:i};
+  MD.forEach(m=>{if(have.has(m[0])||typeof PAGES[m[0]]!=='function')return;NAV.splice(at(),0,[m[0],m[1],m[2],()=>true]);have.add(m[0]);add++});
+  if(!have.has('kfu')&&typeof PAGES.kfu==='function'){NAV.splice(at(),0,['kfu','📊','متابعة الأقسام',()=>isSuper()]);add++}
+  if(add&&me)buildNav();
+ }catch(e){}};
+ sync();setTimeout(sync,1500);setTimeout(sync,4000);window.addEventListener('load',()=>setTimeout(sync,500));
+})();
 try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='pe'))GM.push(['pe','🤝','إشراك المرضى']);const OD=(0,eval)('OFFICER_DEFAULT');if(Array.isArray(OD)&&!OD.includes('pe'))OD.push('pe')}catch(e){}
 })();
 
