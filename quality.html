@@ -433,7 +433,7 @@ async function loadKfu(){
  el.innerHTML='<b>📊 متابعة مؤشرات شهر '+mtxt+'</b><div style="color:var(--mut);font-size:13px;margin-top:6px">جارٍ التحميل…</div>';
  const {data,error}=await sb.from('psikpi_values').select('facility_id,kpi').eq('month',m).limit(5000);
  if(error){el.innerHTML='<b>📊 متابعة مؤشرات شهر '+mtxt+'</b><div class="err" style="margin-top:6px">تعذر التحميل</div>';return}
- const TOT=(typeof KPIS!=='undefined'&&KPIS.length)||25;
+ const TOT=24; /* must match KPIS.length in sections.js (private to its IIFE) */
  const cnt={};(data||[]).forEach(r=>{cnt[r.facility_id]=(cnt[r.facility_id]||0)+1});
  const fl=facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
  const CC={done:'#1a8f4c',part:'#c9a100',none:'#c0392b'};
