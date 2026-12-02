@@ -501,7 +501,7 @@ function reportModal(){
  const sup=isSuper();
  const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
  const m=new Date().toISOString().slice(0,7);
- openModal('<h3>📄 التقرير الشهري PDF</h3>'+
+ openModal('<h3>📄 التقرير الشهري</h3>'+
   '<div class="f"><label>الشهر</label><input type="month" id="rp_m" value="'+m+'"></div>'+
   (sup?'<div class="f"><label>المنشأة</label><select id="rp_f">'+fl.map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>'
       :'<div class="f"><label>المنشأة</label><div style="padding:8px 0"><b>'+esc(facName(me.facility_id))+'</b></div></div>')+
@@ -520,8 +520,7 @@ async function buildReport(fid,m){
  if(!/^\d{4}-\d{2}$/.test(m)){er.textContent='اختر الشهر';return}
  btn.disabled=true;
  try{
-  st.textContent='جارٍ تحميل مكتبة PDF (أول مرة فقط)…';
-  await loadPdfLibs();
+  st.textContent='جارٍ التحضير…';
   st.textContent='جارٍ جلب البيانات…';
   const f=facs.find(x=>x.id===fid);const fname=f?f.name_ar:'—';
   const [y,mm]=m.split('-').map(Number);
@@ -558,118 +557,26 @@ async function buildReport(fid,m){
   const trnPlanPct=trnPlans.length?Math.round(trnPlans.filter(x=>x.status==='closed').length/trnPlans.length*100):null;
   const trnProf={};TRN_PROF.forEach(p=>{trnProf[p[0]]=0});
   trnSess.forEach(r=>{const d=r.details||{};const x=String(d.attendees||'').match(/\d+/);if(x)trnAtt+=+x[0];else trnNoNum++;if(d.att)TRN_PROF.forEach(p=>{trnProf[p[0]]+=parseInt(d.att[p[0]])||0})});
-  st.textContent='جارٍ تجهيز الصفحات…';
-  const logoD=await _pdfImg('logo.jpg');
-  const facLogoD=f&&f.logo_url?await _pdfImg(f.logo_url):null;
-  const today=new Date().toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
-  const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
-  const band=t=>'<div style="background:linear-gradient(135deg,#0f3270,#1b4fa3);color:#fff;padding:16px 26px;display:flex;align-items:center;gap:13px;border-bottom:4px solid '+GOLD+'">'+
-   (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover">':'')+
-   '<div style="flex:1"><div style="font-size:19px;font-weight:800">'+t+'</div><div style="font-size:13px;color:#cfe0ff">'+esc(fname)+' — شهر '+pdfMTxt(m)+'</div></div></div>';
-  const foot=(i,n)=>'<div style="position:absolute;bottom:0;left:0;right:0;padding:9px 26px;font-size:11px;color:#6b7a99;border-top:1px solid #edf2fb;display:flex;justify-content:space-between"><span>إدارة سلامة المرضى — محافظة مطروح</span><span>صفحة '+i+' من '+n+'</span></div>';
+  if(!window.PSM_PRINT)throw new Error('وحدة الطباعة لم تُحمّل، أعد تحميل الصفحة');
+  const pc=v=>(v===null||v===undefined)?'—':{t:v+'%',c:pdfCol(v)};
+  const nz=v=>(v===null||v===undefined)?'—':v;
   const satX=(audR.data||[]).find(r=>r.details&&r.details.source==='excel');
-  const TP=satX?6:5;
-  const TH='padding:7px 8px;background:'+NAVY+';color:#fff;font-size:12.5px;font-weight:700;text-align:right';
-  const TD='padding:6px 8px;border-bottom:1px solid #edf2fb;font-size:12.5px;text-align:right';
-  const statChip=(l,v,c)=>'<div style="flex:1;min-width:130px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:12px;text-align:center"><div style="font-size:26px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:12.5px;color:#6b7a99;margin-top:2px">'+l+'</div></div>';
-  /* page 1: cover */
-  const pg1='<div class="pdfpage" style="background:linear-gradient(160deg,#0f3270 0%,#1b4fa3 70%,#2f6fd6 100%)">'+
-   '<div style="position:absolute;top:26px;bottom:26px;left:26px;right:26px;border:3px solid '+GOLD+';border-radius:26px;display:flex;flex-direction:column;align-items:center;padding:44px 40px;box-sizing:border-box;text-align:center;color:#fff">'+
-   (logoD?'<img src="'+logoD+'" style="width:140px;height:140px;border-radius:50%;border:4px solid '+GOLD2+';object-fit:cover;background:#fff">':'')+
-   (facLogoD?'<img src="'+facLogoD+'" style="width:76px;height:76px;border-radius:16px;border:2px solid '+GOLD2+';object-fit:cover;background:#fff;margin-top:14px">':'')+
-   '<div style="font-size:17px;margin-top:18px">محافظة مطروح — مديرية الشئون الصحية</div>'+
-   '<div style="font-size:15px;color:'+GOLD2+';font-weight:700">إدارة سلامة المرضى</div>'+
-   '<div style="font-size:33px;font-weight:800;margin:24px 0 4px">التقرير الشهري لسلامة المرضى</div>'+
-   '<div style="font-size:23px;color:'+GOLD2+';font-weight:800">'+esc(fname)+'</div>'+
-   '<div style="font-size:18px;margin-top:6px">عن شهر '+pdfMTxt(m)+'</div>'+
-   '<div style="margin:26px 0 8px;width:150px;height:150px;border-radius:50%;border:5px solid '+GOLD2+';display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.08)">'+
-    '<div style="font-size:38px;font-weight:800;color:'+(kAvg===null?'#fff':pdfCol(kAvg)==='#999999'?'#fff':pdfCol(kAvg))+'">'+(kAvg===null?'—':kAvg+'%')+'</div>'+
-    '<div style="font-size:12.5px;color:#cfe0ff">متوسط المؤشرات ('+kRec.length+'/'+PDF_KPIS.length+')</div></div>'+
-   '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px">'+
-    '<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:5px 14px;font-size:13px">اللجان المسجلة: '+csVals.length+'/'+PDF_COMMS.length+'</span>'+
-    '<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:5px 14px;font-size:13px">أحداث OVR: '+ovrN+'</span>'+
-    '<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:5px 14px;font-size:13px">خطط تحسين مفتوحة: '+capaOpen+'</span>'+
-    '<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:5px 14px;font-size:13px">جلسات تدريب: '+(trnR.data||[]).length+'</span></div>'+
-   '<div style="margin-top:auto;font-size:12.5px;color:#cfe0ff">صدر بتاريخ '+today+' — إعداد إدارة سلامة المرضى بمحافظة مطروح</div></div></div>';
-  /* page 2: indicators */
-  const krows=PDF_KPIS.map((k,i)=>{const nd=numDen(m,k[0]);return '<tr><td style="'+TD+'">'+esc(k[1])+'</td><td style="'+TD+';text-align:center">'+(nd[0]===null?'—':nd[0])+'</td><td style="'+TD+';text-align:center">'+(nd[1]===null?'—':nd[1])+'</td><td style="'+TD+';text-align:center">'+pdfChip(kPcts[i])+'</td></tr>'}).join('');
-  const pg2='<div class="pdfpage">'+band('مؤشرات سلامة المرضى (٢٤ مؤشرًا)')+
-   '<div style="padding:16px 26px 60px">'+
-   '<div style="display:flex;gap:10px;margin-bottom:12px">'+statChip('متوسط المؤشرات',kAvg===null?'—':kAvg+'%',kAvg===null?'#6b7a99':pdfCol(kAvg))+statChip('مؤشرات مسجلة',kRec.length+'/'+PDF_KPIS.length,'#1b4fa3')+statChip('اللجان المسجلة',csVals.length+'/'+PDF_COMMS.length,'#1b4fa3')+'</div>'+
-   '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">المؤشر</th><th style="'+TH+';text-align:center;width:70px">البسط</th><th style="'+TH+';text-align:center;width:70px">المقام</th><th style="'+TH+';text-align:center;width:90px">النسبة</th></tr></thead><tbody>'+krows+'</tbody></table>'+
-   '<div style="margin-top:10px;font-size:11.5px;color:#6b7a99">الألوان: <b style="color:#1a8f4c">أخضر ≥ 80%</b> · <b style="color:#c9a100">أصفر 50–79%</b> · <b style="color:#c0392b">أحمر &lt; 50%</b></div></div>'+foot(2,TP)+'</div>';
-  /* page 3: comparison with previous month */
-  const crows=PDF_KPIS.map((k,i)=>{const p=kPcts[i],q=pPcts[i];let d='—',dc='#6b7a99';
-   if(p!==null&&q!==null){const df=Math.round((p-q)*10)/10;if(df>0){d='▲ '+df;dc='#1a8f4c'}else if(df<0){d='▼ '+Math.abs(df);dc='#c0392b'}else{d='—';dc='#6b7a99'}}
-   return '<tr><td style="'+TD+'">'+esc(k[1])+'</td><td style="'+TD+';text-align:center">'+pdfChip(q)+'</td><td style="'+TD+';text-align:center">'+pdfChip(p)+'</td><td style="'+TD+';text-align:center;font-weight:800;color:'+dc+'">'+d+'</td></tr>'}).join('');
-  const pg3='<div class="pdfpage">'+band('مقارنة بالشهر السابق ('+pdfMTxt(pm)+')')+
-   '<div style="padding:16px 26px 60px">'+
-   '<div style="display:flex;gap:10px;margin-bottom:12px">'+statChip('متوسط '+pdfMTxt(pm),pAvg===null?'—':pAvg+'%',pAvg===null?'#6b7a99':pdfCol(pAvg))+statChip('متوسط '+pdfMTxt(m),kAvg===null?'—':kAvg+'%',kAvg===null?'#6b7a99':pdfCol(kAvg))+statChip('التغير العام',(kAvg!==null&&pAvg!==null)?((kAvg-pAvg>0?'+':'')+(Math.round((kAvg-pAvg)*10)/10)):'—',(kAvg!==null&&pAvg!==null)?(kAvg>=pAvg?'#1a8f4c':'#c0392b'):'#6b7a99')+'</div>'+
-   '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">المؤشر</th><th style="'+TH+';text-align:center;width:110px">'+pdfMTxt(pm)+'</th><th style="'+TH+';text-align:center;width:110px">'+pdfMTxt(m)+'</th><th style="'+TH+';text-align:center;width:80px">التغير</th></tr></thead><tbody>'+crows+'</tbody></table></div>'+foot(3,TP)+'</div>';
-  /* page 4: committees */
-  const comRows=PDF_COMMS.map(c=>{const v=(csMap[c[0]]===undefined)?null:csMap[c[0]];return '<tr><td style="'+TD+'">'+esc(c[1])+'</td><td style="'+TD+';text-align:center;width:110px">'+pdfChip(v)+'</td><td style="'+TD+';width:46%"><div style="background:#edf2fb;border-radius:6px;height:13px;width:100%"><div style="width:'+(v||0)+'%;background:'+pdfCol(v)+';height:13px;border-radius:6px"></div></div></td></tr>'}).join('');
-  const pg4='<div class="pdfpage">'+band('تقييم أداء اللجان الطبية')+
-   '<div style="padding:16px 26px 60px">'+
-   '<div style="display:flex;gap:10px;margin-bottom:12px">'+statChip('متوسط اللجان',csAvg===null?'—':csAvg+'%',csAvg===null?'#6b7a99':pdfCol(csAvg))+statChip('لجان مسجلة',csVals.length+'/'+PDF_COMMS.length,'#1b4fa3')+'</div>'+
-   '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">اللجنة</th><th style="'+TH+';text-align:center">النسبة</th><th style="'+TH+'">المستوى</th></tr></thead><tbody>'+comRows+'</tbody></table>'+
-   '<div style="margin-top:10px;font-size:11.5px;color:#6b7a99">التقييم من 7 معايير (درجة 0–2 لكل معيار). اللون بنفس قاعدة 80/50.</div></div>'+foot(4,TP)+'</div>';
-  /* page 5: CAPA + SAT + OVR + training */
-  const audRows=(audR.data||[]).map(r=>{const d=r.details||{};return '<tr><td style="'+TD+'">'+esc(d.audit_date||String(r.created_at).slice(0,10))+'</td><td style="'+TD+'">'+esc(r.title||d.scope||'—')+'</td><td style="'+TD+';text-align:center;width:100px"><b>'+esc(d.score||'—')+'</b></td></tr>'}).join('');
-  const trnRows=(trnSess).map(r=>{const d=r.details||{};return '<tr><td style="'+TD+'">'+esc(d.session_date||String(r.created_at).slice(0,10))+'</td><td style="'+TD+'">'+esc(d.trainer||'—')+'</td><td style="'+TD+'">'+esc(d.topic||r.title||'—')+'</td><td style="'+TD+';text-align:center;width:70px">'+esc(d.attendees||'—')+'</td></tr>'}).join('');
-  const secH=t=>'<div style="margin:14px 0 8px;padding:6px 12px;background:#eef3fc;border-right:4px solid '+GOLD+';color:'+NAVY+';font-weight:800;font-size:15px;border-radius:8px">'+t+'</div>';
-  const pg5='<div class="pdfpage">'+band('الخطط والتقييم والتدريب والأحداث')+
-   '<div style="padding:14px 26px 60px">'+
-   secH('🔄 خطط التحسين (CAPA) خلال الشهر')+
-   '<div style="display:flex;gap:10px">'+statChip('مفتوحة / قيد التنفيذ',capaOpen,capaOpen?'#c9a100':'#1a8f4c')+statChip('مغلقة',capaClosed,'#1a8f4c')+'</div>'+
-   secH('✅ التقييم الذاتي (SAT)')+
-   ((audR.data||[]).length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+';width:100px">التاريخ</th><th style="'+TH+'">النطاق / العنوان</th><th style="'+TH+';text-align:center">النتيجة</th></tr></thead><tbody>'+audRows+'</tbody></table>':'<div style="font-size:13px;color:#6b7a99;padding:4px 2px">لا توجد تقييمات مسجلة هذا الشهر.</div>')+
-   secH('⚠️ الأحداث العارضة (OVR)')+
-   '<div style="display:flex;gap:10px">'+statChip('عدد الأحداث المبلغ عنها',ovrN,ovrN?'#c0392b':'#1a8f4c')+'</div>'+
-   '<div style="font-size:11.5px;color:#6b7a99;margin-top:4px">العدد فقط — التفاصيل متاحة في النظام.</div>'+
-   secH('🎓 التدريب')+
-   '<div style="display:flex;gap:10px;margin-bottom:8px">'+statChip('جلسات التدريب',trnSess.length,'#1b4fa3')+statChip('إجمالي الحضور',trnAtt+(trnNoNum?'+':''),'#1b4fa3')+statChip('تنفيذ الخطة التدريبية',trnPlanPct===null?'—':trnPlanPct+'%',trnPlanPct===null?'#6b7a99':pdfCol(trnPlanPct))+'</div>'+
-   (TRN_PROF.some(p=>trnProf[p[0]])?'<div style="font-size:12.5px;color:#16294d;margin:-2px 0 8px"><b>الحضور حسب الفئة:</b> '+TRN_PROF.filter(p=>trnProf[p[0]]).map(p=>p[1]+' <b style="color:#1b4fa3">'+trnProf[p[0]]+'</b>').join(' · ')+'</div>':'')+
-   (trnSess.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+';width:100px">التاريخ</th><th style="'+TH+';width:130px">المدرب</th><th style="'+TH+'">الموضوع</th><th style="'+TH+';text-align:center">الحضور</th></tr></thead><tbody>'+trnRows+'</tbody></table>':'<div style="font-size:13px;color:#6b7a99;padding:4px 2px">لا توجد جلسات تدريب مسجلة هذا الشهر.</div>')+
-   '<div style="font-size:11.5px;color:#6b7a99;margin-top:6px">ملحوظة: نسبة تغطية التدريب من إجمالي العاملين غير متاحة حاليًا لعدم تسجيل إجمالي عدد العاملين بالمنشأة في النظام.</div>'+
-   '</div>'+foot(5,TP)+'</div>';
-  /* page 6 (conditional): SAT self-assessment Excel chapter detail */
-  const pgSat=satX?('<div class="pdfpage">'+band('التقييم الذاتي (SAT) — تفاصيل الفصول من ملف Excel')+
-   '<div style="padding:16px 26px 60px">'+
-   '<div style="display:flex;gap:10px;margin-bottom:12px">'+
-    statChip('النتيجة الإجمالية',esc(satX.details.score||'—'),pdfCol(parseFloat(satX.details.score)))+
-    statChip('تاريخ التقييم',esc(satX.details.audit_date||String(satX.created_at).slice(0,10)),'#1b4fa3')+
-    statChip('معايير GAHAR 2025','252','#1b4fa3')+'</div>'+
-   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+
-    ['GSR','EQR','MS','PSFH'].map(k=>{const v=satX.details.categories?satX.details.categories[k]:null;return '<span style="flex:1;min-width:120px;background:#eef3fc;border-radius:10px;padding:8px;text-align:center;font-size:13px">'+k+'<br><b style="font-size:17px;color:'+pdfCol(v)+'">'+(v===null||v===undefined?'—':v+'%')+'</b></span>'}).join('')+'</div>'+
-   '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الفصل</th><th style="'+TH+';text-align:center;width:100px">النسبة</th><th style="'+TH+'">المستوى</th></tr></thead><tbody>'+
-    SAT_CH.map(c=>{const v=satX.details.chapters?satX.details.chapters[c]:null;return '<tr><td style="'+TD+'">'+c+'</td><td style="'+TD+';text-align:center">'+pdfChip(v===undefined?null:v)+'</td><td style="'+TD+';width:46%"><div style="background:#edf2fb;border-radius:6px;height:13px;width:100%"><div style="width:'+(v||0)+'%;background:'+pdfCol(v===undefined?null:v)+';height:13px;border-radius:6px"></div></div></td></tr>'}).join('')+
-   '</tbody></table>'+
-   '<div style="margin-top:10px;font-size:11.5px;color:#6b7a99">المصدر: ملف التقييم الذاتي المعبأ ('+esc(satX.details.file||'Excel')+') — محفوظ في درايف المنشأة قسم SAT. اللون بنفس قاعدة 80/50.</div>'+
-   '</div>'+foot(6,TP)+'</div>'):'';
-  st.textContent='جارٍ توليد الـ PDF…';
-  const stage=document.createElement('div');
-  stage.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;direction:rtl;z-index:-1';
-  stage.innerHTML='<style>.pdfpage{width:794px;height:1122px;box-sizing:border-box;background:#fff;overflow:hidden;position:relative;font-family:\'Cairo\',system-ui,sans-serif;color:#16294d}</style>'+pg1+pg2+pg3+pg4+pg5+pgSat;
-  document.body.appendChild(stage);
-  try{
-   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
-   let first=true;
-   for(const pg of stage.querySelectorAll('.pdfpage')){
-    const canvas=await html2canvas(pg,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false});
-    const sliceH=Math.ceil(canvas.width*297/210);
-    let yy=0;
-    while(yy<canvas.height){
-     const h=Math.min(sliceH,canvas.height-yy);
-     const t=document.createElement('canvas');t.width=canvas.width;t.height=h;
-     t.getContext('2d').drawImage(canvas,0,yy,canvas.width,h,0,0,canvas.width,h);
-     if(!first)doc.addPage();first=false;
-     doc.addImage(t.toDataURL('image/jpeg',0.93),'JPEG',0,0,210,h*210/canvas.width);
-     yy+=h;
-    }
-   }
-   doc.save('تقرير سلامة المرضى - '+fname+' - '+pdfMTxt(m)+'.pdf');
-   st.textContent='تم ✔ تم تنزيل التقرير';
-  }finally{stage.remove()}
+  const blocks=[];
+  blocks.push({h:'ملخص الشهر',head:['البند','القيمة'],rows:[
+   ['متوسط المؤشرات ('+kRec.length+'/'+PDF_KPIS.length+')',pc(kAvg)],['متوسط اللجان ('+csVals.length+'/'+PDF_COMMS.length+')',pc(csAvg)],['أحداث OVR المبلغ عنها',ovrN],
+   ['خطط التحسين المفتوحة / قيد التنفيذ',capaOpen],['خطط التحسين المغلقة',capaClosed],['جلسات التدريب',trnSess.length],['إجمالي الحضور',trnAtt+(trnNoNum?'+':'')],['تنفيذ الخطة التدريبية',trnPlanPct===null?'—':pc(trnPlanPct)]]});
+  blocks.push({h:'مؤشرات سلامة المرضى ('+PDF_KPIS.length+' مؤشرًا)',head:['المؤشر','البسط','المقام','النسبة'],rows:PDF_KPIS.map((k,i)=>{const nd=numDen(m,k[0]);return [k[1],nz(nd[0]),nz(nd[1]),pc(kPcts[i])]})});
+  blocks.push({h:'مقارنة بالشهر السابق ('+pdfMTxt(pm)+')',head:['المؤشر',pdfMTxt(pm),pdfMTxt(m),'التغير'],rows:PDF_KPIS.map((k,i)=>{const p=kPcts[i],q=pPcts[i];let d='—';if(p!==null&&q!==null){const df=Math.round((p-q)*10)/10;d=df>0?{t:'▲ '+df,c:'#1a8f4c'}:df<0?{t:'▼ '+Math.abs(df),c:'#c0392b'}:'—'}return [k[1],pc(q),pc(p),d]})});
+  blocks.push({h:'تقييم أداء اللجان الطبية',head:['اللجنة','النسبة'],rows:PDF_COMMS.map(c=>[c[1],pc(csMap[c[0]]===undefined?null:csMap[c[0]])])});
+  blocks.push({h:'التقييم الذاتي (SAT) خلال الشهر',head:['التاريخ','النطاق / العنوان','النتيجة'],rows:(audR.data||[]).map(r=>{const d=r.details||{};return [d.audit_date||String(r.created_at).slice(0,10),r.title||d.scope||'—',d.score||'—']})});
+  blocks.push({h:'جلسات التدريب',head:['التاريخ','المدرب','الموضوع','الحضور'],rows:trnSess.map(r=>{const d=r.details||{};return [d.session_date||String(r.created_at).slice(0,10),d.trainer||'—',d.topic||r.title||'—',d.attendees||'—']})});
+  if(TRN_PROF.some(p=>trnProf[p[0]]))blocks.push({h:'الحضور حسب الفئة',head:['الفئة','العدد'],rows:TRN_PROF.filter(p=>trnProf[p[0]]).map(p=>[p[1],trnProf[p[0]]])});
+  if(satX)blocks.push({h:'التقييم الذاتي (SAT): تفاصيل الفصول من ملف Excel (النتيجة '+(satX.details.score||'—')+')',head:['الفصل','النسبة'],rows:SAT_CH.map(c=>{const v=satX.details.chapters?satX.details.chapters[c]:null;return [c,pc(v===undefined?null:v)]})});
+  blocks.push({html:'<div class="nt">ملحوظة: نسبة تغطية التدريب من إجمالي العاملين غير متاحة لعدم تسجيل إجمالي عدد العاملين بالمنشأة. الألوان: أخضر ≥ 80% · أصفر 50–79% · أحمر أقل من 50%.</div>'});
+  const o={fac:fid,label:fname,title:'التقرير الشهري لسلامة المرضى',sub:fname+' — عن شهر '+pdfMTxt(m),blocks:blocks,landscape:false};
+  window.__lastRep=o;
+  st.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn gold" id="rp_pr">🖨️ طباعة / PDF</button><button class="btn" id="rp_wd">📝 Word للتعديل</button><button class="btn" id="rp_xl">📊 Excel للتعديل</button></div>';
+  $('#rp_pr').onclick=()=>PSM_PRINT.open(o);$('#rp_wd').onclick=()=>PSM_PRINT.word(o);$('#rp_xl').onclick=()=>PSM_PRINT.xlsx(o);
  }catch(e){er.textContent=e.message||'حدث خطأ أثناء توليد التقرير';st.textContent=''}
  finally{btn.disabled=false}
 }
@@ -693,7 +600,7 @@ async home(){
    <div class="c"><div class="n">${ns}</div><div class="l">معايير GAHAR المحمّلة</div></div>
   </div>
   ${isMaster()?`<div style="margin:0 0 12px"><button class="btn gold" id="bkbtn" onclick="backupNow()">⬇ نسخة احتياطية الآن</button> <span id="bks" style="font-size:13px;color:var(--mut)"></span></div>`:''}
-  ${me.role!=='patient_safety_officer'?'<div style="margin:0 0 14px"><button class="btn gold" onclick="reportModal()">📄 التقرير الشهري PDF</button></div>':''}
+  ${me.role!=='patient_safety_officer'?'<div style="margin:0 0 14px"><button class="btn gold" onclick="reportModal()">📄 التقرير الشهري</button></div>':''}
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
   <div class="mods">${tiles}${isSuper()?"<div class='mod' onclick=\"go('kfu')\"><i>📊</i>متابعة الأقسام</div>":""}</div>`;
 },
@@ -1437,7 +1344,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261202p"></script>
+<script src="sections.js?v=20261202q"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
