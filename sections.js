@@ -1457,8 +1457,6 @@ async function peLoad(){
 }
 const PEH=['الكود','المعيار','العناصر المقيمة','النسبة %','التقييم'];
 const stdRows=rec=>(rec.details.stds||[]).map(s=>[s.c,s.t,s.n+' / '+s.k,s.p,ST(s.p)]);
-const planRows=(recs,fname)=>{const o=[];recs.forEach(rec=>(rec.details.stds||[]).forEach(s=>(s.e||[]).forEach(e=>{if(e.s!==null&&e.s!==undefined&&e.s<2)o.push([fname(rec.facility_id),s.c,(e.i||'')+' '+(e.t||''),SCL[e.s],e.a||'',e.o||'',e.f||'',e.w||''])})));return o};
-const PLH=['المستشفى','المعيار','العنصر','التقييم','الإجراء التصحيحي','مسئول التنفيذ','مسئول المتابعة','الإطار الزمني'];
 const SIG=['مسئول إشراك المرضى','مدير إدارة سلامة المرضى','مدير مديرية مطروح'];
 async function repHosp(rec,mode){
  const f=facs.find(x=>x.id===rec.facility_id);const d=rec.details;const m=d.month;
@@ -1467,7 +1465,6 @@ async function repHosp(rec,mode){
   const sr=stdRows(rec);
   const o=Object.assign(await tbx('k','إشراك المرضى - '+(f?f.name_ar:'')+' عن شهر '+mTxt(m),rec.facility_id),{pretty:true,headerH:40,signers:SIG,
    sheetName:'المعايير',header:PEH,rows:sr,colW:18,
-   detail:{sheetName:'خطة التصحيح',header:PLH.slice(1),rows:planRows([rec],()=>'').map(r=>r.slice(1))},
    chart:{title:'متوسط نسبة كل فصل - '+(f?f.name_ar:''),rows:crow,catCol:'A',valCol:'B',valTitle:'%',colors:crow.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:sr.length+3,height:3600000}});
   dlXlsx(XB.build(o),'pe-'+(f?f.name_ar:'')+'-'+m+'.xlsx');
  };
@@ -1502,16 +1499,6 @@ async function repAll(recs,m1,m2,mode){
  };
  return mode==='prn'?prnRun(go):go();
 }
-async function repPlan(recs,m1,mode){
- const pick=recs.filter(r=>r.details.month===m1);
- const nm=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:''};
- const rows=planRows(pick,nm);
- const go=async()=>{
-  const o=Object.assign(await tbx('k','خطة التصحيح - إشراك المرضى عن شهر '+mTxt(m1),pick.length===1?pick[0].facility_id:'all'),{pretty:true,headerH:40,signers:SIG,sheetName:'خطة التصحيح',header:PLH,rows:rows.length?rows:[PLH.map((x,i)=>i?'':'لا توجد عناصر غير مطابقة')],colW:22});
-  dlXlsx(XB.build(o),'pe-plan-'+m1+'.xlsx');
- };
- return mode==='prn'?prnRun(go):go();
-}
 PAGES.pe=async function(){
  await loadFacs();
  const st=PAGES._pe=PAGES._pe||{month:new Date().toISOString().slice(0,7)};
@@ -1528,10 +1515,8 @@ PAGES.pe=async function(){
  if(sel){const d=sel.details;
   h+='<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>'+esc(nm(sel.facility_id))+' - '+esc(d.month)+' - الإجمالي: <span style="color:'+COL(d.total)+'">'+(d.total===null?'—':d.total+'%')+'</span></b><span><button class="btn sm ghost" id="pe_hp">طباعة / PDF</button> <button class="btn sm ghost" id="pe_hx">Excel</button></span></div>'+
   '<div style="overflow:auto;margin-top:8px"><table class="t"><thead><tr>'+PEH.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+d.stds.map(s=>'<tr><td>'+esc(s.c)+'</td><td>'+esc(s.t)+'</td><td>'+s.n+' / '+s.k+'</td><td><b style="color:'+COL(s.p)+'">'+(s.p===null?'NA':s.p+'%')+'</b></td><td>'+ST(s.p)+'</td></tr>').join('')+'</tbody></table></div></div>';
-  const pl=planRows([sel],()=>'');
-  h+='<div class="card" style="margin-top:10px"><b>الخطة التصحيحية (العناصر غير المطابقة أو الجزئية): '+pl.length+'</b>'+(pl.length?'<div style="overflow:auto;margin-top:8px"><table class="t"><thead><tr>'+PLH.slice(1).map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+pl.map(r=>'<tr>'+r.slice(1).map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'')+'</div>';
  }
- h+='<div class="card" style="margin-top:10px"><b>'+(sup?'تقارير كل المستشفيات':'تقارير')+'</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0"><label>من شهر</label><input type="month" id="pe_r1" value="'+st.month+'"></div><div class="f" style="margin:0"><label>إلى شهر (اختياري)</label><input type="month" id="pe_r2"></div>'+(sup?'<button class="btn gold" id="pe_ap">تقرير شامل (PDF)</button><button class="btn ghost" id="pe_ax">تقرير شامل (Excel)</button>':'')+'<button class="btn ghost" id="pe_pp">خطة التصحيح (PDF)</button><button class="btn ghost" id="pe_px">خطة التصحيح (Excel)</button></div></div>';
+ h+='<div class="card" style="margin-top:10px"><b>'+(sup?'تقارير كل المستشفيات':'تقارير')+'</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0"><label>من شهر</label><input type="month" id="pe_r1" value="'+st.month+'"></div><div class="f" style="margin:0"><label>إلى شهر (اختياري)</label><input type="month" id="pe_r2"></div>'+(sup?'<button class="btn gold" id="pe_ap">تقرير شامل (PDF)</button><button class="btn ghost" id="pe_ax">تقرير شامل (Excel)</button>':'')+'</div></div>';
  const files=await (async()=>{let q=sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(100);if(!sup&&me&&me.facility_id)q=q.eq('facility_id',me.facility_id);const r=await q;return r.data||[]})();
  h+='<div class="card" style="margin-top:10px"><b>ملفات إشراك المرضى المرفوعة</b><div style="margin-top:8px">'+(files.length?files.map((f,i)=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span style="word-break:break-all">'+esc(f.file_name||f.title)+' <small style="color:#889">'+esc(nm(f.facility_id))+(f.details&&f.details.month?' · '+esc(f.details.month):'')+'</small></span>'+(sup?'<button class="dlb" data-fi="'+i+'">تحميل</button>':'<small style="color:#889">✔ ملف مرفوع</small>')+'</div>').join(''):'<span style="color:#889">لا توجد ملفات مرفوعة بعد</span>')+'</div></div>';
  $('#main').innerHTML=title('🤝 إشراك المرضى',(me&&me.role!=='viewer'?'<button class="btn gold" id="pe_up">📊 رفع ملف إشراك المرضى (Excel)</button>':''))+h;
@@ -1542,8 +1527,6 @@ PAGES.pe=async function(){
  if(sel){$('#pe_hp').onclick=()=>repHosp(sel,'prn');$('#pe_hx').onclick=()=>repHosp(sel,'xl')}
  const rr=()=>{const a=$('#pe_r1').value,b=$('#pe_r2').value;if(!a){alert('اختر الشهر');return null}return [a,b]};
  const ap=$('#pe_ap');if(ap){ap.onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'prn')};$('#pe_ax').onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'xl')}}
- $('#pe_pp').onclick=()=>{const x=rr();if(x)repPlan(recs,x[0],'prn')};
- $('#pe_px').onclick=()=>{const x=rr();if(x)repPlan(recs,x[0],'xl')};
 };
 try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='pe'))GM.push(['pe','🤝','إشراك المرضى']);const OD=(0,eval)('OFFICER_DEFAULT');if(Array.isArray(OD)&&!OD.includes('pe'))OD.push('pe')}catch(e){}
 })();
