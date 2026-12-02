@@ -1244,7 +1244,7 @@ async function trnXls(st,d){
  try{
   const PX=window.PSM_XLSX;
   if(!PX||!PX.XB.buildSheets){alert('تعذر تحميل مكتبة التصدير — حدث الصفحة');return}
-  const tb=await PX.tbx('t','');
+  const tb=await PX.tbx('t','',(!st.fac||st.fac==='all')?(isHQ()?'all':undefined):st.fac);
   const MN=pdfMTxt(st.month);
   const sheets=[
    {sheetName:'الجلسات',title:'سجل جلسات التدريب عن شهر '+MN,header:['التاريخ','الموضوع','المدرب','المنشأة','أطباء','تمريض','فنيين','إداريين','خدمات معاونة','أخرى','إجمالي الحضور'],widths:[24,28,15,22,8,8,8,8,12,8,15],rows:d.sessions.map(x=>{const dd=x.details||{};const num=k=>dd.att?(parseInt(dd.att[k])||0):'';return [dd.session_date||String(x.created_at).slice(0,10),x.title,dd.trainer||'',facName(x.facility_id),num('dr'),num('nur'),num('tec'),num('adm'),num('sup'),num('oth'),parseInt(dd.attendees)||0]})},
@@ -1445,7 +1445,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261202zb"></script>
+<script src="sections.js?v=20261202zc"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
