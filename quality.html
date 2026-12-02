@@ -656,6 +656,9 @@ async function buildReport(fid,m){
   stage.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;direction:rtl;z-index:-1';
   stage.innerHTML='<style>.pdfpage{width:794px;height:1122px;box-sizing:border-box;background:#fff;overflow:hidden;position:relative;font-family:\'Cairo\',system-ui,sans-serif;color:#16294d}</style>'+pg1+pg2+pg3+pg4+pg5+pgSat;
   document.body.appendChild(stage);
+  stage.querySelectorAll('.pdfpage').forEach(pg=>{const ct=pg.children[1];if(!ct||!pg.querySelector('table'))return;
+   const over=()=>ct.getBoundingClientRect().bottom-pg.getBoundingClientRect().top>1122;
+   for(let k=1;k<=10&&over();k++){pg.querySelectorAll('td,th').forEach(e=>{e.style.padding=Math.max(2,6-k*0.5)+'px 8px';e.style.fontSize=Math.max(9,12.5-k*0.3)+'px'})}});
   try{
    const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
    let first=true;
@@ -1442,7 +1445,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261202za"></script>
+<script src="sections.js?v=20261202zb"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
