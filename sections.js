@@ -1132,7 +1132,7 @@ function ppInject(){
  if(!hasX)mk('psm_xl','📊 Excel للتعديل',async o=>{if(!await ppXlsx(o))alert('لا يوجد جدول للتصدير في هذه الصفحة')});
  top.appendChild(g);
 }
-try{const _m=document.querySelector('#main');if(_m)new MutationObserver(()=>{clearTimeout(window.__ppT);window.__ppT=setTimeout(ppInject,150)}).observe(_m,{childList:true});window.addEventListener('hashchange',()=>setTimeout(ppInject,600));setTimeout(ppInject,800)}catch(e){}
+try{const _m=document.querySelector('#main');if(_m)new MutationObserver(()=>{clearTimeout(window.__ppT);window.__ppT=setTimeout(ppInject,150)}).observe(_m,{childList:true,subtree:true});window.addEventListener('hashchange',()=>setTimeout(ppInject,600));setTimeout(ppInject,800)}catch(e){}
 
 /* ---- nav ---- */
 const ins=[['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى']];
