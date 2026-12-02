@@ -1,7 +1,7 @@
 /* sections.js - quality modules (OVR, NC, CAPA, KPI, risks, audits, policies, training, files). No patient data. */
 (function(){
 const DRIVE_URL=window.PSM_DRIVE_URL||'https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec'; // Google Apps Script web app URL, set after deployment
-const ST={open:'مفتوح',in_progress:'قيد التنفيذ',closed:'مغلق',overdue:'متأخر'};
+const ST={open:'مفتوح',in_progress:'قيد التنفيذ',closed:'مغلق',overdue:'متأخر',unspecified:'غير محدد'};
 const SEV={low:'منخفضة',medium:'متوسطة',high:'عالية',critical:'حرجة'};
 const S_OPTS=Object.entries(ST).map(([k,v])=>[k,v]);
 const MODS={
@@ -332,16 +332,16 @@ async function incAggXls(){
   let all=[];const STEP=1000;let off=0;
   for(;;){const {data,error}=await sb.from('incidents').select('facility_id,status,created_at,details').order('created_at',{ascending:true}).range(off,off+STEP-1);if(error){alert('تعذر التحميل');return}all=all.concat(data||[]);if(!data||data.length<STEP)break;off+=STEP;if(off>20000)break}
   const facRows={};
-  facs.forEach(f=>{facRows[f.id]={name:f.name_ar,types:{},open:0,in_progress:0,closed:0,overdue:0,total:0}});
+  facs.forEach(f=>{facRows[f.id]={name:f.name_ar,types:{},open:0,in_progress:0,closed:0,overdue:0,unspecified:0,total:0}});
   const byMonth={},byType={};
   all.forEach(r=>{const d=r.details||{};const t=INC_TYPES.some(x=>x[0]===d.type)?d.type:'other';
-   const fr=facRows[r.facility_id]||(facRows[r.facility_id]={name:facName(r.facility_id),types:{},open:0,in_progress:0,closed:0,overdue:0,total:0});
+   const fr=facRows[r.facility_id]||(facRows[r.facility_id]={name:facName(r.facility_id),types:{},open:0,in_progress:0,closed:0,overdue:0,unspecified:0,total:0});
    fr.types[t]=(fr.types[t]||0)+1;fr.total++;if(fr[r.status]!==undefined)fr[r.status]++;
    const m=String(r.created_at).slice(0,7);const mr=byMonth[m]||(byMonth[m]={types:{},total:0});mr.types[t]=(mr.types[t]||0)+1;mr.total++;
    byType[t]=(byType[t]||0)+1});
-  const thead=['المنشأة',...INC_TYPES.map(x=>x[1]),'الإجمالي','مفتوح','قيد التنفيذ','مغلق','متأخر'];
-  const frows=Object.values(facRows).filter(f=>f.total>0).sort((a,b)=>b.total-a.total).map(f=>[f.name,...INC_TYPES.map(x=>f.types[x[0]]||0),f.total,f.open,f.in_progress,f.closed,f.overdue]);
-  const tot=['الإجمالي',...INC_TYPES.map(x=>byType[x[0]]||0),all.length,all.filter(r=>r.status==='open').length,all.filter(r=>r.status==='in_progress').length,all.filter(r=>r.status==='closed').length,all.filter(r=>r.status==='overdue').length];
+  const thead=['المنشأة',...INC_TYPES.map(x=>x[1]),'الإجمالي','مفتوح','قيد التنفيذ','مغلق','متأخر','غير محدد'];
+  const frows=Object.values(facRows).filter(f=>f.total>0).sort((a,b)=>b.total-a.total).map(f=>[f.name,...INC_TYPES.map(x=>f.types[x[0]]||0),f.total,f.open,f.in_progress,f.closed,f.overdue,f.unspecified]);
+  const tot=['الإجمالي',...INC_TYPES.map(x=>byType[x[0]]||0),all.length,all.filter(r=>r.status==='open').length,all.filter(r=>r.status==='in_progress').length,all.filter(r=>r.status==='closed').length,all.filter(r=>r.status==='overdue').length,all.filter(r=>r.status==='unspecified').length];
   frows.push(tot);
   const mrows=Object.keys(byMonth).sort().reverse().map(m=>[mTxt(m),...INC_TYPES.map(x=>byMonth[m].types[x[0]]||0),byMonth[m].total]);
   mrows.push(['الإجمالي',...INC_TYPES.map(x=>byType[x[0]]||0),all.length]);
