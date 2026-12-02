@@ -79,7 +79,7 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
     var header = o.header, rows = o.rows, nc = header.length, tb = !!o.titleBlock, T = tb ? 5 : 1;
     var last = T + rows.length;
     var sigRow = last + 3;
-    var endRow = tb && o.signers ? sigRow + 2 : last;
+    var endRow = tb && o.signers ? sigRow + (pretty && nc <= 4 ? 4 : 2) : last;
     var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
       '<sheetPr><outlinePr summaryBelow="1" summaryRight="1"/><pageSetUpPr fitToPage="1"/></sheetPr>' +
@@ -119,7 +119,18 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
       var cs = pretty ? (ri % 2 === 1 ? 8 : 9) : 3;
       xml += '<row r="' + (T + 1 + ri) + '"' + (pretty ? ' ht="' + fitH(r, 30) + '" customHeight="1"' : '') + '>' + r.map(function (v, ci) { return cell(colName(ci) + (T + 1 + ri), v, cs); }).join('') + '</row>';
     });
-    if (tb && o.signers && pretty) {
+    if (tb && o.signers && pretty && nc <= 4) {
+      for (var sk = 0; sk < 3; sk++) {
+        var sr = sigRow + sk, sc = '';
+        for (var scol = 0; scol < nc; scol++) sc += cell(colName(scol) + sr, scol === 0 ? o.signers[sk] : '', 5);
+        xml += '<row r="' + sr + '" ht="24" customHeight="1">' + sc + '</row>';
+        if (nc > 1) merges.push('A' + sr + ':' + colName(nc - 1) + sr);
+      }
+      var sl = '';
+      for (var slc = 0; slc < nc; slc++) sl += cell(colName(slc) + (sigRow + 4), '', 6);
+      xml += '<row r="' + (sigRow + 3) + '"/><row r="' + (sigRow + 4) + '" ht="28" customHeight="1">' + sl + '</row>';
+    }
+    if (tb && o.signers && pretty && nc > 4) {
       var a1 = Math.max(1, Math.round(nc / 3)), a2 = Math.max(a1 + 1, Math.round(2 * nc / 3));
       if (a2 >= nc) a2 = nc - 1;
       var grps = [[0, a1], [a1, a2], [a2, nc]];
@@ -304,7 +315,7 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
       var so = sheets[i];
       sh += '<sheet name="' + esc(so.sheetName) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
       rl += '<Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml" Id="rId' + (i + 1) + '"/>';
-      var lastR = 5 + so.rows.length + (o.signers ? 5 : 0);
+      var lastR = 5 + so.rows.length + (o.signers ? (so.header.length <= 4 ? 7 : 5) : 0);
       dn += '<definedName name="_xlnm.Print_Area" localSheetId="' + i + '">\'' + esc(so.sheetName) + '\'!$A$1:$' + colName(so.header.length - 1) + '$' + lastR + '</definedName><definedName name="_xlnm.Print_Titles" localSheetId="' + i + '">\'' + esc(so.sheetName) + '\'!$5:$5</definedName>';
     }
     rl += '<Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml" Id="rId' + (n + 1) + '"/>';
