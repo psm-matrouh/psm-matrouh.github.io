@@ -619,7 +619,7 @@ function userForm(){
 }
 window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)go(location.hash.slice(1)||'home')});
 /* ---------- session lifetime: idle timeout 30m (warning at 25m) + absolute cap 12h ---------- */
-const IDLE_MIN=1, WARN_MIN=0.5, CAP_H=12;
+const IDLE_MIN=30, WARN_MIN=5, CAP_H=12;
 let lastAct=Date.now(), idleTimer=null;
 function stampSess(){try{if(!localStorage.getItem('psmSessStart'))localStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}}
 function clearSess(){try{localStorage.removeItem('psmSessStart')}catch(_){}}
