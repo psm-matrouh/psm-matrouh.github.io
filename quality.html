@@ -425,37 +425,11 @@ function go(r){
 const title=(t,extra='')=>`<div class="top"><h2>${t}</h2>${extra}</div>`;
 const M=$('#main');
 
-/* ---------- monthly indicators follow-up (HQ dashboard on home) ---------- */
-async function loadKfu(){
- const el=document.getElementById('kfu');if(!el)return;
- const m=new Date().toISOString().slice(0,7);
- const mtxt=(typeof mTxt==='function')?mTxt(m):m;
- el.innerHTML='<b>📊 متابعة مؤشرات شهر '+mtxt+'</b><div style="color:var(--mut);font-size:13px;margin-top:6px">جارٍ التحميل…</div>';
- const {data,error}=await sb.from('psikpi_values').select('facility_id,kpi').eq('month',m).limit(5000);
- if(error){el.innerHTML='<b>📊 متابعة مؤشرات شهر '+mtxt+'</b><div class="err" style="margin-top:6px">تعذر التحميل</div>';return}
- const TOT=24; /* must match KPIS.length in sections.js (private to its IIFE) */
- const cnt={};(data||[]).forEach(r=>{cnt[r.facility_id]=(cnt[r.facility_id]||0)+1});
- const fl=facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
- const CC={done:'#1a8f4c',part:'#c9a100',none:'#c0392b'};
- const LL={done:'مكتمل',part:'جزئي',none:'لم يسجل'};
- const stat=f=>{const n=cnt[f.id]||0;return n>=TOT?['done',n]:n>0?['part',n]:['none',0]};
- const sums={done:0,part:0,none:0};fl.forEach(f=>sums[stat(f)[0]]++);
- const chip=k=>'<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:'+CC[k]+'">'+LL[k]+(k!=='done'?'':'')+': '+sums[k]+'</span>';
- el.innerHTML='<b>📊 متابعة مؤشرات شهر '+mtxt+'</b>'+
-  '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px">'+chip('done')+chip('part')+chip('none')+'</div>'+
-  fl.map(f=>{const st=stat(f);return '<div data-f="'+f.id+'" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 6px;border-top:1px solid #edf2fb;cursor:pointer;min-height:44px">'+
-   '<span style="font-size:14px">'+esc(f.name_ar)+'</span>'+
-   '<span style="flex:none;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:'+CC[st[0]]+'">'+LL[st[0]]+(st[0]==='part'?' '+st[1]+'/'+TOT:'')+'</span></div>'}).join('')+
-  '<div style="color:var(--mut);font-size:12px;margin-top:8px">اضغط على منشأة لفتح مؤشراتها</div>';
- el.querySelectorAll('[data-f]').forEach(d=>d.onclick=()=>{PAGES._kpi={month:m,fac:d.dataset.f};go('psikpi')});
-}
-
-
 /* ================= Monthly PDF report (Q31) =================
    Fully client-side: jsPDF + html2canvas lazy-load from jsdelivr ONLY on "توليد التقرير" click.
    No Drive/Apps Script calls; nothing is uploaded or stored. 6 light Supabase queries per report.
    NOTE: PDF_KPIS / PDF_COMMS duplicate lists private to sections.js (IIFE). If indicators or
-   committees change in sections.js, update these copies too (same as TOT=24 in loadKfu). */
+   committees change in sections.js, update these copies too (same totals as the sections matrix page). */
 const PDF_KPIS=[
 ['patient_id','تعريف المريض'],['verbal','الأوامر الشفهية والتليفونية'],['critical_results','النتائج الحرجة'],
 ['handover','التسليم والتسلم'],['falls','حماية المرضى الأكثر عرضة للسقوط'],['pressure_ulcer','نسبة قرح الفراش'],
@@ -656,11 +630,9 @@ async home(){
    <div class="c"><div class="n">${ns}</div><div class="l">معايير GAHAR المحمّلة</div></div>
   </div>
   ${isMaster()?`<div style="margin:0 0 12px"><button class="btn gold" id="bkbtn" onclick="backupNow()">⬇ نسخة احتياطية الآن</button> <span id="bks" style="font-size:13px;color:var(--mut)"></span></div>`:''}
-  ${isSuper()?'<div class="card" id="kfu" style="margin:0 0 14px"></div>':''}
   <div style="margin:0 0 14px"><button class="btn gold" onclick="reportModal()">📄 التقرير الشهري PDF</button></div>
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
-  <div class="mods">${tiles}</div>`;
-  if(isSuper())loadKfu();
+  <div class="mods">${tiles}${isSuper()?"<div class='mod' onclick=\"go('kfu')\"><i>📊</i>متابعة الأقسام</div>":""}</div>`;
 },
 async fac(){
   await loadFacs();
@@ -751,6 +723,43 @@ me(){
     if(!error)sb.from('profiles').update({must_change_password:false}).eq('id',me.id).then(()=>{})};
 },
 };
+/* ---------- monthly sections follow-up matrix (master/super only; Q32) ----------
+   Rows: hospitals. Columns: the 8 monthly sections. One light query per section (8 total),
+   facility_id only, client-side counting. Rules: psikpi 24/24, committees 7/7, others >=1 record in the month. */
+PAGES.kfu=async function(){
+ if(!isSuper()){go('home');return}
+ await loadFacs();
+ const st=PAGES._kfu=PAGES._kfu||{month:new Date().toISOString().slice(0,7)};
+ const m=st.month;
+ const [y,mm]=m.split('-').map(Number);
+ const off=mo=>((mo>=4&&mo<=10)?'+03:00':'+02:00'); /* Cairo */
+ const ny=mm===12?y+1:y,nm=mm===12?1:mm+1;
+ const rs=m+'-01T00:00:00'+off(mm),re=ny+'-'+String(nm).padStart(2,'0')+'-01T00:00:00'+off(nm);
+ const mtxt=(typeof pdfMTxt==='function')?pdfMTxt(m):m;
+ M.innerHTML=title('متابعة الأقسام — '+mtxt)+'<div class="card">جارٍ التحميل…</div>';
+ const rng=t=>sb.from(t).select('facility_id').gte('created_at',rs).lt('created_at',re).limit(5000);
+ const [kR,cR,iR,caR,rR,aR,pR,tR]=await Promise.all([
+  sb.from('psikpi_values').select('facility_id').eq('month',m).limit(20000),
+  sb.from('committee_scores').select('facility_id').eq('month',m).limit(5000),
+  rng('incidents'),rng('capa'),rng('risks'),rng('audits'),rng('policies'),rng('trainings')]);
+ const err=[kR,cR,iR,caR,rR,aR,pR,tR].some(x=>x.error);
+ const cnt=d=>{const o={};(d||[]).forEach(r=>{o[r.facility_id]=(o[r.facility_id]||0)+1});return o};
+ const C={psi:cnt(kR.data),cs:cnt(cR.data),inc:cnt(iR.data),capa:cnt(caR.data),risk:cnt(rR.data),aud:cnt(aR.data),pol:cnt(pR.data),trn:cnt(tR.data)};
+ const COLS=[['psi','مؤشرات سلامة المرضى',24],['cs','تقييم اللجان',7],['inc','OVR',1],['capa','خطط التحسين',1],['risk','المخاطر',1],['aud','SAT',1],['pol','السياسات',1],['trn','التدريب',1]];
+ const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
+ const cell=(f,c)=>{const n=C[c[0]][f.id]||0;const ok=n>=c[2];
+  return '<td style="text-align:center;padding:8px 4px;border-bottom:1px solid #edf2fb"><span title="'+n+(c[2]>1?'/'+c[2]:'')+'" style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;background:'+(ok?'#1a8f4c':'#d64545')+'">'+(ok?'✔':'✖')+'</span>'+(c[2]>1?'<div style="font-size:10px;color:var(--mut)">'+n+'/'+c[2]+'</div>':'')+'</td>'};
+ M.innerHTML=title('متابعة الأقسام')+
+ '<div class="f" style="max-width:200px"><label>الشهر</label><input type="month" id="kfu_m" value="'+m+'"></div>'+
+ (err?'<div class="err">تعذر تحميل بعض الأقسام</div>':'')+
+ '<div class="card" style="overflow-x:auto;padding:8px"><table style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr><th style="text-align:right;padding:8px">المنشأة</th>'+COLS.map(c=>'<th style="padding:8px 4px;font-size:12px;text-align:center">'+c[1]+'</th>').join('')+'<th style="padding:8px;font-size:12px;text-align:center">المكتمل</th></tr></thead><tbody>'+
+ fl.map(f=>{const done=COLS.filter(c=>(C[c[0]][f.id]||0)>=c[2]).length;
+  return '<tr><td style="padding:8px;border-bottom:1px solid #edf2fb;font-size:13.5px"><b>'+esc(f.name_ar)+'</b></td>'+COLS.map(c=>cell(f,c)).join('')+'<td style="text-align:center;border-bottom:1px solid #edf2fb;font-weight:800;color:'+(done===COLS.length?'#1a8f4c':'var(--ink)')+'">'+done+'/'+COLS.length+'</td></tr>'}).join('')+
+ '</tbody></table></div>'+
+ '<div style="color:var(--mut);font-size:12px;margin-top:8px">✔ القاعدة: المؤشرات 24/24 · اللجان 7/7 · باقي الأقسام: تسجيل واحد على الأقل خلال الشهر. غياب بلاغات OVR قد يكون طبيعيًا.</div>';
+ document.getElementById('kfu_m').onchange=e=>{if(e.target.value){st.month=e.target.value;PAGES.kfu()}};
+};
+
 PAGES.home=PAGES.home;
 
 /* ---------- forms ---------- */
