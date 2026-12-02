@@ -1421,7 +1421,7 @@ async function peParse(file){
   const isScore=c===0||c===1||c===2||(typeof c==='string'&&clean(c).toUpperCase()==='NA');
   if(aS&&!/^\d+$/.test(aS)&&!isScore&&val(r,1)===undefined){
    const cd=codeOf(aS);
-   if(cd){const lines=String(a).split(/\n/).map(clean).filter(Boolean);let t=lines.filter(l=>codeOf(l)).pop()||aS;t=clean(t.replace(new RegExp('^[.: ]*\\d*[ .]*('+PRE+')?[ .:]*\\d*[ .:]*'),'').replace(/^\W+/,''))||aS;cur={c:cd,t:t,e:[]};stds.push(cur)}
+   if(cd){const lines=String(a).split(/\n/).map(clean).filter(Boolean);let t=lines.filter(l=>codeOf(l)).pop()||aS;t=clean(t.replace(new RegExp('^[.: ]*\\d*[ .]*('+PRE+')?[ .:]*\\d*[ .:]*'),'').replace(/^[\s\-:.]+/,''))||aS;cur={c:cd,t:t,e:[]};stds.push(cur)}
    continue;
   }
   if(!cur||!isScore)continue;
@@ -1482,7 +1482,7 @@ async function peCommit(){
   if(!s)throw new Error('انتهت الجلسة — سجل الدخول من جديد');
   const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(file)});
   const mime=file.type||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  const send=async t=>(await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:t,facility_id:fid,section:'إشراك المرضى',name:m+'_'+file.name,mime:mime,data:b64})})).json();
+  const send=async t=>(await fetch('https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:t,facility_id:fid,section:'إشراك المرضى',name:m+'_'+file.name,mime:mime,data:b64})})).json();
   let j=await send(s.access_token);
   if(j&&j.ok===false&&j.e==='auth'){const rr=await sb.auth.refreshSession();if(rr.data.session)s=rr.data.session;j=await send(s.access_token)}
   if(!j||!j.ok)throw new Error('تعذر رفع الملف'+(j&&j.e?' ('+j.e+')':''));
