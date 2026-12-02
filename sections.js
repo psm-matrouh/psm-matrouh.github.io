@@ -1217,7 +1217,7 @@ function fields(scope){
  return [...scope.querySelectorAll('input:not([type=hidden]):not([type=button]):not([type=checkbox]):not([type=submit]),select,textarea')].filter(e=>vis(e)&&!e.disabled&&!e.readOnly&&!FILT.has(e.id)&&!optional(e)&&!e.closest('.psm-skip'));
 }
 const missing=e=>{if(e.type==='file'){if((e.id==='kp_f1'||e.id==='kp_f2')&&kfExisting()>=2)return false;return !(e.files&&e.files.length)}return String(e.value).trim()===''};
-const evid=e=>e.tagName!=='SELECT'&&(e.type==='file'?(e.files&&e.files.length):String(e.value).trim()!=='');
+const evid=e=>e.tagName!=='SELECT'&&!/^(date|month|time|datetime-local)$/.test(e.type)&&!['s_rd','s_rp'].includes(e.id)&&(e.type==='file'?(e.files&&e.files.length):String(e.value).trim()!=='');
 function clear(scope){scope.querySelectorAll('.psm-bad').forEach(x=>x.classList.remove('psm-bad'));scope.querySelectorAll('.psm-msg,.psm-ban').forEach(x=>x.remove())}
 function mark(scope,list,msg){
  clear(scope);
