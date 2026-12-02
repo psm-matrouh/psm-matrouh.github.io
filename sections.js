@@ -1204,6 +1204,56 @@ ins.forEach((n,i)=>NAV.splice((at<0?NAV.length:at)+i,0,[n[0],n[1],n[2],()=>true]
 NAV.splice((NAV.findIndex(n=>n[0]==='audit')+1)||NAV.length,0,['rep','🗂️','التقارير',()=>true]);
 NAV.splice(NAV.findIndex(n=>n[0]==='audit')+1||NAV.length,0,['space','💾','مساحة درايف',()=>me&&(me.role==='master_admin'||(me.role==='super_admin'&&Array.isArray(me.modules)&&me.modules.includes('space')))]);
 if(typeof me!=='undefined'&&me)buildNav();
+/* ---- all-hospitals indicators report: table + charts, PDF + Excel ---- */
+(function(){
+const CN=i=>{let s='';i=i+1;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const HEXC=p=>(p===null||p===undefined)?'999999':p>=80?'1a8f4c':p>=50?'c9a100':'c0392b';
+const PAL=['1b4fa3','d9a521','1a8f4c','c0392b','7b3fa0','16a2b8','e67e22','6c757d','e84393','2d3436','0f3270','8e6b00'];
+async function build(){
+ const st=PAGES._kpi;
+ const r=await sb.from('psikpi_values').select('*').limit(20000);
+ if(r.error)throw new Error('load');
+ const map={};(r.data||[]).forEach(x=>map[x.facility_id+'|'+x.month+'|'+x.kpi]=x);
+ const range=st.to&&st.to>st.month;
+ const ms=range?rangeMonths(st.month,st.to):[st.month];
+ const fl=facs.slice();
+ const pct=(f,k,mm)=>{let sn=0,sd=0;mm.forEach(m=>{const x=map[f.id+'|'+m+'|'+k[0]];if(x&&x.den>0&&x.num!==null&&x.num!==''){sn+=+x.num;sd+=+x.den}});return sd>0?kPct(sn,sd):null};
+ const M=fl.map(f=>KPIS.map(k=>pct(f,k,ms)));
+ const sum=fl.map((f,i)=>{const v=M[i];const n=v.filter(x=>x!==null).length;let lo=null,li=-1;v.forEach((x,j)=>{if(x!==null&&(lo===null||x<lo)){lo=x;li=j}});return [f.name_ar,n+' / '+KPIS.length,avgArr(v,1),li>=0?KPIS[li][1]:'-',lo]});
+ const mat=KPIS.map((k,j)=>{const col=fl.map((f,i)=>M[i][j]);return [k[1],...col,avgArr(col,1)]});
+ const label=range?('عن الفترة من '+mTxt(st.month)+' إلى '+mTxt(ms[ms.length-1])):('عن شهر '+mTxt(st.month));
+ const charts=[
+  {title:'متوسط مؤشرات سلامة المرضى بكل مستشفى',catCol:'A',valCol:'C',valTitle:'المتوسط العام %',colors:sum.map(x=>HEXC(x[2]))},
+  {title:'متوسط كل مؤشر على مستوى المستشفيات',rows:mat.map(x=>[x[0],x[x.length-1]]),catCol:'A',valCol:'B',valTitle:'المتوسط %',colors:mat.map(x=>HEXC(x[x.length-1])),rh:21}
+ ];
+ if(range){
+  const tr=ms.map(m=>[mTxt(m),...fl.map(f=>avgArr(KPIS.map(k=>pct(f,k,[m])),1))]);
+  charts.push({title:'تطور المتوسط العام لكل مستشفى خلال الفترة',kind:'multi',rows:tr,series:fl.map((f,i)=>({name:f.name_ar,col:CN(i+1),color:PAL[i%PAL.length]}))});
+ }
+ const o=Object.assign(await tbx('k','مؤشرات سلامة المرضى بالمستشفيات '+label,'all'),{pretty:true,headerH:40,
+  sheetName:'ملخص المستشفيات',header:['المستشفى','المؤشرات المسجلة','المتوسط العام %','أقل مؤشر','نسبة أقل مؤشر %'],rows:sum,
+  detail:{sheetName:'المؤشرات حسب المستشفى',header:['المؤشر',...fl.map(f=>f.name_ar),'متوسط المستشفيات %'],rows:mat},
+  chart:{title:'متوسط مؤشرات سلامة المرضى بكل مستشفى',catCol:'A',valCol:'C',valTitle:'المتوسط العام %',colors:sum.map(x=>HEXC(x[2])),anchorCol:0,anchorRow:sum.length+3,height:3600000},
+  charts:charts});
+ return {o:o,name:'kpi-all-'+st.month+(range?'_'+st.to:'')+'.xlsx'};
+}
+async function run(mode){
+ const go=async()=>{const b=await build();dlXlsx(XB.build(b.o),b.name)};
+ if(mode==='prn')return prnRun(go);
+ return go();
+}
+const _p=PAGES.psikpi;
+PAGES.psikpi=async function(){
+ await _p.apply(this,arguments);
+ try{
+  if(!isHQ()||!PAGES._kpi||PAGES._kpi.fac!=='all')return;
+  const a=document.getElementById('kp_prn');if(!a||document.getElementById('kp_full'))return;
+  a.insertAdjacentHTML('afterend',' <button class="btn sm gold" id="kp_full">تقرير شامل بالرسومات (PDF)</button> <button class="btn sm ghost" id="kp_fullx">تقرير شامل (Excel)</button>');
+  document.getElementById('kp_full').onclick=()=>run('prn');
+  document.getElementById('kp_fullx').onclick=()=>run('xl');
+ }catch(e){}
+};
+})();
 })();
 ;(function(){
 if(window.__OFFV)return;window.__OFFV=1;
@@ -1270,55 +1320,4 @@ document.addEventListener('click',function(ev){
   }
  }
 },true);
-})();
-
-/* ---- all-hospitals indicators report: table + charts, PDF + Excel ---- */
-(function(){
-const CN=i=>{let s='';i=i+1;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
-const HEXC=p=>(p===null||p===undefined)?'999999':p>=80?'1a8f4c':p>=50?'c9a100':'c0392b';
-const PAL=['1b4fa3','d9a521','1a8f4c','c0392b','7b3fa0','16a2b8','e67e22','6c757d','e84393','2d3436','0f3270','8e6b00'];
-async function build(){
- const st=PAGES._kpi;
- const r=await sb.from('psikpi_values').select('*').limit(20000);
- if(r.error)throw new Error('load');
- const map={};(r.data||[]).forEach(x=>map[x.facility_id+'|'+x.month+'|'+x.kpi]=x);
- const range=st.to&&st.to>st.month;
- const ms=range?rangeMonths(st.month,st.to):[st.month];
- const fl=facs.slice();
- const pct=(f,k,mm)=>{let sn=0,sd=0;mm.forEach(m=>{const x=map[f.id+'|'+m+'|'+k[0]];if(x&&x.den>0&&x.num!==null&&x.num!==''){sn+=+x.num;sd+=+x.den}});return sd>0?kPct(sn,sd):null};
- const M=fl.map(f=>KPIS.map(k=>pct(f,k,ms)));
- const sum=fl.map((f,i)=>{const v=M[i];const n=v.filter(x=>x!==null).length;let lo=null,li=-1;v.forEach((x,j)=>{if(x!==null&&(lo===null||x<lo)){lo=x;li=j}});return [f.name_ar,n+' / '+KPIS.length,avgArr(v,1),li>=0?KPIS[li][1]:'-',lo]});
- const mat=KPIS.map((k,j)=>{const col=fl.map((f,i)=>M[i][j]);return [k[1],...col,avgArr(col,1)]});
- const label=range?('عن الفترة من '+mTxt(st.month)+' إلى '+mTxt(ms[ms.length-1])):('عن شهر '+mTxt(st.month));
- const charts=[
-  {title:'متوسط مؤشرات سلامة المرضى بكل مستشفى',catCol:'A',valCol:'C',valTitle:'المتوسط العام %',colors:sum.map(x=>HEXC(x[2]))},
-  {title:'متوسط كل مؤشر على مستوى المستشفيات',rows:mat.map(x=>[x[0],x[x.length-1]]),catCol:'A',valCol:'B',valTitle:'المتوسط %',colors:mat.map(x=>HEXC(x[x.length-1])),rh:21}
- ];
- if(range){
-  const tr=ms.map(m=>[mTxt(m),...fl.map(f=>avgArr(KPIS.map(k=>pct(f,k,[m])),1))]);
-  charts.push({title:'تطور المتوسط العام لكل مستشفى خلال الفترة',kind:'multi',rows:tr,series:fl.map((f,i)=>({name:f.name_ar,col:CN(i+1),color:PAL[i%PAL.length]}))});
- }
- const o=Object.assign(await tbx('k','مؤشرات سلامة المرضى بالمستشفيات '+label,'all'),{pretty:true,headerH:40,
-  sheetName:'ملخص المستشفيات',header:['المستشفى','المؤشرات المسجلة','المتوسط العام %','أقل مؤشر','نسبة أقل مؤشر %'],rows:sum,
-  detail:{sheetName:'المؤشرات حسب المستشفى',header:['المؤشر',...fl.map(f=>f.name_ar),'متوسط المستشفيات %'],rows:mat},
-  chart:{title:'متوسط مؤشرات سلامة المرضى بكل مستشفى',catCol:'A',valCol:'C',valTitle:'المتوسط العام %',colors:sum.map(x=>HEXC(x[2])),anchorCol:0,anchorRow:sum.length+3,height:3600000},
-  charts:charts});
- return {o:o,name:'kpi-all-'+st.month+(range?'_'+st.to:'')+'.xlsx'};
-}
-async function run(mode){
- const go=async()=>{const b=await build();dlXlsx(XB.build(b.o),b.name)};
- if(mode==='prn')return prnRun(go);
- return go();
-}
-const _p=PAGES.psikpi;
-PAGES.psikpi=async function(){
- await _p.apply(this,arguments);
- try{
-  if(!isHQ()||!PAGES._kpi||PAGES._kpi.fac!=='all')return;
-  const a=document.getElementById('kp_prn');if(!a||document.getElementById('kp_full'))return;
-  a.insertAdjacentHTML('afterend',' <button class="btn sm gold" id="kp_full">تقرير شامل بالرسومات (PDF)</button> <button class="btn sm ghost" id="kp_fullx">تقرير شامل (Excel)</button>');
-  document.getElementById('kp_full').onclick=()=>run('prn');
-  document.getElementById('kp_fullx').onclick=()=>run('xl');
- }catch(e){}
-};
 })();
