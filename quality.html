@@ -1099,7 +1099,7 @@ async function trnPage(){
   '<div class="f" style="margin:0"><label>الشهر</label><input type="month" id="trn_m" value="'+m+'"></div>'+
   (trnSup()?'<div class="f" style="margin:0;min-width:180px"><label>المنشأة</label><select id="trn_f"><option value="all">كل المنشآت</option>'+facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar')).map(f=>'<option value="'+f.id+'"'+(st.fac===f.id?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select></div>':'')+
   '<button class="btn gold" id="trn_add" style="min-height:44px">'+addLabels[st.tab]+'</button>'+
-  '<button class="btn" id="trn_xls" style="min-height:44px">⬇ تصدير Excel</button>'+
+  '<button class="btn" id="trn_xls" style="min-height:44px">⬇ تصدير Excel</button>'+'<button class="btn" id="trn_prn" style="min-height:44px">🖨 طباعة / PDF</button>'+
   '</div></div>'+
   '<div class="trnc" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px">'+
   chip('جلسات '+pdfMTxt(m),mSessions.length,'#1b4fa3')+chip('إجمالي الحضور',att,'#1b4fa3')+chip('تنفيذ الخطة',planPct===null?'—':planPct+'%',planPct===null?'#6b7a99':pdfCol(planPct))+chip('برامج مسجلة',programs.length,'#1b4fa3')+
@@ -1110,6 +1110,7 @@ async function trnPage(){
  document.querySelectorAll('select[data-pl]').forEach(sl=>sl.onchange=async e=>{await sb.from('trainings').update({status:e.target.value}).eq('id',sl.dataset.pl)});
  $('#trn_add').onclick=()=>trnAdd(st);
  $('#trn_xls').onclick=()=>trnXls(st,{sessions:mSessions,plans:mPlans,programs:programs,needs:mNeeds,evals:mEvals,visits:mVisits});
+ $('#trn_prn').onclick=()=>window.PSM_XLSX.prnRun(()=>trnXls(st,{sessions:mSessions,plans:mPlans,programs:programs,needs:mNeeds,evals:mEvals,visits:mVisits}));
  document.querySelectorAll('#main button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=files.find(x=>x.id===b.dataset.f);if(f)await trnDl(f)});
 };
 function trnAdd(st){
@@ -1445,7 +1446,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261202zd"></script>
+<script src="sections.js?v=20261202ze"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
