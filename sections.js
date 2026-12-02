@@ -1285,7 +1285,7 @@ async function build(m1,m2){
   const tr=ms.map(mm=>[mTxt(mm),...fl.map(f=>{const a=pick(f.id,[mm]);const v=a&&a.details?parseFloat(String(a.details.score)):null;return isNaN(v)?null:v})]);
   charts.push({title:'تطور النتيجة الإجمالية لكل مستشفى خلال الفترة',kind:'multi',rows:tr,series:fl.map((f,i)=>({name:f.name_ar,col:CN(i+1),color:PAL[i%PAL.length]}))});
  }
- const o=Object.assign(await tbx('k','التقييم الذاتي بالمستشفيات '+label,'all'),{pretty:true,headerH:40,
+ const o=Object.assign(await tbx('k','التقييم الذاتي بالمستشفيات '+label,'all'),{pretty:true,headerH:40,signers:['مسئول التقييم الذاتي','مدير إدارة سلامة المرضى','مدير مديرية مطروح'],
   sheetName:'ملخص المستشفيات',header:['المستشفى','الإجمالي %','GSR %','EQR %','MS %','PSFH %','أقل فصل','نسبة أقل فصل %'],rows:sum,
   detail:{sheetName:'الفصول حسب المستشفى',header:['الفصل',...fl.map(f=>f.name_ar),'متوسط المستشفيات %'],rows:mat},
   chart:{title:'النتيجة الإجمالية للتقييم الذاتي بكل مستشفى',catCol:'A',valCol:'B',valTitle:'الإجمالي %',colors:sum.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:sum.length+3,height:3600000},
