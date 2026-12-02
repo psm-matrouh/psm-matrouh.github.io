@@ -185,7 +185,7 @@ const isHQ=()=>me&&['master_admin','super_admin'].includes(me.role);
 const canAdminFac=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const canAudit=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
-const OFFICER_DEFAULT=['gahar','inc','capa','risk','aud','pol','trn','cs','psikpi'];
+const OFFICER_DEFAULT=['gahar','inc','capa','risk','aud','pol','trn','cs','psikpi','rep'];
 function modAllowed(k){
   if(!me)return false;
   if(ALWAYS.includes(k))return true;
@@ -1357,7 +1357,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261202i"></script>
+<script src="sections.js?v=20261202j"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
