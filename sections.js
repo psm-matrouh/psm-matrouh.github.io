@@ -92,18 +92,27 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
     var merges = [];
     if (tb) {
       var lines = o.titleLines || [];
+      var lEnd = pretty ? (nc >= 6 ? 2 : (nc >= 3 ? 1 : 0)) : 0;
+      var tStart = lEnd + 1;
+      var tEnd = hasDrawing ? nc - 2 : nc - 1;
+      if (tEnd < tStart) tStart = -1;
       for (var i = 0; i < 3; i++) {
         xml += '<row r="' + (i + 1) + '" ht="' + (pretty && i === 1 ? 58 : 24) + '" customHeight="1">';
         var cs = '';
-        cs += cell('A' + (i + 1), lines[i] || '', 4);
-        if (i === 1 && nc > 3) {
-          var tEnd = (pretty && hasDrawing) ? Math.max(2, nc - 3) : nc - 2;
-          for (var c = 1; c < tEnd + 1; c++) cs += cell(colName(c) + '2', c === 1 ? o.title : '', 2);
-          if (tEnd > 1) merges.push('B2:' + colName(tEnd) + '2');
+        for (var lc = 0; lc <= lEnd; lc++) cs += cell(colName(lc) + (i + 1), lc === 0 ? (lines[i] || '') : '', 4);
+        if (lEnd > 0) merges.push('A' + (i + 1) + ':' + colName(lEnd) + (i + 1));
+        if (i === 1 && tStart >= 0) {
+          for (var c = tStart; c <= tEnd; c++) cs += cell(colName(c) + '2', c === tStart ? '\u200f' + (o.title || '') : '', 2);
+          if (tEnd > tStart) merges.push(colName(tStart) + '2:' + colName(tEnd) + '2');
         }
         xml += cs + '</row>';
       }
-      xml += '<row r="4"/>';
+      if (tStart < 0) {
+        var r4 = '';
+        for (var c4 = 0; c4 < nc; c4++) r4 += cell(colName(c4) + '4', c4 === 0 ? '\u200f' + (o.title || '') : '', 2);
+        xml += '<row r="4" ht="40" customHeight="1">' + r4 + '</row>';
+        if (nc > 1) merges.push('A4:' + colName(nc - 1) + '4');
+      } else xml += '<row r="4"/>';
     }
     xml += '<row r="' + T + '"' + (tb ? (pretty ? ' ht="' + (pretty ? fitH(header, o.headerH || 34) : (o.headerH || 34)) + '" customHeight="1"' : ' ht="62" customHeight="1"') : '') + '>' + header.map(function (h, i) { return cell(colName(i) + T, h, pretty ? 7 : 1); }).join('') + '</row>';
     rows.forEach(function (r, ri) {
