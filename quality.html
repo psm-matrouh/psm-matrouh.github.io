@@ -377,7 +377,7 @@ async function backupNow(){
     const {data:{session}}=await sb.auth.getSession();
     const res=await fetch(window.PSM_DRIVE_URL||'https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'bk_now',token:session.access_token})});
     const j=await res.json();
-    if(j&&j.ok)s.innerHTML='<span class="ok">تم إنشاء النسخة في Drive: '+esc(j.folder||'')+' ('+(j.tables||0)+' جدول)</span>';
+    if(j&&j.ok){var tn=(j.tables&&typeof j.tables==='object')?Object.keys(j.tables).length:(j.tables||0);s.innerHTML='<span class="ok">تم إنشاء النسخة في Drive: '+esc(j.folder||'')+' ('+tn+' جدول)</span>';}
     else s.textContent='تعذر إنشاء النسخة: '+esc((j&&j.e)||'خطأ');
   }catch(e){s.textContent='تعذر الاتصال بخدمة النسخ'}
   b.disabled=false;
