@@ -1316,72 +1316,6 @@ PAGES.aud=async function(){
 };
 })();
 })();
-})();
-;(function(){
-if(window.__OFFV)return;window.__OFFV=1;
-const isOff=()=>typeof me!=='undefined'&&me&&me.role==='patient_safety_officer';
-const FILT=new Set(['kp_m','kp_m2','kp_f','cs_m','cs_m2','cs_f','trn_m','trn_f','inc_f','pl_f','pl_q','pl_l','gq','gms','rp_fac','rp_y','rp_q','avs','cbx_i','kfu_m','cs_file','m_obst','m_notes']);
-const st=document.createElement('style');st.textContent='.psm-bad{border:2px solid #c0392b!important;background:#fff5f5!important}.psm-msg{color:#c0392b;font-size:12px;margin-top:3px;font-weight:700}.psm-ban{background:#fdecea;color:#c0392b;border:1px solid #c0392b;border-radius:8px;padding:8px 10px;margin:8px 0;font-weight:700;text-align:center}';document.head.appendChild(st);
-const vis=e=>e.offsetParent!==null||e.getClientRects().length>0;
-const optional=e=>{const w=e.closest('.f');const l=w&&w.querySelector('label');const t=((l&&l.textContent)||'')+' '+(e.placeholder||'');return /ملاحظ|اختياري/.test(t)||/بحث/.test(e.placeholder||'')||e.type==='search'};
-function kfExisting(){return (document.body.innerText.match(/✔ ملف مرفوع/g)||[]).length}
-function fields(scope){
- return [...scope.querySelectorAll('input:not([type=hidden]):not([type=button]):not([type=checkbox]):not([type=submit]),select,textarea')].filter(e=>vis(e)&&!e.disabled&&!e.readOnly&&!FILT.has(e.id)&&!optional(e)&&!e.closest('.psm-skip'));
-}
-const missing=e=>{if(e.type==='file'){if((e.id==='kp_f1'||e.id==='kp_f2')&&kfExisting()>=2)return false;return !(e.files&&e.files.length)}return String(e.value).trim()===''};
-const evid=e=>e.tagName!=='SELECT'&&!/^(date|month|time|datetime-local)$/.test(e.type)&&!['s_rd','s_rp'].includes(e.id)&&(e.type==='file'?(e.files&&e.files.length):String(e.value).trim()!=='');
-function clear(scope){scope.querySelectorAll('.psm-bad').forEach(x=>x.classList.remove('psm-bad'));scope.querySelectorAll('.psm-msg,.psm-ban').forEach(x=>x.remove())}
-function mark(scope,list,msg){
- clear(scope);
- list.forEach(e=>{e.classList.add('psm-bad');const m=document.createElement('div');m.className='psm-msg';m.textContent=e.type==='file'?'ارفع الملف المطلوب':'هذا الحقل مطلوب';(e.closest('.f')||e).insertAdjacentElement(e.closest('.f')?'beforeend':'afterend',m);
-  const rm=()=>{e.classList.remove('psm-bad');m.remove();e.removeEventListener('input',rm);e.removeEventListener('change',rm)};e.addEventListener('input',rm);e.addEventListener('change',rm)});
- const b=document.createElement('div');b.className='psm-ban';b.textContent=msg;
- const host=scope.id==='mb'?scope:(scope.id==='main'?scope:scope);host.insertBefore(b,host.firstChild);
- const f=list[0];if(f&&f.scrollIntoView)f.scrollIntoView({block:'center',behavior:'smooth'});
-}
-const inInc=()=>/^#inc/.test(location.hash);
-const modalOpen=()=>{const md=document.getElementById('md');return md&&md.style.display!=='none'&&md.style.display!==''&&vis(md)};
-function plansCount(){return document.querySelectorAll('.pl_i[data-k=plan]').length}
-function rowsCount(){return [...document.querySelectorAll('#main table.t tbody tr')].filter(tr=>tr.children.length>1).length}
-function repTab(){const b=[...document.querySelectorAll('#main button[data-t]')].find(x=>x.classList.contains('gold'));return b?b.dataset.t:''}
-function zeroRule(){
- if(!/^#rep/.test(location.hash)||modalOpen())return '';
- const t=repTab();
- if(t==='set'&&document.querySelector('#pl_add')&&plansCount()===0)return 'أضف خطة تصحيحية واحدة على الأقل قبل الخروج';
- if((t==='team'||t==='proj')&&rowsCount()===0)return t==='team'?'أضف عضو فريق واحد على الأقل قبل الخروج':'أضف مشروع تحسين واحد على الأقل قبل الخروج';
- return '';
-}
-const SUB=/(^|\s)(حفظ|رفع)/;
-document.addEventListener('click',function(ev){
- if(!isOff()||inInc())return;
- const b=ev.target.closest&&ev.target.closest('button,a,[data-r]');if(!b||b.closest('#psm-cf'))return;
- const mb=document.getElementById('mb');
- const inM=mb&&mb.contains(b);
- const txt=(b.textContent||'').trim();
- const isClose=b.classList.contains('mclose');
- const isNav=!!b.closest('#nav,#bnav,.bnav,.tabbar')||b.id==='bk_btn'||b.matches('button[data-t]')||(b.tagName==='A'&&/^#/.test(b.getAttribute('href')||''));
- let scope=null,kind='';
- if(!isClose&&!isNav&&!/^\+/.test(txt)&&!['pl_new','q_new','trn_add','pl_add'].includes(b.id)&&(SUB.test(txt)||/_(save|ok)$/.test(b.id))&&!b.classList.contains('dlb')){
-  scope=inM?mb:(['kp_save','rp_save'].includes(b.id)?document.getElementById('main'):(b.closest('.card')||document.getElementById('main')));kind='save';
- }else if(isClose||isNav){scope=modalOpen()?mb:document.getElementById('main');kind='leave'}
- if(!scope)return;
- if(kind==='save'&&b.id==='pl_save'&&plansCount()===0){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,[],'أضف خطة تصحيحية واحدة على الأقل');return}
- const fl=fields(scope),miss=fl.filter(missing);
- if(kind==='save'){
-  if(miss.length){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,miss,'أكمل الحقول المطلوبة (باللون الأحمر) قبل الحفظ')}else clear(scope);
- }else{
-  if(window.__offAllow){window.__offAllow=false;return}
-  const filled=fl.some(evid);
-  const z=!modalOpen()&&zeroRule();
-  if((filled&&miss.length)||z){ev.preventDefault();ev.stopImmediatePropagation();
-   const bd=document.createElement('div');bd.id='psm-cf';bd.style.cssText='position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
-   bd.innerHTML='<div style="background:#fff;border-radius:14px;max-width:360px;width:100%;padding:20px;text-align:center;font-family:Cairo,Tahoma,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="font-size:34px">⚠️</div><div style="font-weight:800;font-size:17px;color:#0f3270;margin:6px 0">البيانات ما اتحفظتش، متأكد؟</div>'+((!filled||!miss.length)&&z?'<div style="color:#c0392b;font-size:13px;margin-bottom:6px">'+z+'</div>':'')+'<div style="display:flex;gap:10px;margin-top:14px"><button type="button" id="psm-cf-ok" style="flex:1;padding:11px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:700;font-family:inherit;font-size:15px">متأكد، اخرج</button><button type="button" id="psm-cf-no" style="flex:1;padding:11px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:700;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
-   document.body.appendChild(bd);
-   bd.querySelector('#psm-cf-no').onclick=()=>bd.remove();
-   bd.querySelector('#psm-cf-ok').onclick=()=>{bd.remove();window.__offAllow=true;b.click();window.__offAllow=false};
-  }
- }
-},true);
 
 /* ---- إشراك المرضى (patient-engagement assessment): workbook upload like SAT ---- */
 (function(){
@@ -1440,13 +1374,14 @@ async function peParse(file){
  let hd={};
  const d0=wb.Sheets[wb.SheetNames[0]];
  if(d0){const g=a=>d0[a]&&d0[a].v!==undefined?clean(d0[a].v):'';hd={officer:g('B13'),manager:g('B15'),ps:g('B16')};const v=d0['B14'];if(v&&v.v!==undefined){if(typeof v.v==='number'){const d=new Date(Math.round((v.v-25569)*86400000));hd.visit=d.toISOString().slice(0,10)}else hd.visit=clean(v.v).slice(0,10)}}
- return {stds:out,total:total,hd:hd};
+ let errs=0;wb.SheetNames.forEach(n=>{const w=wb.Sheets[n];Object.keys(w).forEach(k=>{if(k[0]!=='!'&&w[k]&&w[k].t==='e')errs++})});
+ return {stds:out,total:total,hd:hd,errs:errs};
 }
 const chapOf=c=>String(c).slice(0,3);
 function chapAvg(stds){const o={};CHK.forEach(k=>{const v=stds.filter(s=>chapOf(s.c)===k&&s.p!==null).map(s=>s.p);o[k]=v.length?r1(v.reduce((a,b)=>a+b,0)/v.length):null});return o}
 function pePreview(r){
  const nm=r.stds.reduce((a,s)=>a+s.m,0);
- return '<div style="text-align:center;margin:10px 0"><span style="font-size:13px;color:var(--mut)">النتيجة الإجمالية</span><br><span style="display:inline-block;margin-top:4px;padding:6px 22px;border-radius:999px;font-size:20px;font-weight:800;color:#fff;background:'+COL(r.total)+'">'+(r.total===null?'—':r.total+'%')+'</span></div>'+
+ return (r.errs?'<div style="background:#fff6dd;border:1px solid #e8c86a;border-radius:10px;padding:8px 10px;font-size:12.5px;margin:8px 0">⚠️ الملف فيه '+r.errs+' خلية بها خطأ في المعادلات (#NAME? أو غيرها). تم تجاهل النسب المحسوبة داخل الملف وإعادة حسابها من درجات العناصر، والنتيجة أدناه هي المعتمدة.</div>':'<div style="font-size:12px;color:#556;margin:6px 0">ℹ️ النسب أعيد حسابها من درجات العناصر (2/1/0/NA).</div>')+'<div style="text-align:center;margin:10px 0"><span style="font-size:13px;color:var(--mut)">النتيجة الإجمالية</span><br><span style="display:inline-block;margin-top:4px;padding:6px 22px;border-radius:999px;font-size:20px;font-weight:800;color:#fff;background:'+COL(r.total)+'">'+(r.total===null?'—':r.total+'%')+'</span></div>'+
  '<div style="text-align:center;font-size:12.5px;color:#556;margin-bottom:8px">'+r.stds.length+' معيار · '+r.stds.reduce((a,s)=>a+s.k,0)+' عنصر · عناصر غير مطابقة أو جزئية: '+nm+'</div>'+
  '<div style="max-height:260px;overflow:auto;border:1px solid #edf2fb;border-radius:10px"><table style="width:100%;border-collapse:collapse">'+r.stds.map(s=>'<tr><td style="padding:5px 8px;border-bottom:1px solid #edf2fb;font-size:12.5px"><b>'+esc(s.c)+'</b> '+esc(s.t.slice(0,60))+'</td><td style="padding:5px 8px;border-bottom:1px solid #edf2fb;text-align:center"><span style="display:inline-block;padding:2px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;background:'+COL(s.p)+'">'+(s.p===null?'NA':s.p+'%')+'</span></td></tr>').join('')+'</table></div>';
 }
@@ -1597,4 +1532,70 @@ PAGES.pe=async function(){
 try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='pe'))GM.push(['pe','🤝','إشراك المرضى']);const OD=(0,eval)('OFFICER_DEFAULT');if(Array.isArray(OD)&&!OD.includes('pe'))OD.push('pe')}catch(e){}
 })();
 
+})();
+;(function(){
+if(window.__OFFV)return;window.__OFFV=1;
+const isOff=()=>typeof me!=='undefined'&&me&&me.role==='patient_safety_officer';
+const FILT=new Set(['kp_m','kp_m2','kp_f','cs_m','cs_m2','cs_f','trn_m','trn_f','inc_f','pl_f','pl_q','pl_l','gq','gms','rp_fac','rp_y','rp_q','avs','cbx_i','kfu_m','cs_file','m_obst','m_notes']);
+const st=document.createElement('style');st.textContent='.psm-bad{border:2px solid #c0392b!important;background:#fff5f5!important}.psm-msg{color:#c0392b;font-size:12px;margin-top:3px;font-weight:700}.psm-ban{background:#fdecea;color:#c0392b;border:1px solid #c0392b;border-radius:8px;padding:8px 10px;margin:8px 0;font-weight:700;text-align:center}';document.head.appendChild(st);
+const vis=e=>e.offsetParent!==null||e.getClientRects().length>0;
+const optional=e=>{const w=e.closest('.f');const l=w&&w.querySelector('label');const t=((l&&l.textContent)||'')+' '+(e.placeholder||'');return /ملاحظ|اختياري/.test(t)||/بحث/.test(e.placeholder||'')||e.type==='search'};
+function kfExisting(){return (document.body.innerText.match(/✔ ملف مرفوع/g)||[]).length}
+function fields(scope){
+ return [...scope.querySelectorAll('input:not([type=hidden]):not([type=button]):not([type=checkbox]):not([type=submit]),select,textarea')].filter(e=>vis(e)&&!e.disabled&&!e.readOnly&&!FILT.has(e.id)&&!optional(e)&&!e.closest('.psm-skip'));
+}
+const missing=e=>{if(e.type==='file'){if((e.id==='kp_f1'||e.id==='kp_f2')&&kfExisting()>=2)return false;return !(e.files&&e.files.length)}return String(e.value).trim()===''};
+const evid=e=>e.tagName!=='SELECT'&&!/^(date|month|time|datetime-local)$/.test(e.type)&&!['s_rd','s_rp'].includes(e.id)&&(e.type==='file'?(e.files&&e.files.length):String(e.value).trim()!=='');
+function clear(scope){scope.querySelectorAll('.psm-bad').forEach(x=>x.classList.remove('psm-bad'));scope.querySelectorAll('.psm-msg,.psm-ban').forEach(x=>x.remove())}
+function mark(scope,list,msg){
+ clear(scope);
+ list.forEach(e=>{e.classList.add('psm-bad');const m=document.createElement('div');m.className='psm-msg';m.textContent=e.type==='file'?'ارفع الملف المطلوب':'هذا الحقل مطلوب';(e.closest('.f')||e).insertAdjacentElement(e.closest('.f')?'beforeend':'afterend',m);
+  const rm=()=>{e.classList.remove('psm-bad');m.remove();e.removeEventListener('input',rm);e.removeEventListener('change',rm)};e.addEventListener('input',rm);e.addEventListener('change',rm)});
+ const b=document.createElement('div');b.className='psm-ban';b.textContent=msg;
+ const host=scope.id==='mb'?scope:(scope.id==='main'?scope:scope);host.insertBefore(b,host.firstChild);
+ const f=list[0];if(f&&f.scrollIntoView)f.scrollIntoView({block:'center',behavior:'smooth'});
+}
+const inInc=()=>/^#inc/.test(location.hash);
+const modalOpen=()=>{const md=document.getElementById('md');return md&&md.style.display!=='none'&&md.style.display!==''&&vis(md)};
+function plansCount(){return document.querySelectorAll('.pl_i[data-k=plan]').length}
+function rowsCount(){return [...document.querySelectorAll('#main table.t tbody tr')].filter(tr=>tr.children.length>1).length}
+function repTab(){const b=[...document.querySelectorAll('#main button[data-t]')].find(x=>x.classList.contains('gold'));return b?b.dataset.t:''}
+function zeroRule(){
+ if(!/^#rep/.test(location.hash)||modalOpen())return '';
+ const t=repTab();
+ if(t==='set'&&document.querySelector('#pl_add')&&plansCount()===0)return 'أضف خطة تصحيحية واحدة على الأقل قبل الخروج';
+ if((t==='team'||t==='proj')&&rowsCount()===0)return t==='team'?'أضف عضو فريق واحد على الأقل قبل الخروج':'أضف مشروع تحسين واحد على الأقل قبل الخروج';
+ return '';
+}
+const SUB=/(^|\s)(حفظ|رفع)/;
+document.addEventListener('click',function(ev){
+ if(!isOff()||inInc())return;
+ const b=ev.target.closest&&ev.target.closest('button,a,[data-r]');if(!b||b.closest('#psm-cf'))return;
+ const mb=document.getElementById('mb');
+ const inM=mb&&mb.contains(b);
+ const txt=(b.textContent||'').trim();
+ const isClose=b.classList.contains('mclose');
+ const isNav=!!b.closest('#nav,#bnav,.bnav,.tabbar')||b.id==='bk_btn'||b.matches('button[data-t]')||(b.tagName==='A'&&/^#/.test(b.getAttribute('href')||''));
+ let scope=null,kind='';
+ if(!isClose&&!isNav&&!/^\+/.test(txt)&&!['pl_new','q_new','trn_add','pl_add'].includes(b.id)&&(SUB.test(txt)||/_(save|ok)$/.test(b.id))&&!b.classList.contains('dlb')){
+  scope=inM?mb:(['kp_save','rp_save'].includes(b.id)?document.getElementById('main'):(b.closest('.card')||document.getElementById('main')));kind='save';
+ }else if(isClose||isNav){scope=modalOpen()?mb:document.getElementById('main');kind='leave'}
+ if(!scope)return;
+ if(kind==='save'&&b.id==='pl_save'&&plansCount()===0){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,[],'أضف خطة تصحيحية واحدة على الأقل');return}
+ const fl=fields(scope),miss=fl.filter(missing);
+ if(kind==='save'){
+  if(miss.length){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,miss,'أكمل الحقول المطلوبة (باللون الأحمر) قبل الحفظ')}else clear(scope);
+ }else{
+  if(window.__offAllow){window.__offAllow=false;return}
+  const filled=fl.some(evid);
+  const z=!modalOpen()&&zeroRule();
+  if((filled&&miss.length)||z){ev.preventDefault();ev.stopImmediatePropagation();
+   const bd=document.createElement('div');bd.id='psm-cf';bd.style.cssText='position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
+   bd.innerHTML='<div style="background:#fff;border-radius:14px;max-width:360px;width:100%;padding:20px;text-align:center;font-family:Cairo,Tahoma,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="font-size:34px">⚠️</div><div style="font-weight:800;font-size:17px;color:#0f3270;margin:6px 0">البيانات ما اتحفظتش، متأكد؟</div>'+((!filled||!miss.length)&&z?'<div style="color:#c0392b;font-size:13px;margin-bottom:6px">'+z+'</div>':'')+'<div style="display:flex;gap:10px;margin-top:14px"><button type="button" id="psm-cf-ok" style="flex:1;padding:11px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:700;font-family:inherit;font-size:15px">متأكد، اخرج</button><button type="button" id="psm-cf-no" style="flex:1;padding:11px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:700;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
+   document.body.appendChild(bd);
+   bd.querySelector('#psm-cf-no').onclick=()=>bd.remove();
+   bd.querySelector('#psm-cf-ok').onclick=()=>{bd.remove();window.__offAllow=true;b.click();window.__offAllow=false};
+  }
+ }
+},true);
 })();
