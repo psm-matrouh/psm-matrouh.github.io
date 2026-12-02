@@ -425,6 +425,31 @@ function go(r){
 const title=(t,extra='')=>`<div class="top"><h2>${t}</h2>${extra}</div>`;
 const M=$('#main');
 
+/* ---------- monthly indicators follow-up (HQ dashboard on home) ---------- */
+async function loadKfu(){
+ const el=document.getElementById('kfu');if(!el)return;
+ const m=new Date().toISOString().slice(0,7);
+ const mtxt=(typeof mTxt==='function')?mTxt(m):m;
+ el.innerHTML='<b>📊 متابعة مؤشرات شهر '+mtxt+'</b><div style="color:var(--mut);font-size:13px;margin-top:6px">جارٍ التحميل…</div>';
+ const {data,error}=await sb.from('psikpi_values').select('facility_id,kpi').eq('month',m).limit(5000);
+ if(error){el.innerHTML='<b>📊 متابعة مؤشرات شهر '+mtxt+'</b><div class="err" style="margin-top:6px">تعذر التحميل</div>';return}
+ const TOT=(typeof KPIS!=='undefined'&&KPIS.length)||25;
+ const cnt={};(data||[]).forEach(r=>{cnt[r.facility_id]=(cnt[r.facility_id]||0)+1});
+ const fl=facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
+ const CC={done:'#1a8f4c',part:'#c9a100',none:'#c0392b'};
+ const LL={done:'مكتمل',part:'جزئي',none:'لم يسجل'};
+ const stat=f=>{const n=cnt[f.id]||0;return n>=TOT?['done',n]:n>0?['part',n]:['none',0]};
+ const sums={done:0,part:0,none:0};fl.forEach(f=>sums[stat(f)[0]]++);
+ const chip=k=>'<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:'+CC[k]+'">'+LL[k]+(k!=='done'?'':'')+': '+sums[k]+'</span>';
+ el.innerHTML='<b>📊 متابعة مؤشرات شهر '+mtxt+'</b>'+
+  '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px">'+chip('done')+chip('part')+chip('none')+'</div>'+
+  fl.map(f=>{const st=stat(f);return '<div data-f="'+f.id+'" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 6px;border-top:1px solid #edf2fb;cursor:pointer;min-height:44px">'+
+   '<span style="font-size:14px">'+esc(f.name_ar)+'</span>'+
+   '<span style="flex:none;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:'+CC[st[0]]+'">'+LL[st[0]]+(st[0]==='part'?' '+st[1]+'/'+TOT:'')+'</span></div>'}).join('')+
+  '<div style="color:var(--mut);font-size:12px;margin-top:8px">اضغط على منشأة لفتح مؤشراتها</div>';
+ el.querySelectorAll('[data-f]').forEach(d=>d.onclick=()=>{PAGES._kpi={month:m,fac:d.dataset.f};go('psikpi')});
+}
+
 /* ---------- pages ---------- */
 const PAGES={
 async home(){
@@ -444,8 +469,10 @@ async home(){
    <div class="c"><div class="n">${ns}</div><div class="l">معايير GAHAR المحمّلة</div></div>
   </div>
   ${isMaster()?`<div style="margin:0 0 12px"><button class="btn gold" id="bkbtn" onclick="backupNow()">⬇ نسخة احتياطية الآن</button> <span id="bks" style="font-size:13px;color:var(--mut)"></span></div>`:''}
+  ${isSuper()?'<div class="card" id="kfu" style="margin:0 0 14px"></div>':''}
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
   <div class="mods">${tiles}</div>`;
+  if(isSuper())loadKfu();
 },
 async fac(){
   await loadFacs();
