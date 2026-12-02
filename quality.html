@@ -171,7 +171,8 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 <script>
 const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true}});
+try{['sb-xqmkrqonnjvspljbupbs-auth-token'].forEach(k=>localStorage.removeItem(k));localStorage.removeItem('psmSessStart')}catch(_){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
@@ -259,7 +260,7 @@ $('#lf').addEventListener('submit',async e=>{
   const {error}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value});
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
-  try{localStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}
+  try{sessionStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
   boot();
 });
@@ -1322,8 +1323,8 @@ window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)
 /* ---------- session lifetime: idle timeout 30m (warning at 25m) + absolute cap 12h ---------- */
 const IDLE_MIN=30, WARN_MIN=5, CAP_H=12;
 let lastAct=Date.now(), idleTimer=null;
-function stampSess(){try{if(!localStorage.getItem('psmSessStart'))localStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}}
-function clearSess(){try{localStorage.removeItem('psmSessStart')}catch(_){}}
+function stampSess(){try{if(!sessionStorage.getItem('psmSessStart'))sessionStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}}
+function clearSess(){try{sessionStorage.removeItem('psmSessStart')}catch(_){}}
 ['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
 async function sessEnd(t){try{sessionStorage.setItem('psm_out_msg',t)}catch(_){}
   clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}
@@ -1343,7 +1344,7 @@ function startSessWatch(){
   idleTimer=setInterval(()=>{
     if(!me)return;
     const now=Date.now();
-    const st=+(localStorage.getItem('psmSessStart')||now);
+    const st=+(sessionStorage.getItem('psmSessStart')||now);
     if(now-st>CAP_H*3600e3){sessEnd('انتهت صلاحية الجلسة (١٢ ساعة). سجّل الدخول من جديد');return}
     const idle=now-lastAct;
     if(idle>=IDLE_MIN*60e3){sessEnd('سجلنا خروجك لعدم الاستخدام');return}
@@ -1357,7 +1358,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261202j"></script>
+<script src="sections.js?v=20261202k"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
