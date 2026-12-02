@@ -902,13 +902,13 @@ function repHtml(d,logoUrl){
  const sign=(a)=>`<div class="sg">${a.map(x=>`<div><b>${esc(x[0])}</b><div>${esc(x[1]||'')}</div><div class="ln">التوقيع: ....................</div></div>`).join('')}</div>`;
  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التقرير الربع سنوي</title><style>
 @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:11.5px;color:#111;margin:0}
-.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #0f3270;padding-bottom:8px;margin-bottom:10px}.hd img{height:70px}.hd .c{text-align:center;font-weight:700;line-height:1.7}
-h1{text-align:center;font-size:17px;color:#0f3270;margin:6px 0 2px}.sub{text-align:center;margin-bottom:10px;font-weight:700}
+.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.hd .c{text-align:center;font-weight:700;line-height:1.7}
+h1{text-align:center;font-size:20px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:8px 0 4px;border-bottom:3px solid #d9a521}.sub{text-align:center;margin-bottom:10px;font-weight:700}
 .sec{margin:10px 0;page-break-inside:auto}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px}
 table{width:100%;border-collapse:collapse;margin:3px 0}th,td{border:1px solid #556;padding:4px 5px;text-align:center;vertical-align:middle;word-break:break-word}th{background:#dfe8f7}tr{page-break-inside:avoid}tbody tr:nth-child(even){background:#f6f8fc}
 .nt{border:1px solid #556;padding:6px;min-height:34px;white-space:pre-wrap;margin:3px 0;text-align:right}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:22px;text-align:center}.sg>div{flex:1}.ln{margin-top:26px;color:#555}
 .pb{page-break-before:always}</style></head><body>
-<div class="hd"><div class="c">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="${logoUrl||''}" alt=""><div class="c">${esc(facName(d.fac))}<br>الربع ${QN[d.q-1]} ${d.y}</div></div>
+<div class="hd"><img src="${logoUrl||''}" alt=""><div class="c">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى<div style="color:#0f3270;font-size:14px;margin-top:4px">${esc(facName(d.fac))}</div></div><img src="${(facs.find(x=>x.id===d.fac)||{}).logo_url||logoUrl||''}" alt="" onerror="this.onerror=null;this.src='${logoUrl||''}'"></div>
 <h1>التقرير الربع سنوي لسلامة المرضى</h1><div class="sub">${esc(facName(d.fac))} - الربع ${QN[d.q-1]} من عام ${d.y} (${mTxt(d.R.ms[0])} إلى ${mTxt(d.R.ms[2])})</div>
 ${sec(1,'الخطط الموضوعة',tbl(RH.capa,mdl.capa))}
 ${sec(2,'تدريب العاملين',tbl(RH.trn,mdl.trn)+'<div style="margin-top:6px"><b>على مستوى المنشأة</b></div>'+tbl(RH.trnF,mdl.trnF))}
