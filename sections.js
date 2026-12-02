@@ -351,6 +351,35 @@ async function tbx(kind,title,fid){let logo=null;try{logo=new Uint8Array(await (
 
 function dlXlsx(bytes,name){if(window.__PRN){const P=window.__PRN;window.__PRN=null;prnRender(P);return}const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();}
 function prnB2U(b){if(!b)return '';let s='';const n=b.length;for(let i=0;i<n;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,Math.min(n,i+8192)));return 'data:image/jpeg;base64,'+btoa(s)}
+function prnChart(c,x){
+ const li=l=>String(l).split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;
+ const rows=(x.rows||[]).slice(0,c.nrows||(x.rows||[]).length);
+ const num=v=>{if(v==null||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v));return isNaN(n)?null:n};
+ const hx=h=>{h=String(h||'999999').replace('#','');if(h.length===3)h=h.split('').map(z=>z+z).join('');return '#'+h};
+ let cats,series;
+ if(c.kind==='multi'){
+  cats=rows.map(r=>String(r[0]==null?'':r[0]));
+  series=(c.series||[]).map(se=>({name:se.name,color:hx(se.color),vals:rows.map(r=>num(r[li(se.col)]))}));
+ }else{
+  const ci=li(c.catCol||'A'),vi=li(c.valCol);
+  cats=rows.map(r=>String(r[ci]==null?'':r[ci]));
+  const cols=(c.colors||[]);
+  series=[{name:c.valTitle||'',color:'#1b4fa3',vals:rows.map(r=>num(r[vi])),cols:cols.map(hx)}];
+ }
+ const ymax=c.yMax||100,n=cats.length;if(!n)return '';
+ const S=series.length,bh=S>1?11:16,gap=10,grp=S*bh+gap,top=34,W=1000,labW=270,bx0=60,bx1=W-labW-10,H=top+n*grp+10;
+ const sx=v=>bx1-(Math.max(0,Math.min(v,ymax))/ymax)*(bx1-bx0);
+ let o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="direction:ltr;font-family:Tahoma,Arial">';
+ for(let t=0;t<=5;t++){const v=ymax*t/5,xx=sx(v);o+='<line x1="'+xx+'" y1="'+(top-6)+'" x2="'+xx+'" y2="'+(H-6)+'" stroke="#d5dbe8" stroke-width="1"/><text x="'+xx+'" y="'+(top-12)+'" font-size="11" text-anchor="middle" fill="#556">'+Math.round(v)+'%</text>'}
+ cats.forEach((cat,i)=>{const y0=top+i*grp;
+  o+='<text x="'+(W-4)+'" y="'+(y0+(S*bh)/2+4)+'" font-size="11.5" text-anchor="end" fill="#16294d">'+esc(cat.length>44?cat.slice(0,43)+'…':cat)+'</text>';
+  series.forEach((se,si)=>{const v=se.vals[i];if(v==null)return;const col=se.cols&&se.cols[i]?se.cols[i]:se.color,xx=sx(v),y=y0+si*bh;
+   o+='<rect x="'+xx.toFixed(1)+'" y="'+y+'" width="'+Math.max(1,bx1-xx).toFixed(1)+'" height="'+(bh-1)+'" fill="'+col+'" rx="2"/><text x="'+(xx-4).toFixed(1)+'" y="'+(y+bh-3)+'" font-size="'+(S>1?9:11)+'" text-anchor="end" fill="#16294d">'+(Math.round(v*10)/10)+'%</text>'})});
+ o+='</svg>';
+ let leg='';
+ if(S>1)leg='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 2px;font-size:11px">'+series.map(se=>'<span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;margin-left:5px;vertical-align:middle;background:'+se.color+'"></span>'+esc(se.name)+'</span>').join('')+'</div>';
+ return '<div class="chart" style="page-break-inside:avoid;margin-top:10px"><div class="sh">'+esc(c.title||'')+'</div>'+leg+o+'</div>';
+}
 function prnRender(P){
  const o=P.o||{},w=P.w;
  const sheets=o.sheets?o.sheets.map(x=>Object.assign({},x,{title:x.title||x.sheetName})):[Object.assign({},o,{title:o.title||o.sheetName})].concat(o.detail?[Object.assign({},o.detail,{title:o.detail.title||o.detail.sheetName})]:[]);
@@ -360,7 +389,7 @@ function prnRender(P){
  const tbl=x=>'<table class="d"><thead><tr>'+(x.header||[]).map(h=>'<th>'+esc(cell(h))+'</th>').join('')+'</tr></thead><tbody>'+((x.rows||[]).length?x.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(cell(c))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+Math.max(1,(x.header||[]).length)+'">لا توجد بيانات</td></tr>')+'</tbody></table>';
  const head='<div class="hd"><img src="'+prnB2U(o.logo)+'" alt=""><div class="ht">'+(o.titleLines||[]).map(esc).join('<br>')+'</div><img src="'+prnB2U(o.logo2)+'" alt=""></div>';
  const sg=(o.signers&&o.signers.length)?'<div class="sg">'+o.signers.map(x=>'<div><b>'+esc(x)+'</b><div class="ln">التوقيع: ....................</div></div>').join('')+'</div>':'';
- const body=sheets.map((x,i)=>'<div class="sec'+(i?' pb':'')+'"><div class="sh">'+esc(x.title||'')+'</div>'+tbl(x)+(i===sheets.length-1?sg:'')+'</div>').join('');
+ const body=sheets.map((x,i)=>'<div class="sec'+(i?' pb':'')+'"><div class="sh">'+esc(x.title||'')+'</div>'+tbl(x)+(i===0?((o.charts||(o.chart?[o.chart]:[])).map(c=>prnChart(c,x)).join('')):'')+(i===sheets.length-1?sg:'')+'</div>').join('');
  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(o.title||sheets[0].title||'تقرير')+'</title><style>@page{size:A4 '+(maxc>6?'landscape':'portrait')+';margin:10mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:'+fs+'px;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.ht{text-align:center;font-weight:700;line-height:1.7;font-size:12px}h1{text-align:center;font-size:17px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:4px 0 10px;border-bottom:3px solid #d9a521}.sec.pb{page-break-before:always}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px;page-break-after:avoid;font-size:13px}table.d{width:100%;border-collapse:collapse;margin:3px 0}table.d th,table.d td{border:1px solid #556;padding:3px 4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-word}table.d th{background:#dfe8f7}tr{page-break-inside:avoid}table.d tbody tr:nth-child(even){background:#f6f8fc}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid;font-size:12px}.sg>div{flex:1}.ln{margin-top:26px;color:#555}table.pg{width:100%;border:0}table.pg>thead{display:table-header-group}table.pg td.pc{border:0;padding:0}</style></head><body><table class="pg"><thead><tr><td class="pc">'+head+'</td></tr></thead><tbody><tr><td class="pc">'+(o.title?'<h1>'+esc(o.title)+'</h1>':'')+body+'</td></tr></tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
  w.document.write(html);w.document.close();
 }
