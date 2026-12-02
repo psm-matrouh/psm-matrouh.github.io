@@ -371,7 +371,7 @@ function prnChart(c,x){
  const F='font-family="Tahoma,Arial"',NAVY='#16294d';
  let o,leg='';
  if(multi){
-  const S=series.length,W=1000,H=430,L=50,R=990,T=20,B=H-70,gw=(R-L)/n,bw=Math.min(24,(gw*0.82)/S);
+  const S=series.length,W=1000,H=335,L=50,R=990,T=18,B=H-62,gw=(R-L)/n,bw=Math.min(24,(gw*0.82)/S);
   const sy=v=>B-(Math.max(0,Math.min(v,ymax))/ymax)*(B-T);
   o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="direction:ltr;display:block">';
   for(let t=0;t<=5;t++){const v=ymax*t/5,y=sy(v);o+='<line x1="'+L+'" y1="'+y+'" x2="'+R+'" y2="'+y+'" stroke="'+(t?'#e1e6f0':'#9aa6c0')+'" stroke-width="1"/><text x="'+(L-6)+'" y="'+(y+4)+'" font-size="12" '+F+' text-anchor="end" fill="#556">'+Math.round(v)+'%</text>'}
@@ -1025,6 +1025,7 @@ function repModel(d){
  const stl=s=>ST[s]||s||'';
  const pct=(a,b)=>b&&a?(Math.min(100,Math.round(a/b*1000)/10))+'%':'';
  const capa=d.capa.map((r,i)=>{const x=r.details||{},m=(M.capa||{})[r.id]||{};return [i+1,fn,r.title||x.action||'',x.owner||'',m.obst||'',m.done||stl(r.status)]});
+ (M.plans||[]).forEach((p,j)=>capa.push([capa.length+1,fn,p.plan||'',p.owner||'',p.obst||'',p.done||'']));
  const tN=+S.target_nur||0,tD=+S.target_dr||0,tF=+S.target_fac||(tN+tD)||0;
  const trn=d.sessions.map((r,i)=>{const x=r.details||{},a=x.att||{},m=(M.trn||{})[r.id]||{};const done=(+a.nur||0)+(+a.dr||0);return [i+1,fn,tN||'',tD||'',done||'',pct(done,tN+tD),m.place||'رأس العمل',r.title||x.topic||'']});
  const trnF=d.sessions.map((r,i)=>{const x=r.details||{},a=x.att||{},m=(M.trn||{})[r.id]||{};const tot=Object.values(a).reduce((s,v)=>s+(+v||0),0);return [i+1,fn,tF||'',tot||'',pct(tot,tF),m.place||'رأس العمل',r.title||x.topic||'']});
@@ -1138,13 +1139,13 @@ PAGES.rep=async function(){
   const tb=(h,rr,n)=>`<div style="overflow:auto"><table class="t"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rr||`<tr><td colspan="${h.length}" style="color:#889">${n||'لا توجد بيانات من الموقع لهذا الربع'}</td></tr>`}</tbody></table></div>`;
   const ro=(k,from)=>mdl[k].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
   const cd=(t)=>`<div class="card" style="margin-bottom:10px"><b>${t}</b>`;
-  const capaR=d.capa.map((r,i)=>{const m=(M.capa||{})[r.id]||{},v=mdl.capa[i];return `<tr><td>${i+1}</td><td>${esc(v[1])}</td><td>${esc(v[2])}</td><td>${esc(v[3])}</td><td>${inpx('m_obst',r.id,m.obst)}</td><td>${inpx('m_done',r.id,m.done,v[5])}</td></tr>`}).join('');
+  const capaR=d.capa.map((r,i)=>{const m=(M.capa||{})[r.id]||{},v=mdl.capa[i];return `<tr><td>${i+1}</td><td>${esc(v[1])}</td><td>${esc(v[2])}</td><td>${esc(v[3])}</td><td>${inpx('m_obst',r.id,m.obst)}</td><td>${inpx('m_done',r.id,m.done,v[5])}</td></tr>`}).join('')+mdl.capa.slice(d.capa.length).map(v=>`<tr>${v.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
   const trnR=d.sessions.map((r,i)=>{const m=(M.trn||{})[r.id]||{},v=mdl.trn[i];return `<tr>${v.slice(0,6).map(c=>`<td>${esc(c)}</td>`).join('')}<td>${sel('m_place',r.id,m.place||'رأس العمل',REP_OPT.place)}</td><td>${esc(v[7])}</td></tr>`}).join('');
   const ta=(id,v,r)=>`<textarea id="${id}" rows="${r||3}" style="width:100%">${esc(v||'')}</textarea>`;
   const riskRow=`<tr><td>${esc(mdl.risk[0][0])}</td><td>${esc(mdl.risk[0][1])}</td><td>${sel('m_ra','',mdl.rAss,REP_OPT.assessed)}<div style="height:6px"></div>${sel('m_rm','',mdl.rMeth,REP_OPT.method)}</td><td>${ta('m_rpr',R.prior!==undefined?R.prior:mdl.autoPrior)}</td><td>${ta('m_rfm',R.fmea)}</td><td>${sel('m_rpd','',R.plansDone||'',REP_OPT.plans)}<div style="height:6px"></div>${ta('m_rpt',R.plans,2)}</td><td><input id="m_rown" value="${esc(R.owner||d.sets.risk_name||'')}" style="width:100%;min-width:90px"></td></tr>`;
   const kpU=g=>mdl.kp.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
   body.innerHTML=`<div class="card" style="margin-bottom:10px;padding:0;overflow:hidden"><div style="padding:10px 12px 0;background:#fff;color:#111">${repHead(d,logo)}</div><div style="text-align:center;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);padding:9px;font-weight:700;font-size:17px;border-bottom:3px solid #d9a521">${esc(repTitle(d))}</div><div style="padding:10px 12px"><b>${esc(facName(st.fac))} - ${st.y}</b> ${d.rep&&d.rep.status==='approved'?'<span style="color:#1e8449">(معتمد)</span>':'<span style="color:#889">(مسودة)</span>'}<div style="margin-top:6px;color:#667;font-size:13px">البيانات تُجمّع تلقائياً من الموقع. الخانات القابلة للتعديل تُحفظ مع التقرير. بعد الطباعة والتوقيع والاعتماد على الورق، ارفع الملف الممسوح من تبويب «الملفات المعتمدة».</div></div></div>
-  ${cd(REP_SEC.capa)}${tb(RH.capa,capaR)}</div>
+  ${cd(REP_SEC.capa+' <span style="font-weight:400;color:#889">(الخطط المضافة من إعدادات التقرير)</span>')}${tb(RH.capa,capaR)}</div>
   ${cd(REP_SEC.trn)}${tb(RH.trn,trnR,'لا توجد جلسات تدريب مسجلة في هذا الربع')}<div style="margin-top:6px"><b><u>على مستوى المنشأة</u></b></div>${tb(RH.trnF,ro('trnF'),'لا توجد جلسات تدريب مسجلة في هذا الربع')}</div>
   ${cd(REP_SEC.team+' <span style="font-weight:400;color:#889">(يُدار من تبويب تشكيل الفريق)</span>')}${tb(RH.team,ro('team'),'لا يوجد أعضاء - أضفهم من تبويب تشكيل الفريق')}</div>
   ${cd(REP_SEC.proj+' <span style="font-weight:400;color:#889">(يُدار من تبويب مشاريع التحسين)</span>')}${tb(RH.proj,ro('proj'),'لا توجد مشاريع')}</div>
@@ -1152,7 +1153,7 @@ PAGES.rep=async function(){
   ${cd(REP_SEC.risk)}${tb(RH.risk,riskRow)}</div>
   ${cd(REP_SEC.kp+' <span style="font-weight:400;color:#889">(أسماء المسئولين من إعدادات التقرير)</span>')}<div style="margin:6px 0;font-size:13px">الالتزام بالحصر الشامل للمؤشرات المطلوبة كمرحلة أولى لجميع المستشفيات بالمحافظة (شهريًا).</div>${tb(RH.kp,kpU())}</div>
   <div class="card" style="margin-bottom:10px"><div class="f"><label>ملاحظات</label>${ta('m_notes',M.notes)}</div><div class="err" id="rp_err"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" id="rp_save">حفظ</button><button class="btn" id="rp_print">طباعة / PDF</button><button class="btn" id="rp_xls">تنزيل Excel</button></div></div>`;
-  const collect=()=>{const m={capa:{},trn:{}};document.querySelectorAll('.m_obst').forEach(i=>{(m.capa[i.dataset.id]=m.capa[i.dataset.id]||{}).obst=i.value});document.querySelectorAll('.m_done').forEach(i=>{(m.capa[i.dataset.id]=m.capa[i.dataset.id]||{}).done=i.value});document.querySelectorAll('.m_place').forEach(i=>{(m.trn[i.dataset.id]=m.trn[i.dataset.id]||{}).place=i.value});m.risk={assessed:$('#m_ra').value,method:$('#m_rm').value,prior:$('#m_rpr').value,fmea:$('#m_rfm').value,plansDone:$('#m_rpd').value,plans:$('#m_rpt').value,owner:$('#m_rown').value};m.notes=$('#m_notes').value;return m};
+  const collect=()=>{const m={capa:{},trn:{}};document.querySelectorAll('.m_obst').forEach(i=>{(m.capa[i.dataset.id]=m.capa[i.dataset.id]||{}).obst=i.value});document.querySelectorAll('.m_done').forEach(i=>{(m.capa[i.dataset.id]=m.capa[i.dataset.id]||{}).done=i.value});document.querySelectorAll('.m_place').forEach(i=>{(m.trn[i.dataset.id]=m.trn[i.dataset.id]||{}).place=i.value});m.risk={assessed:$('#m_ra').value,method:$('#m_rm').value,prior:$('#m_rpr').value,fmea:$('#m_rfm').value,plansDone:$('#m_rpd').value,plans:$('#m_rpt').value,owner:$('#m_rown').value};m.notes=$('#m_notes').value;m.plans=(d.manual&&d.manual.plans)||[];return m};
   const apply=async()=>{d.manual=collect();const ok=await repSaveManual(d,d.manual);if(!ok){$('#rp_err').textContent='تعذر الحفظ';return false}return true};
   $('#rp_save').onclick=async()=>{const ok=await apply();$('#rp_err').textContent=ok?'تم الحفظ':'';if(ok){const x=await repGather(st.fac,st.y,st.q);d.rep=x.rep}};
   $('#rp_print').onclick=async()=>{d.manual=collect();const w=window.open('','_blank');if(!w){$('#rp_err').textContent='اسمح بالنوافذ المنبثقة';return}w.document.write(repHtml(d,logo));w.document.close()};
@@ -1173,6 +1174,15 @@ PAGES.rep=async function(){
   <div style="margin:8px 0"><b>مسئولو تجميع المؤشرات (القسم السابع)</b>${REP_G.map((n,i)=>{const c=(S.grp||{})['g'+(i+1)]||{};return `<div style="display:flex;gap:6px;margin:4px 0;flex-wrap:wrap"><span style="min-width:220px">${esc(n)}</span><input class="s_gn" data-k="g${i+1}" placeholder="الاسم" value="${esc(c.name||'')}"><input class="s_gj" data-k="g${i+1}" placeholder="الوظيفة" value="${esc(c.job||'')}"></div>`}).join('')}</div>
 
   <div class="err" id="s_err"></div><button class="btn gold" id="s_ok">حفظ الإعدادات</button></div>`;
+  {const x0=await repGather(st.fac,st.y,st.q);const PL=((x0.manual||{}).plans||[]).map(p=>Object.assign({},p));
+  const pc=document.createElement('div');pc.className='card';pc.style.marginTop='10px';body.appendChild(pc);
+  const sync=()=>pc.querySelectorAll('.pl_i').forEach(i=>{PL[+i.dataset.i][i.dataset.k]=i.value});
+  const sv=async()=>{const x=await repGather(st.fac,st.y,st.q);x.manual=Object.assign({},x.manual,{plans:PL.filter(p=>p.plan||p.owner||p.obst||p.done)});return await repSaveManual(x,x.manual)};
+  const rd=(msg)=>{pc.innerHTML=`<b>أولًا: الخطط التصحيحية المستكملة - الربع ${QN[st.q-1]} ${st.y} - ${esc(facName(st.fac))}</b><div style="color:#667;font-size:13px;margin:4px 0 8px">تظهر في التقرير الربع سنوي والطباعة والإكسل. اسم المستشفى يُضاف تلقائيًا.</div>`+(PL.length?PL.map((p,i)=>`<div style="border:1px solid #dfe8f7;border-radius:8px;padding:8px;margin:6px 0"><div style="display:flex;gap:6px;flex-wrap:wrap">${[['plan','الخطة التصحيحية مستكملة'],['owner','المسئول عن تنفيذ الخطة'],['obst','المعوقات'],['done','ما تم تنفيذه']].map(f=>`<div class="f" style="margin:0;flex:1;min-width:170px"><label>${f[1]}</label><input class="pl_i" data-i="${i}" data-k="${f[0]}" value="${esc(p[f[0]]||'')}"></div>`).join('')}</div><button class="btn sm ghost pl_del" data-i="${i}" style="margin-top:6px">حذف</button></div>`).join(''):'<div style="color:#889;margin:6px 0">لا توجد خطط مضافة</div>')+`<div class="err" id="pl_err">${msg||''}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="pl_add">+ إضافة خطة</button><button class="btn gold" id="pl_save">حفظ الخطط</button></div>`;
+   pc.querySelector('#pl_add').onclick=()=>{sync();PL.push({plan:'',owner:'',obst:'',done:''});rd()};
+   pc.querySelectorAll('.pl_del').forEach(b=>b.onclick=async()=>{sync();if(!confirm('حذف هذه الخطة؟'))return;PL.splice(+b.dataset.i,1);const ok=await sv();rd(ok?'تم الحذف':'تعذر الحفظ')});
+   pc.querySelector('#pl_save').onclick=async()=>{sync();const ok=await sv();rd(ok?'تم الحفظ':'تعذر الحفظ')}};
+  rd()}
   $('#s_ok').onclick=async()=>{const det={risk_name:$('#s_rn').value.trim(),risk_dir:$('#s_rd').value.trim(),risk_dept:$('#s_rp').value.trim(),coord:$('#s_co').value.trim(),director:$('#s_di').value.trim(),target_nur:$('#s_tn').value,target_dr:$('#s_td').value,target_fac:$('#s_tf').value,grp:(()=>{const g={};document.querySelectorAll('.s_gn').forEach(i=>{g[i.dataset.k]={name:i.value.trim(),job:''}});document.querySelectorAll('.s_gj').forEach(i=>{g[i.dataset.k].job=i.value.trim()});return g})()};const rr={facility_id:st.fac,title:'settings',status:'active',details:det,updated_at:new Date().toISOString()};const res=row?await sb.from('ps_settings').update(rr).eq('id',row.id):await sb.from('ps_settings').insert(Object.assign({created_by:me&&me.id},rr));$('#s_err').textContent=res.error?saveErr(res.error):'تم الحفظ'};
  }else{
   body.innerHTML='<div class="card" id="rp_files_host"></div>';
