@@ -1205,3 +1205,63 @@ NAV.splice((NAV.findIndex(n=>n[0]==='audit')+1)||NAV.length,0,['rep','🗂️','
 NAV.splice(NAV.findIndex(n=>n[0]==='audit')+1||NAV.length,0,['space','💾','مساحة درايف',()=>me&&(me.role==='master_admin'||(me.role==='super_admin'&&Array.isArray(me.modules)&&me.modules.includes('space')))]);
 if(typeof me!=='undefined'&&me)buildNav();
 })();
+;(function(){
+if(window.__OFFV)return;window.__OFFV=1;
+const isOff=()=>typeof me!=='undefined'&&me&&me.role==='patient_safety_officer';
+const FILT=new Set(['kp_m','kp_m2','kp_f','cs_m','cs_m2','cs_f','trn_m','trn_f','inc_f','pl_f','pl_q','pl_l','gq','gms','rp_fac','rp_y','rp_q','avs','cbx_i','kfu_m','cs_file','m_obst','m_notes']);
+const st=document.createElement('style');st.textContent='.psm-bad{border:2px solid #c0392b!important;background:#fff5f5!important}.psm-msg{color:#c0392b;font-size:12px;margin-top:3px;font-weight:700}.psm-ban{background:#fdecea;color:#c0392b;border:1px solid #c0392b;border-radius:8px;padding:8px 10px;margin:8px 0;font-weight:700;text-align:center}';document.head.appendChild(st);
+const vis=e=>e.offsetParent!==null||e.getClientRects().length>0;
+const optional=e=>{const w=e.closest('.f');const l=w&&w.querySelector('label');const t=((l&&l.textContent)||'')+' '+(e.placeholder||'');return /ملاحظ|اختياري/.test(t)||/بحث/.test(e.placeholder||'')||e.type==='search'};
+function kfExisting(){return (document.body.innerText.match(/✔ ملف مرفوع/g)||[]).length}
+function fields(scope){
+ return [...scope.querySelectorAll('input:not([type=hidden]):not([type=button]):not([type=checkbox]):not([type=submit]),select,textarea')].filter(e=>vis(e)&&!e.disabled&&!e.readOnly&&!FILT.has(e.id)&&!optional(e)&&!e.closest('.psm-skip'));
+}
+const missing=e=>{if(e.type==='file'){if((e.id==='kp_f1'||e.id==='kp_f2')&&kfExisting()>=2)return false;return !(e.files&&e.files.length)}return String(e.value).trim()===''};
+const evid=e=>e.tagName!=='SELECT'&&(e.type==='file'?(e.files&&e.files.length):String(e.value).trim()!=='');
+function clear(scope){scope.querySelectorAll('.psm-bad').forEach(x=>x.classList.remove('psm-bad'));scope.querySelectorAll('.psm-msg,.psm-ban').forEach(x=>x.remove())}
+function mark(scope,list,msg){
+ clear(scope);
+ list.forEach(e=>{e.classList.add('psm-bad');const m=document.createElement('div');m.className='psm-msg';m.textContent=e.type==='file'?'ارفع الملف المطلوب':'هذا الحقل مطلوب';(e.closest('.f')||e).insertAdjacentElement(e.closest('.f')?'beforeend':'afterend',m);
+  const rm=()=>{e.classList.remove('psm-bad');m.remove();e.removeEventListener('input',rm);e.removeEventListener('change',rm)};e.addEventListener('input',rm);e.addEventListener('change',rm)});
+ const b=document.createElement('div');b.className='psm-ban';b.textContent=msg;
+ const host=scope.id==='mb'?scope:(scope.id==='main'?scope:scope);host.insertBefore(b,host.firstChild);
+ const f=list[0];if(f&&f.scrollIntoView)f.scrollIntoView({block:'center',behavior:'smooth'});
+}
+const inInc=()=>/^#inc/.test(location.hash);
+const modalOpen=()=>{const md=document.getElementById('md');return md&&md.style.display!=='none'&&md.style.display!==''&&vis(md)};
+function plansCount(){return document.querySelectorAll('.pl_i[data-k=plan]').length}
+function rowsCount(){return [...document.querySelectorAll('#main table.t tbody tr')].filter(tr=>tr.children.length>1).length}
+function repTab(){const b=[...document.querySelectorAll('#main button[data-t]')].find(x=>x.classList.contains('gold'));return b?b.dataset.t:''}
+function zeroRule(){
+ if(!/^#rep/.test(location.hash)||modalOpen())return '';
+ const t=repTab();
+ if(t==='set'&&document.querySelector('#pl_add')&&plansCount()===0)return 'أضف خطة تصحيحية واحدة على الأقل قبل الخروج';
+ if((t==='team'||t==='proj')&&rowsCount()===0)return t==='team'?'أضف عضو فريق واحد على الأقل قبل الخروج':'أضف مشروع تحسين واحد على الأقل قبل الخروج';
+ return '';
+}
+const SUB=/(^|\s)(حفظ|رفع)/;
+document.addEventListener('click',function(ev){
+ if(!isOff()||inInc())return;
+ const b=ev.target.closest&&ev.target.closest('button,a,[data-r]');if(!b)return;
+ const mb=document.getElementById('mb');
+ const inM=mb&&mb.contains(b);
+ const txt=(b.textContent||'').trim();
+ const isClose=b.classList.contains('mclose');
+ const isNav=!!b.closest('#nav,#bnav,.bnav,.tabbar')||b.id==='bk_btn'||b.matches('button[data-t]')||(b.tagName==='A'&&/^#/.test(b.getAttribute('href')||''));
+ let scope=null,kind='';
+ if(!isClose&&!isNav&&!/^\+/.test(txt)&&!['pl_new','q_new','trn_add','pl_add'].includes(b.id)&&(SUB.test(txt)||/_(save|ok)$/.test(b.id))&&!b.classList.contains('dlb')){
+  scope=inM?mb:(['kp_save','rp_save'].includes(b.id)?document.getElementById('main'):(b.closest('.card')||document.getElementById('main')));kind='save';
+ }else if(isClose||isNav){scope=modalOpen()?mb:document.getElementById('main');kind='leave'}
+ if(!scope)return;
+ if(kind==='save'&&b.id==='pl_save'&&plansCount()===0){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,[],'أضف خطة تصحيحية واحدة على الأقل');return}
+ const fl=fields(scope),miss=fl.filter(missing);
+ if(kind==='save'){
+  if(miss.length){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,miss,'أكمل الحقول المطلوبة (باللون الأحمر) قبل الحفظ')}else clear(scope);
+ }else{
+  const filled=fl.some(evid);
+  if(filled&&miss.length){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,miss,'أكمل كل الحقول المطلوبة قبل الخروج من الصفحة');return}
+  const z=!modalOpen()&&zeroRule();
+  if(z){ev.preventDefault();ev.stopImmediatePropagation();mark(document.getElementById('main'),[],z)}
+ }
+},true);
+})();
