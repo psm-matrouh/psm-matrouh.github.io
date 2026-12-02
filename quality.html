@@ -873,11 +873,41 @@ async function satCommit(){
   if(ins.error)throw new Error('تم الرفع لكن تعذر تسجيل الملف');
   st.textContent='جارٍ حفظ النتائج…';
   const det={source:'excel',audit_date:new Date().toISOString().slice(0,10),scope:'تقييم ذاتي شامل (ملف Excel)',score:parsed.total!==null?parsed.total+'%':'—',chapters:parsed.chapters,categories:parsed.cats,mismatch:parsed.mismatch,file:file.name};
-  const r2=await sb.from('audits').insert({facility_id:fid,title:'تقييم ذاتي Excel - '+pdfMTxt(m),status:'closed',details:det});
+  const r2=await sb.from('audits').insert({facility_id:fid,title:'تقييم ذاتي Excel - '+pdfMTxt(m),status:'closed',details:det}).select('id').single();
   if(r2.error)throw new Error('تعذر حفظ النتائج: '+(r2.error.message||''));
+  const ql=await sb.from('qfiles').update({link_table:'audits',link_id:r2.data.id}).eq('drive_file_id',j.id);
+  if(ql.error)throw new Error('تم الرفع والحفظ لكن تعذر ربط الملف بالسجل');
   st.textContent='تم ✔';
   setTimeout(()=>{closeModal();PAGES.aud()},900);
  }catch(e){er.textContent=e.message||'حدث خطأ'}finally{btn.disabled=false}
+}
+async function satDl(f){
+ try{
+  let s=await sb.auth.getSession();s=s.data.session;
+  if(!s){alert('سجل الدخول من جديد');return}
+  const res=await fetch(SAT_DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'get',token:s.access_token,fid:f.drive_file_id})});
+  const j=await res.json();if(!j.ok){alert(j.e==='role'?'غير مسموح لك بفتح هذا الملف':'تعذر فتح الملف');return}
+  const bin=atob(j.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u8],{type:j.mime}));a.download=j.name;a.click();
+ }catch(e){alert('تعذر فتح الملف')}
+}
+async function satListRender(){
+ if(!/aud/.test(location.hash))return;
+ const main=document.getElementById('main');if(!main)return;
+ const old=document.getElementById('sat_list');if(old)old.remove();
+ const sup=!!(me&&(me.role==='master_admin'||me.role==='super_admin'));
+ let q=sb.from('qfiles').select('*').eq('category','sat_files').order('created_at',{ascending:false}).limit(100);
+ if(!sup&&me&&me.facility_id)q=q.eq('facility_id',me.facility_id);
+ const r=await q;
+ if(!/aud/.test(location.hash))return;
+ const rows=r.data||[];
+ const host=document.createElement('div');host.id='sat_list';
+ host.innerHTML='<div class="card" style="margin-bottom:10px"><b>ملفات التقييم الذاتي المرفوعة</b><div style="margin-top:8px">'+
+  (rows.length?rows.map((f,i)=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span style="word-break:break-all">'+esc(f.file_name||f.title)+' <small style="color:#889">'+esc(facName(f.facility_id))+(f.details&&f.details.month?' · '+esc(f.details.month):'')+'</small></span>'+(sup?'<button class="dlb" data-si="'+i+'">تحميل</button>':'<small style="color:#889">التحميل للمستر والسوبر أدمن</small>')+'</div>').join(''):'<span style="color:#889">لا توجد ملفات مرفوعة بعد</span>')+
+  '</div></div>';
+ const top=main.querySelector('.top');
+ if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
+ host.querySelectorAll('button[data-si]').forEach(b=>b.onclick=async e=>{e.preventDefault();await satDl(rows[+b.dataset.si])});
 }
 function satHook(){
  if(typeof PAGES==='undefined'||!PAGES.aud||PAGES._satx)return;
@@ -885,13 +915,16 @@ function satHook(){
  const base=PAGES.aud;
  PAGES.aud=async function(){
   await base();
-  if(!(me&&me.role!=='viewer'))return;
-  const nb=document.getElementById('q_new');
-  const btn=document.createElement('button');
-  btn.className='btn gold';btn.style.marginInlineStart='8px';btn.textContent='📊 رفع ملف التقييم الذاتي (Excel)';
-  btn.onclick=satUpModal;
-  if(nb&&nb.parentNode)nb.parentNode.insertBefore(btn,nb.nextSibling);
-  else{const t=document.querySelector('#main .top');if(t)t.appendChild(btn)}
+  /* simplified per user request: single entry = Excel upload */
+  const nb=document.getElementById('q_new');if(nb)nb.remove();
+  const pk=document.getElementById('pk_sat_files');if(pk)pk.remove();
+  if(me&&me.role!=='viewer'){
+   const btn=document.createElement('button');
+   btn.className='btn gold';btn.style.marginInlineStart='8px';btn.textContent='📊 رفع ملف التقييم الذاتي (Excel)';
+   btn.onclick=satUpModal;
+   const t=document.querySelector('#main .top');if(t)t.appendChild(btn);
+  }
+  satListRender();
  };
 }
 window.addEventListener('load',satHook);
