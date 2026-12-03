@@ -108,9 +108,21 @@ table.t tr:last-child td{border:0}
  #game{background:radial-gradient(80% 60% at 50% 50%,#0c1a2e 0%,#050d18 70%)}
  #pic{filter:drop-shadow(0 18px 48px rgba(0,0,0,.6))}
 }
+
+#side{display:none;position:absolute;left:0;top:0;bottom:0;width:var(--sl,0px);padding:30px 26px;flex-direction:column;justify-content:center;gap:16px;color:#e8f1fa;z-index:6;box-sizing:border-box}
+#side .rn{font-weight:800;font-size:22px;line-height:1.35}
+#side .rn small{display:block;font-weight:400;font-size:13px;color:#a8c6e2;margin-top:5px}
+#side .pill{font-size:14px;padding:8px 14px;align-self:flex-start}
+#side .hint{font-size:13.5px;line-height:1.95;color:#b9d2e8;max-width:340px;display:block}
+#side #gfin{width:100%;max-width:340px;margin-top:4px}
+@media(min-width:820px){
+ #pic{object-position:right center}
+ #side{display:flex}
+ #game:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 85% 50%,rgba(24,74,120,.45),rgba(5,13,24,0) 62%)}
+}
 </style></head><body>
 <div id="app"></div>
-<div id="game"><div id="stage"><img id="pic" alt="" draggable="false"><div id="layer"></div></div>
+<div id="game"><div id="stage"><img id="pic" alt="" draggable="false"><div id="layer"></div></div><aside id="side"></aside>
 <div id="top"><div class="rn" id="gn"></div><span class="pill" id="gp"></span><span class="pill t" id="gt"></span></div>
 <div id="bot"><span class="hint" id="ghint"></span><button class="bt d" id="gfin">انتهيت من الغرفة</button></div></div>
 <div id="qz"><div id="qbx"></div></div>
@@ -179,17 +191,29 @@ function intro(){
  };
 }
 /* ===== room ===== */
+function syncSide(wide){
+ const S=$("side"),T=$("top"),B=$("bot");if(!S||!T||!B)return;
+ if(wide){
+  if($("gn").parentElement!==S){S.appendChild($("gn"));S.appendChild($("gp"));S.appendChild($("gt"));S.appendChild($("ghint"));S.appendChild($("gfin"));}
+  T.style.display="none";B.style.display="none";S.style.display="flex";
+ }else{
+  if($("gn").parentElement!==T){T.appendChild($("gn"));T.appendChild($("gp"));T.appendChild($("gt"));B.appendChild($("ghint"));B.appendChild($("gfin"));}
+  T.style.display="";B.style.display="";S.style.display="none";
+ }
+}
 function layout(){
  const i=$("pic");if(!i||!i.naturalWidth)return;
  const r=i.getBoundingClientRect(),ar=i.naturalWidth/i.naturalHeight;let w=r.width,h=r.height;
  if(w/h>ar){w=h*ar}else{h=w/ar}
  const L=$("layer");
- const lx=r.left+(r.width-w)/2,ty=r.top+(r.height-h)/2;
+ const wide=innerWidth>=820;
+ const lx=wide?(r.left+r.width-w):(r.left+(r.width-w)/2),ty=r.top+(r.height-h)/2;
  L.style.left=lx+"px";L.style.top=ty+"px";
  L.style.width=w+"px";L.style.height=h+"px";
  const st=document.documentElement.style;
  st.setProperty("--sl",lx+"px");st.setProperty("--sw",w+"px");
  L.style.setProperty("--mk",Math.max(24,Math.min(48,Math.round(w*0.078)))+"px");
+ syncSide(wide);
 }
 function room(){
  const R=ROOMS[ri];found=[];tleft=SECS;busy=false;qres[ri]=qres[ri]||{};
