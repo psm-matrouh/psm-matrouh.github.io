@@ -1400,7 +1400,7 @@ PAGES.tests=async function(){
    body+=`<div class="card"><div style="font-size:13px;color:${/تعذر/.test(st.msg)?'#c0392b':'#1a8f4c'}">${esc(st.msg)}</div></div>`;
   }
   body+=`<div class="card tc" style="overflow:auto"><style>@media (max-width:820px){#main .tc table.t,#main .tc table.t tbody,#main .tc table.t tr,#main .tc table.t td{display:block;width:100%}#main .tc table.t thead{display:none}#main .tc table.t tr{border:1px solid #dbe4f3;border-radius:14px;margin:0 0 10px;padding:10px 12px;background:#fff;box-shadow:0 2px 10px #0f32700d}#main .tc table.t td{border:0!important;padding:4px 0;text-align:right!important;min-width:0!important}#main .tc table.t td[data-th]:not([data-th=""])::before{content:attr(data-th);display:block;font-size:11px;color:var(--mut);font-weight:700;margin-bottom:2px}}</style><b>الاختبارات المنشأة</b><table class="t" style="margin-top:8px"><thead><tr><th>الكود</th><th>العنوان</th><th>عدد الأسئلة</th><th>رابط الموقع</th><th>رابط Google Form</th><th>نشط</th><th></th></tr></thead><tbody>${
-   (D.length?D.map(d=>`<tr><td data-th="الكود">${esc(d.code)}</td><td data-th="العنوان" style="text-align:right">${esc(d.title)} <span style="font-size:11px;padding:1px 6px;border-radius:8px;background:${d.kind==='post'?'#e6f6ec':'#e8eefb'}">${d.kind==='post'?'Post-Test':'Pre-Test'}</span></td><td data-th="عدد الأسئلة">${d.n_questions}</td><td data-th="رابط الموقع"><button class="btn sm ghost" data-cp="${esc(site(d.code))}">نسخ الرابط</button> <button class="btn sm gold" data-qr="${esc(site(d.code))}" data-qc="${esc(d.code)}">QR</button></td><td data-th="رابط Google Form" style="min-width:240px"><input data-fu="${d.id}" value="${esc(d.form_url||'')}" placeholder="https://forms.gle/..." style="width:100%;direction:ltr;font-size:12px"><div style="display:flex;gap:4px;margin-top:4px"><button class="btn sm gold" data-fs="${d.id}">حفظ</button>${d.form_url?`<button class="btn sm ghost" data-cp="${esc(d.form_url)}">نسخ</button>`:''}</div></td><td data-th="نشط"><button class="btn sm ${d.active?'gold':'ghost'}" data-ta="${d.id}" data-av="${d.active?1:0}">${d.active?'✔ نشط':'متوقف'}</button></td><td data-th=""><button class="btn sm gold" data-op="${esc(d.code)}">فتح</button> <button class="btn sm ghost" data-ed="${d.id}">تعديل</button> <button class="btn sm ghost" style="color:#c0392b" data-del="${d.id}" data-dc="${esc(d.code)}">حذف</button> <button class="btn sm ghost" data-sw="${d.id}">${d.kind==='post'?'نشر كـ Pre-Test':'نشر كـ Post-Test'}</button> <button class="btn sm ghost" data-gf="${d.id}">${d.form_url?'فتح Google Form':'رفع على Google Form'}</button></td></tr>`).join(''):'<tr><td colspan="7">لا توجد اختبارات</td></tr>')}</tbody></table></div>`;
+   (D.length?D.map(d=>`<tr><td data-th="الكود">${esc(d.code)}</td><td data-th="العنوان" style="text-align:right">${esc(d.title)} <span style="font-size:11px;padding:1px 6px;border-radius:8px;background:${d.kind==='post'?'#e6f6ec':'#e8eefb'}">${d.kind==='post'?'Post-Test':'Pre-Test'}</span></td><td data-th="عدد الأسئلة">${d.n_questions}</td><td data-th="رابط الموقع"><button class="btn sm ghost" data-cp="${esc(site(d.code))}">نسخ الرابط</button> <button class="btn sm gold" data-qr="${esc(site(d.code))}" data-qc="${esc(d.code)}">QR</button></td><td data-th="رابط Google Form" style="min-width:240px"><input data-fu="${d.id}" value="${esc(d.form_url||'')}" placeholder="https://forms.gle/..." style="width:100%;direction:ltr;font-size:12px"><input data-fe="${d.id}" value="${esc(d.editor_email||'')}" placeholder="إيميل المحرر (Google)" title="إيميل Google اللي هيبقى محرر للفورم" style="width:100%;direction:ltr;font-size:12px;margin-top:4px"><div style="display:flex;gap:4px;margin-top:4px"><button class="btn sm gold" data-fs="${d.id}">حفظ</button>${d.form_url?`<button class="btn sm ghost" data-cp="${esc(d.form_url)}">نسخ</button>`:''}</div></td><td data-th="نشط"><button class="btn sm ${d.active?'gold':'ghost'}" data-ta="${d.id}" data-av="${d.active?1:0}">${d.active?'✔ نشط':'متوقف'}</button></td><td data-th=""><button class="btn sm gold" data-op="${esc(d.code)}">فتح</button> <button class="btn sm ghost" data-ed="${d.id}">تعديل</button> <button class="btn sm ghost" style="color:#c0392b" data-del="${d.id}" data-dc="${esc(d.code)}">حذف</button> <button class="btn sm ghost" data-sw="${d.id}">${d.kind==='post'?'نشر كـ Pre-Test':'نشر كـ Post-Test'}</button> <button class="btn sm ghost" data-gf="${d.id}">${d.form_url?'فتح Google Form':'رفع على Google Form'}</button></td></tr>`).join(''):'<tr><td colspan="7">لا توجد اختبارات</td></tr>')}</tbody></table></div>`;
  } else {
   body='<div id="rs_box"></div>';
  }
@@ -1452,9 +1452,20 @@ PAGES.tests=async function(){
  if(g('t_save_post'))g('t_save_post').onclick=()=>pub('post');
  document.querySelectorAll('#main button[data-fs]').forEach(b=>b.onclick=async()=>{
   const id=b.dataset.fs;const inp=document.querySelector('#main input[data-fu="'+id+'"]');const v=(inp&&inp.value||'').trim();
+  const ein=document.querySelector('#main input[data-fe="'+id+'"]');const em=(ein&&ein.value||'').trim();
   if(v&&!/^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(v)){alert('الرابط لازم يكون رابط Google Form');return}
-  const r=await sb.from('test_defs').update({form_url:v||null}).eq('id',id).select('id');
-  st.msg=(r.error||!r.data||!r.data.length)?('تعذر حفظ الرابط'+(r.error?': '+r.error.message:'')):'تم حفظ رابط الفورم ✔';PAGES.tests();
+  if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){alert('اكتب إيميل Google صحيح أو سيب خانة الإيميل فاضية');return}
+  const r=await sb.from('test_defs').update({form_url:v||null,editor_email:em||null}).eq('id',id).select('id');
+  if(r.error||!r.data||!r.data.length){st.msg='تعذر الحفظ'+(r.error?': '+r.error.message:'');PAGES.tests();return}
+  const d=D.find(x=>x.id===id);
+  if(d&&d.form_url){
+   b.disabled=true;
+   const call=async()=>{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;
+    const r2=await fetch('https://script.google.com/macros/s/AKfycbyvL3XAqWdLwaBfKJbCjlBo4wbNRIcjnD_CrujhDC8gAZgWZ4oqjBmUJMH57gGCGbU2GQ/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tk,code:d.code,editor:em})});return r2.json()};
+   let j;try{j=await call();if(j&&j.e==='auth'){await sb.auth.refreshSession();j=await call()}}catch(e){j={ok:false,e:'net'}}
+   st.msg=(j&&j.ok)?('تم الحفظ ✔ وتحديث مشاركة الفورم: '+(em?('المحرر الحالي '+em):'تمت إزالة كل المحررين')):('تم الحفظ، لكن تعذر تحديث المشاركة ('+((j&&(j.e||j.m))||'?')+')');
+  }else st.msg='تم الحفظ ✔'+(em?' — الإيميل هيستخدم لما الفورم يتعمل':'');
+  PAGES.tests();
  });
  document.querySelectorAll('#main button[data-ta]').forEach(b=>b.onclick=async()=>{
   const r=await sb.from('test_defs').update({active:b.dataset.av!=='1'}).eq('id',b.dataset.ta).select('id');
@@ -1464,12 +1475,12 @@ PAGES.tests=async function(){
   if(!isSuper())return;const d=D.find(x=>x.id===b.dataset.gf);if(!d)return;
   if(d.form_url&&!confirm('يوجد Google Form مرتبط بهذا الاختبار. فتحه؟'))return;
   if(d.form_url){window.open(d.form_url,'_blank');return}
-  const em=(prompt('اكتب إيميل Google اللي هيكون محرر للفورم')||'').trim();if(!em)return;
+  const ein=document.querySelector('#main input[data-fe="'+d.id+'"]');const em=((ein&&ein.value)||d.editor_email||'').trim();if(!em){st.msg='اكتب إيميل المحرر في خانة «إيميل المحرر» جنب رابط الفورم الأول، بعدين اضغط رفع';PAGES.tests();return}
   b.disabled=true;b.textContent='جارٍ الإنشاء…';
   const call=async()=>{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;
    const r=await fetch('https://script.google.com/macros/s/AKfycbyvL3XAqWdLwaBfKJbCjlBo4wbNRIcjnD_CrujhDC8gAZgWZ4oqjBmUJMH57gGCGbU2GQ/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tk,code:d.code,editor:em})});return r.json()};
   let j;try{j=await call();if(j&&j.e==='auth'){await sb.auth.refreshSession();j=await call()}}catch(e){j={ok:false,e:'net'}}
-  if(j&&j.ok){await sb.from('test_defs').update({form_url:j.url}).eq('id',d.id);st.msg=(j.existing?'الفورم موجود بالفعل وتمت إضافة المحرر: ':'تم إنشاء الفورم: ')+j.url}
+  if(j&&j.ok){await sb.from('test_defs').update({form_url:j.url,editor_email:em}).eq('id',d.id);st.msg=(j.existing?'الفورم موجود بالفعل وتمت إضافة المحرر: ':'تم إنشاء الفورم: ')+j.url}
   else st.msg='تعذر إنشاء الفورم ('+((j&&(j.e||j.m))||'?')+')';
   PAGES.tests();
  });
@@ -2049,7 +2060,7 @@ document.addEventListener('click',function(ev){
   if(b.closest('#psm-w,#psm-cf,#qr_ov'))return null;
   if(SKIP.test(txt)&&!DEL_TXT.test(txt))return null;
   if(DEL_IDS.includes(b.id)||b.hasAttribute('data-del')||b.hasAttribute('data-x')||b.classList.contains('pl_del')||/masterRemove|masterDelete|deleteRow|delRow/.test(oc)||DEL_TXT.test(txt)||/🗑/.test(txt))return 'del';
-  if(b.hasAttribute('data-fs')||b.hasAttribute('data-ta')||SAVE_IDS.includes(b.id)||(b.id==='rc_ok'&&window.__psmEditCtx))return 'edit';
+  if(b.hasAttribute('data-fs')||SAVE_IDS.includes(b.id)||(b.id==='rc_ok'&&window.__psmEditCtx))return 'edit';
   return null;
  }
  document.addEventListener('click',function(ev){
