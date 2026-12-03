@@ -719,7 +719,7 @@ async function htmlToPdf(html,name){
   doc.save(name||'report.pdf');
  }finally{fr.remove()}
 }
-window.htmlToPdf=htmlToPdf;
+if(window.PSM_PDF_ON)window.htmlToPdf=htmlToPdf;
 /* ---------- pages ---------- */
 const PAGES={
 async home(){
