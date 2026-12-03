@@ -12,6 +12,8 @@ body{font-family:'Cairo',Tahoma,system-ui,sans-serif;background:var(--bg);color:
 .wrap{max-width:680px;margin:0 auto;padding:0 14px 96px}
 header{background:linear-gradient(135deg,var(--nv),var(--nv2));color:#fff;padding:22px 18px 26px;border-radius:0 0 26px 26px;box-shadow:0 10px 26px rgba(11,42,74,.18);position:relative;overflow:hidden}
 header:after{content:"";position:absolute;inset:auto -40px -70px auto;width:200px;height:200px;background:radial-gradient(circle,rgba(201,162,39,.35),transparent 65%);border-radius:50%}
+.lgo{display:block;margin:0 auto 10px;width:84px;height:84px;border-radius:50%;border:3px solid #d4a93a;background:#fff;object-fit:cover}
+header{text-align:center}
 .h1{font-size:20px;font-weight:800;margin:0 0 4px}
 .sub{font-size:13px;opacity:.85;margin:0}
 .badge{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:999px;font-size:12px;margin-top:10px}
@@ -55,7 +57,7 @@ const SEC={GSR:'متطلبات السلامة الخاصة بالهيئة',EQR:'
 const KIND={pre:'اختبار قبلي',post:'اختبار بعدي'};
 const AUD={hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'};
 let DEF=null,QS=[],ANS={};
-function head(t,s,b){return '<header><div class="h1">'+esc(t)+'</div><p class="sub">'+esc(s)+'</p>'+(b?'<div class="badge">'+esc(b)+'</div>':'')+'</header>'}
+function head(t,s,b){return '<header><img class="lgo" src="logo.jpg" alt="إدارة سلامة المرضى"><div class="h1">'+esc(t)+'</div><p class="sub">'+esc(s)+'</p>'+(b?'<div class="badge">'+esc(b)+'</div>':'')+'</header>'}
 function fail(m){A.innerHTML=head('اختبار معايير جهار','تعذر فتح الاختبار')+'<div class="wrap"><div class="card"><div class="err">'+esc(m)+'</div></div></div>'}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 async function boot(){
