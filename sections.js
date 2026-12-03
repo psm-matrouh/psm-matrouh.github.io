@@ -1774,6 +1774,7 @@ document.addEventListener('click',function(ev){
   const tr=b.closest('tr');
   if(tr){t=[...tr.children].slice(0,3).map(c=>c.innerText.replace(/\s+/g,' ').trim()).filter(Boolean).join(' - ')}
   if(!t){const c=b.closest('.card,.mbody,.modal');const h=c&&c.querySelector('h1,h2,h3,b,.ttl');if(h)t=h.innerText.replace(/\s+/g,' ').trim()}
+  if(!t){let p=b.parentElement;for(let i=0;i<5&&p&&!t;i++,p=p.parentElement){const h=p.querySelector('.fname,.name,.ttl,.title,h4,h3,h2,strong');if(h&&!h.contains(b)&&h.innerText.trim())t=h.innerText.replace(/\s+/g,' ').trim()}}
   if(!t)t=(b.dataset&&(b.dataset.dc||b.dataset.dn))||b.innerText.replace(/\s+/g,' ').trim();
   return t.slice(0,110);
  }
