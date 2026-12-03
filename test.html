@@ -59,11 +59,11 @@ function head(t,s,b){return '<header><div class="h1">'+esc(t)+'</div><p class="s
 function fail(m){A.innerHTML=head('اختبار معايير جهار','تعذر فتح الاختبار')+'<div class="wrap"><div class="card"><div class="err">'+esc(m)+'</div></div></div>'}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 async function boot(){
-  const code=new URLSearchParams(location.search).get('t');
+  let code=new URLSearchParams(location.search).get('t');if(code){try{code=decodeURIComponent(code)}catch(e){}code=code.replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()}
   if(!code){fail('اللينك غير مكتمل. اطلب لينك الاختبار من إدارة سلامة المرضى.');return}
   A.innerHTML=head('اختبار معايير جهار','جارٍ التحميل…');
   const r=await sb.from('test_defs').select('*').eq('code',code).eq('active',true).maybeSingle();
-  if(r.error||!r.data){fail('الاختبار غير موجود أو متوقف. راجع اللينك مع الإدارة.');return}
+  if(r.error||!r.data){fail('الاختبار غير موجود أو متوقف. راجع اللينك مع الإدارة. (كود: '+code+')');return}
   DEF=r.data; await loadQuestions();
   if(!QS.length){fail('لا توجد أسئلة متاحة لهذا الاختبار حاليًا.');return}
   renderIntro();
