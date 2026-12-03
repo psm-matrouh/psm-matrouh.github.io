@@ -1208,6 +1208,36 @@ async function resUI(st){
  }
  load();
 }
+PAGES.sys=async function(){
+ const M=document.getElementById('main');
+ if(!isSuper()){M.innerHTML=title('🩺 حالة النظام','')+'<div class="card">هذا القسم متاح للماستر أدمن والسوبر أدمن فقط.</div>';return}
+ M.innerHTML=title('🩺 حالة النظام','<button class="btn sm ghost" id="sy_re">تحديث</button>')+'<div class="card" id="sy_b">جارٍ الفحص…</div>';
+ document.getElementById('sy_re').onclick=()=>PAGES.sys();
+ const ago=t=>{if(!t)return null;const h=(Date.now()-new Date(t).getTime())/36e5;return h<1?Math.max(1,Math.round(h*60))+' دقيقة':h<48?Math.round(h)+' ساعة':Math.round(h/24)+' يوم'},hrs=t=>t?(Date.now()-new Date(t).getTime())/36e5:1e9;
+ const row=(ok,name,val,note)=>'<tr><td style="width:34px;font-size:20px">'+(ok===true?'🟢':ok===false?'🔴':'🟡')+'</td><td style="font-weight:700">'+name+'</td><td>'+val+'</td><td style="color:#6b7a99;font-size:12.5px">'+(note||'')+'</td></tr>';
+ const out=[];
+ let t0=Date.now(),st=null,err=null;
+ try{const r=await sb.rpc('sys_status');if(r.error)err=r.error.message;else st=r.data}catch(e){err=String(e)}
+ const ms=Date.now()-t0;
+ out.push(row(!err,'قاعدة البيانات (Supabase)',err?('لا تستجيب: '+esc(err)):('تعمل — زمن الرد '+ms+' م.ث'),'لو وقفت المشروع المجاني يحتاج Restore من لوحة Supabase'));
+ let site=null;try{const r=await fetch('quality.html',{method:'HEAD',cache:'no-store'});site=r.ok}catch(e){site=false}
+ out.push(row(site,'الموقع (GitHub Pages)',site?'يعمل':'لا يستجيب',''));
+ if(st){
+  const mb=Math.round(st.db_bytes/1048576),pc=Math.round(mb/5);
+  out.push(row(pc<70?true:pc<90?null:false,'حجم قاعدة البيانات',mb+' MB من 500 MB ('+pc+'%)','أكبر الجداول: '+(st.top||[]).map(x=>esc(x.name)+' '+Math.round(x.bytes/1048576*10)/10+'MB').join('، ')));
+  out.push(row(true,'الجداول / المستخدمون',st.tables+' جدول — '+st.users+' مستخدم',''));
+  const b=(st.beats||{}).backup,bm=(st.beats||{}).backup_manual;
+  const last=[b&&b.at,bm&&bm.at].filter(Boolean).sort().pop();
+  out.push(row(last?hrs(last)<8*24:null,'آخر نسخة احتياطية',last?('منذ '+ago(last)):'لم تُسجل بعد في هذه الشاشة','النسخة الأسبوعية في Drive: PSM-Data-Backups (الأحدث يظهر هنا بعد تفعيل التسجيل)'));
+ }
+ try{
+  const r=await fetch('https://api.github.com/repos/psm-matrouh/psm-matrouh.github.io/actions/workflows/keepalive.yml/runs?per_page=5');
+  const j=await r.json();const w=(j.workflow_runs||[]);const l=w[0];
+  if(l){const age=hrs(l.updated_at);out.push(row(l.conclusion==='success'&&age<30,'فحص التشغيل الدوري (مرتين يوميًا)',(l.conclusion==='success'?'آخر فحص ناجح':'آخر فحص: '+esc(l.conclusion||l.status))+' — منذ '+ago(l.updated_at),'GitHub Actions — يرسل إيميل لصاحب الحساب عند الفشل'))}
+  else out.push(row(null,'فحص التشغيل الدوري','لا توجد نتائج بعد',''));
+ }catch(e){out.push(row(null,'فحص التشغيل الدوري','تعذر قراءة النتيجة',''))}
+ document.getElementById('sy_b').innerHTML='<table class="t"><tbody>'+out.join('')+'</tbody></table><div style="font-size:12px;color:#6b7a99;margin-top:10px">الخطة المجانية لا تضمن عدم التوقف. أحمر = يحتاج تدخل. أصفر = غير معروف.</div>';
+};
 PAGES.tests=async function(){
  const M=$('#main');
  if(!isSuper()){M.innerHTML=title('📝 الاختبارات','')+'<div class="card">هذا القسم متاح للماستر أدمن والسوبر أدمن فقط.</div>';return}
