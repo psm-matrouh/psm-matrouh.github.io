@@ -1,6 +1,6 @@
 /* PSM Matrouh service worker - caches ONLY the static app shell.
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response. */
-const CACHE = 'psm-shell-v10';
+const CACHE = 'psm-shell-v11';
 const SHELL = [
   'quality.html',
   'sections.js',
@@ -41,13 +41,19 @@ self.addEventListener('fetch', e => {
   // Page navigations: network first, offline fallback page when there is no network.
   if (e.request.mode === 'navigate') {
     e.respondWith(
-      fetch(e.request)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put('quality.html', copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match(e.request).then(r => r || caches.match('offline.html')))
+      caches.match(e.request, {ignoreSearch: true}).then(hit => {
+        const net = fetch(e.request)
+          .then(res => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+              caches.open(CACHE).then(c => c.put('quality.html', res.clone())).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => hit || caches.match('offline.html'));
+        return hit || net;
+      })
     );
     return;
   }
@@ -55,10 +61,13 @@ self.addEventListener('fetch', e => {
   // App code (html/js): network first so a new deploy is used immediately, cache only as offline fallback.
   if (/\.(js|html)$/.test(url.pathname)) {
     e.respondWith(
-      fetch(e.request).then(res => {
-        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
-        return res;
-      }).catch(() => caches.match(e.request).then(r => r || caches.match('offline.html')))
+      caches.match(e.request).then(hit => {
+        const net = fetch(e.request).then(res => {
+          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
+          return res;
+        }).catch(() => hit || caches.match('offline.html'));
+        return hit || net;
+      })
     );
     return;
   }
