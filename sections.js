@@ -1140,7 +1140,7 @@ PAGES.tests=async function(){
  const M=$('#main');
  if(!isSuper()){M.innerHTML=title('📝 الاختبارات','')+'<div class="card">هذا القسم متاح للماستر أدمن والسوبر أدمن فقط.</div>';return}
  const st=PAGES._t=PAGES._t||{tab:'build',sec:'GSR',kind:'pre',aud:'hospital',n:10,sel:null,pool:null,msg:''};
- const SECT=['GSR','EQR','OGM'];
+ let SECT=['GSR','EQR','OGM'];try{const sr=await sb.rpc('test_sections');if(sr.data&&sr.data.length)SECT=[...new Set(['GSR','EQR','OGM'].concat(sr.data))]}catch(e){}
  const KIND=[['pre','قبلي'],['post','بعدي']];
  const AUD=[['hospital','المستشفيات'],['phc','وحدات الرعاية الأولية']];
  const code=()=>((st.aud==='hospital'?'H':'P')+'-'+st.sec+'-'+st.kind.toUpperCase());
@@ -1172,7 +1172,7 @@ PAGES.tests=async function(){
   </div>`;
   if(st.sel&&st.sel.length){
    body+=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>م</th><th>المعيار</th><th>السؤال</th><th>الإجابة الصحيحة</th><th></th></tr></thead><tbody>${
-    st.sel.map((q,i)=>`<tr><td>${i+1}</td><td>${esc(q.std)}</td><td style="text-align:right">${esc(q.q)}</td><td style="text-align:right">${esc(q.a)}<div style="font-size:11px;color:var(--mut);max-width:280px">${esc(q.rationale||'')}</div></td><td><button class="btn sm ghost" data-swap="${i}">تبديل</button></td></tr>`).join('')}</tbody></table></div>
+    st.sel.map((q,i)=>`<tr><td>${i+1}</td><td style="direction:ltr">${esc(String(q.std||'').replace('.','')+(q.eoc?'.ACT'+String(q.eoc).padStart(2,'0'):''))}</td><td style="text-align:right">${esc(q.q)}</td><td style="text-align:right">${esc(q.a)}<div style="font-size:11px;color:var(--mut);max-width:280px">${esc(q.rationale||'')}</div></td><td><button class="btn sm ghost" data-swap="${i}">تبديل</button></td></tr>`).join('')}</tbody></table></div>
    <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" id="t_save">حفظ ونشر الاختبار</button><button class="btn ghost" id="t_clear">إلغاء</button></div><div id="t_msg" style="margin-top:8px;font-size:13px;color:#1a8f4c;word-break:break-all">${esc(st.msg||'')}</div></div>`;
   } else if(st.msg){
    body+=`<div class="card"><div style="font-size:13px;color:#c0392b">${esc(st.msg)}</div></div>`;
@@ -1195,7 +1195,7 @@ PAGES.tests=async function(){
   const n=Math.max(1,Math.min(50,st.n||10));
   const {data,error}=await sb.rpc('test_draw',{p_section:st.sec,p_audience:st.aud,p_n:n});
   if(error||!data||!data.length){st.msg='لا توجد أسئلة كافية في بنك هذا القسم';PAGES.tests();return}
-  st.sel=data.map(it=>({id:it.id,std:it.std,q:it.q,opts:it.opts,a:it.opts[it.correct],rationale:it.rationale}));
+  st.sel=data.map(it=>({id:it.id,std:it.std,eoc:it.eoc,q:it.q,opts:it.opts,a:it.opts[it.correct],rationale:it.rationale}));
   PAGES.tests();
  };
  if(g('t_reset'))g('t_reset').onclick=async()=>{
@@ -1211,7 +1211,7 @@ PAGES.tests=async function(){
   const {data,error}=await sb.rpc('test_draw',{p_section:st.sec,p_audience:st.aud,p_n:1,p_exclude:used});
   if(error||!data||!data.length){st.msg='لا توجد أسئلة بديلة متاحة في هذا القسم';PAGES.tests();return}
   const it=data[0];
-  st.sel[i]={id:it.id,std:it.std,q:it.q,opts:it.opts,a:it.opts[it.correct],rationale:it.rationale};
+  st.sel[i]={id:it.id,std:it.std,eoc:it.eoc,q:it.q,opts:it.opts,a:it.opts[it.correct],rationale:it.rationale};
   PAGES.tests();
  });
  if(g('t_save'))g('t_save').onclick=async()=>{
