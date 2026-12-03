@@ -1738,7 +1738,7 @@ window.PSM_SECT=new Promise(function(res){
  function lab(th){var s=th.querySelector('span');var t=(s?s.textContent:th.textContent)||'';return t.replace(/\s+/g,' ').trim()}
  function mobify(){
   if(innerWidth>640)return;
-  if(!/^#(perm|kfu)/.test(location.hash))return;
+  if(!/^#(perm|kfu|kpig)/.test(location.hash))return;
   var main=document.getElementById('main');if(!main)return;
   [].slice.call(main.querySelectorAll('table')).forEach(function(t){
    if(t.dataset.mob==='1')return;
@@ -1758,7 +1758,7 @@ window.PSM_SECT=new Promise(function(res){
     head.appendChild(nameBox);
     var rest=tds.slice(1);
     var lastTh=ths[ths.length-1]?lab(ths[ths.length-1]):'';
-    if(/المكتمل/.test(lastTh)&&rest.length){
+    if(/مكتمل/.test(lastTh)&&rest.length){
      var sum=rest.pop();var badge=document.createElement('div');
      badge.style.cssText='background:#eef4ff;color:#0f3270;border-radius:999px;padding:3px 10px;font-size:12.5px;white-space:nowrap;font-weight:800';
      badge.appendChild(sum);head.appendChild(badge);
@@ -1769,8 +1769,9 @@ window.PSM_SECT=new Promise(function(res){
      var note=document.createElement('div');note.style.cssText='font-size:12.5px;color:#6b7a99';
      note.textContent='كل الوحدات مفعّلة (صلاحية ثابتة)';card.appendChild(note);wrap.appendChild(card);return;
     }
+    var isKpi=/اكتمال المؤشرات/.test(document.getElementById('main').innerText);
     var grid=document.createElement('div');
-    grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';
+    grid.style.cssText='display:grid;grid-template-columns:'+(isKpi?'repeat(3,1fr)':'1fr 1fr')+';gap:6px';
     rest.forEach(function(td,i){
      var box=document.createElement('div');
      box.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f7faff;border-radius:10px;padding:6px 8px;font-size:12px;color:#33415c';
