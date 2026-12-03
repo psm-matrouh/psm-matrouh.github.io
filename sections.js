@@ -1789,6 +1789,7 @@ document.addEventListener('click',function(ev){
  document.addEventListener('click',function(ev){
   const b=ev.target.closest&&ev.target.closest('button,a.btn,[onclick]');
   if(!b)return;
+  if(b.tagName!=='BUTTON'&&!(b.tagName==='A'&&b.classList.contains('btn'))&&(b.innerText||'').length>40)return;
   if(b.hasAttribute('data-e')){window.__psmEditCtx=true;return}
   if(b.classList.contains('mclose')||(b.getAttribute('onclick')||'').indexOf('closeModal')>=0){window.__psmEditCtx=false;return}
   if(window.__psmOK)return;
