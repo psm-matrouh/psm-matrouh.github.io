@@ -682,6 +682,44 @@ async function buildReport(fid,m){
  finally{btn.disabled=false}
 }
 
+/* generic report -> PDF (client-side, no print dialog, no browser headers) */
+async function htmlToPdf(html,name){
+ await loadPdfLibs();
+ const land=/size:A4\s+landscape/i.test(html);
+ const W=land?1123:794;
+ const fr=document.createElement('iframe');
+ fr.setAttribute('aria-hidden','true');
+ fr.style.cssText='position:fixed;left:-12000px;top:0;border:0;width:'+W+'px;height:600px;background:#fff;z-index:-1';
+ document.body.appendChild(fr);
+ try{
+  await new Promise(res=>{fr.onload=()=>res();fr.srcdoc=html;setTimeout(res,2500)});
+  const d=fr.contentDocument;
+  try{await Promise.all([].slice.call(d.images).map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})))}catch(e){}
+  await new Promise(r=>setTimeout(r,350));
+  const body=d.body;
+  const H=Math.max(body.scrollHeight,d.documentElement.scrollHeight,300);
+  fr.style.height=H+'px';
+  await new Promise(r=>setTimeout(r,250));
+  const canvas=await window.html2canvas(body,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:W,width:W,height:H});
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:land?'landscape':'portrait'});
+  const pw=land?297:210, ph=land?210:297;
+  const pxPerPage=Math.floor(canvas.width*ph/pw);
+  const ctx=canvas.getContext('2d');
+  const blank=y=>{const dd=ctx.getImageData(0,y,canvas.width,1).data;let n=0;for(let i=0;i<dd.length;i+=4){if(dd[i]<245||dd[i+1]<245||dd[i+2]<245)n++}return n<canvas.width*0.02};
+  let y=0,first=true;
+  while(y<canvas.height){
+   let cut=Math.min(pxPerPage,canvas.height-y);
+   if(y+cut<canvas.height){for(let k=0;k<140;k++){const yy=y+cut-k;if(yy>y+cut*0.6&&blank(yy)){cut=cut-k;break}}}
+   const t=document.createElement('canvas');t.width=canvas.width;t.height=cut;
+   t.getContext('2d').drawImage(canvas,0,y,canvas.width,cut,0,0,canvas.width,cut);
+   if(!first)doc.addPage();first=false;
+   doc.addImage(t.toDataURL('image/jpeg',0.93),'JPEG',0,0,pw,cut*pw/canvas.width);
+   y+=cut;
+  }
+  doc.save(name||'report.pdf');
+ }finally{fr.remove()}
+}
+window.htmlToPdf=htmlToPdf;
 /* ---------- pages ---------- */
 const PAGES={
 async home(){
