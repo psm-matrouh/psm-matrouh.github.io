@@ -1143,7 +1143,8 @@ PAGES.tests=async function(){
  let SECT=['GSR','EQR','OGM'];try{const sr=await sb.rpc('test_sections');if(sr.data&&sr.data.length)SECT=[...new Set(['GSR','EQR','OGM'].concat(sr.data))]}catch(e){}
  const KIND=[['pre','قبلي'],['post','بعدي']];
  const AUD=[['hospital','المستشفيات'],['phc','وحدات الرعاية الأولية']];
- const code=()=>((st.aud==='hospital'?'H':'P')+'-'+st.sec+'-'+st.kind.toUpperCase());
+ const mkId=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return (st.aud==='hospital'?'H':'P')+'-'+st.sec+'-'+p(d.getMonth()+1)+p(d.getDate())+p(d.getHours())+p(d.getMinutes())};
+ const code=()=>(st.exam?st.exam.id:'');
  const base=location.origin+location.pathname.replace(/[^\/]*$/,'');
  const site=cd=>base+'test.html?t='+encodeURIComponent(cd);
  const {data:defs}=await sb.from('test_defs').select('*').order('code');
@@ -1154,40 +1155,42 @@ PAGES.tests=async function(){
  const tabs=`<div style="display:flex;gap:6px;margin:0 0 10px"><button class="btn sm ${st.tab==='build'?'gold':'ghost'}" data-t="build">بناء الاختبار</button><button class="btn sm ${st.tab==='res'?'gold':'ghost'}" data-t="res">النتائج (${R.length})</button></div>`;
  let body='';
  if(st.tab==='build'){
-  const cur=D.find(x=>x.code===code());
   body=`<div class="card">
    <b style="display:block;margin-bottom:8px">إنشاء / تعديل اختبار</b>
    <div style="display:flex;gap:8px;flex-wrap:wrap">
      ${sel('t_sec',SECT.map(s=>[s,s]),st.sec,'القسم')}
-     ${sel('t_kind',KIND,st.kind,'نوع الاختبار')}
+     <div class="f"><label>اسم الاختبار (اختياري)</label><input id="t_lbl" value="${esc(st.lbl||'')}" placeholder="مثال: تدريب أبريل" style="width:170px"></div>
      ${sel('t_aud',AUD,st.aud,'الفئة')}
      <div class="f"><label>عدد الأسئلة</label><input id="t_n" type="number" min="1" max="50" value="${st.n}" style="width:90px"></div>
    </div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
      <button class="btn gold" id="t_gen">توليد الأسئلة</button>
      <button class="btn ghost" id="t_reset">تصفير التدوير</button>
-     ${cur&&cur.questions?`<button class="btn ghost" id="t_load">تحميل الأسئلة المحفوظة</button>`:''}
    </div>
-   <div style="font-size:13px;color:var(--mut);margin-top:6px">كود الاختبار: <b>${esc(code())}</b> ${cur?'— محفوظ':'— غير محفوظ'}</div>
+   <div style="font-size:13px;color:var(--mut);margin-top:6px">الاختيار قبلي أو بعدي يتم وقت النشر. نفس الأسئلة تُنشر مرة قبلي ومرة بعدي برابطين منفصلين.${st.exam?' — كود الامتحان الحالي: <b>'+esc(st.exam.id)+'</b>':''}</div>
   </div>`;
   if(st.sel&&st.sel.length){
    body+=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>م</th><th>المعيار</th><th>السؤال</th><th>الاختيارات (✔ = الصحيحة)</th><th></th></tr></thead><tbody>${
-    st.sel.map((q,i)=>`<tr><td>${i+1}</td><td style="direction:ltr">${esc(String(q.std||'').replace('.','')+(q.eoc?'.ACT'+String(q.eoc).padStart(2,'0'):''))}</td><td style="text-align:right">${esc(q.q)}</td><td style="text-align:right;min-width:300px">${(q.opts||[]).map((o,k)=>`<div style="padding:3px 6px;margin:2px 0;border-radius:6px;font-size:13px;${o===q.a?'background:#e6f6ec;color:#17693a;font-weight:700':'background:#f6f7fa'}">${o===q.a?'✔ ':(k+1)+'. '}${esc(o)}</div>`).join('')}<div style="font-size:11px;color:var(--mut);margin-top:4px">${esc(q.rationale||'')}</div></td><td><button class="btn sm ghost" data-swap="${i}">تبديل</button></td></tr>`).join('')}</tbody></table></div>
-   <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" id="t_save">حفظ ونشر الاختبار</button><button class="btn ghost" id="t_clear">إلغاء</button></div><div id="t_msg" style="margin-top:8px;font-size:13px;color:#1a8f4c;word-break:break-all">${esc(st.msg||'')}</div></div>`;
+    st.sel.map((q,i)=>`<tr><td>${i+1}</td><td style="direction:ltr">${esc(String(q.std||'').replace('.','')+(q.eoc?'.ACT'+String(q.eoc).padStart(2,'0'):''))}</td><td style="text-align:right;white-space:pre-line">${esc(q.q)}</td><td style="text-align:right;min-width:300px">${(q.opts||[]).map((o,k)=>`<div style="padding:3px 6px;margin:2px 0;border-radius:6px;font-size:13px;${o===q.a?'background:#e6f6ec;color:#17693a;font-weight:700':'background:#f6f7fa'}">${o===q.a?'✔ ':(k+1)+'. '}${esc(o)}</div>`).join('')}<div style="font-size:11px;color:var(--mut);margin-top:4px">${esc(q.rationale||'')}</div></td><td><button class="btn sm ghost" data-swap="${i}">تبديل</button></td></tr>`).join('')}</tbody></table></div>
+   <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" id="t_save_pre">نشر كاختبار قبلي</button><button class="btn gold" id="t_save_post">نشر كاختبار بعدي</button><button class="btn ghost" id="t_clear">إلغاء</button></div><div id="t_msg" style="margin-top:8px;font-size:13px;color:#1a8f4c;word-break:break-all">${esc(st.msg||'')}</div></div>`;
   } else if(st.msg){
    body+=`<div class="card"><div style="font-size:13px;color:${/تعذر/.test(st.msg)?'#c0392b':'#1a8f4c'}">${esc(st.msg)}</div></div>`;
   }
   body+=`<div class="card" style="overflow:auto"><b>الاختبارات المنشأة</b><table class="t" style="margin-top:8px"><thead><tr><th>الكود</th><th>العنوان</th><th>عدد الأسئلة</th><th>رابط الموقع</th><th>رابط Google Form</th><th>نشط</th><th></th></tr></thead><tbody>${
-   (D.length?D.map(d=>`<tr><td>${esc(d.code)}</td><td style="text-align:right">${esc(d.title)}</td><td>${d.n_questions}</td><td><button class="btn sm ghost" data-cp="${esc(site(d.code))}">نسخ الرابط</button></td><td style="min-width:240px"><input data-fu="${d.id}" value="${esc(d.form_url||'')}" placeholder="https://forms.gle/..." style="width:100%;direction:ltr;font-size:12px"><div style="display:flex;gap:4px;margin-top:4px"><button class="btn sm gold" data-fs="${d.id}">حفظ</button>${d.form_url?`<button class="btn sm ghost" data-cp="${esc(d.form_url)}">نسخ</button>`:''}</div></td><td><button class="btn sm ${d.active?'gold':'ghost'}" data-ta="${d.id}" data-av="${d.active?1:0}">${d.active?'✔ نشط':'متوقف'}</button></td><td><button class="btn sm ghost" style="color:#c0392b" data-del="${d.id}" data-dc="${esc(d.code)}">حذف</button></td></tr>`).join(''):'<tr><td colspan="7">لا توجد اختبارات</td></tr>')}</tbody></table></div>`;
+   (D.length?D.map(d=>`<tr><td>${esc(d.code)}</td><td style="text-align:right">${esc(d.title)} <span style="font-size:11px;padding:1px 6px;border-radius:8px;background:${d.kind==='post'?'#e6f6ec':'#e8eefb'}">${d.kind==='post'?'بعدي':'قبلي'}</span></td><td>${d.n_questions}</td><td><button class="btn sm ghost" data-cp="${esc(site(d.code))}">نسخ الرابط</button></td><td style="min-width:240px"><input data-fu="${d.id}" value="${esc(d.form_url||'')}" placeholder="https://forms.gle/..." style="width:100%;direction:ltr;font-size:12px"><div style="display:flex;gap:4px;margin-top:4px"><button class="btn sm gold" data-fs="${d.id}">حفظ</button>${d.form_url?`<button class="btn sm ghost" data-cp="${esc(d.form_url)}">نسخ</button>`:''}</div></td><td><button class="btn sm ${d.active?'gold':'ghost'}" data-ta="${d.id}" data-av="${d.active?1:0}">${d.active?'✔ نشط':'متوقف'}</button></td><td><button class="btn sm ghost" style="color:#c0392b" data-del="${d.id}" data-dc="${esc(d.code)}">حذف</button></td></tr>`).join(''):'<tr><td colspan="7">لا توجد اختبارات</td></tr>')}</tbody></table></div>`;
  } else {
   body=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>التاريخ</th><th>الاختبار</th><th>الاسم</th><th>المنشأة</th><th>الدرجة</th></tr></thead><tbody>${
-   R.length?R.map(r=>`<tr><td>${esc(String(r.created_at||'').slice(0,16).replace('T',' '))}</td><td>${esc(r.def_code)}</td><td>${esc(r.taker_name)}</td><td>${esc(r.facility_name)}</td><td>${r.score}/${r.total}</td></tr>`).join(''):'<tr><td colspan="5">لا توجد نتائج بعد</td></tr>'}</tbody></table></div>`;
+   R.length?R.map(r=>{const dd=D.find(x=>x.code===r.def_code);return `<tr><td>${esc(String(r.created_at||'').slice(0,16).replace('T',' '))}</td><td>${esc(r.def_code)} <span style="font-size:11px;color:var(--mut)">${dd?(dd.kind==='post'?'بعدي':'قبلي'):''}</span></td><td>${esc(r.taker_name)}</td><td>${esc(r.facility_name)}</td><td>${r.score}/${r.total}</td></tr>`}).join(''):'<tr><td colspan="5">لا توجد نتائج بعد</td></tr>'}</tbody></table></div>`;
+  const ex={};R.forEach(r=>{const dd=D.find(x=>x.code===r.def_code);if(!dd||!dd.exam_id||!r.total)return;const e=ex[dd.exam_id]=ex[dd.exam_id]||{t:dd.title,pre:[],post:[]};(dd.kind==='post'?e.post:e.pre).push(r.score/r.total*100)});
+  const av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+  const exr=Object.keys(ex).filter(k=>ex[k].pre.length||ex[k].post.length);
+  if(exr.length)body+=`<div class="card" style="overflow:auto"><b>مقارنة قبلي / بعدي لنفس الامتحان</b><table class="t" style="margin-top:8px"><thead><tr><th>الامتحان</th><th>قبلي (عدد)</th><th>قبلي %</th><th>بعدي (عدد)</th><th>بعدي %</th><th>الفرق</th></tr></thead><tbody>${exr.map(k=>{const e=ex[k],a=av(e.pre),b=av(e.post);return `<tr><td style="direction:ltr">${esc(k)}</td><td>${e.pre.length}</td><td>${a==null?'-':a+'%'}</td><td>${e.post.length}</td><td>${b==null?'-':b+'%'}</td><td>${a!=null&&b!=null?((b-a>0?'+':'')+(b-a)+'%'):'-'}</td></tr>`}).join('')}</tbody></table></div>`;
  }
  M.innerHTML=title('📝 الاختبارات','<span style="font-size:13px;color:var(--mut)">بناء الاختبارات ونتائجها</span>')+tabs+body;
  document.querySelectorAll('#main button[data-t]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;PAGES.tests()});
  const g=id=>document.getElementById(id);
  if(g('t_sec'))g('t_sec').onchange=e=>{st.sec=e.target.value;PAGES.tests()};
- if(g('t_kind'))g('t_kind').onchange=e=>{st.kind=e.target.value;PAGES.tests()};
+ if(g('t_lbl'))g('t_lbl').onchange=e=>{st.lbl=e.target.value.trim()};
  if(g('t_aud'))g('t_aud').onchange=e=>{st.aud=e.target.value;PAGES.tests()};
  if(g('t_n'))g('t_n').onchange=e=>{st.n=Math.max(1,Math.min(50,+e.target.value||10))};
  if(g('t_gen'))g('t_gen').onclick=async()=>{
@@ -1196,6 +1199,7 @@ PAGES.tests=async function(){
   const {data,error}=await sb.rpc('test_draw',{p_section:st.sec,p_audience:st.aud,p_n:n});
   if(error||!data||!data.length){st.msg='لا توجد أسئلة كافية في بنك هذا القسم';PAGES.tests();return}
   st.sel=data.map(it=>({id:it.id,std:it.std,eoc:it.eoc,q:it.q,opts:it.opts,a:it.opts[it.correct],rationale:it.rationale}));
+  st.exam={id:mkId()};
   PAGES.tests();
  };
  if(g('t_reset'))g('t_reset').onclick=async()=>{
@@ -1203,8 +1207,7 @@ PAGES.tests=async function(){
   st.msg=error?('تعذر التصفير: '+error.message):('تم تصفير التدوير لهذا القسم — السحب القادم يبدأ من البنك كاملًا ('+(data||0)+' سجل مستخدم أزيل)');
   PAGES.tests();
  };
- if(g('t_load'))g('t_load').onclick=()=>{const cur=D.find(x=>x.code===code());if(cur&&cur.questions){st.sel=cur.questions;st.msg='';PAGES.tests()}};
- if(g('t_clear'))g('t_clear').onclick=()=>{st.sel=null;st.msg='';PAGES.tests()};
+ if(g('t_clear'))g('t_clear').onclick=()=>{st.sel=null;st.exam=null;st.msg='';PAGES.tests()};
  document.querySelectorAll('#main button[data-swap]').forEach(b=>b.onclick=async()=>{
   const i=+b.dataset.swap;
   const used=(st.sel||[]).map(x=>x.id).filter(Boolean);
@@ -1214,15 +1217,20 @@ PAGES.tests=async function(){
   st.sel[i]={id:it.id,std:it.std,eoc:it.eoc,q:it.q,opts:it.opts,a:it.opts[it.correct],rationale:it.rationale};
   PAGES.tests();
  });
- if(g('t_save'))g('t_save').onclick=async()=>{
-  const cd=code();
-  const tt=st.sec+' '+({pre:'قبلي',post:'بعدي'})[st.kind]+' - '+({hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'})[st.aud];
-  const row={code:cd,title:tt,section:st.sec,kind:st.kind,audience:st.aud,n_questions:st.sel.length,questions:st.sel,active:true};
+ const pub=async kind=>{
+  if(!st.sel||!st.sel.length||!st.exam)return;
+  const lblEl=g('t_lbl');if(lblEl)st.lbl=lblEl.value.trim();
+  const cd=st.exam.id+'-'+kind.toUpperCase();
+  const KL={pre:'قبلي',post:'بعدي'};
+  const tt=(st.lbl?st.lbl+' - ':'')+st.sec+' '+KL[kind]+' - '+({hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'})[st.aud];
+  const row={code:cd,title:tt,section:st.sec,kind:kind,audience:st.aud,n_questions:st.sel.length,questions:st.sel,active:true,exam_id:st.exam.id};
   const ex=D.find(x=>x.code===cd);
   const r=ex?await sb.from('test_defs').update(row).eq('id',ex.id):await sb.from('test_defs').insert(Object.assign({created_by:me&&me.id},row));
-  st.msg=r.error?('تعذر الحفظ: '+r.error.message):('تم الحفظ ✔ رابط الاختبار: '+site(cd));
+  st.msg=r.error?('تعذر الحفظ: '+r.error.message):('تم النشر كاختبار '+KL[kind]+' ✔ رابط الاختبار: '+site(cd));
   PAGES.tests();
  };
+ if(g('t_save_pre'))g('t_save_pre').onclick=()=>pub('pre');
+ if(g('t_save_post'))g('t_save_post').onclick=()=>pub('post');
  document.querySelectorAll('#main button[data-fs]').forEach(b=>b.onclick=async()=>{
   const id=b.dataset.fs;const inp=document.querySelector('#main input[data-fu="'+id+'"]');const v=(inp&&inp.value||'').trim();
   if(v&&!/^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(v)){alert('الرابط لازم يكون رابط Google Form');return}
