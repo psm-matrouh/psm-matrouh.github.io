@@ -1715,6 +1715,7 @@ function mark(scope,list,msg){
  const host=scope.id==='mb'?scope:(scope.id==='main'?scope:scope);host.insertBefore(b,host.firstChild);
  const f=list[0];if(f&&f.scrollIntoView)f.scrollIntoView({block:'center',behavior:'smooth'});
 }
+window.__psmDirty=new WeakSet();document.addEventListener('input',e=>{if(e.isTrusted&&e.target&&e.target.tagName)window.__psmDirty.add(e.target)},true);document.addEventListener('change',e=>{if(e.isTrusted&&e.target&&e.target.tagName)window.__psmDirty.add(e.target)},true);
 const inInc=()=>/^#inc/.test(location.hash);
 const modalOpen=()=>{const md=document.getElementById('md');return md&&md.style.display!=='none'&&md.style.display!==''&&vis(md)};
 function plansCount(){return document.querySelectorAll('.pl_i[data-k=plan]').length}
@@ -1747,8 +1748,8 @@ document.addEventListener('click',function(ev){
   if(miss.length){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,miss,'أكمل الحقول المطلوبة (باللون الأحمر) قبل الحفظ')}else clear(scope);
  }else{
   if(window.__offAllow){window.__offAllow=false;return}
-  const filled=fl.some(evid);
-  const z=!modalOpen()&&zeroRule();
+  const filled=fl.some(e=>window.__psmDirty.has(e)&&evid(e));
+  const z='';
   if((filled&&miss.length)||z){ev.preventDefault();ev.stopImmediatePropagation();
    const old0=document.getElementById('psm-cf');if(old0)old0.remove();
    const bd=document.createElement('div');bd.id='psm-cf';bd.style.cssText='position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
