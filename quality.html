@@ -1187,7 +1187,7 @@ async function trnPage(){
   '<div class="f" style="margin:0"><label>الشهر</label><input type="month" id="trn_m" value="'+m+'"></div>'+
   (trnSup()?'<div class="f" style="margin:0;min-width:180px"><label>المنشأة</label><select id="trn_f"><option value="all">كل المنشآت</option>'+facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar')).map(f=>'<option value="'+f.id+'"'+(st.fac===f.id?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select></div>':'')+
   '<button class="btn gold" id="trn_add" style="min-height:44px">'+addLabels[st.tab]+'</button>'+
-  '<button class="btn" id="trn_xls" style="min-height:44px">⬇ تصدير Excel</button>'+'<button class="btn" id="trn_prn" style="min-height:44px">🖨 طباعة / PDF</button>'+
+  (trnSup()?'<button class="btn" id="trn_rev" style="min-height:44px" title="مراجعة كل تفاصيل التدريب داخل البرنامج">👁 مراجعة التدريب</button>':'')+'<button class="btn" id="trn_xls" style="min-height:44px">⬇ تصدير Excel</button>'+'<button class="btn" id="trn_prn" style="min-height:44px">🖨 طباعة / PDF</button>'+
   '</div></div>'+
   '<div class="trnc" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px">'+
   chip('جلسات '+pdfMTxt(m),mSessions.length,'#1b4fa3')+chip('إجمالي الحضور',att,'#1b4fa3')+chip('تنفيذ الخطة',planPct===null?'—':planPct+'%',planPct===null?'#6b7a99':pdfCol(planPct))+chip('برامج مسجلة',programs.length,'#1b4fa3')+
@@ -1197,6 +1197,7 @@ async function trnPage(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.tab;trnPage()});
  document.querySelectorAll('select[data-pl]').forEach(sl=>sl.onchange=async e=>{await sb.from('trainings').update({status:e.target.value}).eq('id',sl.dataset.pl)});
  $('#trn_add').onclick=()=>trnAdd(st);
+ const rv=$('#trn_rev');if(rv)rv.onclick=()=>trnXls(st,{view:1,sessions:mSessions,plans:mPlans,programs:programs,needs:mNeeds,evals:mEvals,visits:mVisits});
  $('#trn_xls').onclick=()=>trnXls(st,{sessions:mSessions,plans:mPlans,programs:programs,needs:mNeeds,evals:mEvals,visits:mVisits});
  $('#trn_prn').onclick=()=>window.PSM_XLSX.prnRun(()=>trnXls(st,{sessions:mSessions,plans:mPlans,programs:programs,needs:mNeeds,evals:mEvals,visits:mVisits}));
  document.querySelectorAll('#main button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=files.find(x=>x.id===b.dataset.f);if(f)await trnDl(f)});
@@ -1339,6 +1340,27 @@ function trnAdd(st){
   };
  }
 }
+function trnReview(sheets,MN){
+ const old=document.getElementById('psm-rv');if(old)old.remove();
+ const o=document.createElement('div');o.id='psm-rv';o.dir='rtl';
+ o.style.cssText='position:fixed;inset:0;z-index:9990;background:#f4f7fc;display:flex;flex-direction:column;font-family:Tahoma,Cairo,sans-serif';
+ const close=()=>{o.remove();document.removeEventListener('keydown',kd);window.removeEventListener('hashchange',close)};
+ const kd=e=>{if(e.key==='Escape')close()};
+ document.addEventListener('keydown',kd);window.addEventListener('hashchange',close);
+ const cnt=s=>(s.rows||[]).length;
+ let cur=0;
+ const draw=()=>{
+  const s=sheets[cur];
+  o.innerHTML='<div style="background:#0f3270;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px"><b style="font-size:17px;flex:1">👁 مراجعة التدريب — '+esc(MN)+'</b><button id="rv_x" style="min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#d4a82a;color:#0f3270;font-weight:700;font-size:15px;cursor:pointer">إغلاق ✕</button></div>'+
+  '<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;background:#fff;border-bottom:1px solid #dde5f3">'+sheets.map((x,i)=>'<button data-i="'+i+'" style="min-height:40px;padding:0 14px;border-radius:20px;border:1px solid '+(i===cur?'#0f3270':'#c9d5ec')+';background:'+(i===cur?'#0f3270':'#fff')+';color:'+(i===cur?'#fff':'#0f3270')+';font-weight:700;font-size:14px;cursor:pointer">'+esc(x.sheetName)+' ('+cnt(x)+')</button>').join('')+'</div>'+
+  '<div style="flex:1;overflow:auto;padding:14px"><div style="font-weight:700;font-size:16px;color:#0f3270;margin-bottom:10px">'+esc(s.title||s.sheetName)+'</div>'+
+  (cnt(s)?'<div style="overflow:auto;background:#fff;border-radius:12px;box-shadow:0 2px 10px #0f327018"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><thead><tr>'+s.header.map(h=>'<th style="background:#0f3270;color:#fff;padding:8px 10px;text-align:right;white-space:nowrap">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+s.rows.map((r,ri)=>'<tr style="background:'+(ri%2?'#f7f9fd':'#fff')+'">'+r.map(c=>'<td style="padding:8px 10px;border-bottom:1px solid #edf2fb">'+esc(c==null||c===''?'—':String(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<div style="padding:30px;text-align:center;color:#6b7a99;background:#fff;border-radius:12px">مفيش بيانات في الشهر ده</div>')+'</div>';
+  o.querySelector('#rv_x').onclick=close;
+  o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;draw()});
+ };
+ o.onclick=e=>{};
+ document.body.appendChild(o);draw();
+}
 async function trnXls(st,d){
  try{
   const PX=window.PSM_XLSX;
@@ -1353,6 +1375,7 @@ async function trnXls(st,d){
    {sheetName:'التقييم',title:'تقييم قبل / بعد عن شهر '+MN,header:['التاريخ','الموضوع','قبل %','بعد %','التحسن','عدد المشاركين','المنشأة'],widths:[24,34,12,12,12,18,34],rows:(d.evals||[]).map(x=>{const dd=x.details||{};const pre=parseFloat(dd.pre),post=parseFloat(dd.post);const diff=(!isNaN(pre)&&!isNaN(post))?Math.round((post-pre)*10)/10:'';return [dd.session_date||String(x.created_at).slice(0,10),x.title,isNaN(pre)?'':pre,isNaN(post)?'':post,diff,dd.count||'',facName(x.facility_id)]})},
    {sheetName:'المتابعة',title:'المتابعة الميدانية عن شهر '+MN,header:['التاريخ','الغرض','القسم / المنطقة','ملاحظات','المنشأة','الحالة'],widths:[24,36,22,34,26,15],rows:(d.visits||[]).map(x=>{const dd=x.details||{};return [dd.visit_date||String(x.created_at).slice(0,10),x.title,dd.area||'',dd.notes||'',facName(x.facility_id),TRN_VISIT_ST[x.status]||x.status]})}
   ];
+  if(d.view){if(!trnSup())return;trnReview(sheets,MN);return}
   PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:14,sheets:sheets}),'تقرير التدريب - '+st.month+'.xlsx');
  }catch(e){alert('تعذر تصدير الملف')}
 }
