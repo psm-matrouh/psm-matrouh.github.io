@@ -1,6 +1,8 @@
 /* PSM Matrouh service worker - caches ONLY the static app shell.
-   Never caches Supabase, Google Drive/Apps Script, auth, or any API response. */
-const CACHE = 'psm-shell-v32';
+   Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
+   v33: true stale-while-revalidate - serve cache instantly, refresh in the
+   background, and keep the worker alive (waitUntil) until the refresh lands. */
+const CACHE = 'psm-shell-v33';
 const SHELL = [
   'quality.html',
   'sections.js',
@@ -23,7 +25,15 @@ const SHELL = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.all(SHELL.map(p =>
+        fetch(p, {cache: 'no-cache'})
+          .then(r => { if (r && r.ok) return c.put(p, r); })
+          .catch(() => {})
+      )))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -34,58 +44,44 @@ self.addEventListener('activate', e => {
   );
 });
 
+// Stale-while-revalidate: return the cached copy immediately when present so
+// page open stays instant, and ALWAYS revalidate in the background; waitUntil
+// keeps the worker alive until the cache refresh completes.
+function swr(e, matchOpts, extraPut) {
+  const net = fetch(e.request).then(res => {
+    if (res && res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+      if (extraPut) caches.open(CACHE).then(c => c.put(extraPut, res.clone())).catch(() => {});
+    }
+    return res;
+  }).catch(() => null);
+  e.waitUntil(net);
+  return caches.match(e.request, matchOpts || undefined)
+    .then(hit => hit || net.then(res => res || caches.match('offline.html')));
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   // Only ever touch same-origin GET requests; everything else goes straight to network.
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Page navigations: network first, offline fallback page when there is no network.
+  // Page navigations: instant from cache when present, refreshed in background;
+  // offline fallback page when there is no network and no cache.
   if (e.request.mode === 'navigate') {
-    e.respondWith(
-      caches.match(e.request, {ignoreSearch: true}).then(hit => {
-        const net = fetch(e.request)
-          .then(res => {
-            if (res && res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-              caches.open(CACHE).then(c => c.put('quality.html', res.clone())).catch(() => {});
-            }
-            return res;
-          })
-          .catch(() => hit || caches.match('offline.html'));
-        return hit || net;
-      })
-    );
+    e.respondWith(swr(e, {ignoreSearch: true}, 'quality.html'));
     return;
   }
 
-  // App code (html/js): network first so a new deploy is used immediately, cache only as offline fallback.
+  // App code (html/js): instant from cache, revalidated in background so a new
+  // deploy reaches users on the next load without slowing this one.
   if (/\.(js|html)$/.test(url.pathname)) {
-    e.respondWith(
-      caches.match(e.request).then(hit => {
-        const net = fetch(e.request).then(res => {
-          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
-          return res;
-        }).catch(() => hit || caches.match('offline.html'));
-        return hit || net;
-      })
-    );
+    e.respondWith(swr(e));
     return;
   }
 
-  // Static shell files (images etc): cache first, then network (and refresh the cache).
+  // Static shell files (images etc): same stale-while-revalidate.
   if (SHELL.some(p => url.pathname.endsWith(p)) || url.pathname.startsWith(self.location.pathname.replace(/[^/]*$/, ''))) {
-    e.respondWith(
-      caches.match(e.request).then(hit => {
-        const net = fetch(e.request).then(res => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-          }
-          return res;
-        }).catch(() => hit);
-        return hit || net;
-      })
-    );
+    e.respondWith(swr(e));
   }
 });
