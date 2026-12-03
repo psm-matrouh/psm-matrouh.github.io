@@ -1503,9 +1503,9 @@ PAGES.kpig=async function(){
  await loadFacs();
  const M=document.getElementById('main');
  M.innerHTML=title('اكتمال المؤشرات — مستشفى × شهر')+'<div class="card">جارٍ التحميل…</div>';
- const {data,error}=await sb.from('psikpi_values').select('facility_id,month,kpi').limit(20000);
+ const {data,error}=await sb.from('psikpi_values').select('facility_id,month,kpi,num,den').limit(20000);
  if(error){M.innerHTML=title('اكتمال المؤشرات — مستشفى × شهر')+'<div class="err">تعذر تحميل البيانات</div>';return}
- const cnt={};(data||[]).forEach(r=>{const k=r.facility_id+'|'+r.month;cnt[k]=(cnt[k]||0)+1});
+ const cnt={};const sum={};(data||[]).forEach(r=>{const k=r.facility_id+'|'+r.month;cnt[k]=(cnt[k]||0)+1;const p=(r.num===null||r.num===undefined||r.num===''||r.den===null||r.den===undefined||r.den===''||+r.den===0)?null:Math.round((+r.num/+r.den)*1000)/10;if(p!==null){const a=sum[k]=sum[k]||{s:0,n:0};a.s+=p;a.n++}});
  const TOT=24;
  const now=new Date();const ms=[];
  for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
@@ -1513,7 +1513,8 @@ PAGES.kpig=async function(){
  const cell=(f,m)=>{
   const n=cnt[f+'|'+m]||0;const ok=n>=TOT;const part=n>0&&n<TOT;
   const bg=ok?'#1a8f4c':(part?'#e0a106':'#d64545');const g=ok?'\u2714':(part?'\u25D0':'\u2716');
-  return '<td style="text-align:center;padding:6px 3px"><span title="'+n+'/'+TOT+'" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;background:'+bg+'">'+g+'</span><div style="font-size:10px;color:#6b7a99">'+n+'</div></td>';
+  const a=sum[f+'|'+m];const avg=a&&a.n?Math.round(a.s/a.n*10)/10:null;
+  return '<td style="text-align:center;padding:6px 3px"><span title="'+n+'/'+TOT+' \u0645\u0624\u0634\u0631 \u0645\u0633\u062c\u0644" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;background:'+bg+'">'+g+'</span><div style="font-size:10px;color:#6b7a99">'+(avg===null?'\u2014':avg+'%')+'</div></td>';
  };
  const rows=fl.map(f=>{
   const done=ms.filter(m=>(cnt[f+'|'+m]||0)>=TOT).length;
@@ -1523,7 +1524,7 @@ PAGES.kpig=async function(){
   '<div class="card" style="overflow-x:auto;padding:8px"><table style="border-collapse:collapse;min-width:820px"><thead><tr><th style="text-align:right;padding:6px">المنشأة</th>'+
   ms.map(m=>'<th style="padding:6px 2px;font-size:11px;text-align:center">'+m.slice(5)+'/'+m.slice(2,4)+'</th>').join('')+
   '<th style="padding:6px;font-size:11px">مكتمل</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-  '<div style="color:#6b7a99;font-size:12px;margin-top:8px">اخضر: كل المؤشرات (24) مسجلة · اصفر: جزئي · احمر: لا يوجد تسجيل. الرقم اسفل العلامة = عدد المؤشرات المسجلة.</div>';
+  '<div style="color:#6b7a99;font-size:12px;margin-top:8px;line-height:1.9">الرقم تحت العلامة = <b>المتوسط الحسابي %</b> لنسب المؤشرات المسجلة للمنشأة في ذلك الشهر (مجموع النسب ÷ عددها).<br>لون العلامة يوضح اكتمال التسجيل: اخضر = كل المؤشرات (24) مسجلة · اصفر = تسجيل جزئي · احمر = لا يوجد تسجيل.</div>';
 };
 window.__psmAfterSections=function(){
  try{if(typeof satHook==='function')satHook()}catch(e){}
