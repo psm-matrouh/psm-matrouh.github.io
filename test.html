@@ -69,30 +69,9 @@ async function boot(){
   renderIntro();
 }
 async function loadQuestions(){
-  const aud=DEF.audience==='phc'?'phc':'hospital';
-  const ms=await sb.from('gahar_manuals').select('id,facility_type,version');
-  let mans=(ms.data||[]).filter(m=>m.facility_type===aud);
-  mans=DEF.section==='OGM'?mans.filter(m=>!/EOC/.test(m.version||'')):mans.filter(m=>/EOC/.test(m.version||''));
-  if(!mans.length)return;
-  const chs=await sb.from('gahar_chapters').select('id').in('manual_id',mans.map(m=>m.id)).eq('code',DEF.section);
-  if(!chs.data||!chs.data.length)return;
-  const st=await sb.from('gahar_standards').select('id,code,text_ar').in('chapter_id',chs.data.map(c=>c.id)).order('code');
-  if(!st.data||!st.data.length)return;
-  const sids=st.data.map(s=>s.id);let me=[];
-  for(let i=0;i<sids.length;i+=80){
-    const part=sids.slice(i,i+80);
-    const r=await sb.from('gahar_measurable_elements').select('standard_id,text_ar,sort_order').in('standard_id',part).order('sort_order');
-    if(r.data)me=me.concat(r.data);
-  }
-  const byStd={};me.forEach(e=>{(byStd[e.standard_id]=byStd[e.standard_id]||[]).push(e)});
-  const pool=st.data.filter(s=>s.text_ar&&(byStd[s.id]||[]).length);
-  const distract=shuffle(pool.slice()).slice(0,60);
-  const n=Math.min(DEF.n_questions||10,pool.length);
-  QS=shuffle(pool.slice()).slice(0,n).map((s,idx)=>{
-    const correct=(byStd[s.id][0]||{}).text_ar||'';
-    const others=distract.filter(x=>x.id!==s.id).slice(0,3).map(x=>(byStd[x.id][0]||{}).text_ar||'').filter(Boolean);
-    return {n:idx+1,std:s.code,q:s.text_ar,opts:shuffle([correct].concat(others)),correct};
-  });
+  const r=await sb.rpc('test_questions',{p_code:DEF.code});
+  if(r.error||!r.data)return;
+  QS=r.data.map((q,i)=>({n:i+1,std:q.std,q:q.q,opts:q.opts,correct:q.correct}));
 }
 function renderIntro(){
   A.innerHTML=head('اختبار معايير جهار',(SEC[DEF.section]||DEF.section)+' — '+(KIND[DEF.kind]||DEF.kind),AUD[DEF.audience]||'')+
