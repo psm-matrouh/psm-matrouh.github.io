@@ -176,8 +176,10 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
  /* login: no 155KB photo on a phone */
  #login{background:linear-gradient(180deg,#dbeafe,#cfe3fb 55%,#bfd8f7)!important}
  #login::before{display:none!important}
- /* PWA install bar: compact so it stops covering the page */
- #psm-install,#installBar,.install-bar{max-height:46px;overflow:hidden}
+ /* PWA install panel: keep the title + later button, hide the long steps on a phone */
+ #pwahelp{max-height:120px;overflow:auto}
+ #pwahelp div[style*="border-top:1px solid #eef1f8"]{display:none!important}
+ #pwahelp img{width:34px!important;height:34px!important}
 }
 </style>
 </head>
