@@ -1130,6 +1130,96 @@ function repTeamDoc(fac,rows,logoUrl,word){
 }
 const REP_CRUD={team:{tbl:'ps_team',label:'عضو الفريق',fields:[['title','الاسم'],['qual','المؤهل'],['job','الوظيفة','select',REP_OPT.job],['phone','رقم الهاتف'],['email','البريد الإلكتروني']],cols:RH.team.slice(1),pick:r=>{const x=r.details||{};return [r.title,x.qual,x.job,x.phone,x.email]}},
  proj:{tbl:'ps_projects',label:'مشروع تحسين',fields:[['title','اسم مشروع التحسين'],['method','المنهج العلمي المتبع','select',REP_OPT.meth],['owner','المسئول عن التنفيذ'],['date','التاريخ','date']],cols:['اسم مشروع التحسين','المنهج العلمي المتبع','المسئول عن التنفيذ','التاريخ'],pick:r=>{const x=r.details||{};return [r.title,x.method||'FOCUS PDCA',x.owner,x.date]}}};
+PAGES.tests=async function(){
+ const M=$('#main');
+ if(!isSuper()){M.innerHTML=title('📝 الاختبارات','')+'<div class="card">هذا القسم متاح للماستر أدمن والسوبر أدمن فقط.</div>';return}
+ const st=PAGES._t=PAGES._t||{tab:'build',sec:'GSR',kind:'pre',aud:'hospital',n:10,sel:null,pool:null,msg:''};
+ const SECT=['GSR','EQR','OGM'];
+ const KIND=[['pre','قبلي'],['post','بعدي']];
+ const AUD=[['hospital','المستشفيات'],['phc','وحدات الرعاية الأولية']];
+ const code=()=>((st.aud==='hospital'?'H':'P')+'-'+st.sec+'-'+st.kind.toUpperCase());
+ const base=location.origin+location.pathname.replace(/[^\/]*$/,'');
+ const site=cd=>base+'test.html?t='+encodeURIComponent(cd);
+ const {data:defs}=await sb.from('test_defs').select('*').order('code');
+ const D=defs||[];
+ const {data:rr}=await sb.from('test_results').select('*').order('created_at',{ascending:false}).limit(500);
+ const R=rr||[];
+ const sel=(id,arr,val,lab)=>`<div class="f"><label>${lab}</label><select id="${id}">${arr.map(o=>`<option value="${o[0]}" ${o[0]===val?'selected':''}>${o[1]}</option>`).join('')}</select></div>`;
+ const tabs=`<div style="display:flex;gap:6px;margin:0 0 10px"><button class="btn sm ${st.tab==='build'?'gold':'ghost'}" data-t="build">بناء الاختبار</button><button class="btn sm ${st.tab==='res'?'gold':'ghost'}" data-t="res">النتائج (${R.length})</button></div>`;
+ let body='';
+ if(st.tab==='build'){
+  const cur=D.find(x=>x.code===code());
+  body=`<div class="card">
+   <b style="display:block;margin-bottom:8px">إنشاء / تعديل اختبار</b>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+     ${sel('t_sec',SECT.map(s=>[s,s]),st.sec,'القسم')}
+     ${sel('t_kind',KIND,st.kind,'نوع الاختبار')}
+     ${sel('t_aud',AUD,st.aud,'الفئة')}
+     <div class="f"><label>عدد الأسئلة</label><input id="t_n" type="number" min="1" max="50" value="${st.n}" style="width:90px"></div>
+   </div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+     <button class="btn gold" id="t_gen">توليد الأسئلة</button>
+     ${cur&&cur.questions?`<button class="btn ghost" id="t_load">تحميل الأسئلة المحفوظة</button>`:''}
+   </div>
+   <div style="font-size:13px;color:var(--mut);margin-top:6px">كود الاختبار: <b>${esc(code())}</b> ${cur?'— محفوظ':'— غير محفوظ'}</div>
+  </div>`;
+  if(st.sel&&st.sel.length){
+   body+=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>م</th><th>المعيار</th><th>السؤال</th><th>الإجابة الصحيحة</th><th></th></tr></thead><tbody>${
+    st.sel.map((q,i)=>`<tr><td>${i+1}</td><td>${esc(q.std)}</td><td style="text-align:right">${esc(q.q)}</td><td style="text-align:right">${esc(q.a)}</td><td><button class="btn sm ghost" data-swap="${i}">تبديل</button></td></tr>`).join('')}</tbody></table></div>
+   <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" id="t_save">حفظ ونشر الاختبار</button><button class="btn ghost" id="t_clear">إلغاء</button></div><div id="t_msg" style="margin-top:8px;font-size:13px;color:#1a8f4c;word-break:break-all">${esc(st.msg||'')}</div></div>`;
+  } else if(st.msg){
+   body+=`<div class="card"><div style="font-size:13px;color:#c0392b">${esc(st.msg)}</div></div>`;
+  }
+  body+=`<div class="card" style="overflow:auto"><b>الاختبارات المنشأة</b><table class="t" style="margin-top:8px"><thead><tr><th>الكود</th><th>العنوان</th><th>عدد الأسئلة</th><th>رابط الموقع</th><th>Google Form</th><th>نشط</th></tr></thead><tbody>${
+   (D.length?D.map(d=>`<tr><td>${esc(d.code)}</td><td style="text-align:right">${esc(d.title)}</td><td>${d.n_questions}</td><td><button class="btn sm ghost" data-cp="${esc(site(d.code))}">نسخ الرابط</button></td><td>${d.form_url?`<button class="btn sm ghost" data-cp="${esc(d.form_url)}">نسخ الفورم</button>`:'-'}</td><td>${d.active?'✔':'-'}</td></tr>`).join(''):'<tr><td colspan="6">لا توجد اختبارات</td></tr>')}</tbody></table></div>`;
+ } else {
+  body=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>التاريخ</th><th>الاختبار</th><th>الاسم</th><th>المنشأة</th><th>الدرجة</th></tr></thead><tbody>${
+   R.length?R.map(r=>`<tr><td>${esc(String(r.created_at||'').slice(0,16).replace('T',' '))}</td><td>${esc(r.def_code)}</td><td>${esc(r.taker_name)}</td><td>${esc(r.facility_name)}</td><td>${r.score}/${r.total}</td></tr>`).join(''):'<tr><td colspan="5">لا توجد نتائج بعد</td></tr>'}</tbody></table></div>`;
+ }
+ M.innerHTML=title('📝 الاختبارات','<span style="font-size:13px;color:var(--mut)">بناء الاختبارات ونتائجها</span>')+tabs+body;
+ document.querySelectorAll('#main button[data-t]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;PAGES.tests()});
+ const g=id=>document.getElementById(id);
+ if(g('t_sec'))g('t_sec').onchange=e=>{st.sec=e.target.value;PAGES.tests()};
+ if(g('t_kind'))g('t_kind').onchange=e=>{st.kind=e.target.value;PAGES.tests()};
+ if(g('t_aud'))g('t_aud').onchange=e=>{st.aud=e.target.value;PAGES.tests()};
+ if(g('t_n'))g('t_n').onchange=e=>{st.n=Math.max(1,Math.min(50,+e.target.value||10))};
+ if(g('t_gen'))g('t_gen').onclick=async()=>{
+  st.msg='';
+  const {data,error}=await sb.rpc('test_pool',{p_section:st.sec,p_audience:st.aud});
+  if(error||!data||!data.length){st.msg='تعذر تحميل بنك الأسئلة';PAGES.tests();return}
+  const pool=data.slice();const n=Math.min(st.n,pool.length);
+  const picked=pool.slice().sort(()=>Math.random()-.5).slice(0,n);
+  const allA=pool.map(z=>z.a);
+  st.pool=pool;
+  st.sel=picked.map(it=>{const op=[...new Set(allA.filter(a=>a!==it.a))].sort(()=>Math.random()-.5).slice(0,3).concat(it.a);return {std:it.std,ch:it.ch,q:it.q,a:it.a,opts:op.sort(()=>Math.random()-.5)}});
+  PAGES.tests();
+ };
+ if(g('t_load'))g('t_load').onclick=()=>{const cur=D.find(x=>x.code===code());if(cur&&cur.questions){st.sel=cur.questions;st.msg='';PAGES.tests()}};
+ if(g('t_clear'))g('t_clear').onclick=()=>{st.sel=null;st.msg='';PAGES.tests()};
+ document.querySelectorAll('#main button[data-swap]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.swap;const used=new Set((st.sel||[]).map(x=>x.std));
+  const cand=(st.pool||[]).filter(z=>!used.has(z.std));
+  const same=cand.filter(z=>z.ch===st.sel[i].ch);
+  const pick=(same.length?same:cand).slice().sort(()=>Math.random()-.5)[0];
+  if(!pick){st.msg='لا توجد أسئلة بديلة متاحة في هذا القسم';PAGES.tests();return}
+  const allA=(st.pool||[]).map(z=>z.a);
+  const op=[...new Set(allA.filter(a=>a!==pick.a))].sort(()=>Math.random()-.5).slice(0,3).concat(pick.a);
+  st.sel[i]={std:pick.std,ch:pick.ch,q:pick.q,a:pick.a,opts:op.sort(()=>Math.random()-.5)};
+  PAGES.tests();
+ });
+ if(g('t_save'))g('t_save').onclick=async()=>{
+  const cd=code();
+  const tt=st.sec+' '+({pre:'قبلي',post:'بعدي'})[st.kind]+' - '+({hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'})[st.aud];
+  const row={code:cd,title:tt,section:st.sec,kind:st.kind,audience:st.aud,n_questions:st.sel.length,questions:st.sel,active:true};
+  const ex=D.find(x=>x.code===cd);
+  const r=ex?await sb.from('test_defs').update(row).eq('id',ex.id):await sb.from('test_defs').insert(Object.assign({created_by:me&&me.id},row));
+  st.msg=r.error?('تعذر الحفظ: '+r.error.message):('تم الحفظ ✔ رابط الاختبار: '+site(cd));
+  PAGES.tests();
+ };
+ document.querySelectorAll('#main button[data-cp]').forEach(b=>b.onclick=async()=>{
+  try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='تم النسخ ✔'}catch(e){b.textContent='انسخ من العنوان'}
+ });
+};
 PAGES.rep=async function(){
  await loadFacs();
  const hq=isHQ();const now=new Date();
