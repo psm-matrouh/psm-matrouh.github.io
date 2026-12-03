@@ -1043,18 +1043,61 @@ async function satListRender(){
  const main=document.getElementById('main');if(!main)return;
  const old=document.getElementById('sat_list');if(old)old.remove();
  const sup=!!(me&&(me.role==='master_admin'||me.role==='super_admin'));
- let q=sb.from('qfiles').select('*').eq('category','sat_files').order('created_at',{ascending:false}).limit(100);
+ let q=sb.from('qfiles').select('*').eq('category','sat_files').order('created_at',{ascending:false}).limit(300);
  if(!sup&&me&&me.facility_id)q=q.eq('facility_id',me.facility_id);
  const r=await q;
  if(!/aud/.test(location.hash))return;
  const rows=r.data||[];
+ const S=(window.__satSt=window.__satSt||{fac:'all',from:'',to:'',pg:0});
+ const mOf=f=>((f.details||{}).month)||String(f.created_at||'').slice(0,7);
+ const cur=new Date().toISOString().slice(0,7);
+ const allMonths=[...new Set(rows.map(mOf).filter(Boolean).concat([cur]))].sort().reverse();
+ const months=allMonths.filter(m=>(!S.from||m>=S.from)&&(!S.to||m<=S.to));
+ const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
+ const PER=3,pages=Math.max(1,Math.ceil(months.length/PER));
+ if(S.pg>=pages)S.pg=pages-1;if(S.pg<0)S.pg=0;
+ const pageM=months.slice(S.pg*PER,S.pg*PER+PER);
+ const byFac=m=>{const o={};rows.filter(f=>mOf(f)===m).forEach(f=>{(o[f.facility_id]=o[f.facility_id]||[]).push(f)});Object.values(o).forEach(a=>a.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at))));return o};
+ const mName=m=>{try{return new Date(m+'-01T00:00:00').toLocaleDateString('ar-EG',{month:'long',year:'numeric'})}catch(e){return m}};
+ let body='';
+ pageM.forEach(m=>{
+  const g=byFac(m);
+  const shown=fl.filter(f=>S.fac==='all'||f.id===S.fac);
+  const have=shown.filter(f=>(g[f.id]||[]).length).length;
+  const openM=(m===cur);
+  body+='<div style="border:1px solid #dfe8f7;border-radius:12px;margin-bottom:10px;overflow:hidden"><div data-mh="'+m+'" style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;cursor:pointer;'+(openM?'background:linear-gradient(90deg,#0f3270,#1b4fa3);color:#fff':'background:#f3f6fc;color:#0f3270')+';font-weight:700"><span>'+esc(mName(m))+(m===cur?' <small style="font-weight:400">(الشهر الحالي)</small>':'')+'</span><span style="font-size:13px">'+have+' من '+shown.length+' ▾</span></div><div data-mb="'+m+'" style="padding:4px 8px 8px;display:'+(openM?'block':'none')+'">';
+  if(!shown.length)body+='<div style="padding:10px;color:#889">لا توجد منشآت</div>';
+  shown.forEach(f=>{
+   const list=g[f.id]||[];const top=list[0];const older=list.slice(1);
+   body+='<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:7px 6px;border-bottom:1px solid #edf2fb">'+
+    '<span style="min-width:150px;font-weight:600">'+esc(f.name_ar)+'</span>'+
+    '<span style="min-width:90px;text-align:center;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700;'+(top?'background:#e8f6ee;color:#1e8449':'background:#fdecea;color:#922b21')+'">'+(top?'✔ تم الرفع':'✖ لم يُرفع')+'</span>'+
+    '<span style="flex:1;min-width:170px;color:#445;font-size:13px">'+(top?esc(top.file_name||top.title||'ملف SAT')+' <small style="color:#889">'+esc(String(top.created_at||'').slice(0,10))+'</small>':'<span style="color:#889">لا يوجد ملف لهذا الشهر</span>')+'</span>'+
+    '<span style="display:flex;gap:6px;align-items:center">'+(top&&sup?'<button class="dlb" data-sd="'+top.id+'">تحميل</button>':'')+(older.length?'<button class="btn sm ghost" data-so="'+f.id+'">نسخ أقدم ('+older.length+')</button>':'')+'</span></div>'+
+    (older.length?'<div data-ol="'+f.id+'" style="display:none">'+older.map(o=>'<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:5px 6px 5px 22px;background:#fafcff;border-bottom:1px solid #edf2fb;font-size:12.5px;color:#667"><span>↳ '+esc(o.file_name||o.title||'ملف SAT')+' <small>'+esc(String(o.created_at||'').slice(0,10))+'</small></span><span>'+(sup?'<button class="dlb" data-sd="'+o.id+'">تحميل</button>':'')+'</span></div>').join('')+'</div>':'');
+  });
+  body+='</div></div>';
+ });
+ if(!months.length)body='<div style="padding:14px;color:#889">لا توجد ملفات في هذه الفترة</div>';
  const host=document.createElement('div');host.id='sat_list';
- host.innerHTML='<div class="card" style="margin-bottom:10px"><b>ملفات التقييم الذاتي المرفوعة</b><div style="margin-top:8px">'+
-  (rows.length?rows.map((f,i)=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span style="word-break:break-all">'+esc(f.file_name||f.title)+' <small style="color:#889">'+esc(facName(f.facility_id))+(f.details&&f.details.month?' · '+esc(f.details.month):'')+'</small></span>'+(sup?'<button class="dlb" data-si="'+i+'">تحميل</button>':'<small style="color:#889">التحميل للمستر والسوبر أدمن</small>')+'</div>').join(''):'<span style="color:#889">لا توجد ملفات مرفوعة بعد</span>')+
-  '</div></div>';
+ host.innerHTML='<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px"><b style="font-size:16px;color:#0f3270">ملفات التقييم الذاتي المرفوعة</b><span style="font-size:12.5px;color:#6b7a99">'+rows.length+' ملف · '+months.length+' شهر</span></div>'+
+  '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:10px">'+
+  '<div class="f" style="margin:0;min-width:170px"><label>المنشأة</label><select id="sat_ff"><option value="all">كل المستشفيات</option>'+fl.map(f=>'<option value="'+f.id+'"'+(S.fac===f.id?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select></div>'+
+  '<div class="f" style="margin:0"><label>من شهر</label><input type="month" id="sat_fm1" value="'+S.from+'"></div>'+
+  '<div class="f" style="margin:0"><label>إلى شهر</label><input type="month" id="sat_fm2" value="'+S.to+'"></div>'+
+  '</div>'+body+
+  (pages>1?'<div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:12px"><button class="btn sm ghost" id="sat_pp" '+(S.pg<=0?'disabled':'')+'>السابق</button><span style="color:#445;font-size:13px">صفحة '+(S.pg+1)+' من '+pages+'</span><button class="btn sm ghost" id="sat_pn" '+((S.pg+1)>=pages?'disabled':'')+'>التالي</button></div>':'')+
+  '</div>';
  const top=main.querySelector('.top');
  if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
- host.querySelectorAll('button[data-si]').forEach(b=>b.onclick=async e=>{e.preventDefault();await satDl(rows[+b.dataset.si])});
+ host.querySelectorAll('button[data-sd]').forEach(b=>b.onclick=e=>{e.preventDefault();const f=rows.find(x=>x.id===b.dataset.sd);if(f)satDl(f)});
+ host.querySelectorAll('button[data-so]').forEach(b=>b.onclick=e=>{e.preventDefault();const d=host.querySelector('[data-ol="'+b.dataset.so+'"]');if(d)d.style.display=d.style.display==='none'?'block':'none'});
+ host.querySelectorAll('[data-mh]').forEach(h=>h.onclick=()=>{const b=host.querySelector('[data-mb="'+h.dataset.mh+'"]');if(b)b.style.display=b.style.display==='none'?'block':'none'});
+ const ff=host.querySelector('#sat_ff');if(ff)ff.onchange=e=>{S.fac=e.target.value;S.pg=0;satListRender()};
+ const fm1=host.querySelector('#sat_fm1');if(fm1)fm1.onchange=e=>{S.from=e.target.value;S.pg=0;satListRender()};
+ const fm2=host.querySelector('#sat_fm2');if(fm2)fm2.onchange=e=>{S.to=e.target.value;S.pg=0;satListRender()};
+ const pp=host.querySelector('#sat_pp');if(pp)pp.onclick=()=>{if(S.pg>0){S.pg--;satListRender()}};
+ const pn=host.querySelector('#sat_pn');if(pn)pn.onclick=()=>{S.pg++;satListRender()};
 }
 function satHook(){
  if(typeof PAGES==='undefined'||!PAGES.aud||PAGES._satx)return;
