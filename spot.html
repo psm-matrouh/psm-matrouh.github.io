@@ -134,7 +134,7 @@ function tap(e){
 }
 function endRoom(){
  if(done)return;done=true;clearInterval(tint);const R=ROOMS[ri];
- res.push({r:ri,f:found.length,t:R.s.length,m:miss,s:SECS-Math.max(tleft,0)});
+ res.push({r:ri,f:found.length,t:R.s.length,m:miss,s:SECS-Math.max(tleft,0),e:found.slice().sort((a,b)=>a-b)});
  TM.style.display="none";
  // اعرض الأخطاء كلها على الصورة
  const wr=$("wr");R.s.forEach((s,i)=>{if(found.includes(i))return;const m=document.createElement("div");m.className="mk m";m.style.left=s[0]+"%";m.style.top=s[1]+"%";m.innerHTML="<b>"+(i+1)+"</b>";wr.appendChild(m)});
