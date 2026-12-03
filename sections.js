@@ -709,6 +709,12 @@ const csPct=r=>{const s=r&&r.details&&r.details.scores;if(!s||!s.length)return n
 const csCol=p=>p===null?'#999':p>=80?'#1a8f4c':p>=50?'#c9a100':'#c0392b';
 const csBadge=p=>p===null?'<span style="color:#999">لم يُسجل</span>':`<b style="color:${csCol(p)}">${p}%</b>`;
 const csAvg=a=>{a=a.filter(x=>x!==null);return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null};
+function cairoDay(v){try{return new Date(v).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}catch(e){return ''}}
+function canEditRow(r){
+ if(!r)return true;
+ if(me&&['master_admin','super_admin','facility_admin'].includes(me.role))return true;
+ return !!(me&&r.created_by===me.id&&r.created_at&&cairoDay(r.created_at)===cairoDay(new Date()));
+}
 PAGES.cs=async function(){
  await loadFacs();
  const hq=isHQ();
@@ -730,7 +736,7 @@ PAGES.cs=async function(){
   const ps=COMMS.map(c=>csPct(byKey[st.fac+'|'+st.month+'|'+c[0]]));
   const months=[...new Set(all.filter(r=>r.facility_id===st.fac).map(r=>r.month))].sort().reverse();
   body=`<div class="card" style="margin-bottom:10px"><b>${esc(f?f.name_ar:'')}</b> - متوسط الشهر: ${csBadge(csAvg(ps))}</div>
-  <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>اللجنة</th><th>النسبة</th><th>الاجتماع القادم</th><th>التوصيات المنفذة / الإجمالي</th><th>المحضر</th><th></th></tr></thead><tbody>${COMMS.map((c,i)=>{const r=byKey[st.fac+'|'+st.month+'|'+c[0]],d=(r&&r.details)||{};return `<tr><td>${c[1]}</td><td>${csBadge(ps[i])}</td><td>${esc(d.next_meeting||'-')}</td><td>${r?esc((d.implemented??'-')+' / '+(d.total??'-')):'-'}</td><td>${r&&FM[r.id]?(!CAN_MIN()?'<span style="color:#1e8449">✔ تم رفع المحضر</span>':dlb('تحميل المحضر'+(FM[r.id].length>1?' ('+FM[r.id].length+')':''),'data-m="'+c[0]+'"')):(r?'<span style="color:#c0392b">لا يوجد محضر</span>':'-')}</td><td>${CAN_W()?`<button class="btn sm ghost" data-c="${c[0]}">${r?'تعديل':'إدخال'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>اللجنة</th><th>النسبة</th><th>الاجتماع القادم</th><th>التوصيات المنفذة / الإجمالي</th><th>المحضر</th><th></th></tr></thead><tbody>${COMMS.map((c,i)=>{const r=byKey[st.fac+'|'+st.month+'|'+c[0]],d=(r&&r.details)||{};return `<tr><td>${c[1]}</td><td>${csBadge(ps[i])}</td><td>${esc(d.next_meeting||'-')}</td><td>${r?esc((d.implemented??'-')+' / '+(d.total??'-')):'-'}</td><td>${r&&FM[r.id]?(!CAN_MIN()?'<span style="color:#1e8449">✔ تم رفع المحضر</span>':dlb('تحميل المحضر'+(FM[r.id].length>1?' ('+FM[r.id].length+')':''),'data-m="'+c[0]+'"')):(r?'<span style="color:#c0392b">لا يوجد محضر</span>':'-')}</td><td>${(CAN_W()&&(!r||canEditRow(r)))?`<button class="btn sm ghost" data-c="${c[0]}">${r?'تعديل':'إدخال'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const p=csAvg(COMMS.map(c=>csPct(byKey[st.fac+'|'+m+'|'+c[0]])));return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${csCol(p)};height:14px;border-radius:6px"></div></div><span style="width:45px">${csBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
  $('#main').innerHTML=title('📋 تقييم أداء اللجان','<button class="btn sm ghost" id="cs_exp">تصدير Excel (xlsx) للشهر</button> <button class="btn sm ghost" id="cs_prn">طباعة / PDF</button>')+
