@@ -55,7 +55,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:f
 const A=document.getElementById('app'),P=document.getElementById('prog');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SEC={GSR:'متطلبات السلامة الخاصة بالهيئة',EQR:'متطلبات الجودة الأساسية',OGM:'حوكمة وإدارة المنظمة'};
-const KIND={pre:'اختبار قبلي',post:'اختبار بعدي'};
+const KIND={pre:'Pre-Test',post:'Post-Test'};
 const AUD={hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'};
 let DEF=null,QS=[],ANS={};
 function head(t,s,b){return '<header><img class="lgo" src="logo.jpg" alt="إدارة سلامة المرضى"><div class="h1">'+esc(t)+'</div><p class="sub">'+esc(s)+'</p>'+(b?'<div class="badge">'+esc(b)+'</div>':'')+'<p class="fic">السيناريوهات في الأسئلة خيالية وأُعدّت لأغراض التدريب فقط.</p>'+'</header>'}
