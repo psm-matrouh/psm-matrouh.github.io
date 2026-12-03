@@ -118,9 +118,12 @@ table.t tr:last-child td{border:0}
 #side .hint{font-size:13.5px;line-height:1.95;color:#b9d2e8;max-width:340px;display:block}
 #side #gfin{width:100%;max-width:340px;margin-top:4px}
 @media(min-width:820px){
- #pic{object-position:right center}
- #side{display:flex}
- #game:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 85% 50%,rgba(24,74,120,.45),rgba(5,13,24,0) 62%)}
+ #game{overflow-y:auto;overflow-x:hidden}
+ #stage{position:relative;inset:auto;width:100%;height:auto;display:block}
+ #pic{position:relative;inset:auto;width:100%;height:auto;object-fit:fill;filter:none}
+ #side{display:none!important}
+ #top,#bot{left:0;width:100%}
+ #game:before{display:none}
 }
 </style></head><body>
 <div id="app"></div>
@@ -208,8 +211,8 @@ function layout(){
  const r=i.getBoundingClientRect(),ar=i.naturalWidth/i.naturalHeight;let w=r.width,h=r.height;
  if(w/h>ar){w=h*ar}else{h=w/ar}
  const L=$("layer");
- const wide=innerWidth>=820;
- const lx=wide?(r.left+r.width-w):(r.left+(r.width-w)/2),ty=r.top+(r.height-h)/2;
+ const wide=false;
+ const lx=r.left+(r.width-w)/2,ty=r.top+(r.height-h)/2;
  L.style.left=lx+"px";L.style.top=ty+"px";
  L.style.width=w+"px";L.style.height=h+"px";
  const st=document.documentElement.style;
