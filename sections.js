@@ -413,6 +413,7 @@ function prnChart(c,x){
  return '<div class="chart" style="page-break-before:always;page-break-inside:avoid;break-before:page;break-inside:avoid;margin-top:0"><div class="sh" style="page-break-after:avoid">'+esc(c.title||'')+'</div><div style="border:1px solid #d5dbe8;border-radius:8px;padding:14px 12px 10px;margin-top:8px;background:#fff">'+leg+o+'</div></div>';
 }
 function prnRender(P){
+ if(P.rv){rvRender(P);return}
  const o=P.o||{},w=P.w;
  const sheets=o.sheets?o.sheets.map(x=>Object.assign({},x,{title:x.title||x.sheetName})):[Object.assign({},o,{title:o.title||o.sheetName})].concat(o.detail?[Object.assign({},o.detail,{title:o.detail.title||o.detail.sheetName})]:[]);
  const cell=c=>c==null?'':(typeof c==='object'?String(c.v!=null?c.v:(c.t!=null?c.t:'')):String(c));
@@ -426,11 +427,36 @@ function prnRender(P){
  if(window.htmlToPdf){try{w.close()}catch(e){};try{window.htmlToPdf(html,(o.title||'تقرير')+'.pdf');return}catch(e){}}
  w.document.write(html);w.document.close();
 }
+function rvRender(P){
+ const o=P.o||{};
+ const sheets=o.sheets?o.sheets.map(x=>Object.assign({},x,{title:x.title||x.sheetName})):[Object.assign({},o,{title:o.title||o.sheetName})].concat(o.detail?[Object.assign({},o.detail,{title:o.detail.title||o.detail.sheetName})]:[]);
+ const cell=c=>c==null||c===''?'—':(typeof c==='object'?String(c.v!=null?c.v:(c.t!=null?c.t:'—')):String(c));
+ const old=document.getElementById('psm-rv');if(old)old.remove();
+ const d=document.createElement('div');d.id='psm-rv';d.dir='rtl';
+ d.style.cssText='position:fixed;inset:0;z-index:9990;background:#f4f7fc;display:flex;flex-direction:column;font-family:Tahoma,Cairo,sans-serif';
+ const close=()=>{d.remove();document.removeEventListener('keydown',kd);window.removeEventListener('hashchange',close)};
+ const kd=e=>{if(e.key==='Escape')close()};
+ document.addEventListener('keydown',kd);window.addEventListener('hashchange',close);
+ let cur=0;
+ const ttl=(o.titleLines||[]).filter(Boolean).slice(-1)[0]||o.title||sheets[0].title||'';
+ const draw=()=>{
+  const s=sheets[cur];
+  d.innerHTML='<div style="background:#0f3270;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px"><b style="font-size:16px;flex:1">👁 مراجعة — '+esc(ttl)+'</b><button id="rv_x" style="min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#d4a82a;color:#0f3270;font-weight:700;font-size:15px;cursor:pointer">إغلاق ✕</button></div>'+
+  (sheets.length>1?'<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;background:#fff;border-bottom:1px solid #dde5f3">'+sheets.map((x,i)=>'<button data-i="'+i+'" style="min-height:40px;padding:0 14px;border-radius:20px;border:1px solid '+(i===cur?'#0f3270':'#c9d5ec')+';background:'+(i===cur?'#0f3270':'#fff')+';color:'+(i===cur?'#fff':'#0f3270')+';font-weight:700;font-size:14px;cursor:pointer">'+esc(x.sheetName||x.title||('جدول '+(i+1)))+' ('+(x.rows||[]).length+')</button>').join('')+'</div>':'')+
+  '<div style="flex:1;overflow:auto;padding:14px"><div style="font-weight:700;font-size:16px;color:#0f3270;margin-bottom:10px">'+esc(s.title||s.sheetName||'')+'</div>'+
+  ((s.rows||[]).length?'<div style="overflow:auto;background:#fff;border-radius:12px;box-shadow:0 2px 10px #0f327018"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><thead><tr>'+(s.header||[]).map(h=>'<th style="background:#0f3270;color:#fff;padding:8px 10px;text-align:right;white-space:nowrap">'+esc(cell(h))+'</th>').join('')+'</tr></thead><tbody>'+s.rows.map((r,ri)=>'<tr style="background:'+(ri%2?'#f7f9fd':'#fff')+'">'+r.map(c=>'<td style="padding:8px 10px;border-bottom:1px solid #edf2fb">'+esc(cell(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<div style="padding:30px;text-align:center;color:#6b7a99;background:#fff;border-radius:12px">لا توجد بيانات</div>')+'</div>';
+  d.querySelector('#rv_x').onclick=close;
+  d.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;draw()});
+ };
+ document.body.appendChild(d);draw();
+}
 async function prnRun(fn){
- const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة');return}
- window.__PRN={w:w,o:null};
+ const rv=!!window.__RVNEXT;window.__RVNEXT=false;
+ if(rv&&!(typeof isSuper==='function'&&isSuper()))return;
+ const w=rv?null:window.open('','_blank');if(!rv&&!w){alert('اسمح بالنوافذ المنبثقة');return}
+ window.__PRN={w:w,o:null,rv:rv};
  try{await fn()}catch(e){}
- if(window.__PRN){window.__PRN=null;try{w.close()}catch(e){}}
+ if(window.__PRN){window.__PRN=null;try{w&&w.close()}catch(e){}}
 }
 window.PSM_XLSX={XB:XB,tbx:tbx,dlXlsx:dlXlsx,prnRun:prnRun};
 const INC_TYPES=[['fall','سقوط'],['medication','دواء'],['infection','عدوى'],['equipment','جهاز'],['near_miss','حادث وشيك'],['other','أخرى']];
@@ -1741,6 +1767,15 @@ try{window.__ma0=(0,eval)('modAllowed');(0,eval)('modAllowed=function(k){if(k===
 (function(){const IDS=['cs_exp','cs_prn','kp_exp','kp_prn','kp_full','kp_fullx','pe_hp','pe_hx','pe_ap','pe_ax','inc_exp','inc_prn'];
  const strip=()=>{if(!me||hq())return;IDS.forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})};
  try{new MutationObserver(strip).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
+
+/* review button next to every print button (master/super only) */
+(function(){const IDS=['cs_prn','kp_prn','sx_prn','pe_hp','pe_ap'];
+ const sup=()=>{try{return typeof isSuper==='function'&&isSuper()}catch(e){return false}};
+ const add=()=>{if(!sup())return;IDS.forEach(i=>{const e=document.getElementById(i);if(!e||document.getElementById(i+'_rv'))return;
+  const b=document.createElement('button');b.className=e.className||'btn sm ghost';b.id=i+'_rv';b.type='button';b.textContent='👁 مراجعة';b.title='مراجعة البيانات داخل البرنامج بدون طباعة';
+  b.onclick=()=>{window.__RVNEXT=true;setTimeout(()=>{window.__RVNEXT=false},10000);e.click()};
+  e.insertAdjacentElement('afterend',b);e.insertAdjacentText('afterend',' ')})};
+ try{new MutationObserver(add).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
 /* sidebar = Home modules */
 (function(){
  const sync=()=>{try{
