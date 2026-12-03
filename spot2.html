@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b2545">
+<meta name="robots" content="noindex">
+<title>اكتشف الخطأ · سلامة المرضى · مطروح</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b2545;--navy2:#123a6b;--gold:#c9a24a;--teal:#0e7c86;--bad:#c0392b;--ok:#1f8f4e;--ln:#d6dee8;--tx:#1f2937;--mu:#5b6676}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#0b1626;font-family:Cairo,Tahoma,sans-serif;color:var(--tx);overflow:hidden;-webkit-text-size-adjust:100%}
+#app{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.screen{min-height:100%;display:flex;flex-direction:column}
+.wrap{max-width:680px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px));width:100%}
+.card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(4,14,28,.25)}
+h1{margin:0;font-size:26px;color:#fff;letter-spacing:.2px}
+h2{margin:0 0 6px;color:var(--navy);font-size:19px}
+p{line-height:1.85;margin:6px 0}
+.mu{color:var(--mu);font-size:13px}
+.lead{color:#cfe0f2;font-size:13px;margin:4px 0 0}
+.hero{text-align:center;padding:10px 0 4px}
+.hero .ic{font-size:46px;line-height:1}
+.badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(201,162,74,.55);color:#f4e4b8;border-radius:999px;padding:7px 16px;font-weight:700;font-size:14px;margin-top:10px}
+.steps{list-style:none;padding:0;margin:10px 0 0}
+.steps li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed #e3e9f1;font-size:14.5px;line-height:1.7}
+.steps li:last-child{border:0}
+.steps b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.pts{background:#fbf7ec;border:1px solid #ecdcb4;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.9;color:#6b5420}
+label{font-weight:700;font-size:13px;color:var(--navy);display:block;margin-top:12px}
+input,select{width:100%;border:1.5px solid var(--ln);border-radius:10px;padding:12px;font:inherit;margin-top:5px;background:#fff}
+input:focus,select:focus{outline:2px solid rgba(14,124,134,.35);border-color:var(--teal)}
+.bt{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer;font-size:15px}
+.bt.g{background:linear-gradient(180deg,#d8b45c,#c9a24a);color:#1b2b45}
+.bt.d{background:var(--navy)}
+.bt:disabled{opacity:.5;cursor:default}
+.bt.wide{width:100%;margin-top:14px;padding:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
+#game{position:fixed;inset:0;background:#050d18;overflow:hidden;display:none}
+#stage{position:absolute;inset:0}
+#pic{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+#layer{position:absolute;left:0;top:0;width:100%;height:100%}
+.sign{position:absolute;transform:translate(-50%,-50%) rotate(var(--rot,0deg));background:linear-gradient(180deg,#fdfcf6,#e9e2cd);border:2px solid #b28b32;border-radius:5px;padding:3px 9px;font-weight:800;font-size:clamp(8px,2.1vw,15px);line-height:1.25;color:#0b2545;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.45),inset 0 0 0 1px #fff9e6;pointer-events:none;letter-spacing:.2px}
+.sign:before{content:"";position:absolute;top:-4px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#8a6b22;box-shadow:0 0 0 1px #efe3bf}
+#top{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 10px;color:#fff;background:linear-gradient(180deg,rgba(5,13,24,.92),rgba(5,13,24,0))}
+#top .rn{font-weight:800;font-size:14.5px;flex:1;min-width:90px;line-height:1.3}
+#top .rn small{display:block;font-weight:400;font-size:11.5px;color:#a8c6e2}
+.pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:9px;padding:5px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+.pill.t{color:#ffd9a0}
+.pill.low{background:rgba(192,57,43,.85);border-color:#ff8f80;color:#fff}
+#bot{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;gap:10px;align-items:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(5,13,24,.94),rgba(5,13,24,0))}
+#bot .hint{color:#cfe0f2;font-size:12px;flex:1;line-height:1.5}
+.mk{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.mk.f{border:3px solid #2ee27a;background:rgba(46,226,122,.16);box-shadow:0 0 0 2px rgba(5,13,24,.55),0 0 14px rgba(46,226,122,.7)}
+.mk.f b{color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+.mk.m{border:3px dashed #ffd24a;background:rgba(255,210,74,.16)}
+.mk.m b{color:#ffe9a8;font-size:13px;text-shadow:0 1px 3px #000}
+.x{position:absolute;transform:translate(-50%,-50%);color:#ff6a58;font-weight:800;font-size:24px;pointer-events:none;text-shadow:0 1px 4px #000;animation:fx 1.1s forwards}
+@keyframes fx{to{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+#qz{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(3,8,16,.72);padding:12px}
+#qz.on{display:flex}
+#qbx{background:#fff;border-radius:14px;border-top:6px solid var(--teal);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;padding:16px 16px 14px;box-shadow:0 24px 60px #0009}
+#qbx .kk{color:var(--teal);font-weight:800;font-size:12.5px;letter-spacing:.3px}
+#qbx .qt{font-size:16px;line-height:1.7;font-weight:700;margin:6px 0 10px;color:var(--navy)}
+.op{display:block;width:100%;text-align:start;background:#fff;border:1.5px solid var(--ln);border-radius:10px;padding:11px 12px;margin:8px 0;font:600 14px/1.6 Cairo;color:var(--tx);cursor:pointer}
+.op b{color:var(--teal);margin-inline-end:7px}
+.op:hover:not(:disabled){border-color:var(--teal);background:#f1f9fa}
+.op.ok{background:#e6f6ec;border-color:#2e9e5b}
+.op.no{background:#fdecee;border-color:#d7182a}
+.op:disabled{cursor:default}
+.op small{display:block;color:var(--mu);font-weight:400;font-size:12px;margin-top:2px}
+.fb{border-radius:8px;padding:9px 11px;margin:8px 0;font-size:13.5px;line-height:1.7}
+.fb.ok{background:#e6f6ec;color:#155f36;border:1px solid #b7e2c6}
+.fb.no{background:#fdecee;color:#8d1f12;border:1px solid #f3c3bd}
+.ex{background:#f3f7fb;border-inline-start:4px solid var(--navy);border-radius:8px;padding:10px 12px;margin-top:10px;line-height:1.8;font-size:13.5px}
+.std{display:inline-block;background:var(--navy);color:#fff;border-radius:6px;padding:1px 8px;font-weight:700;font-size:12px;margin-inline-end:6px;direction:ltr}
+.panel{position:fixed;inset:0;z-index:15;background:rgba(5,13,24,.94);overflow-y:auto;display:none}
+.panel.on{display:block}
+.panel .in{max-width:680px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px))}
+.panel h2{color:#fff;font-size:20px}
+.panel .mu{color:#a8c6e2}
+.ei{background:#fff;border-radius:10px;padding:10px 12px;margin:8px 0;line-height:1.75;font-size:13.5px;border-inline-start:5px solid var(--gold)}
+.ei.ok{border-color:#2e9e5b}
+.ei.no{border-color:#c0392b}
+.ei b{color:var(--navy)}
+.big{font-size:52px;font-weight:800;color:var(--gold);line-height:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:12px;text-align:center;color:#fff}
+.stat b{display:block;font-size:24px;color:#f4e4b8;line-height:1.2}
+.stat span{font-size:12px;color:#b8cde2}
+table.t{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;background:#fff;border-radius:10px;overflow:hidden}
+table.t th{background:var(--navy);color:#fff;padding:7px 8px;text-align:start;font-weight:700}
+table.t td{padding:7px 8px;border-bottom:1px solid #e7edf4}
+table.t tr:last-child td{border:0}
+</style></head><body>
+<div id="app"></div>
+<div id="game"><div id="stage"><img id="pic" alt="" draggable="false"><div id="layer"></div></div>
+<div id="top"><div class="rn" id="gn"></div><span class="pill" id="gp"></span><span class="pill t" id="gt"></span></div>
+<div id="bot"><span class="hint" id="ghint"></span><button class="bt d" id="gfin">انتهيت من الغرفة</button></div></div>
+<div id="qz"><div id="qbx"></div></div>
+<div id="endp" class="panel"><div class="in" id="endc"></div></div>
+<script>
+"use strict";
+const HOSP={"H-DAB":"مستشفى الضبعة المركزي","H-MTHG":"مستشفى مطروح العام","H-MARN":"مستشفى مارينا المركزي","H-NGL":"مستشفى النجيلة المركزي","H-HMAM":"مستشفى الحمام المركزي","H-SIW":"مستشفى سيوه المركزي","H-OBG":"مستشفى النساء والتوليد","H-CHD":"مستشفى الأطفال التخصصي"};
+const ROOMS=[{"h":"H-MTHG","n":"عنبر الباطنة","img":"spot-r0.jpg","s":[[61,73,8,"بقعة سائلة على أرضية الممر بدون علامة تحذير","الأرضية المبتلة بدون لافتة تحذير خطر مباشر على سقوط المرضى والزوار والعاملين. لازم تنظيف فوري ولافتة «أرضية مبتلة».","ICD.10 · EFS.07","تجفيف الأرض فورًا ووضع لافتة «أرضية مبتلة» ضمن خطة منع السقوط"],[78,71,7,"أسطوانة أكسجين ملقاة على الأرض غير مثبتة","أسطوانات الغازات الطبية تُخزَّن وتُنقل مثبتة بقائم أو سلسلة وبعيدًا عن ممرات الحركة، وسقوطها قد يسبب إصابة أو انفجارًا.","EFS.06 · EFS.07","تثبيت أسطوانات الأكسجين بقائم أو سلسلة وإبعادها عن ممرات الحركة"],[92,46,7,"حاوية الأدوات الحادة ممتلئة وفائضة","حاويات الأدوات الحادة تُستبدل عند ثلثي سعتها الحد الأقصى. الامتلاء الزائد يعرّض العاملين لوخز الإبر.","IPC.08 · EFS.06","استبدال حاوية الأدوات الحادة عند ثلثي سعتها وتوثيق ذلك في جدول الفحص"],[22,12,6,"كيس محلول وريدي معلّق بدون ملصق بيانات","أي محلول أو دواء محضّر يجب أن يحمل اسم المريض واسم الدواء والتركيز والتاريخ والتوقيع قبل التعليق.","MMS.13","ملصق على كل محلول: اسم المريض والدواء والتركيز والتاريخ والتوقيع قبل التعليق"],[8,50,7,"مريض بدون سوار تعريف على المعصم","التعريف الصحيح للمريض بمعرّفين على الأقل (الاسم الكامل مع رقم قومي أو تاريخ ميلاد) ويبدأ بسوار تعريف مقروء.","ACT.03","تركيب سوار تعريف مقروء لكل مريض والتحقق بمعرّفين"]]},{"h":"H-DAB","n":"الطوارئ · غرفة الإنعاش","img":"spot-r1.jpg","s":[[17,67,9,"عربة الطوارئ مفتوحة الأدراج وبدون ختم أو قفل","أدوية ومستلزمات الطوارئ يجب أن تكون متاحة وسهلة الوصول ومؤمّنة دائمًا، بختم أو قفل يكشف أي استخدام وبقائمة فحص دورية.","MMS.05","إغلاق عربة الطوارئ بختم أو قفل مع قائمة فحص دورية موثقة"],[42,70,8,"جهاز الصدمات الكهربية موصول بسلك على الأرض بدون كهرباء","الأجهزة الطبية تُفحص وتُختبر وتُصان، ويجب أن يكون جهاز الإنعاش جاهزًا ومشحونًا وأسلاكه بعيدة عن ممر الحركة.","EFS.10 · EFS.07","توصيل جهاز الصدمات بمصدر كهرباء جاهز وتثبيت الأسلاك بعيدًا عن ممر الحركة"],[84,67,8,"شاش ملوّث بالدم وحقن مستعملة على صينية العمل","الأدوات الحادة والمستهلكات الملوثة تُرمى فورًا في الحاوية المخصصة، لا تُترك على الأسطح.","IPC.08 · EFS.06","التخلص من المستهلكات الملوثة فورًا في حاوية الأدوات الحادة وتطهير الأسطح"],[70,92,8,"سلة نفايات ممتلئة بشاش ملوّث بالدم بدون غطاء","النفايات الخطرة تُفصل في أكياس ذات لون محدد وعبوات مغلقة ولا تُترك مفتوحة ممتلئة.","EFS.06","تفريغ النفايات الخطرة في عبوات مغلقة عند ثلثي السعة وعدم تركها مفتوحة"],[91,37,7,"ممرضة تتعامل مع عينة دم بدون قفازات","معدات الوقاية الشخصية (قفازات) متاحة وتُستخدم عند ملامسة الدم وسوائل الجسم.","IPC.05","استخدام القفازات عند التعامل مع الدم وسوائل الجسم"]]},{"h":"H-MARN","n":"غرفة العمليات","img":"spot-r2.jpg","s":[[17,24,8,"ممرضة داخل غرفة العمليات بدون كمامة وبشعر مكشوف","في غرفة العمليات يجب الكمامة وغطاء الشعر لكل من بالداخل للحد من العدوى في موضع الجراحة.","IPC.05 · IPC.10","الالتزام بالكمامة وغطاء الشعر لكل من هو داخل غرفة العمليات"],[19,69,8,"حقن وأكواب دواء على الطاولة الجانبية بدون ملصقات","أي دواء يُحضَّر خارج عبوته الأصلية يجب أن يوضع عليه ملصق باسمه وتركيزه وتاريخه فورًا لمنع الخلط.","MMS.13","ملصق فوري على كل دواء محضّر: الاسم والتركيز والتاريخ والوقت"],[72,77,9,"سلك كهربائي ممتد على الأرض حول طاولة العمليات","الأسلاك الملقاة خطر تعثر وتلف ومصدر صدمة كهربائية، ويجب تثبيتها وتنظيم مسارها وفحص المعدات دوريًا.","EFS.10 · EFS.07","تثبيت الأسلاك وتنظيم مسارها وفحص الأجهزة دوريًا"],[92,50,9,"باب غرفة العمليات مثبّت مفتوحًا على الممر","إبقاء الباب مفتوحًا يكسر ضغط الهواء ويُدخل ملوثات من الممر. تبقى الأبواب مغلقة أثناء التجهيز والجراحة.","IPC.10","إغلاق باب غرفة العمليات والحفاظ على ضغط الهواء الموجب"]]},{"h":"H-NGL","n":"الصيدلية والمخزن","img":"spot-r3.jpg","s":[[37,36,9,"أطعمة ومشروبات داخل ثلاجة الأدوية والباب مفتوح","ثلاجة الأدوية مخصصة للأدوية فقط بحرارة 2–8 درجة، وتُغلق وتُراقب. الأطعمة تلوّث وتؤثر على الحرارة.","MMS.04","إخراج الأطعمة والمشروبات من ثلاجة الأدوية وقصرها على الأدوية بحرارة 2–8"],[16,19,7,"سجل درجة حرارة الثلاجة فارغ وغير مُحدَّث","تسجيل الحرارة يوميًا ومراجعته إجراء إلزامي لضمان جودة الأدوية الحساسة (الإنسولين واللقاحات).","MMS.04","تسجيل درجة حرارة الثلاجة مرتين يوميًا ومراجعة السجل من المسؤول"],[16,70,9,"كراتين محاليل مخزّنة مباشرة على الأرض","تُخزَّن الأدوية والمحاليل على رفوف أو منصات مرفوعة عن الأرض لحمايتها من الماء والتلف والتلوث.","MMS.04","رفع الكراتين على رفوف أو منصات بعيدًا عن الأرض والرطوبة"],[66,16,8,"أمبولات كلوريد البوتاسيوم المركّز على رف مفتوح بدون تحذير","الإلكتروليتات المركزة وعالية الخطورة تُفرز وتوضع عليها علامة تحذير ولا تُترك في أقسام الرعاية العامة.","MMS.06","فرز الإلكتروليتات المركزة في مكان محمي بعلامة تحذير واضحة"],[72,43,9,"دوبامين ودوبيوتامين متشابهان في الاسم والشكل بجوار بعض","الأدوية المتشابهة في الاسم أو الشكل تُخزَّن منفصلة وبعلامة «شبيه» لتقليل خطأ الصرف.","MMS.07","فصل الدوبامين والدوبيوتامين ووسمهما بعلامة «شبيه» مع تنبيه الصارف"]]},{"h":"H-HMAM","n":"المعمل","img":"spot-r4.jpg","s":[[9,38,9,"فنية المعمل تأكل بجوار عينات الدم","الأكل والشرب ممنوعان في أماكن العمل بالمعمل، فهي مناطق ملوثة محتملة. جزء أساسي من برنامج سلامة المعمل.","DAS.23 · IPC.05","منع الأكل والشرب داخل المعمل وتخصيص مكان للراحة"],[8,82,8,"أنابيب عينات دم بدون بيانات على سطح العمل","كل عينة يجب أن تُعرَّف بالاسم والرقم قبل أو أثناء سحبها وتُتتبع من الاستلام للتخزين لمنع الخلط.","DAS.15 · ACT.03","تعريف كل عينة بالاسم والرقم قبل السحب وتتبعها حتى التخزين"],[66,85,9,"أنبوبة زجاج مكسورة ودم مسكوب بجوار الطرد المركزي","يجب وجود طقم تنظيف انسكاب (spill kit) وإجراء مكتوب للتعامل مع الانسكاب الحيوي فورًا.","DAS.23 · EFS.06","تنظيف الانسكاب بطقم انسكاب حيوي وإجراء مكتوب وإبلاغ المسؤول"],[55,38,8,"فني يعمل على العينات بدون قفازات","القفازات ومعطف المعمل المغلق من معدات الوقاية الأساسية عند التعامل مع العينات.","IPC.05 · DAS.23","استخدام القفازات ومعطف المعمل عند التعامل مع العينات"],[91,29,8,"كراتين تسد غسّالة العين الطارئة","محطة غسل العين الطارئة يجب أن تكون مفتوحة الوصول دائمًا لأنها تُستخدم خلال ثوانٍ.","DAS.23 · EFS.07","إخلاء مساحة غسّالة العين الطارئة وإبقاؤها مفتوحة الوصول وفحصها دوريًا"]]},{"h":"H-CHD","n":"وحدة حديثي الولادة","img":"spot-r5.jpg","s":[[10,24,6,"رضّاعة بدون اسم أو تاريخ على الحضّانة","كل غذاء أو لبن رضيع يجب أن يحمل اسم الطفل وتاريخ ووقت التحضير، لمنع الخلط والتلوث.","ACT.03","كتابة اسم الطفل وتاريخ ووقت التحضير على كل رضّاعة"],[32,38,10,"زائران بملابس الشارع قرب الحضّانات","الزائر يلتزم بالمعطف ونظافة اليدين قبل الدخول ولمس الطفل. حديثو الولادة شديدو التأثر بالعدوى.","IPC.04 · IPC.05","إلزام الزائر بالمعطف ونظافة اليدين قبل الدخول ولمس الطفل"],[90,12,8,"جهاز مراقبة بإنذار أحمر وبلا استجابة","أجهزة الإنذار الحرجة لها سياسة: يُستجاب لها فورًا ولا تُكتم أو تُترك دون متابعة.","CSS.02","الاستجابة الفورية للإنذار الأحمر حسب سياسة الإنذارات الحرجة وعدم كتمه"],[66,87,9,"مشترك كهرباء مزدحم بالأفراد ممدود على الأرض","التحميل الزائد ومشتركات الأرض مخاطر حريق وصدمة، ولا بد من مصادر كهرباء كافية وخطة صيانة للمرافق.","EFS.11 · EFS.07","إزالة المشتركات الممدودة وتوفير مصادر كهرباء كافية مع صيانة دورية"]]},{"h":"H-SIW","n":"التعقيم المركزي","img":"spot-r6.jpg","s":[[60,75,9,"عبوة تعقيم ممزقة ومبتلة على الطاولة","العبوة الممزقة أو المبتلة تُعتبر غير معقمة وتُعاد للتعقيم، ولا تُستخدم أبدًا.","IPC.14 · IPC.15","استبعاد العبوة الممزقة أو المبتلة وإعادة تعقيمها"],[22,60,10,"أدوات ملوثة بالدم بجوار عبوات معقمة على نفس الطاولة","فصل صارم بين المنطقة المتسخة والنظيفة والمعقمة لمنع التلوث العكسي.","IPC.14","فصل مسار المتسخ عن النظيف والمعقم بمناطق محددة"],[75,42,9,"عامل يفتح الأوتوكلاف بدون قفازات حرارية وواقي وجه","معدات الوقاية المناسبة (قفاز حراري وواقي وجه) مطلوبة عند التعامل مع الأوتوكلاف الساخن.","IPC.05 · EFS.07","استخدام القفاز الحراري وواقي الوجه عند فتح الأوتوكلاف"],[63,22,9,"عبوات معقمة على الرف بدون تاريخ تعقيم أو شريط مؤشر واضح","العبوة تحمل تاريخ التعقيم وتاريخ الانتهاء ورقم الدورة ومؤشرًا كيميائيًا لتتبعها ومراقبة جودة التعقيم.","IPC.15","تسجيل تاريخ التعقيم والانتهاء ورقم الدورة على كل عبوة مع مؤشر كيميائي"]]},{"h":"H-OBG","n":"المطبخ ومنطقة النفايات","img":"spot-r7.jpg","s":[[12,32,10,"لحم نيّئ مكشوف بجوار طعام مطبوخ على نفس الرف","يُفصل النيّئ عن المطبوخ ويُغطى الطعام لمنع التلوث المتبادل. الطعام المطبوخ في الأعلى والنيّئ في الأسفل.","IPC.20","تغطية الطعام وفصل النيّئ عن المطبوخ وتخزين النيّئ في الأسفل"],[40,38,9,"عامل أغذية بدون غطاء شعر ولا قفازات","نظافة العاملين في الأغذية من غطاء شعر وقفازات ومريلة عنصر أساسي في سلامة الغذاء.","IPC.20 · IPC.05","الالتزام بغطاء الشعر والقفازات والمريلة النظيفة"],[69,70,10,"كيس النفايات الخطرة الأصفر ممتلئ وبجواره سلة بدون غطاء","النفايات الخطرة تُفصل عن العادية ولا تُترك ممتلئة. تُغلق العبوات ويُنقل عند ثلثي السعة.","EFS.06","إغلاق ونقل كيس النفايات الخطرة عند ثلثي سعته وتغطية السلة"],[70,19,8,"طفاية حريق محجوبة بكراتين مكدّسة","الطفايات يجب أن تكون ظاهرة وسهلة الوصول وغير محجوبة، وتُفحص بشكل دوري.","EFS.03","إزالة الكراتين من أمام الطفاية وإبقاء الوصول مفتوحًا"],[93,46,8,"باب الطوارئ مغلق بسلسلة وقفل","مخارج الطوارئ لا تُغلق أبدًا أثناء العمل. خطة الحريق تضمن إخلاءً آمنًا وسريعًا.","EFS.03","فتح باب الطوارئ وإزالة السلسلة والقفل نهائيًا"]]}];
+const SIGNS=[[30,15,-1.5],[24,13,1],[50,12,0],[46,12,-1],[30,12,1.5],[40,11,0],[28,14,-1],[26,15,1]];
+const STD={"ACT.03":"تعريف المريض بمعرّفين","CSS.02":"إدارة الإنذارات الطبية الحرجة","DAS.15":"استلام العينات وتتبعها","DAS.23":"برنامج سلامة المختبرات","EFS.03":"السلامة من الحرائق والدخان","EFS.06":"المناولة الآمنة للمواد الخطرة والنفايات","EFS.07":"بيئة العمل الآمنة","EFS.10":"خطة المعدات الطبية","EFS.11":"خطة المرافق الأساسية","ICD.10":"تقييم وإدارة خطر السقوط","IPC.04":"نظافة اليدين","IPC.05":"معدات الحماية الشخصية","IPC.08":"ممارسات الحقن المأمون","IPC.10":"تقنيات التعقيم","IPC.14":"تطهير وتعقيم معدات رعاية المرضى","IPC.15":"مراقبة جودة التطهير والتعقيم","IPC.20":"سلامة الخدمات الغذائية","MMS.04":"تخزين الأدوية","MMS.05":"أدوية الطوارئ","MMS.06":"الأدوية عالية الخطورة والإلكتروليتات المركزة","MMS.07":"الأدوية المتشابهة","MMS.13":"التحضير الآمن للأدوية"};
+const API="https://xqmkrqonnjvspljbupbs.supabase.co/rest/v1/rpc/submit_game_result";
+const KEY="sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
+const SECS=90,PF=10,PS=5,PX=5;
+const qs=new URLSearchParams(location.search);
+const HQ=(qs.get("h")||"").toUpperCase();
+const app=document.getElementById("app");
+let U={name:"",fac:""},ri=0,found=[],res=[],attempt="",sent=false,sending=false,tleft=0,tint=null,tAll=0,qz=null,qres={},busy=false;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function uuid(){try{return crypto.randomUUID()}catch(e){return "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,12)}}
+const TOT=ROOMS.reduce((a,r)=>a+r.s.length,0), MAXP=TOT*(PF+PS+PX);
+const ALLERR=[];ROOMS.forEach((r,ri2)=>r.s.forEach((e,i)=>ALLERR.push({r:ri2,i:i,fix:e[6]})));
+const ALLCODES=Object.keys(STD);
+function rnd(seed){let s=(seed*9301+49297)%233280;return function(){s=(s*9301+49297)%233280;return s/233280}}
+function shuf(a,seed){a=a.slice();const r=rnd(seed+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function opts(ri2,i){
+ const e=ROOMS[ri2].s[i], codes=String(e[5]).split("·").map(s=>s.trim()).filter(Boolean);
+ const d=shuf(ALLCODES.filter(c=>codes.indexOf(c)<0),ri2*37+i+7).slice(0,3);
+ const s=shuf([codes[0]].concat(d),ri2*31+i+3);
+ const fp=ALLERR.filter(x=>!(x.r===ri2&&x.i===i)&&x.fix!==e[6]).map(x=>x.fix);
+ const f=shuf([e[6]].concat(shuf(fp,ri2*53+i+11).slice(0,3)),ri2*17+i+5);
+ return {codes:codes,sopts:s,fopts:f,fix:e[6]};
+}
+/* ===== intro ===== */
+function intro(){
+ document.getElementById("game").style.display="none";
+ $("endp").classList.remove("on");$("qz").classList.remove("on");
+ const pre=HOSP[HQ]?HQ:"";
+ app.innerHTML=`<div class="screen" style="background:radial-gradient(120% 80% at 50% 0%,#173e6f 0%,#0b1626 62%)">
+ <div class="wrap">
+  <div class="hero"><div class="ic">🔍</div><h1>اكتشف الخطأ</h1>
+   <p class="lead">مستشفيات مطروح · إدارة سلامة المرضى · معايير GAHAR 2025</p>
+   ${pre?`<div class="badge">🏥 ${esc(HOSP[pre])}</div>`:""}
+  </div>
+  <div class="card" style="margin-top:14px">
+   <h2>كيف تلعب؟</h2>
+   <ul class="steps">
+    <li><b>1</b><span>ثماني غرف من مستشفيات المحافظة. في كل صورة أخطاء تخص سلامة المرضى ومعايير GAHAR.</span></li>
+    <li><b>2</b><span>اضغط على مكان الخطأ في الصورة. عند كل خطأ تُسأل سؤالين سريعين: المعيار المرتبط، والتصحيح الصحيح.</span></li>
+    <li><b>3</b><span>لكل غرفة <b style="display:inline;background:none;color:#0b2545;width:auto;height:auto">${SECS} ثانية</b>، والوقت يتوقف أثناء السؤال.</span></li>
+    <li><b>4</b><span>بعد كل غرفة تظهر كل الأخطاء وسببها ورمز المعيار.</span></li>
+   </ul>
+   <div class="pts">النقاط: <b>${PF}</b> لكل خطأ تجده + <b>${PS}</b> للمعيار الصحيح + <b>${PX}</b> للتصحيح الصحيح.<br>الدرجة النهائية من <b>${MAXP}</b> نقطة (${TOT} خطأ × ${PF+PS+PX}).</div>
+   ${pre?"":`<label>المستشفى</label><select id="fs"><option value="">اختر مستشفاك</option>${Object.keys(HOSP).map(k=>`<option value="${k}">${esc(HOSP[k])}</option>`).join("")}</select>`}
+   <label>اسمك أو كودك</label><input id="nm" maxlength="60" placeholder="مثال: د. أحمد / فريق التمريض 3" autocomplete="off">
+   <div class="err" id="er"></div>
+   <button class="bt g wide" id="go">ابدأ اللعب ▶</button>
+   <p class="mu" style="text-align:center;margin-top:10px">لا يحتاج تسجيل دخول · تُسجَّل المحاولة مرة واحدة في نهاية اللعبة</p>
+  </div>
+ </div></div>`;
+ $("go").onclick=()=>{
+  const n=$("nm").value.trim(),f=pre?pre:($("fs")?$("fs").value:"");
+  if(!f){$("er").textContent="اختر المستشفى.";return}
+  if(!n){$("er").textContent="اكتب اسمك أو كودك.";return}
+  U={name:n,fac:f};attempt=uuid();ri=0;res=[];qres={};sent=false;sending=false;tAll=Date.now();room();
+ };
+}
+/* ===== room ===== */
+function layout(){
+ const i=$("pic");if(!i||!i.naturalWidth)return;
+ const r=i.getBoundingClientRect(),ar=i.naturalWidth/i.naturalHeight;let w=r.width,h=r.height;
+ if(w/h>ar){w=h*ar}else{h=w/ar}
+ const L=$("layer");
+ L.style.left=(r.left+(r.width-w)/2)+"px";L.style.top=(r.top+(r.height-h)/2)+"px";
+ L.style.width=w+"px";L.style.height=h+"px";
+ const sg=L.querySelector(".sign");if(sg)sg.style.fontSize=Math.max(9,Math.min(17,w*0.021))+"px";
+}
+function room(){
+ const R=ROOMS[ri];found=[];tleft=SECS;busy=false;qres[ri]=qres[ri]||{};
+ $("endp").classList.remove("on");$("qz").classList.remove("on");
+ app.innerHTML="";document.getElementById("game").style.display="block";
+ $("gn").innerHTML=esc(R.n)+"<small>"+esc(HOSP[R.h]||"")+"</small>";
+ $("layer").innerHTML="";
+ $("ghint").textContent="اضغط على كل خطأ تجده (يوجد "+R.s.length+" أخطاء في هذه الغرفة)";
+ upd();
+ const pic=$("pic");pic.onload=()=>{layout();addSign();};
+ pic.src=R.img;
+ if(pic.complete)setTimeout(()=>{layout();addSign();},60);
+ clearInterval(tint);tint=setInterval(()=>{tleft--;upd();if(tleft<=0)endRoom()},1000);
+}
+function addSign(){
+ const L=$("layer");if(!L||L.querySelector(".sign"))return;
+ const g=SIGNS[ri]||[50,14,0];
+ const d=document.createElement("div");d.className="sign";
+ d.style.left=g[0]+"%";d.style.top=g[1]+"%";d.style.setProperty("--rot",g[2]+"deg");
+ d.textContent=HOSP[ROOMS[ri].h]||"";
+ L.appendChild(d);layout();
+}
+function upd(){const R=ROOMS[ri];$("gp").textContent="غرفة "+(ri+1)+"/"+ROOMS.length+" · ✔ "+found.length+"/"+R.s.length;
+ const t=$("gt");t.textContent="⏱ "+Math.max(tleft,0);t.className="pill t"+(tleft<=15?" low":"");}
+function tap(e){
+ if(busy||document.getElementById("qz").classList.contains("on"))return;
+ const L=$("layer"),r=L.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
+ const R=ROOMS[ri];let bi=-1,bd=1e9;
+ R.s.forEach((s,i)=>{if(found.indexOf(i)>=0)return;const dd=Math.hypot(x-s[0],y-s[1]);if(dd<s[2]&&dd<bd){bd=dd;bi=i}});
+ if(bi>=0){
+  found.push(bi);const s=R.s[bi];const m=document.createElement("div");m.className="mk f";m.style.left=s[0]+"%";m.style.top=s[1]+"%";m.innerHTML="<b>"+found.length+"</b>";L.appendChild(m);upd();
+  askQuiz(bi);
+ }else{
+  const m=document.createElement("div");m.className="x";m.style.left=x+"%";m.style.top=y+"%";m.textContent="✕";L.appendChild(m);setTimeout(()=>m.remove(),1100);
+ }
+}
+/* ===== quiz ===== */
+function askQuiz(i){
+ clearInterval(tint);tint=null;
+ qz={i:i,o:opts(ri,i),step:1,q1:null,q2:null,sel:null};
+ renderQuiz();$("qz").classList.add("on");
+}
+function renderQuiz(){
+ const o=qz.o,e=ROOMS[ri].s[qz.i];let h="";
+ h+='<div class="kk">خطأ '+(found.length)+' من '+ROOMS[ri].s.length+" · "+esc(ROOMS[ri].n)+"</div>";
+ h+='<div class="qt">'+esc(e[3])+"</div>";
+ if(qz.step===1){
+  h+='<p class="mu" style="margin:0 0 2px">أي معيار GAHAR يتعلق بهذا الخطأ؟</p>';
+  h+=o.sopts.map((c,k)=>'<button class="op" onclick="pickS(&quot;'+esc(c)+'&quot;)"><b>'+"أبجد"[k]+'</b><span style="direction:ltr;display:inline-block;font-weight:800">'+esc(c)+'</span><small>'+esc(STD[c]||"")+"</small></button>").join("");
+ }else if(qz.step===2){
+  h+=fbStd();
+  h+='<p class="mu" style="margin:12px 0 2px">ما التصحيح الصحيح لهذا الخطأ؟</p>';
+  h+=o.fopts.map((f,k)=>'<button class="op" onclick="pickF('+k+')"><b>'+"أبجد"[k]+"</b>"+esc(f)+"</button>").join("");
+ }else{
+  h+=fbStd()+fbFix();
+  h+='<div class="ex"><b>'+esc(e[3])+"</b><br>"+esc(e[4])+'<br><span class="std">'+esc(o.codes.join(" · "))+"</span></div>";
+  h+='<button class="bt wide" onclick="closeQuiz()">متابعة اللعب ←</button>';
+ }
+ $("qbx").innerHTML=h;
+}
+function fbStd(){
+ const c=qz.o.codes;
+ return '<div class="fb '+(qz.q1?"ok":"no")+'">'+(qz.q1?"✔ إجابة صحيحة على المعيار":"✖ المعيار الصحيح: "+esc(c.join(" · ")))+"</div>";
+}
+function fbFix(){
+ return '<div class="fb '+(qz.q2?"ok":"no")+'">'+(qz.q2?"✔ التصحيح صحيح":"✖ التصحيح الصحيح: "+esc(qz.o.fix))+"</div>";
+}
+function pickS(c){
+ if(qz.step!==1)return;
+ qz.q1=qz.o.codes.indexOf(c)>=0;qz.sel=c;qz.step=2;renderQuiz();
+}
+function pickF(k){
+ if(qz.step!==2)return;
+ qz.q2=(qz.o.fopts[k]===qz.o.fix);qz.step=3;
+ qres[ri][qz.i]=[qz.q1?1:0,qz.q2?1:0];
+ renderQuiz();
+}
+function closeQuiz(){
+ $("qz").classList.remove("on");
+ const R=ROOMS[ri];
+ if(found.length>=R.s.length){endRoom();return}
+ clearInterval(tint);tint=setInterval(()=>{tleft--;upd();if(tleft<=0)endRoom()},1000);
+}
+/* ===== room end ===== */
+function endRoom(){
+ if(busy)return;busy=true;clearInterval(tint);tint=null;
+ $("qz").classList.remove("on");
+ const R=ROOMS[ri];
+ const q=qres[ri]||{};
+ const e=found.slice().sort((a,b)=>a-b);
+ res.push({r:ri,f:found.length,t:R.s.length,m:0,s:SECS-Math.max(tleft,0),e:e,q:e.map(i=>[i,(q[i]&&q[i][0])?1:0,(q[i]&&q[i][1])?1:0])});
+ const L=$("layer");
+ R.s.forEach((s,i)=>{if(found.indexOf(i)>=0)return;const m=document.createElement("div");m.className="mk m";m.style.left=s[0]+"%";m.style.top=s[1]+"%";m.innerHTML="<b>"+(i+1)+"</b>";L.appendChild(m)});
+ const ex=R.s.map((s,i)=>{const ok=found.indexOf(i)>=0;const qq=q[i]||[];return '<div class="ei '+(ok?"ok":"no")+'">'+(ok?"✔ وجدته":"✖ فاتك")+' · <b>'+esc(s[3])+"</b><br>"+esc(s[4])+'<br><span class="std">'+esc(String(s[5]).split("·").join(" · "))+"</span>"+(ok?'<br><span class="mu">سؤالك: المعيار '+(qq[0]?"✔":"✖")+" · التصحيح "+(qq[1]?"✔":"✖")+"</span>":"")+"</div>"}).join("");
+ const last=ri===ROOMS.length-1;
+ $("endc").innerHTML='<h2>'+esc(R.n)+": "+found.length+" من "+R.s.length+'</h2><p class="mu">'+esc(HOSP[R.h])+"</p>"+ex+
+  '<div class="row" style="margin-top:14px"><button class="bt g wide" onclick="nextRoom()">'+(last?"النتيجة النهائية":"الغرفة التالية ←")+"</button></div>";
+ $("endp").classList.add("on");$("endp").scrollTop=0;
+}
+function nextRoom(){
+ $("endp").classList.remove("on");
+ if(ri===ROOMS.length-1){final();return}
+ ri++;room();
+}
+/* ===== final ===== */
+function pts(){
+ let p=0;res.forEach(x=>{x.e.forEach((i,k)=>{const q=x.q[k]||[0,0,0];p+=PF+(q[1]?PS:0)+(q[2]?PX:0)})});return p;
+}
+function final(){
+ clearInterval(tint);document.getElementById("game").style.display="none";$("endp").classList.remove("on");
+ const p=pts(),f=res.reduce((a,x)=>a+x.f,0),t=res.reduce((a,x)=>a+x.t,0),secs=Math.round((Date.now()-tAll)/1000);
+ const qs2=res.reduce((a,x)=>a+x.q.reduce((b,y)=>b+y[1]+y[2],0),0),qm=found?0:0;
+ const qn=res.reduce((a,x)=>a+x.q.length*2,0);
+ const pc=Math.round(p/MAXP*100);
+ const lv=pc>=85?"مراجع GAHAR محترف 🏅":pc>=65?"عين خبيرة 👀":pc>=40?"محتاج تدريب أكثر":"ابدأ بمراجعة المعايير";
+ app.innerHTML='<div class="screen" style="background:radial-gradient(120% 80% at 50% 0%,#173e6f 0%,#0b1626 62%)"><div class="wrap">'+
+ '<h1 style="font-size:22px">نتيجتك النهائية</h1><p class="lead">'+esc(U.name)+" · "+esc(HOSP[U.fac])+"</p>"+
+ '<div class="card" style="margin-top:12px;text-align:center"><div class="big">'+p+'</div><p style="margin:2px 0"><b style="color:#0b2545">من '+MAXP+" نقطة</b> · "+pc+'%</p><p class="mu">'+lv+'</p>'+
+ '<div class="grid2"><div class="stat"><b>'+f+"/"+t+'</b><span>أخطاء وجدتها</span></div><div class="stat"><b>'+(qn?Math.round(qs2/qn*100):0)+'%</b><span>دقة الأسئلة ('+qs2+"/"+qn+')</span></div></div>'+
+ '<p class="mu" style="margin-top:10px">الوقت: '+Math.floor(secs/60)+" دقيقة و"+(secs%60)+' ثانية</p></div>'+
+ '<table class="t"><tr><th>الغرفة</th><th>أخطاء</th><th>نقاط</th></tr>'+
+ res.map(x=>{const rp=x.e.reduce((a,i,k)=>{const q=x.q[k]||[0,0,0];return a+PF+(q[1]?PS:0)+(q[2]?PX:0)},0);return "<tr><td>"+esc(ROOMS[x.r].n)+"</td><td>"+x.f+"/"+x.t+"</td><td>"+rp+"</td></tr>"}).join("")+
+ '</table><p class="mu" id="st" style="text-align:center;margin-top:14px">جارٍ تسجيل نتيجتك…</p>'+
+ '<div class="row" style="justify-content:center;margin-top:8px"><button class="bt" id="rt" style="display:none">إعادة محاولة التسجيل</button><button class="bt g" id="again">لعبة جديدة</button></div>'+
+ '<p class="mu" style="text-align:center;margin-top:12px">المرجع: دليل معايير المستشفيات GAHAR 2025 (مكتبة المعايير بالموقع).</p></div></div>';
+ $("again").onclick=()=>{if(!sent&&!confirm("لم تُسجَّل نتيجتك بعد. هل تريد البدء من جديد؟"))return;intro()};
+ $("rt").onclick=()=>send(p,f,t,secs);
+ send(p,f,t,secs);
+}
+async function send(p,f,t,secs){
+ if(sent||sending)return;sending=true;$("rt").style.display="none";$("st").textContent="جارٍ تسجيل نتيجتك…";
+ try{
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},
+   body:JSON.stringify({p_attempt:attempt,p_game:"spot",p_fac:U.fac,p_player:U.name,p_score:p,p_total:MAXP,p_found:f,p_secs:secs,p_detail:{rooms:res,pts:p}})});
+  if(!r.ok)throw new Error("http "+r.status);
+  sent=true;$("st").textContent="✔ تم تسجيل نتيجتك لدى إدارة سلامة المرضى مرة واحدة.";
+ }catch(e){$("st").textContent="تعذّر التسجيل (تأكد من الإنترنت). اضغط إعادة المحاولة؛ لن تتكرر النتيجة.";$("rt").style.display=""}
+ finally{sending=false}
+}
+window.addEventListener("resize",layout);
+window.addEventListener("orientationchange",()=>setTimeout(layout,250));
+document.getElementById("layer").addEventListener("click",tap);
+document.getElementById("gfin").addEventListener("click",()=>{if(!busy&&!document.getElementById("qz").classList.contains("on"))endRoom()});
+window.__spot={jump:n=>{ri=n;room()},state:()=>({ri:ri,found:found.slice(),res:res})};
+intro();
+
+</script></body></html>
