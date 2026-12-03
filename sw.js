@@ -1,6 +1,6 @@
 /* PSM Matrouh service worker - caches ONLY the static app shell.
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response. */
-const CACHE = 'psm-shell-v8';
+const CACHE = 'psm-shell-v9';
 const SHELL = [
   'quality.html',
   'sections.js',
@@ -52,7 +52,18 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Static shell files: cache first, then network (and refresh the cache).
+  // App code (html/js): network first so a new deploy is used immediately, cache only as offline fallback.
+  if (/\.(js|html)$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(e.request).then(res => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
+        return res;
+      }).catch(() => caches.match(e.request).then(r => r || caches.match('offline.html')))
+    );
+    return;
+  }
+
+  // Static shell files (images etc): cache first, then network (and refresh the cache).
   if (SHELL.some(p => url.pathname.endsWith(p)) || url.pathname.startsWith(self.location.pathname.replace(/[^/]*$/, ''))) {
     e.respondWith(
       caches.match(e.request).then(hit => {
