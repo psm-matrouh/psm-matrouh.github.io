@@ -1110,7 +1110,7 @@ function trnFacSel(id,cur){
 function trnModal(title,body,okId){
  openModal('<h3>'+title+'</h3>'+body+'<div class="err" id="trn_e"></div><button class="btn gold" id="'+okId+'">حفظ</button>');
 }
-async function trnProofUp(fid,recId,file,msg){
+async function trnProofUp(fid,recId,file,msg,kind){
  let s=await sb.auth.getSession();s=s.data.session;
  if(!s||(s.expires_at&&s.expires_at*1000-Date.now()<300000)){const rr=await sb.auth.refreshSession();if(rr.data.session)s=rr.data.session}
  if(!s)throw new Error('انتهت الجلسة — سجل الدخول من جديد');
@@ -1120,8 +1120,8 @@ async function trnProofUp(fid,recId,file,msg){
  const send=async t=>(await fetch(TRN_DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:t,facility_id:fid,section:'التدريب',name:m+'_'+file.name,mime:mime,data:b64})})).json();
  let j=await send(s.access_token);
  if(j&&j.ok===false&&j.e==='auth'){const rr=await sb.auth.refreshSession();if(rr.data.session)s=rr.data.session;j=await send(s.access_token)}
- if(!j||!j.ok)throw new Error('تعذر رفع صورة الإثبات');
- const ins=await sb.from('qfiles').insert({facility_id:fid,title:file.name,file_name:file.name,mime:mime,size_bytes:file.size,drive_file_id:j.id,drive_url:j.url,link_table:'trainings',link_id:recId,category:'trn_files',details:{kind:'proof'}});
+ if(!j||!j.ok)throw new Error(kind==='lecture'?'نموذج المحاضرة ما اترفعش. جرّب تاني.':'سجل الحضور ما اترفعش. جرّب تاني.');
+ const ins=await sb.from('qfiles').insert({facility_id:fid,title:file.name,file_name:file.name,mime:mime,size_bytes:file.size,drive_file_id:j.id,drive_url:j.url,link_table:'trainings',link_id:recId,category:'trn_files',details:{kind:kind||'attendance'}});
  if(ins.error)throw new Error('تم الرفع لكن تعذر تسجيل الملف');
 }
 async function trnPage(){
@@ -1133,6 +1133,9 @@ async function trnPage(){
  const all=(r.data||[]).filter(x=>st.fac==='all'||x.facility_id===st.fac);
  const files=fq.data||[];
  const fileOf=id=>files.find(f=>f.link_id===id);
+ const fkind=f=>((f.details||{}).kind)||'proof';
+ const fileOfK=(id,k)=>files.find(f=>f.link_id===id&&(fkind(f)===k||(k==='attendance'&&fkind(f)==='proof')));
+ const fileCell=f=>'<td style="'+TD2+';text-align:center">'+(f?(trnSup()?'<button class="dlb" data-f="'+f.id+'">⬇ تحميل</button>':'<span style="color:#1a8f4c">✔ مرفوع</span>'):'<span style="color:#c0392b">—</span>')+'</td>';
  const inMonth=x=>String(x.created_at).slice(0,7)===m||((x.details||{}).month===m)||((x.details||{}).session_date||'').slice(0,7)===m;
  const sessions=all.filter(x=>trnKind(x)==='session');
  const mSessions=sessions.filter(inMonth);
@@ -1154,8 +1157,8 @@ async function trnPage(){
  const addLabels={session:'+ جلسة تدريب',program:'+ برنامج',plan:'+ بند خطة',need:'+ احتياج تدريبي',eval:'+ تقييم قبل/بعد',visit:'+ زيارة متابعة'};
  let rowsHtml='';
  if(st.tab==='session'){
-  rowsHtml=mSessions.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">التاريخ</th><th style="'+TH2+'">الموضوع</th><th style="'+TH2+'">المدرب</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+';text-align:center">الحضور</th><th style="'+TH2+';text-align:center">الإثبات</th></tr></thead><tbody>'+
-   mSessions.map(x=>{const d=x.details||{};const f=fileOf(x.id);return '<tr><td style="'+TD2+'">'+esc(d.session_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+'">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.trainer||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+';text-align:center;font-weight:700">'+esc(d.attendees||'—')+(d.att?'<div style="font-size:11px;font-weight:400;color:#6b7a99;margin-top:2px">'+TRN_PROF.filter(p=>+d.att[p[0]]).map(p=>p[1]+' '+(+d.att[p[0]])).join(' · ')+'</div>':'')+'</td><td style="'+TD2+';text-align:center">'+(f?(trnSup()?'<button class="dlb" data-f="'+f.id+'">تحميل</button>':'<span style="color:#1a8f4c">✔ مرفوع</span>'):'<span style="color:#c0392b">—</span>')+'</td></tr>'}).join('')+'</tbody></table>'
+  rowsHtml=mSessions.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">التاريخ</th><th style="'+TH2+'">الموضوع</th><th style="'+TH2+'">المدرب</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+';text-align:center">الحضور</th><th style="'+TH2+';text-align:center">سجل الحضور</th><th style="'+TH2+';text-align:center">نموذج المحاضرة</th></tr></thead><tbody>'+
+   mSessions.map(x=>{const d=x.details||{};const f=fileOf(x.id);return '<tr><td style="'+TD2+'">'+esc(d.session_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+'">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.trainer||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+';text-align:center;font-weight:700">'+esc(d.attendees||'—')+(d.att?'<div style="font-size:11px;font-weight:400;color:#6b7a99;margin-top:2px">'+TRN_PROF.filter(p=>+d.att[p[0]]).map(p=>p[1]+' '+(+d.att[p[0]])).join(' · ')+'</div>':'')+'</td>'+fileCell(fileOfK(x.id,'attendance'))+fileCell(fileOfK(x.id,'lecture'))+'</tr>'}).join('')+'</tbody></table>'
    :'<div style="padding:14px;color:#889">لا توجد جلسات مسجلة هذا الشهر.</div>';
  }else if(st.tab==='plan'){
   rowsHtml=mPlans.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">البند</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+'">الشهر</th><th style="'+TH2+';text-align:center;width:150px">الحالة</th></tr></thead><tbody>'+
@@ -1209,7 +1212,14 @@ function trnAdd(st){
    '<div class="f"><label>الحضور حسب الفئة (من الورقة)</label><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+
    TRN_PROF.map(p=>'<div><label style="font-size:12px;color:#6b7a99;margin:0">'+p[1]+'</label><input type="number" min="0" class="trn_att" data-k="'+p[0]+'" dir="ltr"></div>').join('')+
    '</div><div style="margin-top:6px;font-size:13.5px">الإجمالي: <b id="trn_atot" style="color:#1b4fa3">0</b></div></div>'+
-   '<div class="f"><label>صورة / PDF ورقة الحضور (إثبات، اختياري)</label><input type="file" id="trn_p" accept="image/*,application/pdf"></div>','trn_ok');
+   '<div class="f"><label>سجل التدريب (ورقة الحضور): صورة أو PDF أو Excel، اختياري</label><input type="file" id="trn_p" accept="image/*,application/pdf,.xlsx,.xls"><div id="trn_pn" style="font-size:12.5px;margin-top:4px;color:#6b7a99"></div></div>'+
+   '<div class="f"><label>نموذج محاضرة التدريب: صورة أو PDF أو Word، اختياري</label><input type="file" id="trn_lec" accept="image/*,application/pdf,.doc,.docx"></div>','trn_ok');
+  window.__trnXn=null;
+  $('#trn_p').onchange=async()=>{const f=$('#trn_p').files[0],nt=$('#trn_pn');nt.textContent='';window.__trnXn=null;if(!f)return;
+   if(/\.(xlsx|xls)$/i.test(f.name)){try{await loadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+     const body=rows.filter(r=>r.filter(c=>String(c).trim()!=='').length>=2);const n=Math.max(0,body.length-1);window.__trnXn=n;
+     nt.textContent='قرأت من الملف حوالي '+n+' متدرب (الصفوف المعبّأة بعد العنوان). راجع الرقم قبل ما تعتمد عليه.';nt.style.color='#1b4fa3'}catch(e){nt.textContent='ما قدرتش أقرأ ملف الإكسل. اكتب العدد بنفسك.'}}
+   else{nt.textContent=(/pdf$/i.test(f.name)||f.type==='application/pdf')?'الملف PDF بيتخزن كإثبات، لكن عدد المتدربين مش بيتقرأ منه تلقائياً. اكتب العدد بنفسك.':'الصورة بتتخزن كإثبات، لكن عدد المتدربين مش بيتقرأ من الصور تلقائياً. اكتب العدد بنفسك.';nt.style.color='#6b7a99'}};
   document.querySelectorAll('.trn_att').forEach(i=>i.oninput=()=>{let s=0;document.querySelectorAll('.trn_att').forEach(x=>s+=parseInt(x.value)||0);$('#trn_atot').textContent=s});
   $('#trn_ok').onclick=async()=>{
    const er=$('#trn_e');er.textContent='';
@@ -1221,10 +1231,13 @@ function trnAdd(st){
     const att={};let atot=0;
     document.querySelectorAll('.trn_att').forEach(i=>{const v=parseInt(i.value)||0;att[i.dataset.k]=v;atot+=v});
     const det={kind:'session',session_date:$('#trn_d').value,trainer:$('#trn_tr').value.trim(),attendees:String(atot),att:att,topic:t};
+    if(window.__trnXn>0&&window.__trnXn!==atot){det.file_count=window.__trnXn;det.count_mismatch=true}
     const r=await sb.from('trainings').insert({facility_id:fac,title:t,status:'closed',details:det}).select('id').single();
     if(r.error)throw new Error(r.error.message);
     const pf=$('#trn_p').files[0];
-    if(pf){er.textContent='';$('#trn_ok').textContent='جارٍ رفع الإثبات…';await trnProofUp(fac,r.data.id,pf,det.session_date.slice(0,7))}
+    if(pf){er.textContent='';$('#trn_ok').textContent='جارٍ رفع سجل الحضور…';await trnProofUp(fac,r.data.id,pf,det.session_date.slice(0,7),'attendance')}
+    const lf=$('#trn_lec').files[0];
+    if(lf){$('#trn_ok').textContent='جارٍ رفع نموذج المحاضرة…';await trnProofUp(fac,r.data.id,lf,det.session_date.slice(0,7),'lecture')}
     closeModal();trnPage();
    }catch(e){er.textContent=e.message||'حدث خطأ';$('#trn_ok').disabled=false;$('#trn_ok').textContent='حفظ'}
   };
@@ -1531,7 +1544,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261203r"></script>
+<script src="sections.js?v=20261203s"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
