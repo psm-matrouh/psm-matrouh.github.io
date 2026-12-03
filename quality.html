@@ -720,7 +720,7 @@ async function htmlToPdf(html,name){
   doc.save(name||'report.pdf');
  }finally{fr.remove()}
 }
-if(window.PSM_PDF_ON)window.htmlToPdf=htmlToPdf;
+if(window.PSM_PDF_ON||/[?&]pdf=1/.test(location.search))window.htmlToPdf=htmlToPdf;
 /* ---------- pages ---------- */
 const PAGES={
 async home(){
@@ -1567,7 +1567,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261203v"></script>
+<script src="sections.js?v=20261203w"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
