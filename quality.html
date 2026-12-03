@@ -741,7 +741,7 @@ async perm(){
   $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel" style="overflow-x:auto"><table class="mx"><thead><tr><th>المستخدم</th>${cols.map(m=>`<th>${m[1]}<br><span style="font-size:11px;font-weight:400">${m[2]}</span></th>`).join('')}</tr></thead><tbody>${PAGES._pm.map(u=>`<tr><td style="text-align:right;white-space:nowrap"><b>${esc(u.full_name)}</b><br><span style="font-size:12px;color:var(--mut)">${ROLES[u.role]||u.role}${u.facility_id?' · '+esc(facName(u.facility_id)):''}</span></td>${cols.map(m=>cell(u,m[0])).join('')}</tr>`).join('')}</tbody></table></div><div id="pms" style="margin-top:8px;font-size:13px;color:var(--mut);min-height:18px"></div>`;
 },
 async gahar(){
-  let {data:ms}=await sb.from('gahar_manuals').select('*').order('facility_type');if(ms&&!isSuper()){const _mf=facs.find(f=>f.id===(me&&me.facility_id));const _ft=_mf&&_mf.type;if(_ft)ms=ms.filter(m=>m.facility_type===_ft)}
+  let {data:ms}=await sb.from('gahar_manuals').select('*').order('facility_type');
   if(ms)ms.sort((a,b)=>(/EOC/.test(a.version)?1:0)-(/EOC/.test(b.version)?1:0)||(a.facility_type<b.facility_type?-1:1));
   if(!ms||!ms.length){$('#main').innerHTML=title('مكتبة معايير GAHAR')+'<div class="empty panel">لا يوجد دليل متاح لمنشأتك</div>';return}
   let cur=PAGES._gm&&ms.find(m=>m.id===PAGES._gm)?PAGES._gm:ms[0].id;
