@@ -1735,7 +1735,7 @@ document.addEventListener('click',function(ev){
  const inM=mb&&mb.contains(b);
  const txt=(b.textContent||'').trim();
  const isClose=b.classList.contains('mclose');
- const isNav=!!b.closest('#nav,#bnav,.bnav,.tabbar')||b.id==='bk_btn'||b.matches('button[data-t]')||(b.tagName==='A'&&/^#/.test(b.getAttribute('href')||''));
+ const isNav=!!b.closest('#nav,#bnav,.bnav,.tabbar')||b.id==='bk_btn'||(b.tagName==='A'&&/^#/.test(b.getAttribute('href')||''));
  let scope=null,kind='';
  if(!isClose&&!isNav&&!/^\+/.test(txt)&&!['pl_new','q_new','trn_add','pl_add'].includes(b.id)&&(SUB.test(txt)||/_(save|ok)$/.test(b.id))&&!b.classList.contains('dlb')){
   scope=inM?mb:(['kp_save','rp_save'].includes(b.id)?document.getElementById('main'):(b.closest('.card')||document.getElementById('main')));kind='save';
@@ -1750,11 +1750,14 @@ document.addEventListener('click',function(ev){
   const filled=fl.some(evid);
   const z=!modalOpen()&&zeroRule();
   if((filled&&miss.length)||z){ev.preventDefault();ev.stopImmediatePropagation();
+   const old0=document.getElementById('psm-cf');if(old0)old0.remove();
    const bd=document.createElement('div');bd.id='psm-cf';bd.style.cssText='position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
    bd.innerHTML='<div style="background:#fff;border-radius:14px;max-width:360px;width:100%;padding:20px;text-align:center;font-family:Cairo,Tahoma,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="font-size:34px">⚠️</div><div style="font-weight:800;font-size:17px;color:#0f3270;margin:6px 0">البيانات ما اتحفظتش، متأكد؟</div>'+((!filled||!miss.length)&&z?'<div style="color:#c0392b;font-size:13px;margin-bottom:6px">'+z+'</div>':'')+'<div style="display:flex;gap:10px;margin-top:14px"><button type="button" id="psm-cf-ok" style="flex:1;padding:11px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:700;font-family:inherit;font-size:15px">متأكد، اخرج</button><button type="button" id="psm-cf-no" style="flex:1;padding:11px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:700;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
    document.body.appendChild(bd);
-   bd.querySelector('#psm-cf-no').onclick=()=>bd.remove();
-   bd.querySelector('#psm-cf-ok').onclick=()=>{bd.remove();window.__offAllow=true;b.click();window.__offAllow=false};
+   const kd0=e=>{if(e.key==='Escape')cl0()};const cl0=()=>{bd.remove();document.removeEventListener('keydown',kd0,true);window.removeEventListener('hashchange',cl0)};document.addEventListener('keydown',kd0,true);window.addEventListener('hashchange',cl0);
+   bd.addEventListener('click',e=>{if(e.target===bd)cl0()});
+   bd.querySelector('#psm-cf-no').onclick=cl0;
+   bd.querySelector('#psm-cf-ok').onclick=()=>{cl0();window.__offAllow=true;b.click();window.__offAllow=false};
   }
  }
 },true);
@@ -1795,7 +1798,8 @@ document.addEventListener('click',function(ev){
   if(window.__psmOK)return;
   const k=kindOf(b);if(!k)return;
   ev.preventDefault();ev.stopImmediatePropagation();
-  const what=label(b),del=k==='del';
+  const old1=document.getElementById('psm-w');if(old1)old1.remove();
+  let what;try{what=label(b)}catch(e){what=''}const del=k==='del';
   const bd=document.createElement('div');bd.id='psm-w';
   bd.style.cssText='position:fixed;inset:0;background:rgba(20,10,10,.65);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
   bd.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:400px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:inherit">'
@@ -1803,6 +1807,7 @@ document.addEventListener('click',function(ev){
    +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222">'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
    +'<div style="display:flex;gap:10px;padding:0 18px 18px"><button type="button" id="psm-w-ok" style="flex:1;padding:12px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:800;font-family:inherit;font-size:15px">'+(del?'نعم، احذف':'نعم، استبدل')+'</button><button type="button" id="psm-w-no" style="flex:1;padding:12px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:800;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
   document.body.appendChild(bd);
+  bd.addEventListener('click',e=>{if(e.target===bd)close()});
   const close=()=>{bd.remove();document.removeEventListener('keydown',kd,true)};
   const kd=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',kd,true);
   bd.querySelector('#psm-w-no').onclick=close;bd.querySelector('#psm-w-no').focus();
