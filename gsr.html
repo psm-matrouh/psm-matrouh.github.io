@@ -90,7 +90,7 @@ const Q=[
 [7,24,"آخر تدريب إخلاء حريق قبل 5 أشهر ولم تشارك الوردية الليلية ولا خطة تصحيحية. ما الصحيح؟",["تدريبات كل 3 أشهر على الأقل بينها تدريب غير معلن سنويًا، لكل الورديات، مع تسجيل النتائج وتقييم وخطة تصحيحية","تدريب سنوي يكفي","تدريب نظري","تدريب الإدارة فقط"],"التدريبات دورية لكل العاملين وتُقيَّم ويُتابَع تصحيحها."]
 ];
 const $=id=>document.getElementById(id),p2=n=>String(n).padStart(2,"0");
-let U={name:"",dept:""},A=Q.map(()=>null),O={},cur=0,t0=Date.now(),sent=false;
+let U={name:"",dept:""},A=Q.map(()=>null),O={},cur=0,t0=Date.now(),sent=false,sending=false;
 const show=h=>{$("m").style.display="flex";$("bx").innerHTML=h},hide=()=>{$("m").style.display="none"};
 window.addEventListener("resize",()=>{if(go)room(cur)});
 const link=()=>localStorage.getItem("gsr_form")||FORM_LINK;
@@ -164,13 +164,13 @@ function res(){const n=sc(),m=Q.length*3,pc=Math.round(n/m*100);
 show(`<h2>قرار المراجع · ${U.name||"المشارك"}${U.dept?" · "+U.dept:""}</h2><p><b>قرارك:</b> ${dec(mine())}<br><b>القرار المرجعي:</b> ${dec(V)}</p><p><span class="big">${pc}%</span> <span class="mu">دقتك كمراجع (${n} من ${m}) ${A.filter(Boolean).length<Q.length?"· غير المُسجَّل يُحسب غير مستوفى":""}</span></p>
 <table><tr><th>المنطقة</th><th>نقاط</th></tr>${RM.map((x,j)=>`<tr><td>${x[0]}</td><td>${Q.reduce((s,q,i)=>s+(q[0]==j&&A[i]?(A[i].ok?1:0)+(A[i].gs?1:0)+(A[i].vd==V[i]?1:0):0),0)} / ${Q.filter(q=>q[0]==j).length*3}</td></tr>`).join("")}</table>
 <p><b>متطلبات تحتاج مراجعة:</b><br><span dir="ltr">${weak()||"—"}</span></p><p class="mu">قاعدة القرار (كتيّب 2025): أي GSR غير مستوفى يؤدي إلى رفض الاعتماد. التبسيط هنا للتدريب فقط.</p><p id="st" class="mu"></p>
-<div class="ft"><button class="bt k" onclick="csv()">⬇ تنزيل Excel (CSV)</button><button class="bt" onclick="send()">إرسال إلى Google Form</button><button class="bt d" onclick="openForm()">فتح النموذج معبّأ</button><button class="bt g" onclick="hide()">إغلاق</button></div>`);
-if(!sent&&link())send()}
+<div class="ft"><button class="bt k" onclick="csv()">⬇ تنزيل Excel (CSV)</button><button class="bt" id="sb" onclick="send()" ${sent?"disabled":""}>${sent?"✔ تم الإرسال":"إرسال إلى Google Form"}</button><button class="bt d" onclick="openForm()">فتح النموذج معبّأ</button><button class="bt g" onclick="hide()">إغلاق</button></div>`);
+if(!sent&&!sending&&link()&&A.every(Boolean))send(true)}
 const st=t=>{if($("st"))$("st").textContent=t};
 function entries(){let u;try{u=new URL(link())}catch(e){return null}const v=vals(),m=[];u.searchParams.forEach((x,k)=>{if(k.startsWith("entry.")&&v[x]!==undefined)m.push([k,v[x]])});return{u,m}}
-async function send(){if(!link())return st("لم يُضبط رابط الفورم بعد — اضغط ⚙");const e=entries();if(!e)return st("رابط الفورم غير صالح");if(!e.m.length)return st("لم أجد الكلمات NAME / DEPT / SCORE … داخل الرابط");
-const b=new URLSearchParams();e.m.forEach(x=>b.append(x[0],x[1]));
-try{await fetch(e.u.origin+e.u.pathname.replace("/viewform","/formResponse"),{method:"POST",mode:"no-cors",body:b});sent=true;st("✔ أُرسلت النتيجة. تأكد من ظهورها في ردود الفورم.")}catch(x){st("تعذّر الإرسال التلقائي (تأكد من الإنترنت) — استخدم «فتح النموذج معبّأ».")}}
+async function send(auto){if(sent)return st("✔ أُرسلت نتيجتك من قبل، ولا يمكن إرسالها مرة ثانية.");if(sending)return st("جارٍ الإرسال…");if(!link())return st("لم يُضبط رابط الفورم بعد — اضغط ⚙");const e=entries();if(!e)return st("رابط الفورم غير صالح");if(!e.m.length)return st("لم أجد الكلمات NAME / DEPT / SCORE … داخل الرابط");
+if(!auto&&!A.every(Boolean)&&!confirm("لم تُكمل كل المواقف ("+A.filter(Boolean).length+" من "+Q.length+"). الإرسال يتم مرة واحدة فقط ولن تُرسل إجاباتك اللاحقة. هل تريد الإرسال الآن؟"))return;sending=true;const b=new URLSearchParams();e.m.forEach(x=>b.append(x[0],x[1]));
+try{await fetch(e.u.origin+e.u.pathname.replace("/viewform","/formResponse"),{method:"POST",mode:"no-cors",body:b});sent=true;st("✔ أُرسلت النتيجة. تأكد من ظهورها في ردود الفورم.");const sbn=$("sb");if(sbn){sbn.disabled=true;sbn.textContent="✔ تم الإرسال"}}catch(x){st("تعذّر الإرسال التلقائي (تأكد من الإنترنت) — استخدم «فتح النموذج معبّأ».")}finally{sending=false}}
 function openForm(){const e=entries();if(!e||!e.m.length)return st("اضبط رابط الفورم أولًا (⚙)");e.m.forEach(x=>e.u.searchParams.set(x[0],x[1]));window.open(e.u.toString(),"_blank")}
 function csv(){const n=sc(),m=Q.length*3,H=["التاريخ","الاسم","المنشأة","الدرجة","من","النسبة","الدقائق","قرار المراجع","القرار المرجعي","GSR تحتاج مراجعة",...Q.map((q,i)=>`Q${p2(i+1)} GSR.${p2(q[1])} خيار`),...Q.map((q,i)=>`Q${p2(i+1)} GSR.${p2(q[1])} حكم(0مستوفى/1جزئي/2غير)`)],
 R=[new Date().toLocaleString("en-GB"),U.name,U.dept,n,m,Math.round(n/m*100)+"%",Math.round((Date.now()-t0)/60000),dec(mine()),dec(V),weak(),...Q.map((q,i)=>A[i]&&A[i].ok?1:0),...Q.map((q,i)=>A[i]?A[i].vd:"")],
