@@ -212,7 +212,8 @@ function layout(){
  if(w/h>ar){w=h*ar}else{h=w/ar}
  const L=$("layer");
  const wide=false;
- const lx=r.left+(r.width-w)/2,ty=r.top+(r.height-h)/2;
+ const sr=$("stage").getBoundingClientRect();
+ const lx=r.left-sr.left+(r.width-w)/2,ty=r.top-sr.top+(r.height-h)/2;
  L.style.left=lx+"px";L.style.top=ty+"px";
  L.style.width=w+"px";L.style.height=h+"px";
  const st=document.documentElement.style;
