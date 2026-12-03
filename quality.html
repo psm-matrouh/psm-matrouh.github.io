@@ -493,7 +493,8 @@ function go(r){
   {const i=navStack.lastIndexOf(r);if(i>=0)navStack.length=i+1;else{navStack.push(r);if(navStack.length>40)navStack.shift()}}
   route=r;location.hash=r;
   document.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
-  const fn=PAGES[r]||PAGES.home;$('#main').scrollTop=0;fn();
+  const run=()=>{const f2=PAGES[r]||PAGES.home;$('#main').scrollTop=0;f2()};
+  if(PAGES[r]){run()}else{(window.PSM_SECT||Promise.resolve()).then(run)}
 }
 const navStack=[];
 function goBack(){navStack.pop();go(navStack[navStack.length-1]||'home')}
@@ -1483,6 +1484,10 @@ async function trnXls(st,d){
  }catch(e){alert('تعذر تصدير الملف')}
 }
 window.addEventListener('load',()=>{if(typeof PAGES!=='undefined')PAGES.trn=trnPage});
+window.__psmAfterSections=function(){
+ try{if(typeof satHook==='function')satHook()}catch(e){}
+ try{if(typeof trnPage==='function')PAGES.trn=trnPage}catch(e){}
+};
 
 PAGES.home=PAGES.home;
 
@@ -1672,7 +1677,20 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261203z2"></script>
+<script>
+/* sections.js is fetched after the first paint; pages that live in it wait for window.PSM_SECT */
+window.PSM_SECT=new Promise(function(res){
+ function ld(){
+  var sc=document.createElement('script');
+  sc.src='sections.js?v=20261203z3';
+  sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
+  sc.onerror=function(){res(0)};
+  document.body.appendChild(sc);
+ }
+ if(document.readyState==='complete')setTimeout(ld,120);
+ else window.addEventListener('load',function(){setTimeout(ld,120)});
+});
+</script>
 <script src="ach.js?v=20261202b"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
