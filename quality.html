@@ -1484,8 +1484,48 @@ async function trnXls(st,d){
  }catch(e){alert('تعذر تصدير الملف')}
 }
 window.addEventListener('load',()=>{if(typeof PAGES!=='undefined')PAGES.trn=trnPage});
+/* ---------- KPI completeness grid: hospitals x months ---------- */
+function kpiGridHook(){
+ if(typeof PAGES==='undefined'||!PAGES.psikpi||PAGES._kpgx)return;
+ PAGES._kpgx=1;const base=PAGES.psikpi;
+ PAGES.psikpi=async function(){
+  await base();
+  const t=document.querySelector('#main .top');
+  if(!t||document.getElementById('kpg_btn'))return;
+  const b=document.createElement('button');b.id='kpg_btn';b.className='btn sm ghost';
+  b.style.marginInlineStart='8px';b.textContent='اكتمال المؤشرات (مستشفى × شهر)';
+  b.onclick=()=>go('kpig');t.appendChild(b);
+ };
+}
+PAGES.kpig=async function(){
+ await loadFacs();
+ const M=document.getElementById('main');
+ M.innerHTML=title('اكتمال المؤشرات — مستشفى × شهر')+'<div class="card">جارٍ التحميل…</div>';
+ const {data,error}=await sb.from('psikpi_values').select('facility_id,month,kpi').limit(20000);
+ if(error){M.innerHTML=title('اكتمال المؤشرات — مستشفى × شهر')+'<div class="err">تعذر تحميل البيانات</div>';return}
+ const cnt={};(data||[]).forEach(r=>{const k=r.facility_id+'|'+r.month;cnt[k]=(cnt[k]||0)+1});
+ const TOT=24;
+ const now=new Date();const ms=[];
+ for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+ const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
+ const cell=(f,m)=>{
+  const n=cnt[f+'|'+m]||0;const ok=n>=TOT;const part=n>0&&n<TOT;
+  const bg=ok?'#1a8f4c':(part?'#e0a106':'#d64545');const g=ok?'OK':(part?'-':'X');
+  return '<td style="text-align:center;padding:6px 3px"><span title="'+n+'/'+TOT+'" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;background:'+bg+'">'+g+'</span><div style="font-size:10px;color:#6b7a99">'+n+'</div></td>';
+ };
+ const rows=fl.map(f=>{
+  const done=ms.filter(m=>(cnt[f+'|'+m]||0)>=TOT).length;
+  return '<tr><td style="text-align:right;padding:8px 6px;font-size:13px;white-space:nowrap"><b>'+esc(f.name_ar)+'</b></td>'+ms.map(m=>cell(f.id,m)).join('')+'<td style="text-align:center;font-weight:800;color:'+(done===ms.length?'#1a8f4c':'var(--ink)')+'">'+done+'/'+ms.length+'</td></tr>';
+ }).join('');
+ M.innerHTML=title('اكتمال المؤشرات — مستشفى × شهر')+
+  '<div class="card" style="overflow-x:auto;padding:8px"><table style="border-collapse:collapse;min-width:820px"><thead><tr><th style="text-align:right;padding:6px">المنشأة</th>'+
+  ms.map(m=>'<th style="padding:6px 2px;font-size:11px;text-align:center">'+m.slice(2)+'</th>').join('')+
+  '<th style="padding:6px;font-size:11px">مكتمل</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<div style="color:#6b7a99;font-size:12px;margin-top:8px">اخضر: كل المؤشرات (24) مسجلة · اصفر: جزئي · احمر: لا يوجد تسجيل. الرقم اسفل العلامة = عدد المؤشرات المسجلة.</div>';
+};
 window.__psmAfterSections=function(){
  try{if(typeof satHook==='function')satHook()}catch(e){}
+ try{if(typeof kpiGridHook==='function')kpiGridHook()}catch(e){}
  try{if(typeof trnPage==='function')PAGES.trn=trnPage}catch(e){}
 };
 
