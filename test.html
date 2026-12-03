@@ -79,7 +79,7 @@ async function loadQuestions(){
 function renderIntro(){
   A.innerHTML=head('اختبار معايير جهار',(SEC[DEF.section]||DEF.section)+' — '+(KIND[DEF.kind]||DEF.kind),AUD[DEF.audience]||'')+
   '<div class="wrap"><div class="card"><p class="lbl">الاسم</p><input id="nm" placeholder="اكتب اسمك بالكامل" autocomplete="name">'+
-  '<p class="lbl" style="margin-top:12px">اسم المنشأة</p><input id="fc" placeholder="مثال: مستشفى مطروح العام">'+
+  '<p class="lbl" style="margin-top:12px">اسم المنشأة</p><input id="fc" placeholder="مثال: مستشفى المركز">'+
   '<p style="font-size:13px;color:var(--mut);line-height:1.8;margin:14px 0 0">عدد الأسئلة: '+QS.length+' — اختر إجابة واحدة لكل سؤال. النتيجة تُحفظ لدي إدارة سلامة المرضى.</p></div>'+
   '<button class="btn" id="go">ابدأ الاختبار</button></div>';
   document.getElementById('go').onclick=()=>{
