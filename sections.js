@@ -1171,14 +1171,14 @@ PAGES.tests=async function(){
    <div style="font-size:13px;color:var(--mut);margin-top:6px">كود الاختبار: <b>${esc(code())}</b> ${cur?'— محفوظ':'— غير محفوظ'}</div>
   </div>`;
   if(st.sel&&st.sel.length){
-   body+=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>م</th><th>المعيار</th><th>السؤال</th><th>الإجابة الصحيحة</th><th></th></tr></thead><tbody>${
-    st.sel.map((q,i)=>`<tr><td>${i+1}</td><td style="direction:ltr">${esc(String(q.std||'').replace('.','')+(q.eoc?'.ACT'+String(q.eoc).padStart(2,'0'):''))}</td><td style="text-align:right">${esc(q.q)}</td><td style="text-align:right">${esc(q.a)}<div style="font-size:11px;color:var(--mut);max-width:280px">${esc(q.rationale||'')}</div></td><td><button class="btn sm ghost" data-swap="${i}">تبديل</button></td></tr>`).join('')}</tbody></table></div>
+   body+=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>م</th><th>المعيار</th><th>السؤال</th><th>الاختيارات (✔ = الصحيحة)</th><th></th></tr></thead><tbody>${
+    st.sel.map((q,i)=>`<tr><td>${i+1}</td><td style="direction:ltr">${esc(String(q.std||'').replace('.','')+(q.eoc?'.ACT'+String(q.eoc).padStart(2,'0'):''))}</td><td style="text-align:right">${esc(q.q)}</td><td style="text-align:right;min-width:300px">${(q.opts||[]).map((o,k)=>`<div style="padding:3px 6px;margin:2px 0;border-radius:6px;font-size:13px;${o===q.a?'background:#e6f6ec;color:#17693a;font-weight:700':'background:#f6f7fa'}">${o===q.a?'✔ ':(k+1)+'. '}${esc(o)}</div>`).join('')}<div style="font-size:11px;color:var(--mut);margin-top:4px">${esc(q.rationale||'')}</div></td><td><button class="btn sm ghost" data-swap="${i}">تبديل</button></td></tr>`).join('')}</tbody></table></div>
    <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" id="t_save">حفظ ونشر الاختبار</button><button class="btn ghost" id="t_clear">إلغاء</button></div><div id="t_msg" style="margin-top:8px;font-size:13px;color:#1a8f4c;word-break:break-all">${esc(st.msg||'')}</div></div>`;
   } else if(st.msg){
-   body+=`<div class="card"><div style="font-size:13px;color:#c0392b">${esc(st.msg)}</div></div>`;
+   body+=`<div class="card"><div style="font-size:13px;color:${/تعذر/.test(st.msg)?'#c0392b':'#1a8f4c'}">${esc(st.msg)}</div></div>`;
   }
-  body+=`<div class="card" style="overflow:auto"><b>الاختبارات المنشأة</b><table class="t" style="margin-top:8px"><thead><tr><th>الكود</th><th>العنوان</th><th>عدد الأسئلة</th><th>رابط الموقع</th><th>Google Form</th><th>نشط</th></tr></thead><tbody>${
-   (D.length?D.map(d=>`<tr><td>${esc(d.code)}</td><td style="text-align:right">${esc(d.title)}</td><td>${d.n_questions}</td><td><button class="btn sm ghost" data-cp="${esc(site(d.code))}">نسخ الرابط</button></td><td>${d.form_url?`<button class="btn sm ghost" data-cp="${esc(d.form_url)}">نسخ الفورم</button>`:'-'}</td><td>${d.active?'✔':'-'}</td></tr>`).join(''):'<tr><td colspan="6">لا توجد اختبارات</td></tr>')}</tbody></table></div>`;
+  body+=`<div class="card" style="overflow:auto"><b>الاختبارات المنشأة</b><table class="t" style="margin-top:8px"><thead><tr><th>الكود</th><th>العنوان</th><th>عدد الأسئلة</th><th>رابط الموقع</th><th>رابط Google Form</th><th>نشط</th><th></th></tr></thead><tbody>${
+   (D.length?D.map(d=>`<tr><td>${esc(d.code)}</td><td style="text-align:right">${esc(d.title)}</td><td>${d.n_questions}</td><td><button class="btn sm ghost" data-cp="${esc(site(d.code))}">نسخ الرابط</button></td><td style="min-width:240px"><input data-fu="${d.id}" value="${esc(d.form_url||'')}" placeholder="https://forms.gle/..." style="width:100%;direction:ltr;font-size:12px"><div style="display:flex;gap:4px;margin-top:4px"><button class="btn sm gold" data-fs="${d.id}">حفظ</button>${d.form_url?`<button class="btn sm ghost" data-cp="${esc(d.form_url)}">نسخ</button>`:''}</div></td><td><button class="btn sm ${d.active?'gold':'ghost'}" data-ta="${d.id}" data-av="${d.active?1:0}">${d.active?'✔ نشط':'متوقف'}</button></td><td><button class="btn sm ghost" style="color:#c0392b" data-del="${d.id}" data-dc="${esc(d.code)}">حذف</button></td></tr>`).join(''):'<tr><td colspan="7">لا توجد اختبارات</td></tr>')}</tbody></table></div>`;
  } else {
   body=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>التاريخ</th><th>الاختبار</th><th>الاسم</th><th>المنشأة</th><th>الدرجة</th></tr></thead><tbody>${
    R.length?R.map(r=>`<tr><td>${esc(String(r.created_at||'').slice(0,16).replace('T',' '))}</td><td>${esc(r.def_code)}</td><td>${esc(r.taker_name)}</td><td>${esc(r.facility_name)}</td><td>${r.score}/${r.total}</td></tr>`).join(''):'<tr><td colspan="5">لا توجد نتائج بعد</td></tr>'}</tbody></table></div>`;
@@ -1223,6 +1223,21 @@ PAGES.tests=async function(){
   st.msg=r.error?('تعذر الحفظ: '+r.error.message):('تم الحفظ ✔ رابط الاختبار: '+site(cd));
   PAGES.tests();
  };
+ document.querySelectorAll('#main button[data-fs]').forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.fs;const inp=document.querySelector('#main input[data-fu="'+id+'"]');const v=(inp&&inp.value||'').trim();
+  if(v&&!/^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(v)){alert('الرابط لازم يكون رابط Google Form');return}
+  const r=await sb.from('test_defs').update({form_url:v||null}).eq('id',id).select('id');
+  st.msg=(r.error||!r.data||!r.data.length)?('تعذر حفظ الرابط'+(r.error?': '+r.error.message:'')):'تم حفظ رابط الفورم ✔';PAGES.tests();
+ });
+ document.querySelectorAll('#main button[data-ta]').forEach(b=>b.onclick=async()=>{
+  const r=await sb.from('test_defs').update({active:b.dataset.av!=='1'}).eq('id',b.dataset.ta).select('id');
+  if(r.error||!r.data||!r.data.length)alert('تعذر التغيير');PAGES.tests();
+ });
+ document.querySelectorAll('#main button[data-del]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('حذف الاختبار '+b.dataset.dc+' نهائيًا؟ رابط الاختبار هيقف، لكن النتائج المسجلة السابقة هتفضل محفوظة وتظهر في تبويب النتائج.'))return;
+  const r=await sb.from('test_defs').delete().eq('id',b.dataset.del).select('id');
+  st.msg=(r.error||!r.data||!r.data.length)?('تعذر الحذف'+(r.error?': '+r.error.message:'')):'تم حذف الاختبار ✔ (النتائج السابقة محفوظة)';PAGES.tests();
+ });
  document.querySelectorAll('#main button[data-cp]').forEach(b=>b.onclick=async()=>{
   try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='تم النسخ ✔'}catch(e){b.textContent='انسخ من العنوان'}
  });
