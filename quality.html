@@ -1673,37 +1673,59 @@ boot();
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
+ function lab(th){var s=th.querySelector('span');var t=(s?s.textContent:th.textContent)||'';return t.replace(/\s+/g,' ').trim()}
  function mobify(){
   if(innerWidth>640)return;
   if(!/^#(perm|kfu)/.test(location.hash))return;
   var main=document.getElementById('main');if(!main)return;
-  var tabs=[].slice.call(main.querySelectorAll('table'));
-  tabs.forEach(function(t){
+  [].slice.call(main.querySelectorAll('table')).forEach(function(t){
    if(t.dataset.mob==='1')return;
-   var ths=t.querySelectorAll('thead th');
+   var ths=[].slice.call(t.querySelectorAll('thead th'));
    if(ths.length<5)return;
-   var heads=[].map.call(ths,function(th){return (th.innerText||'').split('\n')[0].trim()});
+   var isPerm=/المستخدم/.test(ths[0]?ths[0].textContent:'');
    var wrap=document.createElement('div');
+   wrap.style.cssText='width:100%';
    [].forEach.call(t.querySelectorAll('tbody tr'),function(tr){
     var tds=[].slice.call(tr.children);if(!tds.length)return;
     var card=document.createElement('div');
     card.style.cssText='background:#fff;border:1px solid #e3eaf6;border-radius:14px;padding:10px 12px;margin-bottom:10px;box-shadow:0 2px 8px #0f32700f';
     var head=document.createElement('div');
-    head.style.cssText='font-weight:800;color:#0f3270;margin-bottom:8px;font-size:14px;border-bottom:1px solid #eef2fa;padding-bottom:6px';
-    head.appendChild(tds[0]);
+    head.style.cssText='display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-weight:800;color:#0f3270;margin-bottom:8px;font-size:14px;border-bottom:1px solid #eef2fa;padding-bottom:6px';
+    var nameBox=document.createElement('div');nameBox.style.cssText='flex:1;min-width:0;line-height:1.4';
+    nameBox.appendChild(tds[0]);
+    head.appendChild(nameBox);
+    var rest=tds.slice(1);
+    var lastTh=ths[ths.length-1]?lab(ths[ths.length-1]):'';
+    if(/المكتمل/.test(lastTh)&&rest.length){
+     var sum=rest.pop();var badge=document.createElement('div');
+     badge.style.cssText='background:#eef4ff;color:#0f3270;border-radius:999px;padding:3px 10px;font-size:12.5px;white-space:nowrap;font-weight:800';
+     badge.appendChild(sum);head.appendChild(badge);
+    }
     card.appendChild(head);
+    var allDis=rest.length&&rest.every(function(td){var i=td.querySelector('input');return i&&i.disabled;});
+    if(isPerm&&allDis){
+     var note=document.createElement('div');note.style.cssText='font-size:12.5px;color:#6b7a99';
+     note.textContent='كل الوحدات مفعّلة (صلاحية ثابتة)';card.appendChild(note);wrap.appendChild(card);return;
+    }
     var grid=document.createElement('div');
     grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';
-    tds.slice(1).forEach(function(td,i){
+    rest.forEach(function(td,i){
      var box=document.createElement('div');
      box.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f7faff;border-radius:10px;padding:6px 8px;font-size:12px;color:#33415c';
-     var lab=document.createElement('span');lab.textContent=heads[i+1]||'';lab.style.cssText='color:#6b7a99;font-size:11.5px;line-height:1.3';
-     box.appendChild(lab);box.appendChild(td);
+     var lb=document.createElement('span');
+     lb.textContent=(ths[i+1]?lab(ths[i+1]):'');
+     lb.style.cssText='color:#6b7a99;font-size:11.5px;line-height:1.3';
+     box.appendChild(lb);box.appendChild(td);
      grid.appendChild(box);
     });
     card.appendChild(grid);wrap.appendChild(card);
    });
-   t.parentElement.replaceChild(wrap,t);
+   var p=t.parentElement;
+   if(p&&p.children.length===1&&p.tagName==='DIV'){
+    p.style.overflowX='visible';p.style.padding='0';p.style.background='transparent';p.style.border='none';p.style.boxShadow='none';
+   }
+   p.replaceChild(wrap,t);
+   wrap.dataset.mob='1';
   });
  }
  var t0=null;
