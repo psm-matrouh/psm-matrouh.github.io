@@ -1510,7 +1510,7 @@ PAGES.kpig=async function(){
  const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
  const cell=(f,m)=>{
   const n=cnt[f+'|'+m]||0;const ok=n>=TOT;const part=n>0&&n<TOT;
-  const bg=ok?'#1a8f4c':(part?'#e0a106':'#d64545');const g=ok?'OK':(part?'-':'X');
+  const bg=ok?'#1a8f4c':(part?'#e0a106':'#d64545');const g=ok?'\u2714':(part?'\u25D0':'\u2716');
   return '<td style="text-align:center;padding:6px 3px"><span title="'+n+'/'+TOT+'" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;background:'+bg+'">'+g+'</span><div style="font-size:10px;color:#6b7a99">'+n+'</div></td>';
  };
  const rows=fl.map(f=>{
@@ -1519,7 +1519,7 @@ PAGES.kpig=async function(){
  }).join('');
  M.innerHTML=title('اكتمال المؤشرات — مستشفى × شهر')+
   '<div class="card" style="overflow-x:auto;padding:8px"><table style="border-collapse:collapse;min-width:820px"><thead><tr><th style="text-align:right;padding:6px">المنشأة</th>'+
-  ms.map(m=>'<th style="padding:6px 2px;font-size:11px;text-align:center">'+m.slice(2)+'</th>').join('')+
+  ms.map(m=>'<th style="padding:6px 2px;font-size:11px;text-align:center">'+m.slice(5)+'/'+m.slice(2,4)+'</th>').join('')+
   '<th style="padding:6px;font-size:11px">مكتمل</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
   '<div style="color:#6b7a99;font-size:12px;margin-top:8px">اخضر: كل المؤشرات (24) مسجلة · اصفر: جزئي · احمر: لا يوجد تسجيل. الرقم اسفل العلامة = عدد المؤشرات المسجلة.</div>';
 };
