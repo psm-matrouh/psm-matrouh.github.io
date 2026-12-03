@@ -202,7 +202,7 @@ try{['sb-xqmkrqonnjvspljbupbs-auth-token'].forEach(k=>localStorage.removeItem(k)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
-const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى'],['games','🎮','الألعاب'],['tests','📝','الاختبارات']];
+const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى'],['games','🎮','الألعاب'],['tests','📝','الاختبارات'],['sys','🩺','حالة النظام']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
 let me=null, facs=[], route='home';
@@ -218,6 +218,7 @@ function modAllowed(k){
   if(ALWAYS.includes(k))return true;
   if(k==='perm')return isMaster();
   if(k==='tests')return isSuper();
+  if(k==='sys')return isSuper();
   if(isMaster())return true;
   if(me.role==='super_admin')return true;
   const m=Array.isArray(me.modules)?me.modules:OFFICER_DEFAULT;
@@ -1567,7 +1568,7 @@ function startSessWatch(){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 boot();
 </script>
-<script src="sections.js?v=20261203w"></script>
+<script src="sections.js?v=20261203x"></script>
 <script src="ach.js?v=20261202b"></script>
 </body>
 </html>
