@@ -1168,6 +1168,25 @@ async function trnProofUp(fid,recId,file,msg,kind){
  const ins=await sb.from('qfiles').insert({facility_id:fid,title:file.name,file_name:file.name,mime:mime,size_bytes:file.size,drive_file_id:j.id,drive_url:j.url,link_table:'trainings',link_id:recId,category:'trn_files',details:{kind:kind||'attendance'}});
  if(ins.error)throw new Error('تم الرفع لكن تعذر تسجيل الملف');
 }
+const TRN_PIE_COLORS=['#1b4fa3','#c8a24a','#1a8f4c','#c0392b','#7b5ea7','#2f8f9d','#d4783a','#6b7a99'];
+function trnPie(items,size){
+ const tot=items.reduce((a,x)=>a+x.n,0);if(!tot)return '';
+ const r=size/2-4,cx=size/2,cy=size/2;let a0=-Math.PI/2;
+ let o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" style="max-width:100%;height:auto">';
+ items.forEach((x,i)=>{if(!x.n)return;const col=TRN_PIE_COLORS[i%TRN_PIE_COLORS.length],fr=x.n/tot;
+  if(fr>=0.9999){o+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+col+'"/><text x="'+cx+'" y="'+(cy+6)+'" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" font-family="Tahoma,Arial">100%</text>';return}
+  const a1=a0+fr*2*Math.PI,x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1),lg=fr>0.5?1:0;
+  o+='<path d="M'+cx+' '+cy+' L'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+r+' '+r+' 0 '+lg+' 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+' Z" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>';
+  const am=a0+fr*Math.PI,tx=cx+(r*0.62)*Math.cos(am),ty=cy+(r*0.62)*Math.sin(am);
+  if(fr>=0.06)o+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" font-family="Tahoma,Arial">'+(fr*100).toFixed(1)+'%</text>';
+  a0=a1;
+ });
+ return o+'</svg>';
+}
+function trnLegend(items){
+ const tot=items.reduce((a,x)=>a+x.n,0)||1;
+ return '<table style="border-collapse:collapse;width:100%"><tbody>'+items.map((x,i)=>'<tr><td style="padding:5px 8px;text-align:right;font-size:13px"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px;vertical-align:middle;background:'+TRN_PIE_COLORS[i%TRN_PIE_COLORS.length]+'"></span>'+esc(x.name)+'</td><td style="padding:5px 8px;text-align:center;font-weight:700;font-size:13px">'+x.n+'</td><td style="padding:5px 8px;text-align:center;font-size:12.5px;color:#6b7a99">'+(Math.round(x.n/tot*1000)/10)+'%</td></tr>').join('')+'</tbody></table>';
+}
 async function trnPage(){
  if(typeof facs==='undefined'||!facs.length)await loadFacs();
  const st=PAGES._trn=PAGES._trn||{tab:'session',month:new Date().toISOString().slice(0,7),fac:trnSup()?'all':me.facility_id};
@@ -1194,6 +1213,11 @@ async function trnPage(){
  const mVisits=visits.filter(inMonth);
  const att=mSessions.reduce((a,x)=>{const v=parseInt((x.details||{}).attendees)||0;return a+v},0);
  const planPct=mPlans.length?Math.round(mPlans.filter(x=>x.status==='closed').length/mPlans.length*100):null;
+ const facCounts=(trnSup()&&st.fac==='all')?(()=>{const map={};mSessions.forEach(x=>{map[x.facility_id]=(map[x.facility_id]||0)+1});return Object.entries(map).map(([id,n])=>({name:facName(id),n})).sort((a,b)=>b.n-a.n)})():[];
+ const PS=50;const pgTotal=Math.ceil(mSessions.length/PS)||1;if(st.pg>=pgTotal)st.pg=pgTotal-1;if(st.pg<0)st.pg=0;
+ const pgRows=mSessions.slice(st.pg*PS,st.pg*PS+PS);
+ const pgFooter=mSessions.length>PS?'<div style="display:flex;gap:10px;justify-content:center;align-items:center;margin:10px 0"><button class="btn sm ghost" id="trn_prev" '+(st.pg<=0?'disabled':'')+'>السابق</button><span style="font-size:13px;color:#445">صفحة '+(st.pg+1)+' من '+pgTotal+' · '+mSessions.length+' جلسة</span><button class="btn sm ghost" id="trn_next" '+((st.pg+1)>=pgTotal?'disabled':'')+'>التالي</button></div>':'';
+ const pieCard=facCounts.length?'<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><div style="font-weight:800;color:#0f3270;font-size:17px">جلسات التدريب لكل مستشفى · '+pdfMTxt(m)+'</div><div style="color:#6b7a99;font-size:13px">الإجمالي: <b style="color:#0f3270">'+mSessions.length+'</b> جلسة · '+facCounts.length+' مستشفى</div></div><div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;justify-content:center"><div style="width:280px;max-width:100%">'+trnPie(facCounts,280)+'</div><div style="flex:1;min-width:240px">'+trnLegend(facCounts)+'</div></div><div style="text-align:center;color:#6b7a99;font-size:12.5px;margin-top:8px">استخدم السهمين حول اسم المنشأة لعرض مستشفى واحد في الجدول · ٥٠ جلسة في الصفحة</div></div>':'';
  const chip=(l,v,c)=>'<div style="flex:1;min-width:110px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:10px;text-align:center"><div style="font-size:23px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:12px;color:#6b7a99;margin-top:2px">'+l+'</div></div>';
  const TH2='padding:7px 8px;background:#0f3270;color:#fff;font-size:12.5px;font-weight:700;text-align:right';
  const TD2='padding:7px 8px;border-bottom:1px solid #edf2fb;font-size:13px;text-align:right';
@@ -1201,8 +1225,8 @@ async function trnPage(){
  const addLabels={session:'+ جلسة تدريب',program:'+ برنامج',plan:'+ بند خطة',need:'+ احتياج تدريبي',eval:'+ تقييم قبل/بعد',visit:'+ زيارة متابعة'};
  let rowsHtml='';
  if(st.tab==='session'){
-  rowsHtml=mSessions.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">التاريخ</th><th style="'+TH2+'">الموضوع</th><th style="'+TH2+'">المدرب</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+';text-align:center">الحضور</th><th style="'+TH2+';text-align:center">سجل الحضور</th><th style="'+TH2+';text-align:center">نموذج المحاضرة</th></tr></thead><tbody>'+
-   mSessions.map(x=>{const d=x.details||{};const f=fileOf(x.id);return '<tr><td style="'+TD2+'">'+esc(d.session_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+'">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.trainer||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+';text-align:center;font-weight:700">'+esc(d.attendees||'—')+(d.att?'<div style="font-size:11px;font-weight:400;color:#6b7a99;margin-top:2px">'+TRN_PROF.filter(p=>+d.att[p[0]]).map(p=>p[1]+' '+(+d.att[p[0]])).join(' · ')+'</div>':'')+'</td>'+fileCell(fileOfK(x.id,'attendance'))+fileCell(fileOfK(x.id,'lecture'))+'</tr>'}).join('')+'</tbody></table>'
+  rowsHtml=pgRows.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">التاريخ</th><th style="'+TH2+'">الموضوع</th><th style="'+TH2+'">المدرب</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+';text-align:center">الحضور</th><th style="'+TH2+';text-align:center">سجل الحضور</th><th style="'+TH2+';text-align:center">نموذج المحاضرة</th></tr></thead><tbody>'+
+   pgRows.map(x=>{const d=x.details||{};const f=fileOf(x.id);return '<tr><td style="'+TD2+'">'+esc(d.session_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+'">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.trainer||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+';text-align:center;font-weight:700">'+esc(d.attendees||'—')+(d.att?'<div style="font-size:11px;font-weight:400;color:#6b7a99;margin-top:2px">'+TRN_PROF.filter(p=>+d.att[p[0]]).map(p=>p[1]+' '+(+d.att[p[0]])).join(' · ')+'</div>':'')+'</td>'+fileCell(fileOfK(x.id,'attendance'))+fileCell(fileOfK(x.id,'lecture'))+'</tr>'}).join('')+'</tbody></table>'+pgFooter
    :'<div style="padding:14px;color:#889">لا توجد جلسات مسجلة هذا الشهر.</div>';
  }else if(st.tab==='plan'){
   rowsHtml=mPlans.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH2+'">البند</th>'+(st.fac==='all'?'<th style="'+TH2+'">المنشأة</th>':'')+'<th style="'+TH2+'">الشهر</th><th style="'+TH2+';text-align:center;width:150px">الحالة</th></tr></thead><tbody>'+
@@ -1225,20 +1249,25 @@ async function trnPage(){
    mVisits.map(x=>{const d=x.details||{};return '<tr><td style="'+TD2+'">'+esc(d.visit_date||String(x.created_at).slice(0,10))+'</td><td style="'+TD2+';font-weight:700">'+esc(x.title)+'</td><td style="'+TD2+'">'+esc(d.area||'—')+'</td>'+(st.fac==='all'?'<td style="'+TD2+'">'+esc(facName(x.facility_id))+'</td>':'')+'<td style="'+TD2+'">'+esc(d.notes||'—')+'</td><td style="'+TD2+';text-align:center">'+(trnCanW()?'<select data-pl="'+x.id+'" style="padding:5px 8px;border-radius:8px;border:1.5px solid #e4e9f5;font-weight:700;color:'+(x.status==='closed'?'#1a8f4c':'#1b4fa3')+'">'+Object.entries(TRN_VISIT_ST).map(o=>'<option value="'+o[0]+'"'+(x.status===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>':'<b style="color:'+(x.status==='closed'?'#1a8f4c':'#1b4fa3')+'">'+(TRN_VISIT_ST[x.status]||x.status)+'</b>')+'</td></tr>'}).join('')+'</tbody></table>'
    :'<div style="padding:14px;color:#889">لا توجد زيارات متابعة مسجلة لهذا الشهر.</div>';
  }
- $('#main').innerHTML=title('🎓 منظومة التدريب')+
+ $('#main').innerHTML=title('🎓 منظومة التدريب')+pieCard+
   '<style>@media(max-width:640px){.trnf{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}.trnf .f{min-width:0!important}.trnf>button{width:100%}.trnc{display:grid!important;grid-template-columns:1fr 1fr}.trnt{flex-wrap:nowrap!important}.trnt button{flex:1;padding:0 4px!important;font-size:13px}}</style>'+
   '<div class="card" style="margin-bottom:10px"><div class="trnf" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">'+
   '<div class="f" style="margin:0"><label>الشهر</label><input type="month" id="trn_m" value="'+m+'"></div>'+
-  (trnSup()?'<div class="f" style="margin:0;min-width:180px"><label>المنشأة</label><select id="trn_f"><option value="all">كل المنشآت</option>'+facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar')).map(f=>'<option value="'+f.id+'"'+(st.fac===f.id?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select></div>':'')+
+  (trnSup()?'<div class="f" style="margin:0;min-width:180px"><label>المنشأة</label><div style="display:flex;gap:6px;align-items:center"><button class="btn sm ghost" id="trn_prevf" title="السابق">▶</button><select id="trn_f"><option value="all">كل المنشآت</option>'+facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar')).map(f=>'<option value="'+f.id+'"'+(st.fac===f.id?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select><button class="btn sm ghost" id="trn_nextf" title="التالي">◀</button></div></div>':'')+
   '<button class="btn gold" id="trn_add" style="min-height:44px">'+addLabels[st.tab]+'</button>'+
   (trnSup()?'<button class="btn" id="trn_rev" style="min-height:44px" title="مراجعة كل تفاصيل التدريب داخل البرنامج">👁 مراجعة التدريب</button>':'')+'<button class="btn" id="trn_xls" style="min-height:44px">⬇ تصدير Excel</button>'+'<button class="btn" id="trn_prn" style="min-height:44px">🖨 طباعة / PDF</button>'+
   '</div></div>'+
   '<div class="trnc" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px">'+
   chip('جلسات '+pdfMTxt(m),mSessions.length,'#1b4fa3')+chip('إجمالي الحضور',att,'#1b4fa3')+chip('تنفيذ الخطة',planPct===null?'—':planPct+'%',planPct===null?'#6b7a99':pdfCol(planPct))+chip('برامج مسجلة',programs.length,'#1b4fa3')+
   '</div>'+tabs+'<div class="card" style="overflow:auto">'+rowsHtml+'</div>';
- $('#trn_m').onchange=e=>{st.month=e.target.value||st.month;trnPage()};
- const sf=$('#trn_f');if(sf)sf.onchange=e=>{st.fac=e.target.value;trnPage()};
- document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.tab;trnPage()});
+ $('#trn_m').onchange=e=>{st.month=e.target.value||st.month;st.pg=0;trnPage()};
+ const sf=$('#trn_f');if(sf)sf.onchange=e=>{st.fac=e.target.value;st.pg=0;trnPage()};
+ const trnStep=d=>{const list=['all'].concat(facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar')).map(f=>f.id));let i=list.indexOf(st.fac);if(i<0)i=d>0?-1:0;i=(i+d+list.length)%list.length;st.fac=list[i];st.pg=0;trnPage()};
+ const tpf=$('#trn_prevf');if(tpf)tpf.onclick=()=>trnStep(-1);
+ const tnf=$('#trn_nextf');if(tnf)tnf.onclick=()=>trnStep(1);
+ const tpv=$('#trn_prev');if(tpv)tpv.onclick=()=>{if(st.pg>0){st.pg--;trnPage()}};
+ const tnx=$('#trn_next');if(tnx)tnx.onclick=()=>{st.pg++;trnPage()};
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.tab;st.pg=0;trnPage()});
  document.querySelectorAll('select[data-pl]').forEach(sl=>sl.onchange=async e=>{await sb.from('trainings').update({status:e.target.value}).eq('id',sl.dataset.pl)});
  $('#trn_add').onclick=()=>trnAdd(st);
  const rv=$('#trn_rev');if(rv)rv.onclick=()=>trnXls(st,{view:1,sessions:mSessions,plans:mPlans,programs:programs,needs:mNeeds,evals:mEvals,visits:mVisits});
