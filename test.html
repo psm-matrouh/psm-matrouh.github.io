@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>اختبار معايير جهار</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--nv:#0b2a4a;--nv2:#123c66;--gd:#c9a227;--gd2:#e8c766;--bg:#f4f6fa;--tx:#12263a;--mut:#6b7d91;--ok:#1f8a54}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Cairo',Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--tx);margin:0;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:680px;margin:0 auto;padding:0 14px 96px}
+header{background:linear-gradient(135deg,var(--nv),var(--nv2));color:#fff;padding:22px 18px 26px;border-radius:0 0 26px 26px;box-shadow:0 10px 26px rgba(11,42,74,.18);position:relative;overflow:hidden}
+header:after{content:"";position:absolute;inset:auto -40px -70px auto;width:200px;height:200px;background:radial-gradient(circle,rgba(201,162,39,.35),transparent 65%);border-radius:50%}
+.h1{font-size:20px;font-weight:800;margin:0 0 4px}
+.sub{font-size:13px;opacity:.85;margin:0}
+.badge{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:999px;font-size:12px;margin-top:10px}
+.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 6px 20px rgba(16,38,64,.07);margin:14px 0}
+.lbl{font-size:13px;font-weight:700;margin:0 0 6px;color:var(--nv)}
+input{width:100%;padding:13px 14px;border:1.5px solid #dbe3ee;border-radius:12px;font-family:inherit;font-size:15px;background:#fbfcfe;color:var(--tx)}
+input:focus{outline:none;border-color:var(--gd);background:#fff}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;font-family:inherit;font-size:16px;font-weight:800;background:linear-gradient(135deg,var(--gd),var(--gd2));color:#3a2c00;box-shadow:0 6px 16px rgba(201,162,39,.3);cursor:pointer}
+.btn:disabled{opacity:.55}
+.btn.ghost{background:#fff;color:var(--nv);border:1.5px solid #dbe3ee;box-shadow:none}
+.q{background:#fff;border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 4px 14px rgba(16,38,64,.06)}
+.qh{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
+.qn{flex:0 0 28px;height:28px;border-radius:9px;background:var(--nv);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+.qt{font-size:15px;font-weight:700;line-height:1.7}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid #e4eaf3;border-radius:12px;padding:11px 12px;margin:8px 0;font-size:14px;line-height:1.6;cursor:pointer;background:#fbfcfe}
+.opt.on{border-color:var(--gd);background:#fffaec}
+.opt .dot{flex:0 0 20px;height:20px;border-radius:50%;border:2px solid #c8d3e2;margin-top:2px;display:grid;place-items:center;font-size:11px;color:#fff}
+.opt.on .dot{background:var(--gd);border-color:var(--gd)}
+.prog{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--gd),var(--gd2));width:0;z-index:9;transition:width .25s}
+.done{text-align:center;padding:34px 18px}
+.done .ic{width:86px;height:86px;border-radius:50%;background:#e9f7ef;color:var(--ok);display:grid;place-items:center;font-size:44px;margin:0 auto 14px}
+.done h2{margin:0 0 8px;font-size:22px;color:var(--nv)}
+.done p{margin:0;color:var(--mut);font-size:14px;line-height:1.8}
+.err{background:#fdecea;color:#a4281b;border-radius:12px;padding:12px;font-size:14px;margin:10px 0}
+.foot{position:fixed;left:0;right:0;bottom:0;background:rgba(244,246,250,.96);backdrop-filter:blur(8px);padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e6ecf4}
+.foot .wrap2{max-width:680px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.foot .cnt{font-size:13px;color:var(--mut);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
+const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const A=document.getElementById('app'),P=document.getElementById('prog');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SEC={GSR:'متطلبات السلامة الخاصة بالهيئة',EQR:'متطلبات الجودة الأساسية',OGM:'حوكمة وإدارة المنظمة'};
+const KIND={pre:'اختبار قبلي',post:'اختبار بعدي'};
+const AUD={hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'};
+let DEF=null,QS=[],ANS={};
+function head(t,s,b){return '<header><div class="h1">'+esc(t)+'</div><p class="sub">'+esc(s)+'</p>'+(b?'<div class="badge">'+esc(b)+'</div>':'')+'</header>'}
+function fail(m){A.innerHTML=head('اختبار معايير جهار','تعذر فتح الاختبار')+'<div class="wrap"><div class="card"><div class="err">'+esc(m)+'</div></div></div>'}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+async function boot(){
+  const code=new URLSearchParams(location.search).get('t');
+  if(!code){fail('اللينك غير مكتمل. اطلب لينك الاختبار من إدارة سلامة المرضى.');return}
+  A.innerHTML=head('اختبار معايير جهار','جارٍ التحميل…');
+  const r=await sb.from('test_defs').select('*').eq('code',code).eq('active',true).maybeSingle();
+  if(r.error||!r.data){fail('الاختبار غير موجود أو متوقف. راجع اللينك مع الإدارة.');return}
+  DEF=r.data; await loadQuestions();
+  if(!QS.length){fail('لا توجد أسئلة متاحة لهذا الاختبار حاليًا.');return}
+  renderIntro();
+}
+async function loadQuestions(){
+  const aud=DEF.audience==='phc'?'phc':'hospital';
+  const ms=await sb.from('gahar_manuals').select('id,facility_type,version');
+  let mans=(ms.data||[]).filter(m=>m.facility_type===aud);
+  mans=DEF.section==='OGM'?mans.filter(m=>!/EOC/.test(m.version||'')):mans.filter(m=>/EOC/.test(m.version||''));
+  if(!mans.length)return;
+  const chs=await sb.from('gahar_chapters').select('id').in('manual_id',mans.map(m=>m.id)).eq('code',DEF.section);
+  if(!chs.data||!chs.data.length)return;
+  const st=await sb.from('gahar_standards').select('id,code,text_ar').in('chapter_id',chs.data.map(c=>c.id)).order('code');
+  if(!st.data||!st.data.length)return;
+  const sids=st.data.map(s=>s.id);let me=[];
+  for(let i=0;i<sids.length;i+=80){
+    const part=sids.slice(i,i+80);
+    const r=await sb.from('gahar_measurable_elements').select('standard_id,text_ar,sort_order').in('standard_id',part).order('sort_order');
+    if(r.data)me=me.concat(r.data);
+  }
+  const byStd={};me.forEach(e=>{(byStd[e.standard_id]=byStd[e.standard_id]||[]).push(e)});
+  const pool=st.data.filter(s=>s.text_ar&&(byStd[s.id]||[]).length);
+  const distract=shuffle(pool.slice()).slice(0,60);
+  const n=Math.min(DEF.n_questions||10,pool.length);
+  QS=shuffle(pool.slice()).slice(0,n).map((s,idx)=>{
+    const correct=(byStd[s.id][0]||{}).text_ar||'';
+    const others=distract.filter(x=>x.id!==s.id).slice(0,3).map(x=>(byStd[x.id][0]||{}).text_ar||'').filter(Boolean);
+    return {n:idx+1,std:s.code,q:s.text_ar,opts:shuffle([correct].concat(others)),correct};
+  });
+}
+function renderIntro(){
+  A.innerHTML=head('اختبار معايير جهار',(SEC[DEF.section]||DEF.section)+' — '+(KIND[DEF.kind]||DEF.kind),AUD[DEF.audience]||'')+
+  '<div class="wrap"><div class="card"><p class="lbl">الاسم</p><input id="nm" placeholder="اكتب اسمك بالكامل" autocomplete="name">'+
+  '<p class="lbl" style="margin-top:12px">اسم المنشأة</p><input id="fc" placeholder="مثال: مستشفى مطروح العام">'+
+  '<p style="font-size:13px;color:var(--mut);line-height:1.8;margin:14px 0 0">عدد الأسئلة: '+QS.length+' — اختر إجابة واحدة لكل سؤال. النتيجة تُحفظ لدي إدارة سلامة المرضى.</p></div>'+
+  '<button class="btn" id="go">ابدأ الاختبار</button></div>';
+  document.getElementById('go').onclick=()=>{
+    const nm=document.getElementById('nm').value.trim(),fc=document.getElementById('fc').value.trim();
+    if(nm.length<3){alert('اكتب الاسم');return}
+    if(fc.length<3){alert('اكتب اسم المنشأة');return}
+    DEF._name=nm;DEF._fac=fc;renderQs();
+  };
+}
+function renderQs(){
+  const done=Object.keys(ANS).length;
+  P.style.width=(done/QS.length*100)+'%';
+  A.innerHTML=head('اختبار معايير جهار',(SEC[DEF.section]||DEF.section)+' — '+(KIND[DEF.kind]||DEF.kind),DEF._fac)+
+  '<div class="wrap">'+QS.map(q=>'<div class="q"><div class="qh"><div class="qn">'+q.n+'</div><div class="qt">'+esc(q.q)+'</div></div>'+
+   q.opts.map(o=>'<div class="opt '+(ANS[q.n]===o?'on':'')+'" data-q="'+q.n+'" data-o="'+esc(o)+'"><div class="dot">'+(ANS[q.n]===o?'✓':'')+'</div><div>'+esc(o)+'</div></div>').join('')+
+   '</div>').join('')+'</div>'+
+  '<div class="foot"><div class="wrap2"><div class="cnt">'+done+'/'+QS.length+'</div><button class="btn" id="sub" '+(done<QS.length?'disabled':'')+'>إرسال الاختبار</button></div></div>';
+  A.querySelectorAll('.opt').forEach(el=>el.onclick=()=>{ANS[+el.dataset.q]=el.dataset.o;renderQs()});
+  const s=document.getElementById('sub');if(s)s.onclick=submit;
+}
+async function submit(){
+  const btn=document.getElementById('sub');btn.disabled=true;btn.textContent='جارٍ الإرسال…';
+  const answers=QS.map(q=>({std:q.std,q:q.q,picked:ANS[q.n]||null,correct:q.correct}));
+  const score=answers.filter(a=>a.picked===a.correct).length;
+  const r=await sb.rpc('submit_test',{p_code:DEF.code,p_name:DEF._name,p_facility:DEF._fac,p_score:score,p_total:QS.length,p_answers:answers});
+  if(r.error){btn.disabled=false;btn.textContent='إرسال الاختبار';alert('تعذر الإرسال: '+r.error.message);return}
+  P.style.width='100%';
+  A.innerHTML=head('اختبار معايير جهار','تم')+'<div class="wrap"><div class="card done"><div class="ic">✓</div><h2>تم الإرسال</h2>'+
+   '<p>شكرًا '+esc(DEF._name)+' — تم تسجيل إجاباتك.<br>النتيجة ظهرت لإدارة سلامة المرضى.</p></div>'+
+   '<button class="btn ghost" onclick="location.reload()">إغلاق</button></div>';
+  const f=document.querySelector('.foot');if(f)f.remove();
+}
+boot();
+</script>
+</body>
+</html>
