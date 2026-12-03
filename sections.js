@@ -541,10 +541,10 @@ function mk(table,m){
   if(table==='incidents'&&hq&&st.fac==='all'){const f0=facs.filter(f=>f.status!=='archived')[0];if(f0)st.fac=f0.id}
   let data=[],error=null;
   if(table==='incidents'){
-   let off=0;
-   for(;;){let qq=sb.from(table).select('*').order('created_at',{ascending:false}).range(off,off+999);
-    if(st.fac&&st.fac!=='all')qq=qq.eq('facility_id',st.fac);
-    const r=await qq;if(r.error){error=r.error;break}data=data.concat(r.data||[]);if(!r.data||r.data.length<1000||off>=3000)break;off+=1000}
+   st.lim=st.lim||200;
+   let qq=sb.from(table).select('*',{count:'exact'}).order('created_at',{ascending:false}).range(0,st.lim-1);
+   if(st.fac&&st.fac!=='all')qq=qq.eq('facility_id',st.fac);
+   const r=await qq;data=r.data||[];error=r.error;st.total=(r&&typeof r.count==='number')?r.count:data.length;
   }else{
    const r=await sb.from(table).select('*').order('created_at',{ascending:false}).limit(300);
    data=r.data;error=r.error;
@@ -552,7 +552,7 @@ function mk(table,m){
   const rows=data||[];
   const incHead=table==='incidents'&&hq?`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><label style="font-weight:700">المنشأة: <select id="inc_f">${facs.filter(f=>f.status!=='archived').map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></label><button class="btn sm gold" id="inc_exp">تصدير Excel مجمع لكل المنشآت</button><button class="btn sm" id="inc_prn">طباعة / PDF</button></div><div class="card" id="inc_pie" style="margin:0 0 10px"><span style="color:#6b7a99">جارٍ تحميل الرسم…</span></div>`:'';
   $('#main').innerHTML=title(m.icon+' '+m.name,CAN_W()?`<button class="btn gold" id="q_new">+ جديد</button>`:'')+(m.note?`<div class="err" style="margin:0 0 10px">${m.note}</div>`:'')+incHead+
-  `<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>العنوان</th><th>المنشأة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${error?'<tr><td colspan=4>تعذر التحميل</td></tr>':rows.length?rows.map(r=>`<tr data-id="${r.id}" style="cursor:pointer"><td>${esc(r.title)}</td><td>${esc(facName(r.facility_id))}</td><td>${ST[r.status]||esc(r.status)}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td></tr>`).join(''):'<tr><td colspan=4>لا توجد سجلات</td></tr>'}</tbody></table></div>`;
+  `<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>العنوان</th><th>المنشأة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${error?'<tr><td colspan=4>تعذر التحميل</td></tr>':rows.length?rows.map(r=>`<tr data-id="${r.id}" style="cursor:pointer"><td>${esc(r.title)}</td><td>${esc(facName(r.facility_id))}</td><td>${ST[r.status]||esc(r.status)}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td></tr>`).join(''):'<tr><td colspan=4>لا توجد سجلات</td></tr>'}</tbody></table></div>`+(table==='incidents'&&rows.length>=st.lim?`<div style="text-align:center;margin:10px 0"><button class="btn sm ghost" id="inc_more">عرض المزيد (${rows.length} من ${st.total||rows.length})</button></div>`:'');
   const edit=r=>{const d=(r&&r.details)||{};
    openModal(`<h3>${r?'تعديل':'جديد'} - ${m.name}</h3>`+facSel(r&&r.facility_id)+`<div class="f"><label>العنوان</label><input id="q_title" value="${esc(r&&r.title)}"></div>`+m.fields.map(f=>inp(f,d[f[0]])).join('')+`<div class="f"><label>الحالة</label><select id="q_status">${S_OPTS.map(x=>`<option value="${x[0]}" ${r&&r.status===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>`+
    `<div class="err" id="q_err"></div><button class="btn gold" id="q_save">حفظ</button> `+(r&&r.id?`<button class="btn sm ghost" id="q_files">الملفات</button>`:''));
@@ -564,7 +564,8 @@ function mk(table,m){
    const bf=$('#q_files');if(bf)bf.onclick=()=>filesFor(table,r);
   };
   const nb=$('#q_new');if(nb)nb.onclick=()=>edit(null);
-  const incF=$('#inc_f');if(incF)incF.onchange=e=>{st.fac=e.target.value;PAGES[m.r]()};
+  const incF=$('#inc_f');if(incF)incF.onchange=e=>{st.fac=e.target.value;st.lim=200;PAGES[m.r]()};
+  const incM=$('#inc_more');if(incM)incM.onclick=()=>{st.lim=(st.lim||200)+200;PAGES[m.r]()};
   const incX=$('#inc_exp');if(incX)incX.onclick=()=>incAggXls();const incP=$('#inc_prn');if(incP)incP.onclick=()=>incAggXls('print');if($('#inc_pie'))incPieFill();
   document.querySelectorAll('#main tr[data-id]').forEach(tr=>tr.onclick=()=>edit(rows.find(x=>x.id===tr.dataset.id)));
  };
@@ -1040,7 +1041,120 @@ async function planMount(kind){
 const _capaBase=PAGES.capa;
 PAGES.capa=async function(){await _capaBase();await planMount('capa_files')};
 const _audBase=PAGES.aud;
-PAGES.aud=async function(){await _audBase();await planMount('sat_files')};
+PAGES.aud=async function(){await _audBase();await satBoard()};
+
+/* ---- SAT files board: month groups + per-hospital status + filters + paging ---- */
+function satMonths(from,to){
+ const a=[];let y=+from.slice(0,4),m=+from.slice(5,7);const ty=+to.slice(0,4),tm=+to.slice(5,7);
+ while((y<ty||(y===ty&&m<=tm))&&a.length<240){a.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++}}
+ return a;
+}
+async function satBoard(){
+ const k=PLANK.sat_files,main=$('#main');
+ const list=(isHQ()?facs:facs.filter(f=>me&&f.id===me.facility_id)).filter(f=>f.status!=='archived');
+ if(!list.length)return;
+ const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+ const st=satBoard._st=satBoard._st||{fac:'all',from:'',to:'',pg:0,open:{}};
+ if(!st.from){const d=new Date(now.getFullYear(),now.getMonth()-5,1);st.from=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+ if(!st.to)st.to=cur;
+ if(st.open[cur]===undefined)st.open[cur]=true;
+ const host=document.createElement('div');host.id='pk_sat_files';
+ host.innerHTML=`<div class="card" style="margin-bottom:10px">
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+   <div class="f" style="margin:0;min-width:170px"><label>المنشأة</label><select class="sb_fac"><option value="all" ${st.fac==='all'?'selected':''}>كل المستشفيات</option>${list.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
+   <div class="f" style="margin:0"><label>من شهر</label><input type="month" class="sb_from" value="${st.from}"></div>
+   <div class="f" style="margin:0"><label>إلى شهر</label><input type="month" class="sb_to" value="${st.to}"></div>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:10px;border-top:1px solid #edf2fb;padding-top:10px">
+   <div class="f" style="margin:0;min-width:170px"><label>المستشفى للرفع</label><select class="pk_fac">${list.map(f=>`<option value="${f.id}" ${f.id===((me&&me.facility_id)||list[0].id)?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
+   <div class="f" style="margin:0"><label>الشهر</label><input type="month" class="pk_mon" value="${cur}"></div>
+   <div class="f" style="margin:0;flex:1;min-width:190px"><label>${esc(k.label)}</label><input type="file" class="pk_file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx"></div>
+   <button class="btn gold pk_btn" style="min-height:44px">رفع الملف</button>
+  </div>
+  <div class="err pk_err" style="margin-top:8px"></div>
+  <div class="sb_board" style="margin-top:12px"></div>
+  <div class="sb_pg" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap"></div>
+ </div>`;
+ const top=main.querySelector('.top');
+ if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
+ const fs=host.querySelector('.sb_fac'),fr=host.querySelector('.sb_from'),to=host.querySelector('.sb_to');
+ const pf=host.querySelector('.pk_fac'),mo=host.querySelector('.pk_mon'),fi=host.querySelector('.pk_file'),bt=host.querySelector('.pk_btn'),er=host.querySelector('.pk_err');
+ const bd=host.querySelector('.sb_board'),pg=host.querySelector('.sb_pg');
+ const PER=4;
+ const draw=async()=>{
+  bd.innerHTML='<div style="color:#889">جاري التحميل...</div>';pg.innerHTML='';
+  const r=await sb.from('qfiles').select('*').eq('link_table','sat_files').order('created_at',{ascending:false}).limit(2000);
+  const all=r.data||[];
+  const monthOf=f=>((f.details&&f.details.month)||String(f.created_at||'').slice(0,7)||'');
+  const bym={};all.forEach(f=>{const m=monthOf(f);if(!m)return;(bym[m]=bym[m]||[]).push(f)});
+  let ms=satMonths(st.from,st.to).reverse();
+  const fsel=st.fac;
+  const hits=f=>!fsel||fsel==='all'||f.facility_id===fsel;
+  const facsToShow=fsel==='all'?list:list.filter(f=>f.id===fsel);
+  const pages=Math.max(1,Math.ceil(ms.length/PER));
+  if(st.pg>=pages)st.pg=pages-1;
+  const shown=ms.slice(st.pg*PER,st.pg*PER+PER);
+  const tot=shown.reduce((n,m)=>n+facsToShow.filter(f=>((bym[m]||[]).some(x=>x.facility_id===f.id&&hits(x)))).length,0);
+  const need=shown.length*facsToShow.length;
+  let html='';
+  if(!shown.length)html='<div style="color:#889">لا توجد شهور في هذا النطاق</div>';
+  shown.forEach(m=>{
+   const files=(bym[m]||[]).filter(hits);
+   const got=facsToShow.filter(f=>files.some(x=>x.facility_id===f.id)).length;
+   const op=st.open[m]!==false;
+   const pct=need?Math.round(100*got/Math.max(1,shown.length*facsToShow.length)):0;
+   html+=`<div style="border:1px solid #dfe8f7;border-radius:10px;margin-bottom:8px;overflow:hidden">
+    <div class="sb_mh" data-m="${m}" style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;background:${m===cur?'linear-gradient(90deg,#0f3270,#1b4fa3)':'#f3f6fc'};color:${m===cur?'#fff':'#0f3270'};cursor:pointer;font-weight:700">
+     <span>${esc(mTxt(m))} ${m===cur?'<small style="font-weight:400">(الشهر الحالي)</small>':''}</span>
+     <span style="font-size:13px">${got} من ${facsToShow.length} ${op?'▾':'▸'}</span>
+    </div>`;
+   if(op){
+    html+=`<div style="padding:4px 8px 8px">`;
+    facsToShow.forEach(f=>{
+     const mine=files.filter(x=>x.facility_id===f.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+     const top1=mine[0];
+     html+=`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:7px 6px;border-bottom:1px solid #edf2fb">
+      <span style="min-width:150px;font-weight:600">${esc(f.name_ar)}</span>
+      <span style="min-width:90px;text-align:center;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700;${top1?'background:#e8f6ee;color:#1e8449':'background:#fdecea;color:#922b21'}">${top1?'✔ تم الرفع':'✖ لم يُرفع'}</span>
+      <span style="flex:1;min-width:170px;color:#445;font-size:13px">${top1?esc(top1.file_name||top1.title)+' <small style="color:#889">'+new Date(top1.created_at).toLocaleDateString('ar-EG')+'</small>':'<span style="color:#889">لا يوجد ملف لهذا الشهر</span>'}</span>
+      <span style="display:flex;gap:6px;align-items:center">${top1&&canDlPlan()?`<button class="dlb" data-f="${top1.id}">تحميل</button>`:''}${mine.length>1?`<button class="btn sm ghost sb_more" data-m="${m}" data-f="${f.id}">نسخ أقدم (${mine.length-1})</button>`:''}</span>
+     </div>`;
+     if(mine.length>1&&st.open['v'+m+f.id]){
+      mine.slice(1).forEach(old=>{
+       html+=`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:5px 6px 5px 22px;background:#fafcff;border-bottom:1px solid #edf2fb;font-size:12.5px;color:#667">
+        <span>↳ ${esc(old.file_name||old.title)} <small>${new Date(old.created_at).toLocaleDateString('ar-EG')}</small></span>
+        <span>${canDlPlan()?`<button class="dlb" data-f="${old.id}">تحميل</button>`:''}</span></div>`;
+      });
+     }
+    });
+    html+=`</div>`;
+   }
+   html+=`</div>`;
+  });
+  bd.innerHTML=html;
+  if(pages>1)pg.innerHTML=`<button class="btn sm ghost sb_prev" ${st.pg<=0?'disabled':''}>السابق</button><span style="color:#445;font-size:13px">صفحة ${st.pg+1} من ${pages}</span><button class="btn sm ghost sb_next" ${st.pg>=pages-1?'disabled':''}>التالي</button>`;
+  bd.querySelectorAll('.sb_mh').forEach(h=>h.onclick=()=>{const m=h.dataset.m;st.open[m]=st.open[m]===false;draw()});
+  bd.querySelectorAll('.sb_more').forEach(b=>b.onclick=()=>{const k2='v'+b.dataset.m+b.dataset.f;st.open[k2]=!st.open[k2];draw()});
+  bd.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=all.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
+  const pv=pg.querySelector('.sb_prev'),nx=pg.querySelector('.sb_next');
+  if(pv)pv.onclick=()=>{if(st.pg>0){st.pg--;draw()}};
+  if(nx)nx.onclick=()=>{if(st.pg<pages-1){st.pg++;draw()}};
+ };
+ fs.onchange=()=>{st.fac=fs.value;st.pg=0;draw()};
+ fr.onchange=()=>{if(fr.value&&to.value&&fr.value>to.value){er.textContent='نطاق الشهور غير صحيح';return}st.from=fr.value||st.from;st.to=to.value||st.to;st.pg=0;draw()};
+ to.onchange=()=>{if(fr.value&&to.value&&fr.value>to.value){er.textContent='نطاق الشهور غير صحيح';return}st.from=fr.value||st.from;st.to=to.value||st.to;st.pg=0;draw()};
+ bt.onclick=async()=>{
+  const f=fi.files[0];
+  if(!f){er.textContent='اختر ملفاً';return}
+  if(!mo.value){er.textContent='اختر الشهر';return}
+  bt.disabled=true;er.textContent='جاري الرفع...';
+  const r=await planUp('sat_files',pf.value,mo.value,f);
+  bt.disabled=false;fi.value='';
+  er.textContent=r.ok?'تم رفع الملف':('تعذر الرفع ('+(r.e||'')+')');
+  if(r.ok){st.from=st.from<mo.value?st.from:mo.value;st.to=st.to>mo.value?st.to:mo.value;st.open[mo.value]=true;draw()}
+ };
+ draw();
+}
 
 /* ---- التقارير: quarterly report (التقرير الربع سنوي) ---- */
 PLANK.rep_files={sec:'التقارير',month:false,label:'التقرير الربع سنوي المعتمد (ممسوح بعد التوقيع)'};
