@@ -1766,7 +1766,7 @@ document.addEventListener('click',function(ev){
  const DEL_TXT=/(^|\s|[^\u0600-\u06FF])(حذف|إزالة|مسح|أرشفة|تصفير)/;
  const SKIP=/(إغلاق|إلغاء|رجوع|مسح (البحث|الفلتر|الفلاتر|التصفية|الاختيار))/;
  const DEL_IDS=['sp_del','f_lx','t_reset'];
- const SAVE_IDS=['s_ok'];
+ const SAVE_IDS=['s_ok','cs_save','kp_save','rp_save','pl_save','pe_ok','sat_ok','fs','us','urn','rf_up'];
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  window.__psmEditCtx=false;
  function label(b){
