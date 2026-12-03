@@ -1759,3 +1759,51 @@ document.addEventListener('click',function(ev){
  }
 },true);
 })();
+
+/* ---- strong warning before any delete / overwrite ---- */
+(function(){
+ if(window.__psmWarn)return;window.__psmWarn=true;
+ const DEL_TXT=/(^|\s|[^\u0600-\u06FF])(حذف|إزالة|مسح|أرشفة|تصفير)/;
+ const SKIP=/(إغلاق|إلغاء|رجوع|مسح (البحث|الفلتر|الفلاتر|التصفية|الاختيار))/;
+ const DEL_IDS=['sp_del','f_lx','t_reset'];
+ const SAVE_IDS=['s_ok'];
+ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ window.__psmEditCtx=false;
+ function label(b){
+  let t='';
+  const tr=b.closest('tr');
+  if(tr){t=[...tr.children].slice(0,3).map(c=>c.innerText.replace(/\s+/g,' ').trim()).filter(Boolean).join(' - ')}
+  if(!t){const c=b.closest('.card,.mbody,.modal');const h=c&&c.querySelector('h1,h2,h3,b,.ttl');if(h)t=h.innerText.replace(/\s+/g,' ').trim()}
+  if(!t)t=(b.dataset&&(b.dataset.dc||b.dataset.dn))||b.innerText.replace(/\s+/g,' ').trim();
+  return t.slice(0,110);
+ }
+ function kindOf(b){
+  const txt=(b.innerText||'').replace(/\s+/g,' ').trim(),oc=b.getAttribute('onclick')||'';
+  if(b.closest('#psm-w,#psm-cf,#qr_ov'))return null;
+  if(SKIP.test(txt)&&!DEL_TXT.test(txt))return null;
+  if(DEL_IDS.includes(b.id)||b.hasAttribute('data-del')||b.hasAttribute('data-x')||b.classList.contains('pl_del')||/masterRemove|masterDelete|deleteRow|delRow/.test(oc)||DEL_TXT.test(txt)||/🗑/.test(txt))return 'del';
+  if(b.hasAttribute('data-fs')||b.hasAttribute('data-ta')||SAVE_IDS.includes(b.id)||(b.id==='rc_ok'&&window.__psmEditCtx))return 'edit';
+  return null;
+ }
+ document.addEventListener('click',function(ev){
+  const b=ev.target.closest&&ev.target.closest('button,a.btn,[onclick]');
+  if(!b)return;
+  if(b.hasAttribute('data-e')){window.__psmEditCtx=true;return}
+  if(b.classList.contains('mclose')||(b.getAttribute('onclick')||'').indexOf('closeModal')>=0){window.__psmEditCtx=false;return}
+  if(window.__psmOK)return;
+  const k=kindOf(b);if(!k)return;
+  ev.preventDefault();ev.stopImmediatePropagation();
+  const what=label(b),del=k==='del';
+  const bd=document.createElement('div');bd.id='psm-w';
+  bd.style.cssText='position:fixed;inset:0;background:rgba(20,10,10,.65);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+  bd.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:400px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:inherit">'
+   +'<div style="background:#c0392b;color:#fff;padding:14px 18px;font-weight:800;font-size:17px">⚠ تحذير: '+(del?'حذف / إزالة':'تعديل وتغيير بيانات')+'</div>'
+   +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222">'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
+   +'<div style="display:flex;gap:10px;padding:0 18px 18px"><button type="button" id="psm-w-ok" style="flex:1;padding:12px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:800;font-family:inherit;font-size:15px">'+(del?'نعم، احذف':'نعم، استبدل')+'</button><button type="button" id="psm-w-no" style="flex:1;padding:12px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:800;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
+  document.body.appendChild(bd);
+  const close=()=>{bd.remove();document.removeEventListener('keydown',kd,true)};
+  const kd=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',kd,true);
+  bd.querySelector('#psm-w-no').onclick=close;bd.querySelector('#psm-w-no').focus();
+  bd.querySelector('#psm-w-ok').onclick=()=>{close();window.__psmOK=true;const oc=window.confirm;window.confirm=()=>true;try{b.click()}finally{window.confirm=oc;window.__psmOK=false;if(k==='edit'&&b.id==='rc_ok')window.__psmEditCtx=false}};
+ },true);
+})();
