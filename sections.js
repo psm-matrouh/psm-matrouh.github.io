@@ -787,7 +787,7 @@ PAGES.cs=async function(){
    $('#cs_ferr').textContent='';
    if(!pickFile('cs_file')){let has=false;if(r&&r.id){const q=await sb.from('qfiles').select('id',{count:'exact',head:true}).eq('link_table','committee_scores').eq('link_id',r.id);has=(q.count||0)>0}if(!has){$('#cs_ferr').textContent='محضر الاجتماع مطلوب';$('#cs_err').textContent='ارفع محضر الاجتماع قبل الحفظ';$('#cs_file').scrollIntoView({block:'center'});return}}
    const sc=CRIT.map((_,i)=>$('#cs_s'+i).value);
-   if(sc.some(x=>x==='')){$('#cs_err').textContent='أكمل كل المعايير (0 أو 1 أو 2)';return}
+   if(sc.some(x=>x==='')){$('#cs_err').textContent='لازم تختار درجة لكل المعايير (0 أو 1 أو 2) قبل الحفظ';return}
    const im=$('#cs_im').value,tt=$('#cs_tt').value;
    if(im!==''&&tt!==''&&+im>+tt){$('#cs_err').textContent='المنفذ أكبر من الإجمالي';return}
    const det={scores:sc.map(Number),next_meeting:$('#cs_nm').value,implemented:im===''?null:+im,total:tt===''?null:+tt,notes:$('#cs_nt').value};
@@ -1709,9 +1709,9 @@ const evid=e=>e.tagName!=='SELECT'&&!/^(date|month|time|datetime-local)$/.test(e
 function clear(scope){scope.querySelectorAll('.psm-bad').forEach(x=>x.classList.remove('psm-bad'));scope.querySelectorAll('.psm-msg,.psm-ban').forEach(x=>x.remove())}
 function mark(scope,list,msg){
  clear(scope);
- list.forEach(e=>{e.classList.add('psm-bad');const m=document.createElement('div');m.className='psm-msg';m.textContent=e.type==='file'?'ارفع الملف المطلوب':'هذا الحقل مطلوب';(e.closest('.f')||e).insertAdjacentElement(e.closest('.f')?'beforeend':'afterend',m);
+ list.forEach(e=>{e.classList.add('psm-bad');const m=document.createElement('div');m.className='psm-msg';const lb=((e.closest('.f')&&e.closest('.f').querySelector('label'))||{textContent:''}).textContent.replace(/[*:]/g,'').replace(/\(.*?\)/g,'').trim().slice(0,40);m.textContent=e.type==='file'?('لازم ترفع الملف'+(lb?' «'+lb+'»':'')):(e.tagName==='SELECT'?('لازم تختار'+(lb?' «'+lb+'»':'')):('لازم تكتب'+(lb?' «'+lb+'»':'')));(e.closest('.f')||e).insertAdjacentElement(e.closest('.f')?'beforeend':'afterend',m);
   const rm=()=>{e.classList.remove('psm-bad');m.remove();e.removeEventListener('input',rm);e.removeEventListener('change',rm)};e.addEventListener('input',rm);e.addEventListener('change',rm)});
- const b=document.createElement('div');b.className='psm-ban';b.textContent=msg;
+ const b=document.createElement('div');b.className='psm-ban';b.textContent=list.length?('ناقص '+list.length+' '+(list.length>10?'حقل':(list.length>2?'حقول':'حقل'))+' مطلوبة (متعلّم عليها بالأحمر). كمّلها وبعدين اضغط حفظ.'):msg;
  const host=scope.id==='mb'?scope:(scope.id==='main'?scope:scope);host.insertBefore(b,host.firstChild);
  const f=list[0];if(f&&f.scrollIntoView)f.scrollIntoView({block:'center',behavior:'smooth'});
 }
@@ -1742,7 +1742,7 @@ document.addEventListener('click',function(ev){
   scope=inM?mb:(['kp_save','rp_save'].includes(b.id)?document.getElementById('main'):(b.closest('.card')||document.getElementById('main')));kind='save';
  }else if(isClose||isNav){scope=modalOpen()?mb:document.getElementById('main');kind='leave'}
  if(!scope)return;
- if(kind==='save'&&b.id==='pl_save'&&plansCount()===0){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,[],'أضف خطة تصحيحية واحدة على الأقل');return}
+ if(kind==='save'&&b.id==='pl_save'&&plansCount()===0){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,[],'لازم تضيف خطة تصحيحية واحدة على الأقل قبل الحفظ');return}
  const fl=fields(scope),miss=fl.filter(missing);
  if(kind==='save'){
   if(miss.length){ev.preventDefault();ev.stopImmediatePropagation();mark(scope,miss,'أكمل الحقول المطلوبة (باللون الأحمر) قبل الحفظ')}else clear(scope);
@@ -1814,4 +1814,27 @@ document.addEventListener('click',function(ev){
   bd.querySelector('#psm-w-no').onclick=close;bd.querySelector('#psm-w-no').focus();
   bd.querySelector('#psm-w-ok').onclick=()=>{close();window.__psmOK=true;const oc=window.confirm;window.confirm=()=>true;try{b.click()}finally{window.confirm=oc;window.__psmOK=false;if(k==='edit'&&b.id==='rc_ok')window.__psmEditCtx=false}};
  },true);
+})();
+
+;(function(){
+ if(window.__psmAlert)return;window.__psmAlert=true;
+ const MAP=[['اسمح بالنوافذ','المتصفح منع فتح نافذة جديدة. اسمح بالنوافذ المنبثقة للموقع وجرّب تاني.'],['تعذر فتح الملف','الملف ما اتفتحش. جرّب تاني، ولو المشكلة مستمرة بلّغ المسؤول.'],['غير مسموح لك بفتح','مش مسموح لك تفتح الملف ده.'],['تعذر التحميل (','التحميل ما تمش. جرّب تاني بعد شوية.'],['تعذر التحميل','التحميل ما تمش. اتأكد من النت وجرّب تاني.'],['تعذر التنفيذ','العملية ما تمتش. جرّب تاني، ولو المشكلة مستمرة بلّغ المسؤول.'],['تعذر الحفظ','البيانات ما اتحفظتش. اتأكد من النت وجرّب تاني.'],['تعذر التغيير','التغيير ما اتحفظش. جرّب تاني.'],['تعذر رفع اللوجو','اللوجو ما اترفعش. اتأكد إنه PNG أو JPG أو WEBP وأقل من 1 ميجا.'],['تعذر تصدير','ملف التصدير ما اتعملش. حدّث الصفحة وجرّب تاني.'],['تعذر تحميل مكتبة التصدير','مكتبة التصدير ما اتحمّلتش. حدّث الصفحة وجرّب تاني.'],['تعذر قراءة','مقدرناش نقرأ البيانات المرتبطة. جرّب تاني.'],['سجل الدخول من جديد','الجلسة خلصت. سجّل دخول من جديد.'],['اختر الشهر','اختار الشهر الأول.'],['تعذر إنشاء رمز QR','رمز QR ما اتعملش. جرّب تاني.']];
+ const fix=m=>{m=String(m==null?'':m);for(const [k,v] of MAP){if(m.indexOf(k)===0)return v}return m};
+ window.alert=function(msg){
+  try{
+   const t=fix(msg);const bad=/ما ات|مش مسموح|الجلسة خلصت|لازم|منع/.test(t);
+   const old=document.getElementById('psm-al');if(old)old.remove();
+   const bd=document.createElement('div');bd.id='psm-al';bd.style.cssText='position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+   const box=document.createElement('div');box.setAttribute('role','alertdialog');box.style.cssText='background:#fff;border-radius:14px;max-width:380px;width:100%;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:Cairo,Tahoma,sans-serif';
+   const hd=document.createElement('div');hd.style.cssText='padding:12px 16px;color:#fff;font-weight:800;background:'+(bad?'#c0392b':'#0f3270');hd.textContent=bad?'⚠ تنبيه':'ℹ️ معلومة';
+   const bodyd=document.createElement('div');bodyd.style.cssText='padding:16px;line-height:1.9;font-size:15px;color:#222;white-space:pre-line';bodyd.textContent=t;
+   const ft=document.createElement('div');ft.style.cssText='padding:0 16px 16px';
+   const ok=document.createElement('button');ok.type='button';ok.textContent='حسناً';ok.style.cssText='width:100%;padding:12px;border-radius:10px;border:0;background:#0f3270;color:#fff;font-weight:800;font-family:inherit;font-size:15px';
+   ft.appendChild(ok);box.append(hd,bodyd,ft);bd.appendChild(box);document.body.appendChild(bd);
+   const kd=e=>{if(e.key==='Escape'||e.key==='Enter')cl()};const cl=()=>{bd.remove();document.removeEventListener('keydown',kd,true);window.removeEventListener('hashchange',cl)};
+   document.addEventListener('keydown',kd,true);window.addEventListener('hashchange',cl);
+   bd.addEventListener('click',e=>{if(e.target===bd)cl()});ok.onclick=cl;ok.focus();
+   setTimeout(()=>{if(document.getElementById('psm-al')===bd)cl()},60000);
+  }catch(e){}
+ };
 })();
