@@ -1,0 +1,19 @@
+name: keepalive
+on:
+  schedule:
+    - cron: '17 5,17 * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Site is up
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://psm-matrouh.github.io/quality.html)
+          echo "site=$code"
+          test "$code" = "200"
+      - name: Database is up (keeps the free project awake)
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'apikey: sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_' 'https://xqmkrqonnjvspljbupbs.supabase.co/rest/v1/test_defs?select=code&active=eq.true&limit=1')
+          echo "db=$code"
+          test "$code" = "200"
