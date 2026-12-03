@@ -484,7 +484,8 @@ async function incPieFill(){
   const cs=await Promise.all(act.map(async f=>{const r=await sb.from('incidents').select('*',{count:'exact',head:true}).eq('facility_id',f.id);return {name:f.name_ar,n:r.count||0}}));
   const items=cs.filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
   if(!$('#inc_pie'))return;
-  box.innerHTML=items.length?'<div style="font-weight:800;color:#0f3270;margin-bottom:8px">حصة كل مستشفى من الأحداث العارضة</div><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center"><div style="width:240px;max-width:100%">'+pieSvg(items,240)+'</div><div style="overflow:auto">'+pieLegend(items)+'</div></div>':'<div style="color:#6b7a99">لا توجد أحداث مسجلة</div>';
+  const tot=items.reduce((a,x)=>a+x.n,0);
+  box.innerHTML=items.length?'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div style="font-weight:800;color:#0f3270;font-size:17px">حصة كل مستشفى من الأحداث العارضة</div><div style="color:#6b7a99;font-size:13px">الإجمالي: <b style="color:#0f3270">'+tot+'</b> حدث · '+items.length+' مستشفى</div></div><div style="display:flex;gap:26px;align-items:center;flex-wrap:wrap;justify-content:center"><div style="width:300px;max-width:100%">'+pieSvg(items,300)+'</div><div style="overflow:auto;flex:1;min-width:260px">'+pieLegend(items)+'</div></div><div style="text-align:center;color:#6b7a99;font-size:12.5px;margin-top:8px">استخدم السهمين حول اسم المنشأة لعرض مستشفى واحد في الجدول · ٥٠ حدثًا في الصفحة</div>':'<div style="color:#6b7a99">لا توجد أحداث مسجلة</div>';
  }catch(e){box.innerHTML='<div style="color:#c0392b">تعذر تحميل الرسم</div>'}
 }
 async function incAggXls(mode){
@@ -541,8 +542,8 @@ function mk(table,m){
   if(table==='incidents'&&hq&&st.fac==='all'){const f0=facs.filter(f=>f.status!=='archived')[0];if(f0)st.fac=f0.id}
   let data=[],error=null;
   if(table==='incidents'){
-   st.lim=st.lim||200;
-   let qq=sb.from(table).select('*',{count:'exact'}).order('created_at',{ascending:false}).range(0,st.lim-1);
+   st.ps=st.ps||50;st.pg=st.pg||0;
+   let qq=sb.from(table).select('*',{count:'exact'}).order('created_at',{ascending:false}).range(st.pg*st.ps,st.pg*st.ps+st.ps-1);
    if(st.fac&&st.fac!=='all')qq=qq.eq('facility_id',st.fac);
    const r=await qq;data=r.data||[];error=r.error;st.total=(r&&typeof r.count==='number')?r.count:data.length;
   }else{
@@ -550,9 +551,9 @@ function mk(table,m){
    data=r.data;error=r.error;
   }
   const rows=data||[];
-  const incHead=table==='incidents'&&hq?`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><label style="font-weight:700">المنشأة: <select id="inc_f">${facs.filter(f=>f.status!=='archived').map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></label><button class="btn sm gold" id="inc_exp">تصدير Excel مجمع لكل المنشآت</button><button class="btn sm" id="inc_prn">طباعة / PDF</button></div><div class="card" id="inc_pie" style="margin:0 0 10px"><span style="color:#6b7a99">جارٍ تحميل الرسم…</span></div>`:'';
+  const incHead=table==='incidents'&&hq?`<div class="card" id="inc_pie" style="margin:0 0 12px"><span style="color:#6b7a99">جارٍ تحميل الرسم…</span></div><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><label style="font-weight:700;display:flex;gap:6px;align-items:center">المنشأة: <button class="btn sm ghost" id="inc_prevf" title="السابق">▶</button><select id="inc_f">${facs.filter(f=>f.status!=='archived').map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select><button class="btn sm ghost" id="inc_nextf" title="التالي">◀</button></label><button class="btn sm gold" id="inc_exp">تصدير Excel مجمع لكل المنشآت</button><button class="btn sm" id="inc_prn">طباعة / PDF</button></div>`:'';
   $('#main').innerHTML=title(m.icon+' '+m.name,CAN_W()?`<button class="btn gold" id="q_new">+ جديد</button>`:'')+(m.note?`<div class="err" style="margin:0 0 10px">${m.note}</div>`:'')+incHead+
-  `<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>العنوان</th><th>المنشأة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${error?'<tr><td colspan=4>تعذر التحميل</td></tr>':rows.length?rows.map(r=>`<tr data-id="${r.id}" style="cursor:pointer"><td>${esc(r.title)}</td><td>${esc(facName(r.facility_id))}</td><td>${ST[r.status]||esc(r.status)}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td></tr>`).join(''):'<tr><td colspan=4>لا توجد سجلات</td></tr>'}</tbody></table></div>`+(table==='incidents'&&rows.length>=st.lim?`<div style="text-align:center;margin:10px 0"><button class="btn sm ghost" id="inc_more">عرض المزيد (${rows.length} من ${st.total||rows.length})</button></div>`:'');
+  `<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>العنوان</th><th>المنشأة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${error?'<tr><td colspan=4>تعذر التحميل</td></tr>':rows.length?rows.map(r=>`<tr data-id="${r.id}" style="cursor:pointer"><td>${esc(r.title)}</td><td>${esc(facName(r.facility_id))}</td><td>${ST[r.status]||esc(r.status)}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG')}</td></tr>`).join(''):'<tr><td colspan=4>لا توجد سجلات</td></tr>'}</tbody></table></div>`+(table==='incidents'&&(st.total||0)>(st.ps||50)?`<div style="display:flex;gap:10px;justify-content:center;align-items:center;margin:10px 0"><button class="btn sm ghost" id="inc_prev" ${st.pg<=0?'disabled':''}>السابق</button><span style="font-size:13px;color:#445">صفحة ${st.pg+1} من ${Math.max(1,Math.ceil((st.total||0)/(st.ps||50)))} · ${st.total} حدث</span><button class="btn sm ghost" id="inc_next" ${((st.pg+1)*(st.ps||50))>=(st.total||0)?'disabled':''}>التالي</button></div>`:'');
   const edit=r=>{const d=(r&&r.details)||{};
    openModal(`<h3>${r?'تعديل':'جديد'} - ${m.name}</h3>`+facSel(r&&r.facility_id)+`<div class="f"><label>العنوان</label><input id="q_title" value="${esc(r&&r.title)}"></div>`+m.fields.map(f=>inp(f,d[f[0]])).join('')+`<div class="f"><label>الحالة</label><select id="q_status">${S_OPTS.map(x=>`<option value="${x[0]}" ${r&&r.status===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>`+
    `<div class="err" id="q_err"></div><button class="btn gold" id="q_save">حفظ</button> `+(r&&r.id?`<button class="btn sm ghost" id="q_files">الملفات</button>`:''));
@@ -564,8 +565,12 @@ function mk(table,m){
    const bf=$('#q_files');if(bf)bf.onclick=()=>filesFor(table,r);
   };
   const nb=$('#q_new');if(nb)nb.onclick=()=>edit(null);
-  const incF=$('#inc_f');if(incF)incF.onchange=e=>{st.fac=e.target.value;st.lim=200;PAGES[m.r]()};
-  const incM=$('#inc_more');if(incM)incM.onclick=()=>{st.lim=(st.lim||200)+200;PAGES[m.r]()};
+  const incF=$('#inc_f');if(incF)incF.onchange=e=>{st.fac=e.target.value;st.pg=0;PAGES[m.r]()};
+  const incPg=$('#inc_prev');if(incPg)incPg.onclick=()=>{if(st.pg>0){st.pg--;PAGES[m.r]()}};
+  const incN=$('#inc_next');if(incN)incN.onclick=()=>{st.pg++;PAGES[m.r]()};
+  const stepF=d=>{const act=facs.filter(f=>f.status!=='archived');let i=act.findIndex(f=>f.id===st.fac);if(i<0)i=0;i=(i+d+act.length)%act.length;st.fac=act[i].id;st.pg=0;PAGES[m.r]()};
+  const incPF=$('#inc_prevf');if(incPF)incPF.onclick=()=>stepF(-1);
+  const incNF=$('#inc_nextf');if(incNF)incNF.onclick=()=>stepF(1);
   const incX=$('#inc_exp');if(incX)incX.onclick=()=>incAggXls();const incP=$('#inc_prn');if(incP)incP.onclick=()=>incAggXls('print');if($('#inc_pie'))incPieFill();
   document.querySelectorAll('#main tr[data-id]').forEach(tr=>tr.onclick=()=>edit(rows.find(x=>x.id===tr.dataset.id)));
  };
