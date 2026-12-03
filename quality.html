@@ -405,11 +405,15 @@ async function boot(){
   try{const om=sessionStorage.getItem('psm_out_msg');if(om){sessionStorage.removeItem('psm_out_msg');const le=$('#le');if(le)le.textContent=om}}catch(_){}
   const {data:{session}}=await sb.auth.getSession();
   if(!session){show('login');return}
-  const {data:p,error}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+  const [pr,fr]=await Promise.all([
+    sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle(),
+    sb.from('facilities').select('*').order('name_ar')]);
+  const p=pr.data,error=pr.error;
+  if(fr&&fr.data)facs=fr.data.filter(f=>f.status!=='archived');
   if(error||!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
   me=p;me.email=session.user.email;
   sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
-  await loadFacs();
+  if(!(fr&&fr.data))await loadFacs();
   applyBrand();show('app');buildNav();loadBot();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);startSessWatch();
 }
 function applyBrand(){
