@@ -1711,7 +1711,7 @@ function mark(scope,list,msg){
  clear(scope);
  list.forEach(e=>{e.classList.add('psm-bad');const m=document.createElement('div');m.className='psm-msg';const lb=((e.closest('.f')&&e.closest('.f').querySelector('label'))||{textContent:''}).textContent.replace(/[*:]/g,'').replace(/\(.*?\)/g,'').trim().slice(0,40);m.textContent=e.type==='file'?('لازم ترفع الملف'+(lb?' «'+lb+'»':'')):(e.tagName==='SELECT'?('لازم تختار'+(lb?' «'+lb+'»':'')):('لازم تكتب'+(lb?' «'+lb+'»':'')));(e.closest('.f')||e).insertAdjacentElement(e.closest('.f')?'beforeend':'afterend',m);
   const rm=()=>{e.classList.remove('psm-bad');m.remove();e.removeEventListener('input',rm);e.removeEventListener('change',rm)};e.addEventListener('input',rm);e.addEventListener('change',rm)});
- const b=document.createElement('div');b.className='psm-ban';b.textContent=list.length?('ناقص '+list.length+' '+(list.length>10?'حقل':(list.length>2?'حقول':'حقل'))+' مطلوبة (متعلّم عليها بالأحمر). كمّلها وبعدين اضغط حفظ.'):msg;
+ const b=document.createElement('div');b.className='psm-ban';b.textContent=list.length?('ناقص '+(list.length===1?'حقل واحد مطلوب':list.length===2?'حقلين مطلوبين':list.length<=10?list.length+' حقول مطلوبة':list.length+' حقل مطلوب')+' (متعلّم عليه بالأحمر). كمّله وبعدين اضغط حفظ.'):msg;
  const host=scope.id==='mb'?scope:(scope.id==='main'?scope:scope);host.insertBefore(b,host.firstChild);
  const f=list[0];if(f&&f.scrollIntoView)f.scrollIntoView({block:'center',behavior:'smooth'});
 }
