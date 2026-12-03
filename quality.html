@@ -1670,6 +1670,53 @@ boot();
 </script>
 <script src="sections.js?v=20261203z2"></script>
 <script src="ach.js?v=20261202b"></script>
+<script>
+/* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
+(function(){
+ function mobify(){
+  if(innerWidth>640)return;
+  if(!/^#(perm|kfu)/.test(location.hash))return;
+  var main=document.getElementById('main');if(!main)return;
+  var tabs=[].slice.call(main.querySelectorAll('table'));
+  tabs.forEach(function(t){
+   if(t.dataset.mob==='1')return;
+   var ths=t.querySelectorAll('thead th');
+   if(ths.length<5)return;
+   var heads=[].map.call(ths,function(th){return (th.innerText||'').split('\n')[0].trim()});
+   var wrap=document.createElement('div');
+   [].forEach.call(t.querySelectorAll('tbody tr'),function(tr){
+    var tds=[].slice.call(tr.children);if(!tds.length)return;
+    var card=document.createElement('div');
+    card.style.cssText='background:#fff;border:1px solid #e3eaf6;border-radius:14px;padding:10px 12px;margin-bottom:10px;box-shadow:0 2px 8px #0f32700f';
+    var head=document.createElement('div');
+    head.style.cssText='font-weight:800;color:#0f3270;margin-bottom:8px;font-size:14px;border-bottom:1px solid #eef2fa;padding-bottom:6px';
+    head.appendChild(tds[0]);
+    card.appendChild(head);
+    var grid=document.createElement('div');
+    grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';
+    tds.slice(1).forEach(function(td,i){
+     var box=document.createElement('div');
+     box.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f7faff;border-radius:10px;padding:6px 8px;font-size:12px;color:#33415c';
+     var lab=document.createElement('span');lab.textContent=heads[i+1]||'';lab.style.cssText='color:#6b7a99;font-size:11.5px;line-height:1.3';
+     box.appendChild(lab);box.appendChild(td);
+     grid.appendChild(box);
+    });
+    card.appendChild(grid);wrap.appendChild(card);
+   });
+   t.parentElement.replaceChild(wrap,t);
+  });
+ }
+ var t0=null;
+ function later(){clearTimeout(t0);t0=setTimeout(mobify,140)}
+ document.addEventListener('DOMContentLoaded',function(){
+  setTimeout(mobify,700);
+  var m=document.getElementById('main');
+  if(m&&window.MutationObserver)new MutationObserver(later).observe(m,{childList:true});
+ });
+ window.addEventListener('hashchange',function(){setTimeout(mobify,1000)});
+ window.addEventListener('resize',later);
+})();
+</script>
 </body>
 </html>
 
