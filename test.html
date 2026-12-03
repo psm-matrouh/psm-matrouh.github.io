@@ -71,7 +71,7 @@ async function boot(){
 async function loadQuestions(){
   const r=await sb.rpc('test_questions',{p_code:DEF.code});
   if(r.error||!r.data)return;
-  QS=r.data.map((q,i)=>({n:i+1,std:q.std,q:q.q,opts:q.opts,correct:q.correct}));
+  QS=r.data.map((q,i)=>({n:i+1,std:q.std,eoc:q.eoc,q:q.q,opts:q.opts,correct:q.correct}));
 }
 function renderIntro(){
   A.innerHTML=head('اختبار معايير جهار',(SEC[DEF.section]||DEF.section)+' — '+(KIND[DEF.kind]||DEF.kind),AUD[DEF.audience]||'')+
@@ -86,11 +86,12 @@ function renderIntro(){
     DEF._name=nm;DEF._fac=fc;renderQs();
   };
 }
+function fmt(q){return q.std?String(q.std).replace('.','')+(q.eoc?'.ACT'+String(q.eoc).padStart(2,'0'):''):''}
 function renderQs(){
   const done=Object.keys(ANS).length;
   P.style.width=(done/QS.length*100)+'%';
   A.innerHTML=head('اختبار معايير جهار',(SEC[DEF.section]||DEF.section)+' — '+(KIND[DEF.kind]||DEF.kind),DEF._fac)+
-  '<div class="wrap">'+QS.map(q=>'<div class="q"><div class="qh"><div class="qn">'+q.n+'</div><div class="qt">'+esc(q.q)+'</div></div>'+
+  '<div class="wrap">'+QS.map(q=>'<div class="q"><div class="qh"><div class="qn">'+q.n+'</div><div class="qt">'+esc(q.q)+'<div style="font-size:11px;color:#8896ab;margin-top:4px;direction:ltr;text-align:right">'+esc(fmt(q))+'</div></div></div>'+
    q.opts.map(o=>'<div class="opt '+(ANS[q.n]===o?'on':'')+'" data-q="'+q.n+'" data-o="'+esc(o)+'"><div class="dot">'+(ANS[q.n]===o?'✓':'')+'</div><div>'+esc(o)+'</div></div>').join('')+
    '</div>').join('')+'</div>'+
   '<div class="foot"><div class="wrap2"><div class="cnt">'+done+'/'+QS.length+'</div><button class="btn" id="sub" '+(done<QS.length?'disabled':'')+'>إرسال الاختبار</button></div></div>';
@@ -99,7 +100,7 @@ function renderQs(){
 }
 async function submit(){
   const btn=document.getElementById('sub');btn.disabled=true;btn.textContent='جارٍ الإرسال…';
-  const answers=QS.map(q=>({std:q.std,q:q.q,picked:ANS[q.n]||null,correct:q.correct}));
+  const answers=QS.map(q=>({std:q.std,eoc:q.eoc,q:q.q,picked:ANS[q.n]||null,correct:q.correct}));
   const score=answers.filter(a=>a.picked===a.correct).length;
   const r=await sb.rpc('submit_test',{p_code:DEF.code,p_name:DEF._name,p_facility:DEF._fac,p_score:score,p_total:QS.length,p_answers:answers});
   if(r.error){btn.disabled=false;btn.textContent='إرسال الاختبار';alert('تعذر الإرسال: '+r.error.message);return}
