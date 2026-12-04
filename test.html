@@ -48,6 +48,7 @@ input:focus{outline:none;border-color:var(--gd);background:#fff}
 <div class="prog" id="prog"></div>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gahar_map.js?v=20261204s"></script>
 <script>
 const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
@@ -89,7 +90,7 @@ function renderIntro(){
     DEF._name=nm;DEF._fac=fc;renderQs();
   };
 }
-function fmt(q){return q.std?String(q.std).replace('.','')+(q.eoc?'.ACT'+String(q.eoc).padStart(2,'0'):''):''}
+function fmt(q){if(!q.std)return '';const a=DEF&&DEF.audience;return window.GMAP?GMAP.label(a,q.std)+' – '+GMAP.BOOK[GMAP.aud(a)]:String(q.std)}
 function renderQs(){
   const done=Object.keys(ANS).length;
   P.style.width=(done/QS.length*100)+'%';
