@@ -1416,20 +1416,13 @@ PAGES.tests=async function(){
   st.msg='';
   const n=Math.max(1,Math.min(50,st.n||10));
   const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
-  const pool=new Map();let tries=0,empty=0;
-  while((pool.size<n||tries<3)&&tries<5&&empty<2){
-   const r=await sb.rpc('test_draw',{p_section:st.sec,p_audience:st.aud,p_n:50});tries++;
-   const d=r.data||[];if(!d.length){empty++;continue}
-   d.forEach(q=>{if(!pool.has(q.id))pool.set(q.id,q)});
-  }
+  const r=await sb.rpc('test_draw',{p_section:st.sec,p_audience:st.aud,p_n:n+2});
+  const d=(r.data||[]);
+  if(!d.length){st.msg='لا توجد أسئلة كافية في بنك القسم';PAGES.tests();return}
   const LRX=/(^|[\s(])[أ-ي]\s*\)|(?:الخيار|الإجابة|الجواب)\s*[(\s]?\s*[أ-ي](?=\s|\)|$|،|\.)/;
-  const clean=[...pool.values()].filter(q=>!LRX.test((q.q||'')+' '+(q.rationale||'')+' '+((q.opts||[]).join(' '))));
-  if(clean.length<n){st.msg='لا توجد أسئلة كافية في بنك هذا القسم';PAGES.tests();return}
-  const byStd=new Map();clean.forEach(q=>{const k=q.std||'';if(!byStd.has(k))byStd.set(k,[]);byStd.get(k).push(q)});
-  const groups=shuf([...byStd.values()]).map(g=>shuf(g));
-  const pick=[];let gi=0,guard=0;
-  while(pick.length<n&&guard++<400){const g=groups[gi%groups.length];gi++;if(!g||!g.length){if(groups.every(x=>!x.length))break;continue}pick.push(g.shift())}
-  if(pick.length<n){st.msg='لا توجد أسئلة كافية في بنك هذا القسم';PAGES.tests();return}
+  const clean=d.filter(q=>!LRX.test((q.q||'')+' '+(q.rationale||'')+' '+((q.opts||[]).join(' ')))).slice(0,n);
+  if(clean.length<n){st.msg='لا توجد أسئلة كافية في بنك القسم';PAGES.tests();return}
+  const pick=shuf(clean);
   st.sel=pick.map(it=>{const cor=it.opts[it.correct];const op=shuf(it.opts.slice());return {id:it.id,std:it.std,eoc:it.eoc,q:it.q,opts:op,a:cor,rationale:it.rationale}});
   st.exam={id:mkId()};
   PAGES.tests();
