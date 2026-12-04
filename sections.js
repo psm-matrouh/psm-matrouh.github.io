@@ -1415,9 +1415,21 @@ PAGES.tests=async function(){
  if(g('t_gen'))g('t_gen').onclick=async()=>{
   st.msg='';
   const n=Math.max(1,Math.min(50,st.n||10));
-  const {data,error}=await sb.rpc('test_draw',{p_section:st.sec,p_audience:st.aud,p_n:n});
-  if(error||!data||!data.length){st.msg='لا توجد أسئلة كافية في بنك هذا القسم';PAGES.tests();return}
-  st.sel=data.map(it=>({id:it.id,std:it.std,eoc:it.eoc,q:it.q,opts:it.opts,a:it.opts[it.correct],rationale:it.rationale}));
+  const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
+  const pool=new Map();let tries=0,empty=0;
+  while((pool.size<n||tries<3)&&tries<5&&empty<2){
+   const r=await sb.rpc('test_draw',{p_section:st.sec,p_audience:st.aud,p_n:50});tries++;
+   const d=r.data||[];if(!d.length){empty++;continue}
+   d.forEach(q=>{if(!pool.has(q.id))pool.set(q.id,q)});
+  }
+  const clean=[...pool.values()].filter(q=>!/(الخيارs*[أ-ي]|([أ-ي])|[أ-ي]))/.test((q.rationale||'')+' '+((q.opts||[]).join(' '))));
+  if(clean.length<n){st.msg='لا توجد أسئلة كافية في بنك هذا القسم';PAGES.tests();return}
+  const byStd=new Map();clean.forEach(q=>{const k=q.std||'';if(!byStd.has(k))byStd.set(k,[]);byStd.get(k).push(q)});
+  const groups=shuf([...byStd.values()]).map(g=>shuf(g));
+  const pick=[];let gi=0,guard=0;
+  while(pick.length<n&&guard++<400){const g=groups[gi%groups.length];gi++;if(!g||!g.length){if(groups.every(x=>!x.length))break;continue}pick.push(g.shift())}
+  if(pick.length<n){st.msg='لا توجد أسئلة كافية في بنك هذا القسم';PAGES.tests();return}
+  st.sel=pick.map(it=>{const cor=it.opts[it.correct];const op=shuf(it.opts.slice());return {id:it.id,std:it.std,eoc:it.eoc,q:it.q,opts:op,a:cor,rationale:it.rationale}});
   st.exam={id:mkId()};
   PAGES.tests();
  };
@@ -1433,7 +1445,8 @@ PAGES.tests=async function(){
   const {data,error}=await sb.rpc('test_draw',{p_section:st.sec,p_audience:st.aud,p_n:1,p_exclude:used});
   if(error||!data||!data.length){st.msg='لا توجد أسئلة بديلة متاحة في هذا القسم';PAGES.tests();return}
   const it=data[0];
-  st.sel[i]={id:it.id,std:it.std,eoc:it.eoc,q:it.q,opts:it.opts,a:it.opts[it.correct],rationale:it.rationale};
+  const shuf2=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
+  st.sel[i]={id:it.id,std:it.std,eoc:it.eoc,q:it.q,opts:shuf2(it.opts.slice()),a:it.opts[it.correct],rationale:it.rationale};
   PAGES.tests();
  });
  const pub=async kind=>{
