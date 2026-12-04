@@ -875,8 +875,8 @@ async games(){
   const myF=()=>{const el=$('#gm_f');const id=(el&&el.value)||(me&&me.facility_id)||'';const f=facs.find(x=>x.id===id);return f||null};
   const SP_URL=()=>{const f=myF();return base+'spot.html'+(f&&f.code?('?h='+encodeURIComponent(f.code)):'')};
   window.gmCopy=(k)=>{const u=k==='spot'?SP_URL():k==='survival'?base+'survival.html':base+'gsr.html';const done=()=>alert('تم نسخ رابط اللعبة. أرسله لفريقك: لا يحتاج تسجيل دخول ولا يفتح أي جزء آخر من الموقع.');try{navigator.clipboard.writeText(u).then(done,()=>prompt('انسخ الرابط:',u))}catch(e){prompt('انسخ الرابط:',u)}};
-  window.gmOpen=()=>window.open(SP_URL(),'_blank');
-  window.svOpen=()=>window.open(base+'survival.html','_blank');
+  window.gmOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(SP_URL(),'_blank')};
+  window.svOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'survival.html','_blank')};
   const hq=isHQ();
   const fsel=hq?'<div class="card" style="padding:10px 14px;margin-bottom:12px"><b style="color:var(--navy)">المستشفى الذي يُنسب إليه رابط اللعبة:</b> <select id="gm_f" onchange="gmRefresh()" style="margin-inline-start:8px">'+facs.filter(f=>f.status!=='archived').map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>':'';
   const GAMES=[
