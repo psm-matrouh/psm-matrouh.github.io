@@ -196,4 +196,21 @@ async function record(n,m,pc){
  }catch(e){try{console.error("gsr record failed",e)}catch(_){}st2(D("2KrYudiw2ZHYsSDYqtiz2KzZitmEINin2YTZhtiq2YrYrNipINmB2Yog2KfZhNmG2LjYp9mFIOKAlCDZhNmFINiq2Y/YrdmB2LguINis2LHZkdioINin2YTYpdix2LPYp9mEINmF2LHYqSDYo9iu2LHZidiMINij2Ygg2LXZiNmR2LEg2LTYp9i02KrZgyDZiNij2LHYs9mE2YfYpyDZhNmE2YXZhtiz2ZHZgi4="));recDone=false}
 }
 </script><script src="gsr-img.js"></script>
+<script>
+(function(){
+ if(window.top!==window)return;
+ try{
+  var stnd=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  var fromApp=false;try{fromApp=!!sessionStorage.getItem("psmGameNav")}catch(e){}
+  var ref=document.referrer||"";
+  if(stnd&&!fromApp&&ref.indexOf(location.host)<0){location.replace("quality.html");return}
+ }catch(e){}
+ var b=document.createElement("button");
+ b.type="button";b.textContent="✕";b.setAttribute("aria-label","خروج");
+ b.style.cssText="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;z-index:9999;width:40px;height:40px;border-radius:50%;background:rgba(5,13,24,.9);border:1.5px solid rgba(212,175,55,.75);color:#F0D27A;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.45);padding:0;cursor:pointer";
+ b.onclick=function(){ if(!confirm("هل تريد الخروج والعودة إلى الألعاب؟"))return; location.href="quality.html"; };
+ document.body.appendChild(b);
+})();
+</script>
+
 </body></html>
