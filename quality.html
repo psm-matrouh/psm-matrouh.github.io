@@ -876,7 +876,7 @@ async games(){
   const GAMES=[
    {icon:'🕵️',name:'زيارة مسؤول جهار المفاجئة',desc:'محاكاة تدريبية: أنت مراجع GAHAR في زيارة مفاجئة لمستشفيات مطروح. تجوّل في المناطق وافحص المواقف المرتبطة بمتطلبات GSR من كتيّب 2025، وتُرسَل إجاباتك ونتيجتك إلى النموذج مباشرة.',open:'gsrOpen()',k:'gsr'},
    {icon:'🔍',name:'اكتشف الخطأ',desc:'ثماني غرف بمستشفيات مطروح، وفي كل غرفة مخالفات مخفية لمعايير GAHAR. اضغط على الخطأ في الصورة خلال 90 ثانية، ثم اعرف سببه والمعيار المرتبط به. تُسجَّل نتيجة كل لاعب مرة واحدة في قاعدة بيانات الموقع.',open:'gmOpen()',k:'spot'}];
-  $('#main').innerHTML=title('الألعاب')+fsel+
+  $('#main').innerHTML='<div id="gm_wrap">'+title('الألعاب')+fsel+
   '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">'+
   GAMES.map(g=>'<div class="card" style="text-align:center;padding:24px 14px">'+
   '<div style="font-size:50px">'+g.icon+'</div>'+
@@ -885,7 +885,12 @@ async games(){
   '<button class="btn gold" style="padding:10px 30px;font-size:16px" onclick="'+g.open+'">▶ العب</button> '+
   '<button class="btn" style="padding:10px 16px;font-size:14px;margin-top:6px" onclick="gmCopy(\''+g.k+'\')">🔗 نسخ رابط للفريق</button>'+
   (g.k==='spot'?'<div id="gm_lnk" style="direction:ltr;font-size:11px;color:var(--mut);word-break:break-all;margin-top:8px"></div>':'<div style="font-size:11px;color:var(--mut);margin-top:8px">النتائج تصل إلى نموذج Google كما هي.</div>')+
-  '</div>').join('')+'</div><div id="gm_res" style="margin-top:16px"></div>';
+  '</div>').join('')+'</div><div id="gm_res" style="margin-top:16px"></div></div>';
+  window.__gmPadFix=()=>{const w=$('#gm_wrap');if(!w)return;let h=0;try{const ph=document.getElementById('pwahelp');if(ph){const st=getComputedStyle(ph),bb=ph.getBoundingClientRect();if(st.display!=='none'&&bb.height>0)h=Math.round(bb.height)}}catch(e){}w.style.paddingBottom=(h+24)+'px'};
+  __gmPadFix();
+  if(window.__gmPadIv)clearInterval(window.__gmPadIv);
+  window.__gmPadIv=setInterval(()=>{if(!$('#gm_wrap')){clearInterval(window.__gmPadIv);window.__gmPadIv=null;return}__gmPadFix()},1000);
+
   window.gmRefresh=()=>{const e=$('#gm_lnk');if(e)e.textContent=SP_URL()};gmRefresh();
   const R=$('#gm_res');R.innerHTML='<div class="card">جارٍ تحميل نتائج اللعبة…</div>';
   let rows=[];
@@ -918,8 +923,8 @@ async games(){
  const gk=Object.keys(GNAME).filter(k=>rs.some(x=>x.game===k));
  const list=Object.values(by).sort((a,b)=>b.best-a.best||String(a.player).localeCompare(String(b.player),'ar'));
  const th2='style="padding:6px 8px;background:#0f3270;color:#fff;text-align:center"',td2='style="padding:6px 8px;border-bottom:1px solid #e3e9f3;text-align:center"';
- const pad=(()=>{try{const ph=document.getElementById('pwahelp');if(!ph)return 24;const st=getComputedStyle(ph);const h=ph.getBoundingClientRect().height;return (st.display!=='none'&&h>0?Math.round(h):0)+24}catch(e){return 24}})();
- return '<div style="overflow:auto;padding-bottom:'+pad+'px"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th '+th2+'>#</th><th '+th2+'>اللاعب</th>'+(hq?'<th '+th2+'>المستشفى</th>':'')+gk.map(k=>'<th '+th2+'>'+GNAME[k]+'</th>').join('')+'<th '+th2+'>أفضل نتيجة</th><th '+th2+'>عدد الأخطاء</th><th '+th2+'>آخر لعب</th></tr>'+
+ 
+ return '<div style="overflow:auto;padding-bottom:6px"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th '+th2+'>#</th><th '+th2+'>اللاعب</th>'+(hq?'<th '+th2+'>المستشفى</th>':'')+gk.map(k=>'<th '+th2+'>'+GNAME[k]+'</th>').join('')+'<th '+th2+'>أفضل نتيجة</th><th '+th2+'>عدد الأخطاء</th><th '+th2+'>آخر لعب</th></tr>'+
   list.map((o,i)=>{const eid='gme_'+i;const errs=Object.values(o.errs).sort((a,b)=>b.n-a.n);
    return '<tr><td '+td2+'>'+(i+1)+'</td><td '+td2+'><a href="#" onclick="var t=document.getElementById(\''+eid+'\');t.style.display=t.style.display===\'none\'?\'table-row\':\'none\';return false" style="color:#1b4fa3;font-weight:700;text-decoration:underline;cursor:pointer">'+esc(o.player)+'</a></td>'+
     (hq?'<td '+td2+'>'+esc(facName(o.fac))+'</td>':'')+
