@@ -159,7 +159,7 @@ function render(filter){
 }
 function count(){var ids=Object.keys(SELECTED),e=0;IDX.forEach(function(s){if(SELECTED[s.id])e+=s._els.length});q('#sc').textContent=ar(ids.length);q('#ec').textContent=ar(e);refreshGo();
  document.querySelectorAll('.chap').forEach(function(d){var t=d.querySelectorAll('input[data-id]'),c=d.querySelectorAll('input[data-id]:checked');d.querySelector('.c').textContent=ar(c.length)+' / '+ar(t.length)})}
-function refreshGo(){q('#go').disabled=true}
+function refreshGo(){q('#go').disabled=RUNNING||!goAllowed()||!(POLICY&&POLICY.length>=80&&Object.keys(SELECTED).length)}
 q('#sq').oninput=function(){render(this.value)};
 q('#clr').onclick=function(){SELECTED={};IDX.forEach(function(s){delete s._sg});render(q('#sq').value);count()};
 q('#sug').onclick=function(){
@@ -175,6 +175,45 @@ q('#sug').onclick=function(){
  render(q('#sq').value);count();
  var first=q('.chap[open]');if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
 };
+/* ---- review (step 3) ---- */
+var ASK_URL='https://script.google.com/macros/s/AKfycbyvL3XAqWdLwaBfKJbCjlBo4wbNRIcjnD_CrujhDC8gAZgWZ4oqjBmUJMH57gGCGbU2GQ/exec';
+var GO_ON=false,RUNNING=false;
+function goAllowed(){return GO_ON||/[?&]go=1/.test(location.search)}
+function chunksOf(t){var out=[];t.split(/\n+/).forEach(function(p){p=p.trim();if(!p)return;while(p.length>600){var k=p.lastIndexOf(' ',600);if(k<200)k=600;out.push(p.slice(0,k));p=p.slice(k).trim()}if(p.length>=25)out.push(p)});return out}
+function pickPassages(chunks,s){
+ var tk={};normAr((s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(function(e){return e.text_ar}).join(' ')).split(' ').forEach(function(w){if(w.length>=3&&!STOP.has(w))tk[w]=1});
+ var sc=chunks.map(function(c,i){var v=0,seen={};normAr(c).split(' ').forEach(function(w){if(tk[w]&&!seen[w]){seen[w]=1;v++}});return {c:c,i:i,v:v}});
+ var top=sc.filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v}).slice(0,8).sort(function(a,b){return a.i-b.i});
+ var txt=top.map(function(x){return x.c}).join('\n');
+ return txt.length>=40?txt.slice(0,5000):'(لا توجد مقاطع في السياسة تخص هذا المعيار)\n'+chunks.slice(0,2).join('\n').slice(0,600);
+}
+async function reviewOne(s,chunks){
+ var std={code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar||'',elements:s._els.map(function(e){return {code:e.code,text_ar:e.text_ar}})};
+ var body=JSON.stringify({action:'policy_review',token:tok,std:std,passages:pickPassages(chunks,s)});
+ for(var a=0;a<2;a++){
+  try{var r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:body});var j=await r.json();
+   if(j&&j.ok&&j.result){var R=j.result;R.elements=(R.elements||[]).map(function(e,i){var c=String(e.code||'');if(!s._els.some(function(x){return x.code===c})&&s._els[i])e.code=s._els[i].code;return e});
+    window.PSM_COST=(window.PSM_COST||[]).concat([{std:s.code,meta:j.meta}]);return R}
+  }catch(e){}
+ }
+ return null;
+}
+async function runReview(){
+ if(RUNNING||!goAllowed())return;RUNNING=true;var go=q('#go'),gm=q('#gm');go.disabled=true;
+ var sel=IDX.filter(function(s){return SELECTED[s.id]}),chunks=chunksOf(POLICY),done=[],failed=[];window.PSM_COST=[];
+ try{
+  for(var i=0;i<sel.length;i++){
+   msg(gm,'info','جارٍ مراجعة المعيار '+ar(i+1)+' من '+ar(sel.length)+' ('+sel[i].code+')… سيب الصفحة مفتوحة');
+   var R=await reviewOne(sel[i],chunks);if(R)done.push(R);else failed.push(sel[i].code);
+  }
+  if(!done.length){msg(gm,'bad','المراجعة ماكملتش. جرّب تاني بعد شوية.');return}
+  var data={test:/^TEST/i.test(POLICY),hospital:q('#hn').value||'',policy:q('#pn').value||'سياسة',version:q('#pv').value||'',date:q('#pd').value,standardsLabel:'دليل GAHAR 2025',standards:done};
+  window.PSM_LAST=data;
+  var w=window.open('','_blank');if(w){w.document.write(PSM_renderReport(data));w.document.close();setTimeout(function(){w.print()},700)}
+  msg(gm,failed.length?'info':'ok','تمت مراجعة '+ar(done.length)+' معيار'+(failed.length?'. تعذّرت: '+failed.join('، ')+' (أعد المراجعة لها).':'. التقرير اتفتح في تبويب جديد.'));
+ }finally{RUNNING=false;refreshGo()}
+}
+q('#go').onclick=runReview;
 /* ---- demo preview (hidden unless ?demo=1) ---- */
 if(/[?&]demo=1/.test(location.search)){q('#demo').style.display='block';q('#demo').onclick=function(){
  var s=document.createElement('script');s.src='policy-demo.js';s.onload=function(){var w=window.open('','_blank');w.document.write(PSM_renderReport(window.PSM_DEMO));w.document.close();setTimeout(function(){w.print()},600)};document.head.appendChild(s)}}
