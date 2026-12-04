@@ -153,6 +153,7 @@ function openPanel(){
  ov.addEventListener('click',e=>{if(e.target===ov)closePanel()});
  ov.querySelector('#askClose').onclick=closePanel;
  ov.querySelector('#askGo').onclick=ask;
+var _fi=document.createElement('input');_fi.type='file';_fi.id='askFile';_fi.accept='image/*,.pdf';_fi.style.display='none';ov.appendChild(_fi);
  ov.querySelector('#askClip').onclick=()=>ov.querySelector('#askFile').click();
 ov.querySelector('#askFile').onchange=e=>{
   const f=e.target.files[0];
