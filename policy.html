@@ -182,7 +182,7 @@ async function labelManuals(){
  try{var ms=await rest('gahar_manuals?select=id,facility_type,version'),chs=await rest('gahar_chapters?select=id,manual_id'),ml={},cm={};
   ms.forEach(function(m){ml[m.id]=(m.facility_type==='phc'?'رعاية أولية':'مستشفيات')+' '+(/provisional/i.test(m.version||'')?'(الاعتماد المبدئي)':'2025')});
   chs.forEach(function(c){cm[c.id]=ml[c.manual_id]||''});
-  IDX.forEach(function(s){var l=cm[s.chapter_id];if(l&&(s._ch||'').indexOf(l)<0)s._ch=l+' · '+(s._ch||'')});
+  IDX.forEach(function(s){var l=cm[s.chapter_id];if(l){s._mn=l;if((s._ch||'').indexOf(l)<0)s._ch=l+' · '+(s._ch||'')}});
  }catch(e){}
 }
 /* ---- review (step 3) ---- */
@@ -202,7 +202,7 @@ async function reviewOne(s,chunks){
  var body=JSON.stringify({action:'policy_review',token:tok,std:std,passages:pickPassages(chunks,s)});
  for(var a=0;a<2;a++){
   try{var r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:body});var j=await r.json();
-   if(j&&j.ok&&j.result){var R=j.result;R.elements=(R.elements||[]).map(function(e,i){var c=String(e.code||'');if(!s._els.some(function(x){return x.code===c})&&s._els[i])e.code=s._els[i].code;return e});
+   if(j&&j.ok&&j.result){var R=j.result;R.manual=s._mn||'';R.elements=(R.elements||[]).map(function(e,i){var c=String(e.code||'');if(!s._els.some(function(x){return x.code===c})&&s._els[i])e.code=s._els[i].code;return e});
     window.PSM_COST=(window.PSM_COST||[]).concat([{std:s.code,meta:j.meta}]);return R}
   }catch(e){}
  }
