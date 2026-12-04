@@ -1,3 +1,57 @@
+
+
+/* ---- library selector: whole-library option + neutral start (v1) ---- */
+(function(){
+  var ALL='__ALL__';
+  var LABEL='كل كتب جهار ٢٠٢٥';
+  var PH='اختر كتاباً من القائمة';
+  var done=false;
+  function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return c==='&'?'&amp;':(c==='<'?'&lt;':'&gt;')});}
+  function mname(sel,mid){ if(!sel)return ''; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===mid) return sel.options[i].textContent; } return ''; }
+  function renderAll(){
+    var gt=document.getElementById('gt'); if(!gt) return;
+    var C=window._gcache||{};
+    var sel=document.getElementById('gms');
+    var order=[];
+    if(sel){ for(var i=0;i<sel.options.length;i++){ var v=sel.options[i].value; if(v&&v!==ALL&&C[v]) order.push(v); } }
+    if(!order.length) order=Object.keys(C);
+    if(!order.length){ gt.innerHTML='<div class="empty" style="padding:16px;color:#556">جاري تحميل الكتب…</div>'; return; }
+    var total=0; order.forEach(function(k){ total+=((C[k]||{}).st||[]).length; });
+    var html='<div style="padding:8px 4px 10px;color:#556;font-size:13px">كل الكتب — '+total+' معيار</div>';
+    order.forEach(function(mid){
+      var m=C[mid]; if(!m) return;
+      html+='<details style="margin:6px 0"><summary style="font-weight:800;cursor:pointer">'+esc(mname(sel,mid)||'كتاب')+' <span class="badge">'+((m.st||[]).length)+'</span></summary><div class="cb">';
+      (m.ch||[]).forEach(function(c){
+        var ss=(m.st||[]).filter(function(s){return s.chapter_id===c.id});
+        html+='<details data-c="'+esc(c.id)+'" style="margin:4px 0"><summary style="cursor:pointer">'+esc(c.code)+' – '+esc(c.name_ar||'')+' <span class="badge">'+ss.length+'</span></summary><div class="cb">';
+        ss.forEach(function(s){ html+='<div class="std"><b>'+esc(s.code)+'</b> '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
+        html+='</div></details>';
+      });
+      html+='</div></details>';
+    });
+    gt.innerHTML=html;
+  }
+  function tick(){
+    var sel=document.getElementById('gms'); var gt=document.getElementById('gt');
+    if(!sel||!gt){ done=false; return; }
+    if(!sel.getAttribute('data-lib')){
+      sel.setAttribute('data-lib','1');
+      var ph=document.createElement('option'); ph.value=''; ph.textContent=PH; ph.disabled=true;
+      var all=document.createElement('option'); all.value=ALL; all.textContent=LABEL;
+      var hadValue=!!sel.value;
+      sel.insertBefore(all, sel.firstChild);
+      sel.insertBefore(ph, sel.firstChild);
+      if(!hadValue) ph.selected=true;
+      sel.addEventListener('change', function(){ if(sel.value===ALL){ renderAll(); } });
+    }
+    if(!done){
+      done=true;
+      sel.value='';
+      gt.innerHTML='<div class="empty" style="padding:16px;color:#556;line-height:1.9">اختر كتاباً من القائمة بالأعلى، أو «'+LABEL+'» لعرض كل المعايير.</div>';
+    }
+  }
+  setInterval(function(){ try{ tick(); }catch(e){} }, 200);
+})();
 (function(){
 const V='20261201c';
 const SECS=[
@@ -190,4 +244,58 @@ if(typeof me!=='undefined'&&me)buildNav();
       window.__libPrefetch={manuals:ms.length,chapters:ch.length,standards:st.length,cached:n,ms:Date.now()-t0};
     });
   })();
+})();
+
+
+/* ---- library selector: whole-library option + neutral start (v1) ---- */
+(function(){
+  var ALL='__ALL__';
+  var LABEL='كل كتب جهار ٢٠٢٥';
+  var PH='اختر كتاباً من القائمة';
+  var done=false;
+  function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return c==='&'?'&amp;':(c==='<'?'&lt;':'&gt;')});}
+  function mname(sel,mid){ if(!sel)return ''; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===mid) return sel.options[i].textContent; } return ''; }
+  function renderAll(){
+    var gt=document.getElementById('gt'); if(!gt) return;
+    var C=window._gcache||{};
+    var sel=document.getElementById('gms');
+    var order=[];
+    if(sel){ for(var i=0;i<sel.options.length;i++){ var v=sel.options[i].value; if(v&&v!==ALL&&C[v]) order.push(v); } }
+    if(!order.length) order=Object.keys(C);
+    if(!order.length){ gt.innerHTML='<div class="empty" style="padding:16px;color:#556">جاري تحميل الكتب…</div>'; return; }
+    var total=0; order.forEach(function(k){ total+=((C[k]||{}).st||[]).length; });
+    var html='<div style="padding:8px 4px 10px;color:#556;font-size:13px">كل الكتب — '+total+' معيار</div>';
+    order.forEach(function(mid){
+      var m=C[mid]; if(!m) return;
+      html+='<details style="margin:6px 0"><summary style="font-weight:800;cursor:pointer">'+esc(mname(sel,mid)||'كتاب')+' <span class="badge">'+((m.st||[]).length)+'</span></summary><div class="cb">';
+      (m.ch||[]).forEach(function(c){
+        var ss=(m.st||[]).filter(function(s){return s.chapter_id===c.id});
+        html+='<details data-c="'+esc(c.id)+'" style="margin:4px 0"><summary style="cursor:pointer">'+esc(c.code)+' – '+esc(c.name_ar||'')+' <span class="badge">'+ss.length+'</span></summary><div class="cb">';
+        ss.forEach(function(s){ html+='<div class="std"><b>'+esc(s.code)+'</b> '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
+        html+='</div></details>';
+      });
+      html+='</div></details>';
+    });
+    gt.innerHTML=html;
+  }
+  function tick(){
+    var sel=document.getElementById('gms'); var gt=document.getElementById('gt');
+    if(!sel||!gt){ done=false; return; }
+    if(!sel.getAttribute('data-lib')){
+      sel.setAttribute('data-lib','1');
+      var ph=document.createElement('option'); ph.value=''; ph.textContent=PH; ph.disabled=true;
+      var all=document.createElement('option'); all.value=ALL; all.textContent=LABEL;
+      var hadValue=!!sel.value;
+      sel.insertBefore(all, sel.firstChild);
+      sel.insertBefore(ph, sel.firstChild);
+      if(!hadValue) ph.selected=true;
+      sel.addEventListener('change', function(){ if(sel.value===ALL){ renderAll(); } });
+    }
+    if(!done){
+      done=true;
+      sel.value='';
+      gt.innerHTML='<div class="empty" style="padding:16px;color:#556;line-height:1.9">اختر كتاباً من القائمة بالأعلى، أو «'+LABEL+'» لعرض كل المعايير.</div>';
+    }
+  }
+  setInterval(function(){ try{ tick(); }catch(e){} }, 200);
 })();
