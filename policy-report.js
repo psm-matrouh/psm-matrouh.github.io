@@ -77,7 +77,7 @@ function renderReport(data){
  h+='<h2>نتائج المقارنة التفصيلية</h2><table><thead><tr><th style="width:70px">كود المعيار</th><th>المطلوب في المعيار</th><th>ما ورد في السياسة</th><th>الفرق</th><th>الإجراء التصحيحي المقترح</th><th style="width:44px">الأولوية</th><th style="width:56px">المسؤول</th><th style="width:52px">الموعد</th></tr></thead><tbody>';
  C.stds.forEach(function(r){
   var s=r.s,p=PR[s.priority]||PR.med;
-  var tag=r.k?'<span class="tag '+CL[r.k].c+'">'+(r.k==='y'?'جزئي':CL[r.k].t)+' <bdi>'+n(r.pct)+'٪</bdi></span>':'<span class="tag na">غير منطبق</span>';
+  var tag=s.skipped?'<span class="tag na">لم تتم المراجعة</span>':r.k?'<span class="tag '+CL[r.k].c+'">'+(r.k==='y'?'جزئي':CL[r.k].t)+' <bdi>'+n(r.pct)+'٪</bdi></span>':'<span class="tag na">غير منطبق</span>';
   var due=(r.k==='g'||!r.k)?'—':dstr(addDays(rd,s.due_days||p.days));
   var pri=(r.k==='g'||!r.k)?'<span class="tag lo">منخفضة</span>':'<span class="tag '+p.c+'">'+p.t+'</span>';
   h+='<tr><td><b><bdi>'+esc(s.code)+'</bdi></b>'+mn(s)+'<br>'+tag+'</td><td>'+esc(s.required||s.title||'')+'</td><td>'+esc(s.found||'')+'</td><td>'+esc(s.gap||'')+'</td><td>'+esc(s.action||'')+'</td><td>'+pri+'</td><td>'+esc(s.owner||'')+'</td><td><span style="white-space:nowrap">'+due+'</span></td></tr>';
