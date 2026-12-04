@@ -734,7 +734,8 @@ async function buildReport(fid,m){
 async function htmlToPdf(html,name){
  await loadPdfLibs();
  const land=/size:A4\s+landscape/i.test(html);
- const W=land?1123:794;
+ var _mw=/name="psm-w" content="(\d+)"/.exec(html);
+ const W=_mw?parseInt(_mw[1],10):(land?1123:794);
  const fr=document.createElement('iframe');
  fr.setAttribute('aria-hidden','true');
  fr.style.cssText='position:fixed;left:-12000px;top:0;border:0;width:'+W+'px;height:600px;background:#fff;z-index:-1';
@@ -784,7 +785,7 @@ async home(){
   <div class="cards">
    ${isSuper()?`<div class="c"><div class="n">${nf}</div><div class="l">المنشآت</div></div>
    <div class="c"><div class="n">${nu}</div><div class="l">مستخدمون نشطون</div></div>`:''}
-   <div class="c"><div class="n">${ns}</div><div class="l">معايير GAHAR المحمّلة</div></div>
+   <div class="c"><div class="n">${ns}</div><div class="l">معايير كتاب المستشفيات 2025</div></div>
   </div>
   ${isMaster()?`<div style="margin:0 0 12px"><button class="btn gold" id="bkbtn" onclick="backupNow()">⬇ نسخة احتياطية الآن</button> <span id="bks" style="font-size:13px;color:var(--mut)"></span></div>`:''}
   ${me.role!=='patient_safety_officer'?'<div style="margin:0 0 14px"><button class="btn gold" onclick="reportModal()">📄 التقرير الشهري PDF</button></div>':''}
@@ -1534,7 +1535,7 @@ async function trnXls(st,d){
   const tb=await PX.tbx('t','',(!st.fac||st.fac==='all')?(isHQ()?'all':undefined):st.fac);
   const MN=pdfMTxt(st.month);
   const sheets=[
-   {sheetName:'الجلسات',title:'سجل جلسات التدريب عن شهر '+MN,header:['التاريخ','الموضوع','المدرب','المنشأة','أطباء','تمريض','فنيين','إداريين','خدمات معاونة','أخرى','إجمالي الحضور'],widths:[24,28,15,22,8,8,8,8,12,8,15],rows:d.sessions.map(x=>{const dd=x.details||{};const num=k=>dd.att?(parseInt(dd.att[k])||0):'';return [dd.session_date||String(x.created_at).slice(0,10),x.title,dd.trainer||'',facName(x.facility_id),num('dr'),num('nur'),num('tec'),num('adm'),num('sup'),num('oth'),parseInt(dd.attendees)||0]})},
+   {sheetName:'الجلسات',title:'سجل جلسات التدريب - '+((!st.fac||st.fac==='all')?'كل المنشآت':facName(st.fac))+' - '+MN,header:['التاريخ','الموضوع','المدرب','المنشأة','أطباء','تمريض','فنيين','إداريين','خدمات معاونة','أخرى','إجمالي الحضور'],widths:[24,28,15,22,8,8,8,8,12,8,15],rows:d.sessions.map(x=>{const dd=x.details||{};const num=k=>dd.att?(parseInt(dd.att[k])||0):'';return [dd.session_date||String(x.created_at).slice(0,10),x.title,dd.trainer||'',facName(x.facility_id),num('dr'),num('nur'),num('tec'),num('adm'),num('sup'),num('oth'),parseInt(dd.attendees)||0]})},
    {sheetName:'الخطة',title:'الخطة التدريبية عن شهر '+MN,header:['الشهر','البند','المنشأة','الحالة'],widths:[24,60,40,20],rows:d.plans.map(x=>{const dd=x.details||{};return [dd.month||st.month,x.title,facName(x.facility_id),TRN_PLAN_ST[x.status]||x.status]})},
    {sheetName:'البرامج',title:'البرامج التدريبية عن شهر '+MN,header:['البرنامج','الموضوع','المدرب','التاريخ','المنشأة'],widths:[24,44,30,14,40],rows:d.programs.map(x=>{const dd=x.details||{};return [x.title,dd.topic||'',dd.trainer||'',dd.session_date||'',facName(x.facility_id)]})},
    {sheetName:'الاحتياجات',title:'الاحتياجات التدريبية عن شهر '+MN,header:['الشهر','الاحتياج التدريبي','الفئة المستهدفة','الأولوية','المصدر','المنشأة','الحالة'],widths:[24,34,22,12,24,26,15],rows:(d.needs||[]).map(x=>{const dd=x.details||{};const pr=TRN_PRI[dd.priority];return [dd.month||st.month,x.title,dd.target||'',pr?pr[0]:'',dd.source||'',facName(x.facility_id),TRN_NEED_ST[x.status]||x.status]})},
@@ -1807,7 +1808,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261204z3';
+  sc.src='sections.js?v=20261204z4';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
