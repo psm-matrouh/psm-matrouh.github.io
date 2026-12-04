@@ -109,7 +109,7 @@ function bpMode(){
    : '@media (max-width:820px){.bpFabWrapper{bottom:12px!important;right:10px!important;transform:scale(.72)!important;transform-origin:bottom right!important;opacity:.4!important}.bpMessagePreview.bpFABMessagePreview{display:none!important}}';
  }catch(e){}
 }
-function closePanel(){try{if(!ov)return;ov.style.display='none';}catch(e){}panelOpen=false;bpMode();}
+function closePanel(){try{if(!ov)return;ov.style.display='none';}catch(e){}panelOpen=false;try{var _fb2=document.getElementById('askFab');if(_fb2)_fb2.style.display='';}catch(e){}bpMode();}
 let ov=null;
 function fitSheet(){
  try{
@@ -123,7 +123,7 @@ function fitSheet(){
  }catch(e){}
 }
 function openPanel(){
- panelOpen=true;bpMode();setTimeout(bpMode,1200);
+ panelOpen=true;try{var _fb=document.getElementById('askFab');if(_fb)_fb.style.display='none';}catch(e){}bpMode();setTimeout(bpMode,1200);
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
