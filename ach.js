@@ -120,7 +120,7 @@ if(typeof me!=='undefined'&&me)buildNav();
   try{
    if(document.getElementById('askFabCss'))return;
    var st=document.createElement('style'); st.id='askFabCss';
-   st.textContent='#askFab{position:fixed;bottom:150px;left:14px;right:auto;z-index:210;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:12px 18px;font:700 14px Tahoma;box-shadow:0 6px 18px #0f327055;cursor:pointer}#askFab:active{transform:scale(.97)}';
+   st.textContent='#askFab{position:fixed;top:auto;bottom:110px;left:14px;right:auto;z-index:210;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:12px 18px;font:700 14px Tahoma;box-shadow:0 6px 18px #0f327055;cursor:pointer}#askFab:active{transform:scale(.97)}';
    document.head.appendChild(st);
   }catch(e){}
  }
