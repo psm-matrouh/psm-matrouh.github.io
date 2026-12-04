@@ -100,16 +100,16 @@ PAGES.ach=function(){
   const secs=SECS.map((s,i)=>`<section class="ach-card${i%2?' alt':''}" id="ach_${s.id}">
    <div class="ach-tx"><div class="ach-n"><b>${s.ic}</b><h3>${s.t}</h3></div><p>${s.p}</p><div class="ach-tags">${s.tags.map(t=>`<span class="badge">${t}</span>`).join('')}</div></div>
    <div class="ach-im${s.phone?' ph':''}"><img src="${im(s.img)}" alt="${esc(s.t)}" loading="lazy" onclick="achZoom(this.src)">${s.img2?`<img src="${im(s.img2)}" alt="" loading="lazy" onclick="achZoom(this.src)"><small>${s.cap2}</small>`:''}</div></section>`).join('');
-  $('#main').innerHTML=title('انجازات إدارة سلامة المرضى بمطروح')+
+  $('#main').innerHTML=title('إنجازات إدارة سلامة المرضى بمطروح')+
   `<div class="ach-hero"><h3>سلامة المرضى أولوية، وهذه خطواتنا</h3><p>سبع محطات تلخص عمل إدارة سلامة المرضى بمطروح: من تنظيم العمل وتطوير السياسات إلى بناء ثقافة سلامة يشارك فيها المجتمع كله.</p></div>
    <div class="ach-chips">${SECS.map((s,i)=>`<a onclick="document.getElementById('ach_${s.id}').scrollIntoView({behavior:'smooth',block:'start'})">${s.ic} ${s.sh}</a>`).join('')}<a onclick="document.getElementById('ach_comm').scrollIntoView({behavior:'smooth',block:'start'})">🤝 المشاركة المجتمعية</a></div>
    ${secs}
    <section class="ach-comm" id="ach_comm"><img src="${im('community')}" alt="المشاركة المجتمعية" loading="lazy" onclick="achZoom(this.src)"><div class="cb"><h3>المشاركة المجتمعية</h3><p>المنظومة الصحية جزء من نسيج مطروح. نمد الرعاية إلى ما وراء أسوار المستشفيات، ونكرّم الشركاء الذين يصنعون معنا هذا النجاح.</p>
    <div class="ach-ppl"><div>وكيل وزارة الصحة بمطروح<b>د/ محمد يحيى بدران</b></div><div>مدير إدارة سلامة المرضى<b>د/ ليلي صلاح عباس</b></div></div></div></section>`;
 };
-try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='ach'))GM.splice(1,0,['ach','🏆','انجازات سلامة المرضى بمطروح'])}catch(e){}
+try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='ach'))GM.splice(1,0,['ach','🏆','إنجازات سلامة المرضى بمطروح'])}catch(e){}
 try{const _ma=modAllowed;modAllowed=k=>k==='ach'?!!(me&&isHQ()):_ma(k)}catch(e){}
-if(!NAV.some(n=>n[0]==='ach')){const at=NAV.findIndex(n=>n[0]==='dir');NAV.splice(at<0?1:at+1,0,['ach','🏆','انجازات إدارة سلامة المرضى بمطروح',isHQ])}
+if(!NAV.some(n=>n[0]==='ach')){const at=NAV.findIndex(n=>n[0]==='dir');NAV.splice(at<0?1:at+1,0,['ach','🏆','إنجازات إدارة سلامة المرضى بمطروح',isHQ])}
 if(typeof me!=='undefined'&&me)buildNav();
 })();
 
