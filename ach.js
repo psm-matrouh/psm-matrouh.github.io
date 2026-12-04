@@ -59,17 +59,18 @@ if(!NAV.some(n=>n[0]==='ach')){const at=NAV.findIndex(n=>n[0]==='dir');NAV.splic
 if(typeof me!=='undefined'&&me)buildNav();
 })();
 
-/* ---- ask-gahar side button (library page only); panel code loads on first click ---- */
+/* ---- ask-gahar side button: signed-in session only, library route only ---- */
 (function(){
  var LOADED=false;
  function css(){
   try{
    if(document.getElementById('askFabCss'))return;
    var st=document.createElement('style'); st.id='askFabCss';
-   st.textContent='#askFab{position:fixed;bottom:150px;left:14px;right:auto;z-index:80;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:12px 18px;font:700 14px Tahoma;box-shadow:0 6px 18px #0f327055;cursor:pointer}#askFab:active{transform:scale(.97)}';
+   st.textContent='#askFab{position:fixed;bottom:150px;left:14px;right:auto;z-index:210;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:12px 18px;font:700 14px Tahoma;box-shadow:0 6px 18px #0f327055;cursor:pointer}#askFab:active{transform:scale(.97)}';
    document.head.appendChild(st);
   }catch(e){}
  }
+ function signedIn(){ try{ return (typeof me!=='undefined' && me && me.id)?true:false; }catch(e){ return false; } }
  function ensure(){
   try{
    if(document.getElementById('askFab'))return;
@@ -81,7 +82,7 @@ if(typeof me!=='undefined'&&me)buildNav();
      if(window.__askOpen){window.__askOpen();return;}
      if(LOADED)return;
      LOADED=true;
-     var s=document.createElement('script'); s.src='ask.js?v=2';
+     var s=document.createElement('script'); s.src='ask.js?v=3';
      s.onload=function(){try{if(window.__askOpen)window.__askOpen();}catch(e){}};
      s.onerror=function(){LOADED=false;};
      document.body.appendChild(s);
@@ -93,8 +94,8 @@ if(typeof me!=='undefined'&&me)buildNav();
  function drop(){try{var b=document.getElementById('askFab');if(b)b.remove();}catch(e){}}
  function tick(){
   try{
-   var lib=(location.hash||'').indexOf('gahar')>=0;
-   if(lib)ensure();else drop();
+   var ok=((location.hash||'').indexOf('gahar')>=0) && signedIn() && !!document.getElementById('main');
+   if(ok)ensure();else drop();
   }catch(e){}
  }
  window.addEventListener('hashchange',tick);
