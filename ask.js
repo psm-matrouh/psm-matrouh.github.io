@@ -56,8 +56,10 @@ function retrieve(q,k){
 
 /* ---------- UI ---------- */
 const css=`
-#askFab{position:fixed;top:auto;bottom:220px;left:14px;right:auto;width:auto;max-width:calc(100vw - 40px);z-index:10050;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:11px 18px;font:700 14px Tahoma;box-shadow:0 8px 22px #0f327055;cursor:pointer;display:flex;align-items:center;gap:8px}
+#askFab{position:fixed;top:auto;bottom:14px;left:14px;right:auto;width:auto;max-width:calc(100vw - 40px);z-index:10050;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:11px 18px;font:700 14px Tahoma;box-shadow:0 8px 22px #0f327055;cursor:pointer;display:flex;align-items:center;gap:8px}
 #askFab:hover{filter:brightness(1.08)}
+@media (max-width:820px){#askFab{bottom:64px}}
+body:has(#pwahelp) #askFab{bottom:170px}
 #askFab img{width:26px;height:26px;border-radius:50%;border:2px solid #f3cf6a}
 #askOv{position:fixed;inset:0;background:#0b1f4a99;z-index:200;display:flex;align-items:flex-end;justify-content:center;padding-bottom:96px;box-sizing:border-box}
 #askSheet{background:linear-gradient(180deg,#eef4ff,#f7faff);width:100%;max-width:720px;max-height:calc(100vh - 110px);border-radius:26px 26px 0 0;display:flex;flex-direction:column;font-family:Tahoma;direction:rtl;box-shadow:0 -14px 44px #0005;animation:askIn .28s cubic-bezier(.2,.9,.3,1)}
