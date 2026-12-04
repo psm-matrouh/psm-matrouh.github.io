@@ -2424,3 +2424,52 @@ document.addEventListener('click',function(ev){
  arm();
  setTimeout(tick,800);
 })();
+
+/* ---------- responsive report tables: stacked cards on a phone, scroll hint when a table still overflows ---------- */
+(function(){
+ if(window.__psmCardify)return;window.__psmCardify=1;
+ var css='@media (max-width:820px){'
+  +'table.t.cf,table.tt.cf{display:block;width:100%!important;max-width:100%!important;border:0;table-layout:auto}'
+  +'table.t.cf thead,table.tt.cf thead{display:none}'
+  +'table.t.cf tbody,table.tt.cf tbody{display:block;width:100%}'
+  +'table.t.cf tr,table.tt.cf tr{display:block;border:1px solid #dbe4f5;border-radius:14px;background:#fff;margin:0 0 10px;padding:6px 12px;box-shadow:0 1px 3px #0f32700f}'
+  +'table.t.cf td,table.tt.cf td{display:flex;gap:10px;align-items:flex-start;border:0!important;padding:5px 0;text-align:right!important;white-space:normal!important;word-break:break-word;font-size:13px;line-height:1.7}'
+  +'table.t.cf td:before,table.tt.cf td:before{content:attr(data-l);flex:0 0 40%;max-width:40%;font-weight:800;color:#0f3270;font-size:12.5px}'
+  +'table.t.cf td[data-l=""]:before,table.tt.cf td[data-l=""]:before{display:none}'
+  +'table.t.cf td[data-l=""]{display:block}'
+  +'}'
+  +'.psm_scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}'
+  +'.psm_hint{font-size:11.5px;color:#6b7a99;margin:0 0 6px;text-align:right;direction:rtl}';
+ var st=document.createElement('style');st.id='psm_cf_css';st.textContent=css;(document.head||document.documentElement).appendChild(st);
+ function cardify(tb){
+  if(tb.dataset.cf)return;
+  var headRows=tb.querySelectorAll('thead tr');
+  var ths=headRows.length?[].slice.call(headRows[headRows.length-1].children).map(function(x){return (x.textContent||'').trim()}):[];
+  if(!ths.length)return;
+  [].slice.call(tb.querySelectorAll('tbody tr')).forEach(function(tr){
+   var tds=[].slice.call(tr.children);
+   if(tds.length===1&&tds[0].colSpan>1){tds[0].setAttribute('data-l','');return}
+   tds.forEach(function(td,i){if(!td.hasAttribute('data-l'))td.setAttribute('data-l',ths[i]||'')});
+  });
+  tb.classList.add('cf');tb.dataset.cf='1';
+ }
+ function hint(tb){
+  if(tb.dataset.hint)return;tb.dataset.hint='1';
+  var par=tb.parentNode;if(!par||(par.classList&&par.classList.contains('psm_scroll')))return;
+  var wrap=document.createElement('div');wrap.className='psm_scroll';
+  par.insertBefore(wrap,tb);wrap.appendChild(tb);
+  try{if(tb.scrollWidth>wrap.clientWidth+4){var h=document.createElement('div');h.className='psm_hint';h.textContent='← اسحب الجدول أفقيًا لرؤية بقية الأعمدة';wrap.parentNode.insertBefore(h,wrap)}}catch(e){}
+ }
+ function run(){
+  var main=document.getElementById('main');if(!main)return;
+  var phone=window.matchMedia('(max-width:820px)').matches;
+  [].slice.call(main.querySelectorAll('table.t,table.tt')).forEach(function(tb){
+   if(phone){cardify(tb)}else{hint(tb)}
+  });
+ }
+ var tmr=null;
+ function sched(){clearTimeout(tmr);tmr=setTimeout(run,180)}
+ try{new MutationObserver(sched).observe(document.getElementById('main'),{childList:true,subtree:true})}catch(e){}
+ window.addEventListener('resize',sched);
+ if(document.readyState!=='loading')sched();else document.addEventListener('DOMContentLoaded',sched);
+})();
