@@ -15,14 +15,18 @@ const MANUAL='1840dcea-feab-4acd-b0d9-a3a76b7229a4'; /* دليل معايير ا
 let IDX=null;
 async function loadIdx(st){
  if(IDX)return IDX.length;
- try{const c=sessionStorage.getItem('askIdxV2');if(c){IDX=JSON.parse(c);return IDX.length;}}catch(e){}
+ try{const c=sessionStorage.getItem('askIdxV3');if(c){IDX=JSON.parse(c);return IDX.length;}}catch(e){}
  st('ثانية واحدة…');
- const r=await sb.from('gahar_chapters').select('id,code,name_ar,gahar_standards(id,code,text_ar,intent_ar,gahar_measurable_elements(code,text_ar))').eq('manual_id',MANUAL);
- const chs=r.data||[]; const all=[];
- chs.forEach(c=>{(c.gahar_standards||[]).forEach(s=>{s._els=s.gahar_measurable_elements||[];s._ch=c.name_ar||'';all.push(s);})});
+ const chName={},els={},all=[];
+ {const rc=await sb.from('gahar_chapters').select('id,name_ar');(rc.data||[]).forEach(c=>{chName[c.id]=c.name_ar||'';});}
+ {let f=0;while(true){const rr=await sb.from('gahar_standards').select('id,chapter_id,code,text_ar,intent_ar').range(f,f+999);const d=rr.data||[];d.forEach(s=>{s._ch=chName[s.chapter_id]||'';s._els=[];all.push(s);});if(d.length<1000)break;f+=1000;}}
+ {let f=0;while(true){const rr=await sb.from('gahar_measurable_elements').select('standard_id,code,text_ar').range(f,f+999);const d=rr.data||[];d.forEach(e=>{(els[e.standard_id]=els[e.standard_id]||[]).push(e);});if(d.length<1000)break;f+=1000;}}
+ all.forEach(s=>{s._els=els[s.id]||[];});
+
+
  all.forEach(s=>{s._n=normAr((s.code||'')+' '+s._ch+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(e=>e.text_ar).join(' '));delete s.gahar_measurable_elements;});
  IDX=all;
- try{sessionStorage.setItem('askIdxV2',JSON.stringify(all));}catch(e){}
+ try{sessionStorage.setItem('askIdxV3',JSON.stringify(all));}catch(e){}
  return all.length;
 }
 function retrieve(q,k){
