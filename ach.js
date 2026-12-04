@@ -299,3 +299,51 @@ if(typeof me!=='undefined'&&me)buildNav();
   }
   setInterval(function(){ try{ tick(); }catch(e){} }, 200);
 })();
+
+
+/* ---- library selector enforcement (v2) ---- */
+(function(){
+  var ALL='__ALL__';
+  var LABEL='كل كتب جهار ٢٠٢٥';
+  function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return c==='&'?'&amp;':(c==='<'?'&lt;':'&gt;')});}
+  function mname(sel,mid){ if(!sel)return ''; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===mid) return sel.options[i].textContent; } return ''; }
+  function renderAll(){
+    var gt=document.getElementById('gt'); if(!gt) return;
+    var C=window._gcache||{};
+    var sel=document.getElementById('gms');
+    var order=[];
+    if(sel){ for(var i=0;i<sel.options.length;i++){ var v=sel.options[i].value; if(v&&v!==ALL&&C[v]) order.push(v); } }
+    if(!order.length) order=Object.keys(C);
+    if(!order.length) return;
+    var total=0; order.forEach(function(k){ total+=((C[k]||{}).st||[]).length; });
+    var html='<div style="padding:8px 4px 10px;color:#556;font-size:13px">كل الكتب — '+total+' معيار</div>';
+    order.forEach(function(mid){
+      var m=C[mid]; if(!m) return;
+      html+='<details style="margin:6px 0"><summary style="font-weight:800;cursor:pointer">'+esc(mname(sel,mid)||'كتاب')+' <span class="badge">'+((m.st||[]).length)+'</span></summary><div class="cb">';
+      (m.ch||[]).forEach(function(c){
+        var ss=(m.st||[]).filter(function(s){return s.chapter_id===c.id});
+        html+='<details data-c="'+esc(c.id)+'" style="margin:4px 0"><summary style="cursor:pointer">'+esc(c.code)+' – '+esc(c.name_ar||'')+' <span class="badge">'+ss.length+'</span></summary><div class="cb">';
+        ss.forEach(function(s){ html+='<div class="std"><b>'+esc(s.code)+'</b> '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
+        html+='</div></details>';
+      });
+      html+='</div></details>';
+    });
+    gt.innerHTML=html;
+    gt.setAttribute('data-all','1');
+  }
+  document.addEventListener('change', function(e){
+    var t=e.target;
+    if(t && t.id==='gms'){ window.__libAll = (t.value===ALL); if(window.__libAll) setTimeout(renderAll, 50); }
+  }, true);
+  setInterval(function(){
+    try{
+      var sel=document.getElementById('gms'); var gt=document.getElementById('gt');
+      if(!sel||!gt) return;
+      if(sel.value===ALL) window.__libAll=true;
+      if(window.__libAll){
+        if(sel.value!==ALL) sel.value=ALL;
+        if(gt.getAttribute('data-all')!=='1') renderAll();
+      }
+    }catch(e){}
+  }, 250);
+})();
