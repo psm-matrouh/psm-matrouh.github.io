@@ -387,7 +387,7 @@ if(typeof me!=='undefined'&&me)buildNav();
 })();
 
 
-/* ---- library selector polish v4: option colours + hide pill while list open ---- */
+
 (function(){
   function css(){
     if(document.getElementById('libSelCss'))return;
@@ -409,7 +409,7 @@ if(typeof me!=='undefined'&&me)buildNav();
 })();
 
 
-/* ---- library selector polish v5: pill hidden while book list is open (CSS-only) ---- */
+
 (function(){
   if(document.getElementById('libSelCss2'))return;
   var st=document.createElement('style'); st.id='libSelCss2';
@@ -418,7 +418,7 @@ if(typeof me!=='undefined'&&me)buildNav();
 })();
 
 
-/* ---- library selector polish v6: pill stays hidden while the list is open ---- */
+
 (function(){
   var t=null;
   function hide(on){
@@ -469,7 +469,7 @@ if(typeof me!=='undefined'&&me)buildNav();
   setTimeout(tick,400);
 })();
 
-/* ---- library selector polish v9: hide pill on the tap that opens the book list ---- */
+
 (function(){
   var held=false, t=null;
   function fab(){ return document.getElementById('askFab'); }
