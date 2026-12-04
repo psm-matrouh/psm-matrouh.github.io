@@ -95,15 +95,37 @@ async function readDocx(f){
  for(var i=0;i<ps.length;i++){var ts=ps[i].getElementsByTagName('w:t'),l='';for(var j=0;j<ts.length;j++)l+=ts[j].textContent;if(l.trim())out.push(l)}
  return out.join('\n');
 }
+function normLines(t){return t.replace(/[ \t]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
+function lineText(items){
+ // items in content-stream order: [{s,x,w}]
+ var chars=items.map(function(i){return i.s}).join('');
+ var ar=(chars.match(/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/g)||[]).length;
+ var pres=(chars.match(/[\uFB50-\uFDFF\uFE70-\uFEFF]/g)||[]).length;
+ var visual=ar>0&&pres/ar>0.3; // Arabic stored as visual-order presentation glyphs (left to right)
+ var seq=items.map(function(it,i){return {s:it.s,x:it.x,w:it.w,i:i}});
+ if(visual){seq=seq.filter(function(it){return !(it.s===' '&&it.w<0.5)});seq.sort(function(a,b){return Math.abs(a.x-b.x)<0.5?b.i-a.i:b.x-a.x})} // right to left = logical order; same-x glyph groups (ligatures) come out reversed
+ var out='',prev=null;
+ seq.forEach(function(it){
+  if(prev&&out&&it.s&&it.s.charAt(0)!==' '&&out.slice(-1)!==' '){
+   var gap=visual?(prev.x-(it.x+it.w)):(it.x-(prev.x+prev.w));
+   if(gap>1.5)out+=' ';
+  }
+  out+=it.s;prev=it;
+ });
+ if(visual)out=out.normalize('NFKC').replace(/[()\[\]]/g,function(c){return {'(':')',')':'(','[':']',']':'['}[c]});
+ return out;
+}
 async function readPdf(f){
  if(!window.pdfjsLib){await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
   var w=await (await fetch('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js')).text();
   pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}))}
  var pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[];
- for(var p=1;p<=pdf.numPages;p++){var pg=await pdf.getPage(p),tc=await pg.getTextContent(),line='',lastY=null;
-  tc.items.forEach(function(it){var y=Math.round(it.transform[5]);if(lastY!==null&&Math.abs(y-lastY)>3){out.push(line);line=''}line+=(line?' ':'')+it.str;lastY=y});
-  if(line)out.push(line)}
- return out.join('\n');
+ for(var p=1;p<=pdf.numPages;p++){var pg=await pdf.getPage(p),tc=await pg.getTextContent(),cur=[],lastY=null;
+  tc.items.forEach(function(it){if(it.str===''&&!it.hasEOL)return;var y=Math.round(it.transform[5]);
+   if(lastY!==null&&Math.abs(y-lastY)>3){out.push(lineText(cur));cur=[]}
+   cur.push({s:it.str,x:it.transform[4],w:it.width});lastY=y});
+  if(cur.length)out.push(lineText(cur));out.push('')}
+ return normLines(out.join('\n'));
 }
 async function extract(f){
  var n=(f.name||'').toLowerCase();
