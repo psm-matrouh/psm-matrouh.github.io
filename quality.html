@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261204u"></script>
+<script src="gahar_map.js?v=20261204v"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -852,7 +852,6 @@ async gahar(){
     const ARORD=['أ','ب','ج','د','هـ','و','ز','ح','ط','ي','ك','ل','م','ن','س','ع','ف','ص','ق','ر','ش','ت','ث','خ','ذ','ض','ظ','غ'];
   const arNorm=c=>{c=(c||'').replace(/ـ/g,'');if(c==='ه')c='هـ';if(c==='ا')c='أ';if(c==='ى')c='ي';return c};
   const elqBlock=(s,mes)=>{
-    if(!(_curM.facility_type==='phc'&&s.code==='MMS.13'))return '';
     let raw=(s.intent_ar&&String(s.intent_ar).trim())?String(s.intent_ar):'';
     if(!raw&&s.notes&&String(s.notes).indexOf('الهدف:')>=0)raw=String(s.notes).split('الهدف:').slice(1).join('الهدف:');
     const items=[];
@@ -1787,7 +1786,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261204t';
+  sc.src='sections.js?v=20261204u';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1796,7 +1795,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261204p"></script>
+<script src="ach.js?v=20261204q"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
