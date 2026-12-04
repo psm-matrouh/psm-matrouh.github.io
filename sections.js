@@ -1422,7 +1422,7 @@ PAGES.tests=async function(){
    const d=r.data||[];if(!d.length){empty++;continue}
    d.forEach(q=>{if(!pool.has(q.id))pool.set(q.id,q)});
   }
-  const clean=[...pool.values()].filter(q=>!/(الخيارs*[أ-ي]|([أ-ي])|[أ-ي]))/.test((q.rationale||'')+' '+((q.opts||[]).join(' '))));
+  const clean=[...pool.values()].filter(q=>{const t=(q.rationale||'')+' '+((q.opts||[]).join(' '));if(t.indexOf('الخيار')>=0)return false;for(const ch of 'أإآابتثجحخدذرزسشصضطظعغفقكلمنهوي'){if(t.indexOf('('+ch+')')>=0||t.indexOf(ch+')')>=0)return false}return true});
   if(clean.length<n){st.msg='لا توجد أسئلة كافية في بنك هذا القسم';PAGES.tests();return}
   const byStd=new Map();clean.forEach(q=>{const k=q.std||'';if(!byStd.has(k))byStd.set(k,[]);byStd.get(k).push(q)});
   const groups=shuf([...byStd.values()]).map(g=>shuf(g));
