@@ -2,7 +2,7 @@
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
    v33: true stale-while-revalidate - serve cache instantly, refresh in the
    background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v112';
+const CACHE = 'psm-shell-v113';
 const SHELL = [
   'quality.html',
   'sections.js',
@@ -80,7 +80,11 @@ self.addEventListener('fetch', e => {
   // Page navigations: instant from cache when present, refreshed in background;
   // offline fallback page when there is no network and no cache.
   if (e.request.mode === 'navigate') {
-    e.respondWith(swr(e, {ignoreSearch: true}, 'quality.html'));
+    // Only a real quality.html navigation may fill the app-shell cache key.
+    // Writing every navigation's HTML there let a game or exam page become the app
+    // entry point (QA 2026-12-04: quality.html opened on the GSR game screen).
+    const isAppShell = url.pathname.endsWith('/quality.html');
+    e.respondWith(swr(e, {ignoreSearch: true}, isAppShell ? 'quality.html' : null));
     return;
   }
 
