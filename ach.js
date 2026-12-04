@@ -102,3 +102,45 @@ if(typeof me!=='undefined'&&me)buildNav();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);
  setInterval(tick,1200);
 })();
+/* ---- gahar library prefetch + session cache (speed v1) ---- */
+(function(){
+  var KEY='gahar_lib_v1';
+  var hydrated=0;
+  try{
+    var raw=sessionStorage.getItem(KEY);
+    if(raw){
+      var o=JSON.parse(raw);
+      window._gcache=window._gcache||{};
+      for(var k in o){ if(!window._gcache[k]){window._gcache[k]=o[k];hydrated++} }
+    }
+  }catch(e){}
+  if(hydrated>0){window.__libPrefetch={cached:hydrated,from:'session'};return}
+  var tries=0;
+  (function waitSb(){
+    if(!(window.sb&&window.sb.from)){ if(tries++<240) return setTimeout(waitSb,250); return }
+    var t0=Date.now();
+    Promise.all([
+      window.sb.from('gahar_manuals').select('*'),
+      window.sb.from('gahar_chapters').select('*'),
+      window.sb.from('gahar_standards').select('*')
+    ]).then(function(rs){
+      var ms=(rs[0]&&rs[0].data)||[], ch=(rs[1]&&rs[1].data)||[], st=(rs[2]&&rs[2].data)||[];
+      if(!ms.length||!ch.length) return;
+      var byCh={}, out={}, n=0;
+      ch.forEach(function(c){ (byCh[c.manual_id]=byCh[c.manual_id]||[]).push(c) });
+      var stByCh={};
+      st.forEach(function(s){ (stByCh[s.chapter_id]=stByCh[s.chapter_id]||[]).push(s) });
+      ms.forEach(function(m){
+        var cs=byCh[m.id]; if(!cs||!cs.length) return;
+        cs.sort(function(a,b){ return (a.sort_order||0)-(b.sort_order||0) || String(a.code||'').localeCompare(String(b.code||'')) });
+        var ss=[]; cs.forEach(function(c){ var a=stByCh[c.id]; if(a) ss=ss.concat(a) });
+        ss.sort(function(a,b){ return String(a.code||'').localeCompare(String(b.code||'')) });
+        out[m.id]={ch:cs,st:ss,me:{}}; n++;
+      });
+      window._gcache=window._gcache||{};
+      for(var k2 in out){ if(!window._gcache[k2]) window._gcache[k2]=out[k2] }
+      try{ sessionStorage.setItem(KEY,JSON.stringify(out)) }catch(e){}
+      window.__libPrefetch={manuals:ms.length,chapters:ch.length,standards:st.length,cached:n,ms:Date.now()-t0};
+    }).catch(function(e){ window.__libPrefetch={err:String((e&&e.message)||e).slice(0,90)} });
+  })();
+})();
