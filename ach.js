@@ -468,3 +468,44 @@ if(typeof me!=='undefined'&&me)buildNav();
   document.addEventListener('resize',tick);
   setTimeout(tick,400);
 })();
+
+/* ---- library selector polish v9: hide pill on the tap that opens the book list ---- */
+(function(){
+  var held=false, t=null;
+  function fab(){ return document.getElementById('askFab'); }
+  function hide(on){
+    var f=fab(); if(!f) return;
+    held=on;
+    if(on){ f.style.display='none'; f.setAttribute('data-libhide','1'); }
+    else if(f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); }
+  }
+  function arm(ms){ clearTimeout(t); t=setTimeout(function(){ hide(false); }, ms); }
+  function inSel(x,y){
+    var s=document.getElementById('gms');
+    if(s){ var r=s.getBoundingClientRect(); if(r.width>0&&r.height>0&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom) return true; }
+    return false;
+  }
+  function isSelNode(n){
+    if(!n||!n.closest) return false;
+    if(n.closest('#gms')) return true;
+    var up=n, i=0;
+    while(up && i<4){
+      var tx=(up.textContent||'').trim();
+      if(tx && tx.indexOf('اختر كتاباً')>=0 && tx.length<120 && up!==document.body) return true;
+      up=up.parentElement; i++;
+    }
+    return false;
+  }
+  function onStart(e){
+    var p=(e.touches&&e.touches[0])||e;
+    var hit = isSelNode(e.target) || inSel(p.clientX,p.clientY);
+    if(hit){ hide(true); arm(12000); } else if(held){ hide(false); }
+  }
+  document.addEventListener('touchstart', onStart, {capture:true, passive:true});
+  document.addEventListener('pointerdown', onStart, true);
+  document.addEventListener('mousedown', onStart, true);
+  document.addEventListener('click', onStart, true);
+  document.addEventListener('change', function(e){ if(e.target&&e.target.id==='gms') arm(400); }, true);
+  document.addEventListener('focusout', function(e){ if(e.target&&e.target.id==='gms') arm(1500); }, true);
+  setInterval(function(){ if(!held){ var f=fab(); if(f && f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); } } }, 250);
+})();
