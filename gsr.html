@@ -163,7 +163,7 @@ function nb(){show(`<h2>📓 دفتر أدلة المراجع</h2>`+(A.some(Bool
 function res(){const n=sc(),m=Q.length*3,pc=Math.round(n/m*100);
 show(`<h2>قرار المراجع · ${U.name||"المشارك"}${U.dept?" · "+U.dept:""}</h2><p><b>قرارك:</b> ${dec(mine())}<br><b>القرار المرجعي:</b> ${dec(V)}</p><p><span class="big">${pc}%</span> <span class="mu">دقتك كمراجع (${n} من ${m}) ${A.filter(Boolean).length<Q.length?"· غير المُسجَّل يُحسب غير مستوفى":""}</span></p>
 <table><tr><th>المنطقة</th><th>نقاط</th></tr>${RM.map((x,j)=>`<tr><td>${x[0]}</td><td>${Q.reduce((s,q,i)=>s+(q[0]==j&&A[i]?(A[i].ok?1:0)+(A[i].gs?1:0)+(A[i].vd==V[i]?1:0):0),0)} / ${Q.filter(q=>q[0]==j).length*3}</td></tr>`).join("")}</table>
-<p><b>متطلبات تحتاج مراجعة:</b><br><span dir="ltr">${weak()||"—"}</span></p><p class="mu">قاعدة القرار (كتيّب 2025): أي GSR غير مستوفى يؤدي إلى رفض الاعتماد. التبسيط هنا للتدريب فقط.</p><p id="st" class="mu"></p>
+<p><b>متطلبات تحتاج مراجعة:</b><br><span dir="ltr">${weak()||"—"}</span></p><p class="mu">قاعدة القرار (كتيّب 2025): أي GSR غير مستوفى يؤدي إلى رفض الاعتماد. التبسيط هنا للتدريب فقط.</p><p id="st" class="mu"></p><p id="stdb" class="mu" style="font-weight:700"></p>
 <div class="ft"><button class="bt k" onclick="csv()">⬇ تنزيل Excel (CSV)</button><button class="bt" id="sb" onclick="send()" ${sent?"disabled":""}>${sent?"✔ تم الإرسال":"إرسال إلى Google Form"}</button><button class="bt d" onclick="openForm()">فتح النموذج معبّأ</button><button class="bt g" onclick="hide()">إغلاق</button></div>`);
 if(!sent&&!sending&&link()&&A.every(Boolean))send(true);record(n,m,pc)}
 const st=t=>{if($("st"))$("st").textContent=t};
@@ -185,15 +185,15 @@ let ATT="";try{ATT=crypto.randomUUID()}catch(e){ATT="g"+Date.now().toString(36)}
 function loadSb(){return new Promise(function(res,rej){if(window.supabase)return res(window.supabase);var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=function(){res(window.supabase)};s.onerror=function(){rej(new Error("cdn"))};document.head.appendChild(s)})}
 let recDone=false;
 async function record(n,m,pc){
- if(recDone||!U.fac)return;recDone=true;
- const st2=t=>{if($("st"))$("st").textContent=t};
- st2("جارٍ تسجيل نتيجتك…");
+ if(recDone)return;if(!U.fac){if($("stdb"))$("stdb").textContent=D("2YTZhSDYqtmP2LPYrNmO2ZHZhCDZhtiq2YrYrNiq2YMg2YHZiiDYp9mE2YbYuNin2YU6INmE2YUg2YrZj9iu2KrYsSDYp9mE2YXYs9iq2LTZgdmJLiDYp9iu2KrYsSDYp9mE2YXYs9iq2LTZgdmJINmF2YYg2YLYp9im2YXYqSDYp9mE2LLZitin2LHYqSDYq9mFINij2LnYryDYp9mE2YXYrdin2YjZhNipLg==");return}recDone=true;
+ const st2=t=>{if($("stdb"))$("stdb").textContent=t};
+ st2(D("2KzYp9ix2Y0g2KrYs9is2YrZhCDZhtiq2YrYrNiq2YMg2YHZiiDYp9mE2YbYuNin2YXigKY="));
  try{
   const LIB=await loadSb(),CL=LIB.createClient(SB_URL,SB_KEY);
   const r=await CL.rpc("submit_game_result",{p_attempt:ATT,p_game:"gsr",p_fac:U.fac,p_player:U.name,p_score:n,p_total:m,p_found:0,p_secs:Math.round((Date.now()-t0)/1000),p_detail:{pct:pc,decision:dec(mine()),ref:dec(V),weak:weak()}});
   if(r.error)throw r.error;
-  st2("✔ تم تسجيل نتيجتك لدى إدارة سلامة المرضى.");
- }catch(e){st2("تعذّر تسجيل النتيجة (تأكد من الإنترنت).");recDone=false}
+  st2(D("4pyUINiq2YUg2KrYs9is2YrZhCDZhtiq2YrYrNiq2YMg2YHZiiDYp9mE2YbYuNin2YXYjCDZiNiz2KrYuNmH2LEg2YHZiiDYtdmB2K3YqSDYp9mE2YbYqtin2KbYrC4="));
+ }catch(e){try{console.error("gsr record failed",e)}catch(_){}st2(D("2KrYudiw2ZHYsSDYqtiz2KzZitmEINin2YTZhtiq2YrYrNipINmB2Yog2KfZhNmG2LjYp9mFIOKAlCDZhNmFINiq2Y/YrdmB2LguINis2LHZkdioINin2YTYpdix2LPYp9mEINmF2LHYqSDYo9iu2LHZidiMINij2Ygg2LXZiNmR2LEg2LTYp9i02KrZgyDZiNij2LHYs9mE2YfYpyDZhNmE2YXZhtiz2ZHZgi4="));recDone=false}
 }
 </script><script src="gsr-img.js"></script>
 </body></html>
