@@ -70,7 +70,7 @@ if(typeof me!=='undefined'&&me)buildNav();
    document.head.appendChild(st);
   }catch(e){}
  }
- function signedIn(){ try{ if(document.querySelector('input[type=password]'))return false; if(typeof me==='undefined'||!me||!me.id)return false; return true; }catch(e){ return false; } }
+ function signedIn(){ try{ if(typeof me==='undefined'||!me||!me.id)return false; return true; }catch(e){ return false; } }
  function ensure(){
   try{
    if(document.getElementById('askFab'))return;
