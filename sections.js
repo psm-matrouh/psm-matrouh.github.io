@@ -1445,16 +1445,22 @@ PAGES.tests=async function(){
  });
  const pub=async kind=>{
   if(!st.sel||!st.sel.length||!st.exam)return;
+  if(pub._busy)return;pub._busy=true;
+  const _bp=g('t_save_pre'),_bq=g('t_save_post');if(_bp)_bp.disabled=true;if(_bq)_bq.disabled=true;
+  const _reenable=()=>{pub._busy=false;if(_bp)_bp.disabled=false;if(_bq)_bq.disabled=false};
   const lblEl=g('t_lbl');if(lblEl)st.lbl=lblEl.value.trim();
   const cd=st.exam.id+'-'+kind.toUpperCase();
   const KL={pre:'Pre-Test',post:'Post-Test'};
   const tt=(st.lbl?st.lbl+' - ':'')+st.sec+' '+KL[kind]+' - '+({hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'})[st.aud];
   const row={code:cd,title:tt,section:st.sec,kind:kind,audience:st.aud,n_questions:st.sel.length,questions:st.sel,active:true,exam_id:st.exam.id};
-  const ex=D.find(x=>x.code===cd);if(ex){const ac=await sb.from('test_results').select('*',{count:'exact',head:true}).eq('def_code',cd);const an=(ac&&ac.count)||0;if(an>0&&!confirm('⚠ الاختبار '+cd+' عليه '+an+' نتيجة مسجلة. الحفظ هيغيّر الأسئلة للمحاولات الجديدة فقط — النتائج المسجلة هتفضل كما هي. متابعة الحفظ؟'))return}
+  const ex=D.find(x=>x.code===cd);if(ex){const ac=await sb.from('test_results').select('*',{count:'exact',head:true}).eq('def_code',cd);const an=(ac&&ac.count)||0;if(an>0&&!confirm('⚠ الاختبار '+cd+' عليه '+an+' نتيجة مسجلة. الحفظ هيغيّر الأسئلة للمحاولات الجديدة فقط — النتائج المسجلة هتفضل كما هي. متابعة الحفظ؟')){_reenable();return}}
   const r=ex?await sb.from('test_defs').update(row).eq('id',ex.id):await sb.from('test_defs').insert(Object.assign({created_by:me&&me.id},row));
-  st.msg=r.error?('تعذر الحفظ: '+r.error.message):('تم النشر كاختبار '+KL[kind]+' ✔ رابط الاختبار: '+site(cd));
+  if(r.error){_reenable();st.msg='تعذر الحفظ: '+r.error.message;PAGES.tests();return}
+  st.msg='تم النشر كاختبار '+KL[kind]+' ✔ رابط الاختبار: '+site(cd)+' — تم تفريغ المسودة، وزر النشر اتقفل لحد ما تبني اختبار جديد';
+  st.sel=null;st.exam=null;st.editing=null;pub._busy=false;
   PAGES.tests();
  };
+
  if(g('t_save_pre'))g('t_save_pre').onclick=()=>pub('pre');
  if(g('t_save_post'))g('t_save_post').onclick=()=>pub('post');
  document.querySelectorAll('#main button[data-fs]').forEach(b=>b.onclick=async()=>{
