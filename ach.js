@@ -388,127 +388,18 @@ if(typeof me!=='undefined'&&me)buildNav();
 
 
 
-(function(){
-  function css(){
-    if(document.getElementById('libSelCss'))return;
-    var st=document.createElement('style'); st.id='libSelCss';
-    st.textContent='#gms{color:#0f3270;font-weight:700}#gms option{color:#0f3270!important;background:#fff}#gms option:disabled{color:#98a2b3!important}#gms:focus{border-color:#1b4fa3}';
-    document.head.appendChild(st);
-  }
-  function hideFab(on){
-    var f=document.getElementById('askFab');
-    if(!f)return;
-    if(on){ f.style.visibility='hidden'; f.setAttribute('data-libhidden','1'); }
-    else if(f.getAttribute('data-libhidden')==='1'){ f.style.visibility=''; f.removeAttribute('data-libhidden'); }
-  }
-  document.addEventListener('focusin', function(e){ if(e.target&&e.target.id==='gms') hideFab(true); }, true);
-  document.addEventListener('focusout', function(e){ if(e.target&&e.target.id==='gms') setTimeout(function(){ hideFab(false); }, 500); }, true);
-  document.addEventListener('click', function(e){ if(e.target&&e.target.id==='gms'){ hideFab(true); setTimeout(function(){ hideFab(false); }, 10000); } }, true);
-  document.addEventListener('change', function(e){ if(e.target&&e.target.id==='gms') setTimeout(function(){ hideFab(false); }, 300); }, true);
-  setInterval(function(){ try{ css(); }catch(e){} }, 700);
-})();
 
 
 
-(function(){
-  if(document.getElementById('libSelCss2'))return;
-  var st=document.createElement('style'); st.id='libSelCss2';
-  st.textContent='body:has(#gms:focus) #askFab,body:has(#gms:active) #askFab{display:none!important;visibility:hidden!important}';
-  document.head.appendChild(st);
-})();
 
 
 
-(function(){
-  var t=null;
-  function hide(on){
-    var f=document.getElementById('askFab'); if(!f)return;
-    if(on){ f.style.visibility='hidden'; f.setAttribute('data-libhidden','1'); }
-    else if(f.getAttribute('data-libhidden')==='1'){ f.style.visibility=''; f.removeAttribute('data-libhidden'); }
-  }
-  function arm(ms){ clearTimeout(t); t=setTimeout(function(){hide(false);}, ms); }
-  function onSel(e){ return e && e.target && e.target.id==='gms'; }
-  document.addEventListener('pointerdown', function(e){ if(onSel(e)){ hide(true); arm(12000); } else { hide(false); } }, true);
-  document.addEventListener('mousedown', function(e){ if(onSel(e)){ hide(true); arm(12000); } }, true);
-  document.addEventListener('focusin', function(e){ if(onSel(e)){ hide(true); arm(12000); } }, true);
-  document.addEventListener('focusout', function(e){ if(onSel(e)){ hide(true); arm(12000); } }, true);
-  document.addEventListener('click', function(e){ if(onSel(e)){ hide(true); arm(12000); } }, true);
-  document.addEventListener('change', function(e){ if(onSel(e)){ arm(400); } }, true);
-})();
 
 
-(function(){
-  function place(){
-    var g=document.getElementById('gms'), f=document.getElementById('askFab');
-    if(!f) return;
-    if(!g){ if(f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); } return; }
-    var r=g.getBoundingClientRect();
-    var vis = r.width>0 && r.bottom>0 && r.top<innerHeight;
-    if(vis){ if(f.getAttribute('data-libhide')!=='1'){ f.style.display='none'; f.setAttribute('data-libhide','1'); } }
-    else if(f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); }
-  }
-  setInterval(place,300);
-  document.addEventListener('scroll',place,true);
-  document.addEventListener('resize',place);
-  setTimeout(place,500);
-})();
 
 
-(function(){
-  function tick(){
-    var f=document.getElementById('askFab'); if(!f) return;
-    var gq=document.getElementById('gq'); var on=false;
-    if(gq){ var r=gq.getBoundingClientRect(); var cs=getComputedStyle(gq);
-      on = cs.display!=='none' && cs.visibility!=='hidden' && r.width>0 && r.bottom>0 && r.top<innerHeight; }
-    if(on){ if(f.getAttribute('data-libhide')!=='1'){ f.style.display='none'; f.setAttribute('data-libhide','1'); } }
-    else if(f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); }
-  }
-  setInterval(tick,300);
-  document.addEventListener('scroll',tick,true);
-  document.addEventListener('resize',tick);
-  setTimeout(tick,400);
-})();
 
 
-(function(){
-  var held=false, t=null;
-  function fab(){ return document.getElementById('askFab'); }
-  function hide(on){
-    var f=fab(); if(!f) return;
-    held=on;
-    if(on){ f.style.display='none'; f.setAttribute('data-libhide','1'); }
-    else if(f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); }
-  }
-  function arm(ms){ clearTimeout(t); t=setTimeout(function(){ hide(false); }, ms); }
-  function inSel(x,y){
-    var s=document.getElementById('gms');
-    if(s){ var r=s.getBoundingClientRect(); if(r.width>0&&r.height>0&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom) return true; }
-    return false;
-  }
-  function isSelNode(n){
-    if(!n||!n.closest) return false;
-    if(n.closest('#gms')) return true;
-    var up=n, i=0;
-    while(up && i<4){
-      var tx=(up.textContent||'').trim();
-      if(tx && tx.indexOf('اختر كتاباً')>=0 && tx.length<120 && up!==document.body) return true;
-      up=up.parentElement; i++;
-    }
-    return false;
-  }
-  function onStart(e){ if(!e.isTrusted) return;
-    var p=(e.touches&&e.touches[0])||e;
-    var hit = isSelNode(e.target) || inSel(p.clientX,p.clientY);
-    if(hit){ hide(true); arm(12000); } else if(held){ hide(false); }
-  }
-  document.addEventListener('touchstart', onStart, {capture:true, passive:true});
-  document.addEventListener('pointerdown', onStart, true);
-  document.addEventListener('mousedown', onStart, true);
-  document.addEventListener('click', onStart, true);
-  document.addEventListener('change', function(e){ if(e.target&&e.target.id==='gms') arm(400); }, true);
-  document.addEventListener('focusout', function(e){ if(e.target&&e.target.id==='gms') arm(1500); }, true);
-  setInterval(function(){ if(!held){ var f=fab(); if(f && f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); } } }, 250);
-})();
 
 /* ---- phone tables v10: tests/SAT tables scroll sideways instead of squashing ---- */
 (function(){
