@@ -435,3 +435,20 @@ if(typeof me!=='undefined'&&me)buildNav();
   document.addEventListener('click', function(e){ if(onSel(e)){ hide(true); arm(12000); } }, true);
   document.addEventListener('change', function(e){ if(onSel(e)){ arm(400); } }, true);
 })();
+
+/* ---- library selector polish v7: pill hidden whenever the book selector is on screen ---- */
+(function(){
+  function place(){
+    var g=document.getElementById('gms'), f=document.getElementById('askFab');
+    if(!f) return;
+    if(!g){ if(f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); } return; }
+    var r=g.getBoundingClientRect();
+    var vis = r.width>0 && r.bottom>0 && r.top<innerHeight;
+    if(vis){ if(f.getAttribute('data-libhide')!=='1'){ f.style.display='none'; f.setAttribute('data-libhide','1'); } }
+    else if(f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); }
+  }
+  setInterval(place,300);
+  document.addEventListener('scroll',place,true);
+  document.addEventListener('resize',place);
+  setTimeout(place,500);
+})();
