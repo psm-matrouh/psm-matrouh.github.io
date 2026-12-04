@@ -2254,9 +2254,9 @@ document.addEventListener('click',function(ev){
   var cb=host.querySelector('[data-csv]');
   if(cb)cb.onclick=function(){csv(rows,det.topic||'')};
   var pbtn=host.querySelector('[data-pdf]');
-  if(pbtn)pbtn.onclick=async function(){var t0=pbtn.textContent;pbtn.disabled=true;pbtn.textContent='جارٍ التوليد…';try{await attPdfReport(rows,det)}catch(e){alert('تعذر توليد ملف PDF. جرّب مرة أخرى.')}finally{pbtn.disabled=false;pbtn.textContent=t0}};
+  if(pbtn)pbtn.onclick=async function(){var t0=pbtn.textContent;pbtn.disabled=true;pbtn.textContent='جارٍ التوليد…';try{await attPdfReport(rows,det)}catch(e){alert('تعذر توليد ملف PDF: '+(e&&e.message?e.message:e))}finally{pbtn.disabled=false;pbtn.textContent=t0}};
   var xbtn=host.querySelector('[data-xlsx]');
-  if(xbtn)xbtn.onclick=async function(){var t0=xbtn.textContent;xbtn.disabled=true;xbtn.textContent='جارٍ التوليد…';try{await attXlsxReport(rows,det)}catch(e){alert('تعذر تصدير ملف Excel. جرّب مرة أخرى.')}finally{xbtn.disabled=false;xbtn.textContent=t0}};
+  if(xbtn)xbtn.onclick=async function(){var t0=xbtn.textContent;xbtn.disabled=true;xbtn.textContent='جارٍ التوليد…';try{await attXlsxReport(rows,det)}catch(e){alert('تعذر تصدير ملف Excel: '+(e&&e.message?e.message:e))}finally{xbtn.disabled=false;xbtn.textContent=t0}};
   var ob2=host.querySelector('[data-ovr]');
   if(ob2)ob2.onclick=async function(){
    var o=host.querySelector('.trnatt_ob').value, c=host.querySelector('.trnatt_ca').value;
