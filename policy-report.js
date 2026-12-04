@@ -59,6 +59,8 @@ function renderReport(data){
  '.note{font-size:10px;color:#778;margin-top:6px}.sig{display:flex;gap:30px;margin-top:26px;break-inside:avoid}.sig div{width:170px;text-align:center;font-size:10px;color:#566}.sig i{display:block;border-bottom:1px solid #333;height:30px;margin-bottom:4px}'+
  '.test{background:#fdeaea;border:2px solid #c8453b;color:#a42222;font-weight:700;text-align:center;padding:6px;margin-bottom:10px;border-radius:6px}'+
  'bdi{unicode-bidi:isolate}';
+ var MM={};(data.standards||[]).forEach(function(s){if(s.manual)MM[s.manual]=1});var MIX=Object.keys(MM).length>1;
+ function mn(s){return MIX&&s.manual?'<br><span style="font-size:9px;color:#6b7280;font-weight:400">'+esc(s.manual)+'</span>':''}
  var h='<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير مراجعة السياسة</title><style>'+css+'</style></head><body>';
  if(data.test)h+='<div class="test">نموذج تجريبي ببيانات وهمية - ليس تقريراً حقيقياً</div>';
  h+='<div class="hd"><div><h1>تقرير مراجعة السياسة مقابل معايير <bdi>GAHAR ٢٠٢٥</bdi></h1><div class="sub">مقارنة تلقائية بين نص السياسة والمعايير ذات الصلة، مع خطة تصحيحية مقترحة</div></div>'+
@@ -78,7 +80,7 @@ function renderReport(data){
   var tag=r.k?'<span class="tag '+CL[r.k].c+'">'+(r.k==='y'?'جزئي':CL[r.k].t)+' <bdi>'+n(r.pct)+'٪</bdi></span>':'<span class="tag na">غير منطبق</span>';
   var due=(r.k==='g'||!r.k)?'—':dstr(addDays(rd,s.due_days||p.days));
   var pri=(r.k==='g'||!r.k)?'<span class="tag lo">منخفضة</span>':'<span class="tag '+p.c+'">'+p.t+'</span>';
-  h+='<tr><td><b><bdi>'+esc(s.code)+'</bdi></b><br>'+tag+'</td><td>'+esc(s.required||s.title||'')+'</td><td>'+esc(s.found||'')+'</td><td>'+esc(s.gap||'')+'</td><td>'+esc(s.action||'')+'</td><td>'+pri+'</td><td>'+esc(s.owner||'')+'</td><td><span style="white-space:nowrap">'+due+'</span></td></tr>';
+  h+='<tr><td><b><bdi>'+esc(s.code)+'</bdi></b>'+mn(s)+'<br>'+tag+'</td><td>'+esc(s.required||s.title||'')+'</td><td>'+esc(s.found||'')+'</td><td>'+esc(s.gap||'')+'</td><td>'+esc(s.action||'')+'</td><td>'+pri+'</td><td>'+esc(s.owner||'')+'</td><td><span style="white-space:nowrap">'+due+'</span></td></tr>';
  });
  h+='</tbody></table><div class="note">نسبة كل معيار = مجموع درجات عناصره ÷ (العناصر المطبقة × ٢). المعيار الذي كل عناصره غير منطبقة لا يدخل في النسبة.</div>';
  // plan
@@ -95,7 +97,7 @@ function renderReport(data){
  C.stds.forEach(function(r){(r.s.elements||[]).forEach(function(e){
   var sc=(e.score===null||e.score===undefined||e.score==='')?'NA':String(e.score);
   var t=sc==='2'?'lo':sc==='1'?'md':sc==='0'?'hi':'na';
-  h+='<tr><td><bdi>'+esc(e.code||r.s.code)+'</bdi></td><td>'+esc(e.text||'')+'</td><td style="text-align:center"><span class="tag '+t+'">'+(sc==='NA'?'NA':n(sc))+'</span></td><td>'+esc(e.note||'')+'</td></tr>';
+  h+='<tr><td><bdi>'+esc(e.code||r.s.code)+'</bdi>'+mn(r.s)+'</td><td>'+esc(e.text||'')+'</td><td style="text-align:center"><span class="tag '+t+'">'+(sc==='NA'?'NA':n(sc))+'</span></td><td>'+esc(e.note||'')+'</td></tr>';
  })});
  h+='</tbody></table><div class="sig"><div><i></i>إعداد: مسؤول سلامة المرضى</div><div><i></i>اعتماد: رئيس لجنة الجودة</div></div></body></html>';
  return h;
