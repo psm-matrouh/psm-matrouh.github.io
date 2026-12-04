@@ -123,34 +123,7 @@ tr.row:hover td{background:#f6f9ff}
 .fsel-item.cur{color:var(--blue)}
 .fsel-item.cur::after{content:'\2713';color:var(--gold);font-weight:800;font-size:17px}
 .fsel-item.dis{color:#9aa8c4;cursor:default}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
+
 body.fsel-open #askFab{display:none!important;visibility:hidden!important}
 .fsel-ov{position:fixed;inset:0;background:#0b1f4a88;z-index:120;display:flex;align-items:flex-end;justify-content:center}
 .fsel-panel{background:#fff;width:min(420px,100%);max-height:70vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 20px 26px;box-shadow:0 -12px 40px #0005}
@@ -306,39 +279,7 @@ function _fselOpen(id){const e=window._fselMap[id];if(!e)return;const sel=e.sel;
  ov.innerHTML=`<div class="fsel-panel"><button class="mclose" type="button" onclick="_fselClose()" aria-label="إغلاق">✕</button>`+(e.label?`<h3>${esc(e.label)}</h3>`:'')+[...sel.options].map((o,i)=>`<div class="fsel-item${i===sel.selectedIndex?' cur':''}${o.disabled?' dis':''}" onclick="_fselPick('${id}',${i})">${esc(o.textContent)}</div>`).join('')+`</div>`;
  ov.addEventListener('click',ev=>{if(ev.target===ov)_fselClose()});
  document.body.appendChild(ov);document.body.classList.add('fsel-open')}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
-body.fsel-open #askFab{display:none!important;visibility:hidden!important}
+
 .fsel-ov{position:fixed;inset:0;background:#0b1f4a88;z-index:120;display:flex;align-items:flex-end;justify-content:center}
 function _fselPick(id,i){const e=window._fselMap[id];if(!e)return;const o=e.sel.options[i];if(!o||o.disabled)return;
  e.sel.selectedIndex=i;
