@@ -115,6 +115,7 @@ tr.row:hover td{background:#f6f9ff}
 .mclose{position:sticky;top:10px;z-index:6;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:none;background:linear-gradient(180deg,#ffffff,#eef3fb);color:var(--navy);font-size:17px;font-weight:700;cursor:pointer;margin-inline-start:auto;margin-bottom:-40px;box-shadow:0 3px 10px #0b1f4a1f,0 0 0 1px #e2e9f6;transition:background .15s,color .15s,transform .15s}
 .mclose:hover{background:var(--navy);color:#fff;transform:scale(1.06)}
 @media (max-width:820px){#main{padding-bottom:120px}}
+body.fsel-open #askFab{display:none!important;visibility:hidden!important}
 .fsel-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:11px 13px;border:2px solid #d5e0f2;border-radius:12px;background:#fff;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:start}
 .fsel-btn:focus{border-color:var(--blue2);outline:none}
 .fsel-btn .chev{color:#8aa0c8;font-size:11px}
@@ -280,7 +281,7 @@ function _fselOpen(id){const e=window._fselMap[id];if(!e)return;const sel=e.sel;
  ov.addEventListener('click',ev=>{if(ev.target===ov)_fselClose()});
  document.body.appendChild(ov);document.body.classList.add('fsel-open')}
 
-.fsel-ov{position:fixed;inset:0;background:#0b1f4a88;z-index:120;display:flex;align-items:flex-end;justify-content:center}
+
 function _fselPick(id,i){const e=window._fselMap[id];if(!e)return;const o=e.sel.options[i];if(!o||o.disabled)return;
  e.sel.selectedIndex=i;
  e.btn.querySelector('.fsel-t').textContent=o.textContent;
