@@ -86,7 +86,7 @@ function submit(){
  q("#go").disabled=true;say("info","جارٍ التسجيل…");
  rpc("attendance_checkin",{p_training:TID,p_name:n,p_code:(c||null)}).then(function(r){
   if(!r){say("bad","تعذّر التسجيل. جرّب مرة أخرى.");q("#go").disabled=false;return}
-  if(r.status==="ok"){say("ok","تم تسجيل حضورك ✓");q("#cnt").textContent="عدد الحاضرين حتى الآن: "+(r.count||0);q("#nm").value="";q("#cd").value=""}
+  if(r.status==="ok"){say("ok","تم تسجيل حضورك ✓");q("#cnt").textContent="عدد الحاضرين حتى الآن: "+(r.count||0);q("#nm").value="";q("#cd").value="";q("#go").disabled=false;q("#nm").focus()}
   else if(r.status==="duplicate"){say("bad","أنت مسجّل بالفعل في هذه المحاضرة.");q("#go").disabled=false}
   else if(r.status==="early"){say("bad","لم يُفتح التسجيل بعد. يفتح الساعة "+fmt(r.opens)+".");q("#go").disabled=false}
   else if(r.status==="closed"){say("bad","انتهى وقت التسجيل لهذه المحاضرة.");q("#go").disabled=false}
