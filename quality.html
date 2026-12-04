@@ -1603,10 +1603,9 @@ if('serviceWorker' in navigator){(function(){var had=!!navigator.serviceWorker.c
 navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)return;updBar()});
  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(rg){var chk=function(){try{rg.update()}catch(e){}};chk();if(rg.waiting){updBar()}try{fetch('sw.js?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/psm-shell-v(\d+)/.exec(t);if(!m)return;caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(parseInt(m[1],10)>mx){updBar()}})}).catch(function(){})}catch(e){}document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,1800000)}).catch(function(){})})})()}
 (function(){
- var deferred=null,shown=false;
- var dismissed=function(){try{return sessionStorage.getItem('pwa_no')==='1'}catch(e){return true}}; /* 'later' hides for this session only - banner returns next visit while app is not installed */
- var dismiss=function(){try{sessionStorage.setItem('pwa_no','1')}catch(e){}};
- try{localStorage.removeItem('pwa_no')}catch(e){} /* retire the old persistent dismiss flag */
+ var deferred=null;
+ var dismissed=function(){try{return localStorage.getItem('pwa_off')==='1'}catch(e){return false}}; /* dismissed once = remembered on this device, no nagging */
+ var dismiss=function(){try{localStorage.setItem('pwa_off','1')}catch(e){};closeAll()};
  var ua=navigator.userAgent||'';
  var isIOS=/iphone|ipad|ipod/i.test(ua);
  var isAndroid=/android/i.test(ua);
@@ -1615,19 +1614,41 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)r
  if(sim){isIOS=/^ios/.test(sim);isAndroid=sim==='android';isSafari=sim==='ios-safari'}
  var isStandalone=(window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.matchMedia('(display-mode: minimal-ui)').matches))||window.navigator.standalone===true;
  var installed=isStandalone;
- if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(a){if(a&&a.length){installed=true;var dd=document.getElementById('pwahelp');if(dd)dd.remove()}}).catch(function(){})}
+ if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(a){if(a&&a.length){installed=true;closeAll()}}).catch(function(){})}
  if(isStandalone||dismissed())return;
- window.addEventListener('appinstalled',function(){dismiss();var d=document.getElementById('pwahelp');if(d)d.remove()});
- window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;show()});
- [2500,7000,15000,30000].forEach(function(t){setTimeout(show,t)}); /* retry timers cover late logins and browsers that never fire beforeinstallprompt (iOS) */
- var _tries=0,_iv=setInterval(function(){_tries++;if(installed||dismissed()||_tries>72){clearInterval(_iv);return}show();if(document.getElementById('pwahelp'))clearInterval(_iv)},5000); /* keep offering for 6 minutes so nobody misses it after a slow login */
+ window.addEventListener('appinstalled',function(){dismiss()});
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
+ [2000,6000,15000].forEach(function(t){setTimeout(show,t)}); /* a few retries cover a slow login; the bar is tiny and stays dismissed once closed */
+ function closeAll(){
+  var a=document.getElementById('pwa_bar'),b=document.getElementById('pwahelp');
+  if(a)a.remove();if(b)b.remove();
+  document.body.style.paddingBottom='';
+ }
  function show(){
   if(installed||dismissed())return;
   if(!me)return; /* only after login (me is a top-level let, not on window) */
-  if(document.getElementById('pwahelp')){render();return}
-  var d=document.createElement('div');d.id='pwahelp';
-  d.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:70;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #0f327033;padding:16px 16px 14px;max-height:72vh;overflow:auto';
-  document.body.appendChild(d);shown=true;render();
+  if(document.getElementById('pwa_bar')||document.getElementById('pwahelp'))return;
+  var b=document.createElement('div');b.id='pwa_bar';
+  b.style.cssText='position:fixed;bottom:10px;right:10px;left:auto;z-index:70;background:#fff;border:1px solid #dbe4f5;border-radius:999px;box-shadow:0 6px 20px #0f327026;padding:5px 8px 5px 10px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);box-sizing:border-box;font-family:Tahoma;direction:rtl';
+  b.innerHTML='<img src="icon-192.png" alt="" style="width:24px;height:24px;border-radius:7px;flex:none">'+
+   '<span style="font-size:12.5px;color:#16294d;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ثبّت التطبيق على موبايلك</span>'+
+   '<button type="button" id="pwa_bar_go" style="flex:none;background:linear-gradient(180deg,#d9a521,#c2911a);color:#16294d;border:0;border-radius:999px;padding:5px 11px;font:800 12.5px Tahoma;cursor:pointer">تثبيت</button>'+
+   '<button type="button" id="pwa_bar_x" aria-label="إغلاق" style="flex:none;background:transparent;border:0;color:#5a6b8c;font:700 15px Tahoma;cursor:pointer;padding:0 2px">✕</button>';
+  document.body.appendChild(b);
+  document.body.style.paddingBottom='54px'; /* reserve the bar height so it can never sit on top of content or buttons */
+  document.getElementById('pwa_bar_x').onclick=function(){dismiss()};
+  document.getElementById('pwa_bar_go').onclick=function(){openSheet()};
+ }
+ function openSheet(){
+  var bar=document.getElementById('pwa_bar');if(bar)bar.remove();
+  var d=document.getElementById('pwahelp');
+  if(!d){
+   d=document.createElement('div');d.id='pwahelp';
+   d.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:71;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #0f327033;padding:14px 16px 12px;max-height:70vh;overflow:auto';
+   document.body.appendChild(d);
+  }
+  document.body.style.paddingBottom='';
+  render();
  }
  function step(n,txt,svg){return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef1f8;font-size:14px;line-height:1.8;color:#16294d"><span style="flex:none;width:26px;height:26px;border-radius:50%;background:#0f3270;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px">'+n+'</span><span style="flex:1">'+txt+'</span>'+(svg?'<span style="flex:none;width:30px;height:30px;color:#1b4fa3">'+svg+'</span>':'')+'</div>'}
  var svgShare='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3M12 3L8 7M12 3l4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
@@ -1654,7 +1675,7 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)r
       step(2,'اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>',svgPlus);
   }
   d.innerHTML=h;
-  document.getElementById('pwa_x').onclick=function(){dismiss();d.remove()};
+  document.getElementById('pwa_x').onclick=function(){d.remove();show()};
   var g=document.getElementById('pwa_go');
   if(g)g.onclick=async function(){if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;d.remove()};
  }
@@ -1663,7 +1684,6 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)r
 })();
 
 
-/* ---------- forms ---------- */
 function facForm(id){
   const f=facs.find(x=>x.id===id)||{type:'hospital',status:'active'};
   openModal(`<h3>${id?'تعديل منشأة':'إضافة منشأة'}</h3>
@@ -1786,7 +1806,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261204z';
+  sc.src='sections.js?v=20261204z2';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
