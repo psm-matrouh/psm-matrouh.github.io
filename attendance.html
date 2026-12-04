@@ -17,8 +17,9 @@ body{margin:0;min-height:100vh;background:#eef3fa;font-family:Tahoma,Arial,sans-
 .b-early{background:#fff5e0;color:#8a6100}
 .b-closed{background:#fdeaea;color:#a42222}
 label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px;color:#0f3270}
-input{width:100%;padding:12px 14px;border:1px solid #cdd8e8;border-radius:12px;font:inherit;font-size:15px;background:#fbfdff}
-input:focus{outline:2px solid #1b4fa3;outline-offset:1px}
+input,select{width:100%;padding:12px 14px;border:1px solid #cdd8e8;border-radius:12px;font:inherit;font-size:15px;background:#fbfdff}
+input:focus,select:focus{outline:2px solid #1b4fa3;outline-offset:1px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#0f3270 50%),linear-gradient(135deg,#0f3270 50%,transparent 50%);background-position:calc(0% + 18px) calc(50% + 2px),calc(0% + 23px) calc(50% + 2px);background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-left:40px}
 button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;font:700 16px Tahoma;
  background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;cursor:pointer}
 button:active{transform:scale(.99)}
@@ -33,14 +34,16 @@ button:disabled{opacity:.6}
 <div class="wrap">
  <div class="head">
   <h1>تسجيل حضور المحاضرة</h1>
-  <div class="sub">إدارة سلامة المرضى بمطروح · اكتب اسمك والكود الوظيفي إن وجد</div>
+  <div class="sub">إدارة سلامة المرضى بمطروح · اكتب اسمك ووظيفتك واختر منشأتك</div>
  </div>
  <div class="card" id="info"><div class="meta">جارٍ التحميل…</div></div>
  <div class="card" id="formCard" style="display:none">
   <label for="nm">الاسم</label>
   <input id="nm" autocomplete="name" placeholder="اسمك بالكامل">
-  <label for="cd">الكود الوظيفي (اختياري)</label>
-  <input id="cd" autocomplete="off" placeholder="مثال: 12345">
+  <label for="jb">الوظيفة</label>
+  <input id="jb" autocomplete="organization-title" placeholder="مثال: ممرض، فني أشعة، أخصائي جودة">
+  <label for="fc">المنشأة</label>
+  <select id="fc"><option value="">جارٍ التحميل…</option></select>
   <button id="go">تأكيد الحضور</button>
   <div class="msg" id="msg"></div>
   <div class="count" id="cnt"></div>
@@ -75,18 +78,30 @@ function showInfo(i){
  else if(i.state==="early"){q("#formCard").style.display="block";q("#go").disabled=true;say("info","يفتح التسجيل الساعة "+fmt(i.opens)+".")}
  else{q("#formCard").style.display="block";q("#go").disabled=true;say("info","انتهى وقت التسجيل لهذه المحاضرة ("+fmt(i.closes)+").")}
 }
+function loadFacilities(){
+ var sel=q("#fc");
+ var ADMIN="إدارة سلامة المرضى / المديرية";
+ var fill=function(list){
+  var opts=['<option value="">اختر المنشأة</option>','<option value="'+esc(ADMIN)+'">'+esc(ADMIN)+'</option>'];
+  (list||[]).forEach(function(x){var nm=x&&x.name?x.name:x;if(nm)opts.push('<option value="'+esc(nm)+'">'+esc(nm)+'</option>')});
+  sel.innerHTML=opts.join("");
+ };
+ fill([]);
+ rpc("attendance_facilities",{}).then(function(l){fill(Array.isArray(l)?l:[])}).catch(function(){});
+}
 function load(){
  rpc("attendance_info",{p_training:TID}).then(showInfo).catch(function(e){
   q("#info").innerHTML='<div class="lec">تعذّر تحميل بيانات المحاضرة</div><div class="meta">تحقق من الاتصال ثم أعد تحميل الصفحة.</div>';
  });
 }
 function submit(){
- var n=(q("#nm").value||"").trim(), c=(q("#cd").value||"").trim();
+ var n=(q("#nm").value||"").trim(), j=(q("#jb").value||"").trim(), f=(q("#fc").value||"").trim();
  if(!n){say("bad","اكتب اسمك أولاً.");q("#nm").focus();return}
+ if(!f){say("bad","اختر المنشأة من القائمة.");q("#fc").focus();return}
  q("#go").disabled=true;say("info","جارٍ التسجيل…");
- rpc("attendance_checkin",{p_training:TID,p_name:n,p_code:(c||null)}).then(function(r){
+ rpc("attendance_checkin",{p_training:TID,p_name:n,p_facility:f,p_job:(j||null)}).then(function(r){
   if(!r){say("bad","تعذّر التسجيل. جرّب مرة أخرى.");q("#go").disabled=false;return}
-  if(r.status==="ok"){say("ok","تم تسجيل حضورك ✓");q("#cnt").textContent="عدد الحاضرين حتى الآن: "+(r.count||0);q("#nm").value="";q("#cd").value="";q("#go").disabled=false;q("#nm").focus()}
+  if(r.status==="ok"){say("ok","تم تسجيل حضورك ✓");q("#cnt").textContent="عدد الحاضرين حتى الآن: "+(r.count||0);q("#nm").value="";q("#jb").value="";q("#go").disabled=false;q("#nm").focus()}
   else if(r.status==="duplicate"){say("bad","أنت مسجّل بالفعل في هذه المحاضرة.");q("#go").disabled=false}
   else if(r.status==="early"){say("bad","لم يُفتح التسجيل بعد. يفتح الساعة "+fmt(r.opens)+".");q("#go").disabled=false}
   else if(r.status==="closed"){say("bad","انتهى وقت التسجيل لهذه المحاضرة.");q("#go").disabled=false}
@@ -100,6 +115,7 @@ function submit(){
  TID=p.get("t")||"";
  if(!TID){q("#info").innerHTML='<div class="lec">رابط غير صالح</div><div class="meta">افتح الرابط الذي أرسله لك المنسّق.</div>';return}
  q("#go").addEventListener("click",submit);
+ loadFacilities();
  load();
 })();
 </script>
