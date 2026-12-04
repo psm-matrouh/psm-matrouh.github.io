@@ -24,7 +24,7 @@
       (m.ch||[]).forEach(function(c){
         var ss=(m.st||[]).filter(function(s){return s.chapter_id===c.id});
         html+='<details data-c="'+esc(c.id)+'" style="margin:4px 0"><summary style="cursor:pointer">'+esc(c.code)+' – '+esc(c.name_ar||'')+' <span class="badge">'+ss.length+'</span></summary><div class="cb">';
-        ss.forEach(function(s){ html+='<div class="std"><b>'+esc(s.code)+'</b> '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
+        ss.forEach(function(s){ html+='<div class="std">'+(window.GMAP?GMAP.codeHtml(/الأولية/.test(mname(sel,mid))?'phc':'hospital',s):'<b>'+esc(s.code)+'</b>')+' '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
         html+='</div></details>';
       });
       html+='</div></details>';
@@ -271,7 +271,7 @@ if(typeof me!=='undefined'&&me)buildNav();
       (m.ch||[]).forEach(function(c){
         var ss=(m.st||[]).filter(function(s){return s.chapter_id===c.id});
         html+='<details data-c="'+esc(c.id)+'" style="margin:4px 0"><summary style="cursor:pointer">'+esc(c.code)+' – '+esc(c.name_ar||'')+' <span class="badge">'+ss.length+'</span></summary><div class="cb">';
-        ss.forEach(function(s){ html+='<div class="std"><b>'+esc(s.code)+'</b> '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
+        ss.forEach(function(s){ html+='<div class="std">'+(window.GMAP?GMAP.codeHtml(/الأولية/.test(mname(sel,mid))?'phc':'hospital',s):'<b>'+esc(s.code)+'</b>')+' '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
         html+='</div></details>';
       });
       html+='</div></details>';
@@ -323,7 +323,7 @@ if(typeof me!=='undefined'&&me)buildNav();
       (m.ch||[]).forEach(function(c){
         var ss=(m.st||[]).filter(function(s){return s.chapter_id===c.id});
         html+='<details data-c="'+esc(c.id)+'" style="margin:4px 0"><summary style="cursor:pointer">'+esc(c.code)+' – '+esc(c.name_ar||'')+' <span class="badge">'+ss.length+'</span></summary><div class="cb">';
-        ss.forEach(function(s){ html+='<div class="std"><b>'+esc(s.code)+'</b> '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
+        ss.forEach(function(s){ html+='<div class="std">'+(window.GMAP?GMAP.codeHtml(/الأولية/.test(mname(sel,mid))?'phc':'hospital',s):'<b>'+esc(s.code)+'</b>')+' '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
         html+='</div></details>';
       });
       html+='</div></details>';
@@ -369,7 +369,7 @@ if(typeof me!=='undefined'&&me)buildNav();
       (m.ch||[]).forEach(function(c){
         var ss=(m.st||[]).filter(function(s){return s.chapter_id===c.id});
         html+='<details data-c="'+esc(c.id)+'" style="margin:4px 0"><summary style="cursor:pointer">'+esc(c.code)+' – '+esc(c.name_ar||'')+' <span class="badge">'+ss.length+'</span></summary><div class="cb">';
-        ss.forEach(function(s){ html+='<div class="std"><b>'+esc(s.code)+'</b> '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
+        ss.forEach(function(s){ html+='<div class="std">'+(window.GMAP?GMAP.codeHtml(/الأولية/.test(mname(sel,mid))?'phc':'hospital',s):'<b>'+esc(s.code)+'</b>')+' '+(s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(s.text_ar||'')+'</div></div>'; });
         html+='</div></details>';
       });
       html+='</div></details>';
