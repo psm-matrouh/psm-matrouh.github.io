@@ -183,7 +183,7 @@ show(`<h2>مستشفيات مطروح · زيارة مسؤول جهار المف
 const SB_URL="https://xqmkrqonnjvspljbupbs.supabase.co",SB_KEY="sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_",GAME_RPC=SB_URL+"/rest/v1/rpc/submit_game_result";
 let ATT="";try{ATT=crypto.randomUUID()}catch(e){ATT="g"+Date.now().toString(36)}
 function loadSb(){return new Promise(function(res,rej){if(window.supabase)return res(window.supabase);var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=function(){res(window.supabase)};s.onerror=function(){rej(new Error("cdn"))};document.head.appendChild(s)})}
-let recDone=false;
+const D=function(s){return decodeURIComponent(escape(atob(s)))};let recDone=false;
 async function record(n,m,pc){
  if(recDone)return;if(!U.fac){if($("stdb"))$("stdb").textContent=D("2YTZhSDYqtmP2LPYrNmO2ZHZhCDZhtiq2YrYrNiq2YMg2YHZiiDYp9mE2YbYuNin2YU6INmE2YUg2YrZj9iu2KrYsSDYp9mE2YXYs9iq2LTZgdmJLiDYp9iu2KrYsSDYp9mE2YXYs9iq2LTZgdmJINmF2YYg2YLYp9im2YXYqSDYp9mE2LLZitin2LHYqSDYq9mFINij2LnYryDYp9mE2YXYrdin2YjZhNipLg==");return}recDone=true;
  const st2=t=>{if($("stdb"))$("stdb").textContent=t};
