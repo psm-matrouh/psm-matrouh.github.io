@@ -1516,9 +1516,22 @@ PAGES.tests=async function(){
   PAGES.tests();window.scrollTo(0,0);
  });
  document.querySelectorAll('#main button[data-del]').forEach(b=>b.onclick=async()=>{
-  if(!confirm('حذف الاختبار '+b.dataset.dc+' نهائيًا؟ رابط الاختبار هيقف، لكن النتائج المسجلة السابقة هتفضل محفوظة وتظهر في تبويب النتائج.'))return;
-  const r=await sb.from('test_defs').delete().eq('id',b.dataset.del).select('id');
-  st.msg=(r.error||!r.data||!r.data.length)?('تعذر الحذف'+(r.error?': '+r.error.message:'')):'تم حذف الاختبار ✔ (النتائج السابقة محفوظة)';PAGES.tests();
+  const cd=b.dataset.dc,did=b.dataset.del;
+  const ac=await sb.from('test_results').select('*',{count:'exact',head:true}).eq('def_code',cd);
+  const an=(ac&&ac.count)||0;
+  if(an>0){
+   if(confirm('الاختبار '+cd+' عليه '+an+' نتيجة مسجلة.\n\n«موافق» = إيقاف الاختبار (المقترح): يتوقف عن استقبال إجابات جديدة، ونتائجه تفضل ظاهرة باسمها.\n«إلغاء» = خيارات أخرى، ومنها الحذف النهائي.')){
+    const r2=await sb.from('test_defs').update({active:false}).eq('id',did).select('id');
+    st.msg=(r2.error||!r2.data||!r2.data.length)?('تعذر الإيقاف'+(r2.error?': '+r2.error.message:'')):('تم إيقاف الاختبار ✔ — '+an+' نتيجة محفوظة كما هي');
+    PAGES.tests();return;
+   }
+   if(!confirm('حذف الاختبار '+cd+' نهائيًا؟ النتائج المسجلة هتفضل محفوظة وتظهر في تبويب النتائج باسم «اختبار محذوف — '+cd+'».'))return;
+  }else{
+   if(!confirm('حذف الاختبار '+cd+' نهائيًا؟ لا توجد نتائج مسجلة عليه، ورابط الاختبار هيقف.'))return;
+  }
+  const r=await sb.from('test_defs').delete().eq('id',did).select('id');
+  st.msg=(r.error||!r.data||!r.data.length)?('تعذر الحذف'+(r.error?': '+r.error.message:'')):('تم حذف الاختبار ✔'+(an>0?' — النتائج السابقة محفوظة وتظهر باسم «اختبار محذوف»':''));
+  PAGES.tests();
  });
 
  document.querySelectorAll('#main button[data-qr]').forEach(b=>b.onclick=async()=>{
