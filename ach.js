@@ -83,7 +83,7 @@ if(typeof me!=='undefined'&&me)buildNav();
      if(LOADED)return;
      LOADED=true;
      var s=document.createElement('script'); s.src='ask.js?v='+Date.now();
-     s.onload=function(){try{if(window.__askOpen)window.__askOpen();}catch(e){}};
+     s.onload=function(){try{if(window.__askOpen){window.__askOpen();}else{LOADED=false;}}catch(e){LOADED=false;}};
      s.onerror=function(){LOADED=false;};
      document.body.appendChild(s);
     }catch(e){}
