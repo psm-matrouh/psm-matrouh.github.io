@@ -2180,10 +2180,10 @@ document.addEventListener('click',function(ev){
    return '<tr><td class="c">'+arN(idx)+'</td><td>'+esc2(r.person_name||'')+'</td><td>'+esc2(r.job_title||'—')+'</td><td>'+esc2(r.facility||'—')+'</td><td class="c">'+esc2(fmtDT(r.checked_in_at))+'</td></tr>';
   }).join('');
   if(!trs)trs='<tr><td colspan="5" class="c">لم يسجّل أحد الحضور بعد.</td></tr>';
-  var body='<table class="attp-tbl"><thead><tr><th class="c" style="width:34px">م</th><th>الاسم</th><th style="width:150px">الوظيفة</th><th style="width:170px">المنشأة</th><th style="width:120px">وقت التسجيل</th></tr></thead><tbody>'+trs+'</tbody></table>';
+  var body='<table class="attp-tbl"><thead><tr><th class="c" style="width:34px">م</th><th>الاسم</th><th style="width:140px">الوظيفة</th><th style="width:190px">المنشأة</th><th style="width:150px">وقت التسجيل</th></tr></thead><tbody>'+trs+'</tbody></table>';
   var ft='<div class="attp-sg"><div><b>مسؤول التدريب</b><div class="attp-ln">التوقيع: ....................</div></div><div><b>مدير إدارة سلامة المرضى</b><div class="attp-ln">التوقيع: ....................</div></div></div>'+
    '<div class="attp-ft"><span>صفحة '+arN(pageNo)+' من '+arN(pages)+'</span><span>تم التوليد: '+esc2(fmtDT(new Date().toISOString()))+'</span></div>';
-  return head+top+'<div class="attp-grow"></div>'+body+ft;
+  return head+top+body+'<div class="attp-grow"></div>'+ft;
  }
  var ATTP_CSS='.attp-pg{width:794px;height:1123px;background:#fff;color:#12233d;font-family:Tahoma,Arial,sans-serif;padding:26px 28px 16px;box-sizing:border-box;display:flex;flex-direction:column;direction:rtl;overflow:hidden}'+
   '.attp-hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px}'+
@@ -2204,7 +2204,7 @@ document.addEventListener('click',function(ev){
   '.attp-tbl th{background:#0f3270;color:#fff;padding:8px 6px;font-size:12.5px;border:1px solid #0f3270}'+
   '.attp-tbl td{padding:7px 6px;border-bottom:1px solid #e3ebf7;border-inline:1px solid #eef3fb}'+
   '.attp-tbl tbody tr:nth-child(even) td{background:#f6f9fe}'+
-  '.attp-tbl td.c,.attp-tbl th.c{text-align:center}'+
+  '.attp-tbl td.c,.attp-tbl th.c{text-align:center}.attp-tbl td.c{white-space:nowrap}'+
   '.attp-sg{display:flex;justify-content:space-between;gap:40px;margin-top:22px;font-size:13px}'+
   '.attp-sg>div{flex:1;text-align:center}'+
   '.attp-ln{color:#6b7a99;margin-top:6px;font-size:12px}'+
