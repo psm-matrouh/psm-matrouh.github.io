@@ -2142,11 +2142,19 @@ document.addEventListener('click',function(ev){
  function arN(n){try{return Number(n).toLocaleString('ar-EG')}catch(e){return String(n)}}
  function arDay(sd){try{var d=new Date(String(sd)+'T00:00:00');return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return sd}}
  function arTime(tm){try{var p=String(tm).split(':');var h=+p[0],m=+p[1];var h12=h%12;if(h12===0)h12=12;return arN(h12)+':'+arN((m<10?'0':'')+m)+' '+(h<12?'صباحاً':'مساءً')}catch(e){return tm}}
- function attPagesHtml(rows,det,pageNo,pages){
+ var __attLogos=null;
+ async function attLogos(){
+  if(__attLogos)return __attLogos;
+  var b2u=function(b){if(!b||!b.length)return '';var s='';for(var i=0;i<b.length;i+=8192){s+=String.fromCharCode.apply(null,b.subarray(i,Math.min(b.length,i+8192)))}try{return 'data:image/jpeg;base64,'+btoa(s)}catch(e){return ''}};
+  var o={l1:'',l2:''};
+  try{var PX=window.PSM_XLSX;if(PX&&PX.tbx){var tb=await PX.tbx('t','كشف حضور','all');o.l1=b2u(tb.logo);o.l2=b2u(tb.logo2)}}catch(e){}
+  __attLogos=o;return o;
+ }
+ function attPagesHtml(rows,det,pageNo,pages,logos){
   var base=baseUrl();
   var topic=esc2(det.topic||'محاضرة');
   var sd=String(det.session_date||'').slice(0,10), tm=det.session_time||'', trainer=(det.trainer||'').trim();
-  var head='<div class="attp-hd"><img class="attp-lg" src="'+base+'logo.jpg" alt=""><div class="attp-ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img class="attp-lg" src="data:image/jpeg;base64,'+DIR_LOGO_B64+'" alt=""></div>';
+  var head='<div class="attp-hd"><img class="attp-lg" src="'+((logos&&logos.l1)||(base+'logo.jpg'))+'" alt=""><div class="attp-ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img class="attp-lg" src="'+((logos&&logos.l2)||'')+'" alt=""></div>';
   var top='';
   if(pageNo===1){
    var f=rows.length?fmtDT(rows[0].checked_in_at):'—', l=rows.length?fmtDT(rows[rows.length-1].checked_in_at):'—';
@@ -2206,12 +2214,13 @@ document.addEventListener('click',function(ev){
   try{
    if(typeof loadPdfLibs!=='function')throw new Error('pdf libs');
    await loadPdfLibs();
+   var lg=await attLogos();
    var topic=det.topic||'محاضرة';
    var per1=12,perN=20;
    var pages=1+Math.max(0,Math.ceil((rows.length-per1)/perN));
    host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;z-index:-1';
    var st=document.createElement('style');st.textContent=ATTP_CSS;host.appendChild(st);
-   for(var k=1;k<=pages;k++){var dv=document.createElement('div');dv.className='attp-pg';dv.innerHTML=attPagesHtml(rows,det,k,pages);host.appendChild(dv)}
+   for(var k=1;k<=pages;k++){var dv=document.createElement('div');dv.className='attp-pg';dv.innerHTML=attPagesHtml(rows,det,k,pages,lg);host.appendChild(dv)}
    document.body.appendChild(host);
    var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
    var els=host.querySelectorAll('.attp-pg');
