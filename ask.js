@@ -162,7 +162,9 @@ async function ask(){
 
 /* ---------- exports ---------- */
 function exportPdf(){
- const w=window.open('','_blank');
+ let w=null;
+ try{w=window.open('','_blank');}catch(e){w=null;}
+ if(!w){stat('المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة لهذا الموقع وجرب تاني.');return;}
  const badge=ov.querySelector('#askBadge').textContent;
  const body=ov.querySelector('#askText').textContent;
  const links=ov.querySelector('#askLinks').innerHTML;
