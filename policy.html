@@ -139,7 +139,7 @@ q('#pf').onchange=async function(){
  if(f.size>15*1048576){msg(m,'bad','الملف كبير. الحد 15 ميجا.');return}
  msg(m,'info','جارٍ قراءة الملف…');
  try{var t=await extract(f);
-  if((t||'').replace(/\s/g,'').length<150){msg(m,'bad','مقدرتش أقرا نص كفاية من الملف. غالباً صور أو ممسوح ضوئياً. الصق النص أو ارفعه Word.');setPolicy('');return}
+  if((t||'').replace(/\s/g,'').length<150){msg(m,'bad','مقدرتش أقرأ نص كفاية من الملف. غالباً صور أو ممسوح ضوئياً. الصق النص أو ارفعه Word.');setPolicy('');return}
   q('#pt').value=t;setPolicy(t);if(!q('#pn').value)q('#pn').value=f.name.replace(/\.[^.]+$/,'');
   msg(m,'ok','تمت قراءة '+ar(t.length)+' حرف من الملف. راجع النص بالأسفل.');
  }catch(e){msg(m,'bad','حصلت مشكلة في قراءة الملف. جرّب الصق النص.')}
@@ -232,4 +232,4 @@ if(/[?&]demo=1/.test(location.search)){q('#demo').style.display='block';q('#demo
   q('#stdl').insertAdjacentHTML('beforebegin','<div class="msg ok" style="display:block">فهرس المعايير جاهز: '+ar(IDX.length)+' معيار.</div>')}
  catch(e){q('#stdl').innerHTML='<div class="msg bad" style="display:block">مقدرتش أحمّل فهرس المعايير. ارجع وسجّل دخول تاني.</div>'}
 })();
-</script>
+  </script>
