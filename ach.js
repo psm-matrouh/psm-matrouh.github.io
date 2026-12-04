@@ -416,3 +416,22 @@ if(typeof me!=='undefined'&&me)buildNav();
   st.textContent='body:has(#gms:focus) #askFab,body:has(#gms:active) #askFab{display:none!important;visibility:hidden!important}';
   document.head.appendChild(st);
 })();
+
+
+/* ---- library selector polish v6: pill stays hidden while the list is open ---- */
+(function(){
+  var t=null;
+  function hide(on){
+    var f=document.getElementById('askFab'); if(!f)return;
+    if(on){ f.style.visibility='hidden'; f.setAttribute('data-libhidden','1'); }
+    else if(f.getAttribute('data-libhidden')==='1'){ f.style.visibility=''; f.removeAttribute('data-libhidden'); }
+  }
+  function arm(ms){ clearTimeout(t); t=setTimeout(function(){hide(false);}, ms); }
+  function onSel(e){ return e && e.target && e.target.id==='gms'; }
+  document.addEventListener('pointerdown', function(e){ if(onSel(e)){ hide(true); arm(12000); } else { hide(false); } }, true);
+  document.addEventListener('mousedown', function(e){ if(onSel(e)){ hide(true); arm(12000); } }, true);
+  document.addEventListener('focusin', function(e){ if(onSel(e)){ hide(true); arm(12000); } }, true);
+  document.addEventListener('focusout', function(e){ if(onSel(e)){ hide(true); arm(12000); } }, true);
+  document.addEventListener('click', function(e){ if(onSel(e)){ hide(true); arm(12000); } }, true);
+  document.addEventListener('change', function(e){ if(onSel(e)){ arm(400); } }, true);
+})();
