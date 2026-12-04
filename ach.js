@@ -509,3 +509,17 @@ if(typeof me!=='undefined'&&me)buildNav();
   document.addEventListener('focusout', function(e){ if(e.target&&e.target.id==='gms') arm(1500); }, true);
   setInterval(function(){ if(!held){ var f=fab(); if(f && f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); } } }, 250);
 })();
+
+/* ---- phone tables v10: tests/SAT tables scroll sideways instead of squashing ---- */
+(function(){
+  if(document.getElementById('psmTableCss')) return;
+  var st=document.createElement('style'); st.id='psmTableCss';
+  st.textContent=[
+    '.card.tc table.t{min-width:860px;table-layout:auto}',
+    '.card.tc table.t th,.card.tc table.t td{white-space:nowrap;text-overflow:ellipsis}',
+    '.card.tc table.t th:nth-child(2),.card.tc table.t td:nth-child(2){white-space:normal;min-width:230px;max-width:340px;line-height:1.6}',
+    '.card.tc table.t th:first-child,.card.tc table.t td:first-child{min-width:120px}',
+    '.card.tc{overflow-x:auto;-webkit-overflow-scrolling:touch}'
+  ].join(String.fromCharCode(10));
+  document.head.appendChild(st);
+})();
