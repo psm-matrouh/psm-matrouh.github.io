@@ -125,8 +125,12 @@ table.t tr:last-child td{border:0}
  #top,#bot{left:0;width:100%}
  #game:before{display:none}
 }
+#xout{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:10px;z-index:30;width:40px;height:40px;border-radius:50%;background:rgba(5,13,24,.85);border:1.5px solid rgba(212,175,55,.75);color:#F0D27A;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.45);padding:0}
+#xout:active{transform:scale(.93)}
+#top{padding-left:58px}
 </style></head><body>
 <div id="app"></div>
+<button id="xout" aria-label="خروج" title="خروج">✕</button>
 <div id="game"><div id="stage"><img id="pic" alt="" draggable="false"><div id="layer"></div></div><aside id="side"><div class="br">اكتشف الخطأ<small>سلامة المرضى · إدارة سلامة المرضى بمطروح</small></div></aside>
 <div id="top"><div class="rn" id="gn"></div><span class="pill" id="gp"></span><span class="pill t" id="gt"></span></div>
 <div id="bot"><span class="hint" id="ghint"></span><button class="bt d" id="gfin">انتهيت من الغرفة</button></div></div>
@@ -359,4 +363,22 @@ document.getElementById("gfin").addEventListener("click",()=>{if(!busy&&!documen
 window.__spot={jump:n=>{ri=n;room()},state:()=>({ri:ri,found:found.slice(),res:res}),show:()=>{const L=$("layer");L.querySelectorAll(".mk").forEach(m=>m.remove());ROOMS[ri].s.forEach((s,i)=>{const m=document.createElement("div");m.className="mk m";m.style.left=s[0]+"%";m.style.top=s[1]+"%";m.innerHTML="<b>"+(i+1)+"</b>";L.appendChild(m)});return ROOMS[ri].s.length}};
 intro();
 
-</script></body></html>
+</script>
+<script>
+(function(){
+ try{
+  var stnd=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  var fromApp=false;try{fromApp=!!sessionStorage.getItem("psmGameNav")}catch(e){}
+  var ref=document.referrer||"";
+  if(stnd&&!fromApp&&ref.indexOf(location.host)<0){location.replace("quality.html");return}
+ }catch(e){}
+ var x=document.getElementById("xout");
+ if(x)x.onclick=function(){
+  var g=document.getElementById("game"),e=document.getElementById("endp");
+  var running=g&&g.style.display!=="none"&&e&&!e.classList.contains("on");
+  if(running&&!confirm("هل تريد الخروج من الجولة؟ لن تُحسب نتيجتك."))return;
+  location.href="quality.html";
+ };
+})();
+</script>
+</body></html>
