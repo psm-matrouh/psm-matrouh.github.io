@@ -196,10 +196,11 @@ async function ask(){
   const ctx=q?retrieve(q):[];
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token'))||{}).access_token;
+  const sent=q;qEl.value='';
   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'ask',token:tok,q,ctx,file})});
   const j=await r.json();
   stat('');
-  if(!j.ok){clearTimeout(ackT);stat('');txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
+  if(!j.ok){clearTimeout(ackT);stat('');qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
   txt.textContent=j.answer||'';
   links.style.display='none'; links.innerHTML='';
@@ -214,7 +215,7 @@ async function ask(){
    txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
   }
   ans.style.display='flex';
- }catch(e){stat('مش قادر أرد دلوقتي، جرّب تاني بعد شوية');}
+ }catch(e){qEl.value=sent;stat('مش قادر أرد دلوقتي، جرّب تاني بعد شوية');}
  finally{clearTimeout(ackT);think.style.display='none';}
 }
 
