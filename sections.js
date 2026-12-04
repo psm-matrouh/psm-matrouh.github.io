@@ -1473,15 +1473,18 @@ PAGES.tests=async function(){
  });
  document.querySelectorAll('#main button[data-gf]').forEach(b=>b.onclick=async()=>{
   if(!isSuper())return;const d=D.find(x=>x.id===b.dataset.gf);if(!d)return;
-  if(d.form_url&&!confirm('يوجد Google Form مرتبط بهذا الاختبار. فتحه؟'))return;
-  if(d.form_url){window.open(d.form_url,'_blank');return}
-  const ein=document.querySelector('#main input[data-fe="'+d.id+'"]');const em=((ein&&ein.value)||d.editor_email||'').trim();if(!em){st.msg='اكتب إيميل المحرر في خانة «إيميل المحرر» جنب رابط الفورم الأول، بعدين اضغط رفع';PAGES.tests();return}
+  let lastEm='';try{lastEm=localStorage.getItem('psmGfEmail')||''}catch(e){}
+  const em0=String(d.editor_email||lastEm||'').trim();
+  const em=String(window.prompt('ضع الإيميل اللي عايز تشارك عليه الامتحان على Google Form:',em0)||'').trim();
+  if(!em)return;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){st.msg='الإيميل غير صحيح: '+em;PAGES.tests();return}
+  try{localStorage.setItem('psmGfEmail',em)}catch(e){}
   b.disabled=true;b.textContent='جارٍ الإنشاء…';
   const call=async()=>{const ss=await sb.auth.getSession();const tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;
    const r=await fetch('https://script.google.com/macros/s/AKfycbyvL3XAqWdLwaBfKJbCjlBo4wbNRIcjnD_CrujhDC8gAZgWZ4oqjBmUJMH57gGCGbU2GQ/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tk,code:d.code,editor:em})});return r.json()};
   let j;try{j=await call();if(j&&j.e==='auth'){await sb.auth.refreshSession();j=await call()}}catch(e){j={ok:false,e:'net'}}
-  if(j&&j.ok){await sb.from('test_defs').update({form_url:j.url,editor_email:em}).eq('id',d.id);st.msg=(j.existing?'الفورم موجود بالفعل وتمت إضافة المحرر: ':'تم إنشاء الفورم: ')+j.url}
-  else st.msg='تعذر إنشاء الفورم ('+((j&&(j.e||j.m))||'?')+')';
+  if(j&&j.ok){await sb.from('test_defs').update({form_url:j.url,editor_email:em}).eq('id',d.id);st.msg=(j.existing?'تمت إضافة المحرر '+em+' للفورم: ':'تم إنشاء الفورم ومشاركته مع '+em+': ')+j.url}
+  else{const ec=(j&&(j.e||j.m))||'?';const emsg=ec==='noq'?'الاختبار ليس فيه أسئلة، أضف الأسئلة الأول':(ec==='auth'?'انتهت الجلسة، سجّل الدخول من جديد':(ec==='net'?'تعذر الاتصال بجوجل، جرّب تاني':'تعذر إنشاء الفورم ('+ec+')'));st.msg=emsg}
   PAGES.tests();
  });
  document.querySelectorAll('#main button[data-sw]').forEach(b=>b.onclick=async()=>{
