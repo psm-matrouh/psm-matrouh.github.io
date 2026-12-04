@@ -185,7 +185,7 @@ async function ask(){
  qb.textContent=q||'سؤال في الملف المرفق';
  qb.style.display='block';
  badge.style.display='none'; links.style.display='none'; links.innerHTML='';
- txt.textContent='ثانية واحدة، بدور في كتب جهار…';
+ txt.textContent='ثانية واحدة…';
  ans.style.display='flex';
  const think=ov.querySelector('#askThink');
  const thinkTxt=ov.querySelector('#askThinkTxt');
@@ -193,7 +193,7 @@ async function ask(){
  const ackT=setTimeout(()=>{think.style.display='flex';},700);
  try{
   await loadIdx(stat);
-  stat('بدور في الكتب…'); thinkTxt.textContent='بدور في كتب جهار…';
+  stat('ثانية واحدة…'); thinkTxt.textContent='بفكر…';
   const ctx=q?retrieve(q):[];
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token'))||{}).access_token;
