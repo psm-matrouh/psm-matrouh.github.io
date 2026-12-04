@@ -470,8 +470,7 @@ async function permToggle(uid,key,el){
 }
 function buildNav(){
   const items=NAV.filter(n=>n[3]()&&modAllowed(n[0]));
-  $('#nav').innerHTML=items.map(n=>`<a data-r="${n[0]}"><i>${n[1]}</i>${n[2]}</a>`).join('')+
-   `<a class="soon"><i>🚧</i>وحدات قادمة</a>`;
+  $('#nav').innerHTML=items.map(n=>`<a data-r="${n[0]}"><i>${n[1]}</i>${n[2]}</a>`).join('');
   const mob=items.filter(n=>MOBILE.includes(n[0])).slice(0,4);
   $('#bot').innerHTML=mob.map(n=>`<a data-r="${n[0]}"><i>${n[1]}</i>${n[2].replace('مكتبة معايير ','')}</a>`).join('')+`<a data-r="more"><i>☰</i>المزيد</a>`;
   $('#who').innerHTML=`<b>${esc(me.full_name)}</b><br>${ROLES[me.role]}${me.facility_id?'<br>'+esc(facName(me.facility_id)):''}<br><button class="btn sm ghost" style="margin-top:8px" onclick="logout()">خروج</button>`;
@@ -1759,7 +1758,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261204r';
+  sc.src='sections.js?v=20261204t';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
