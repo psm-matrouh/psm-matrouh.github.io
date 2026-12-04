@@ -16,7 +16,7 @@ let IDX=null;
 async function loadIdx(st){
  if(IDX)return IDX.length;
  try{const c=sessionStorage.getItem('askIdxV2');if(c){IDX=JSON.parse(c);return IDX.length;}}catch(e){}
- st('بيجهز مكتبة جهار…');
+ st('ثانية واحدة…');
  const r=await sb.from('gahar_chapters').select('id,code,name_ar,gahar_standards(id,code,text_ar,intent_ar,gahar_measurable_elements(code,text_ar))').eq('manual_id',MANUAL);
  const chs=r.data||[]; const all=[];
  chs.forEach(c=>{(c.gahar_standards||[]).forEach(s=>{s._els=s.gahar_measurable_elements||[];s._ch=c.name_ar||'';all.push(s);})});
@@ -177,6 +177,10 @@ const ASK_URL='https://script.google.com/macros/s/AKfycbyvL3XAqWdLwaBfKJbCjlBo4w
 async function ask(){
  const qEl=ov.querySelector('#askQ');
  const q=qEl.value.trim();
+
+
+
+
  const file=window.__askFile||null;
  if(!q&&!file){stat('اكتب سؤال أو ارفق صورة الأول');return;}
  const ans=ov.querySelector('#askAns');
