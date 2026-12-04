@@ -924,13 +924,14 @@ async games(){
  const list=Object.values(by).sort((a,b)=>b.best-a.best||String(a.player).localeCompare(String(b.player),'ar'));
  const th2='style="padding:6px 8px;background:#0f3270;color:#fff;text-align:center"',td2='style="padding:6px 8px;border-bottom:1px solid #e3e9f3;text-align:center"';
  
- return '<div style="overflow:auto;padding-bottom:6px"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th '+th2+'>#</th><th '+th2+'>اللاعب</th>'+(hq?'<th '+th2+'>المستشفى</th>':'')+gk.map(k=>'<th '+th2+'>'+GNAME[k]+'</th>').join('')+'<th '+th2+'>أفضل نتيجة</th><th '+th2+'>عدد الأخطاء</th><th '+th2+'>آخر لعب</th></tr>'+
+ const mob=innerWidth<700;
+ return '<div style="overflow:auto;padding-bottom:6px"><table style="width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap"><tr><th '+th2+'>#</th><th '+th2+'>اللاعب</th>'+(hq&&!mob?'<th '+th2+'>المستشفى</th>':'')+gk.map(k=>'<th '+th2+'>'+GNAME[k]+'</th>').join('')+(mob?'':'<th '+th2+'>أفضل نتيجة</th>')+'<th '+th2+'>عدد الأخطاء</th>'+(mob?'':'<th '+th2+'>آخر لعب</th>')+'</tr>'+
   list.map((o,i)=>{const eid='gme_'+i;const errs=Object.values(o.errs).sort((a,b)=>b.n-a.n);
-   return '<tr><td '+td2+'>'+(i+1)+'</td><td '+td2+'><a href="#" onclick="var t=document.getElementById(\''+eid+'\');t.style.display=t.style.display===\'none\'?\'table-row\':\'none\';return false" style="color:#1b4fa3;font-weight:700;text-decoration:underline;cursor:pointer">'+esc(o.player)+'</a></td>'+
-    (hq?'<td '+td2+'>'+esc(facName(o.fac))+'</td>':'')+
+   return '<tr><td '+td2+'>'+(i+1)+'</td><td '+td2+'><a href="#" onclick="var t=document.getElementById(\''+eid+'\');t.style.display=t.style.display===\'none\'?\'table-row\':\'none\';return false" style="color:#1b4fa3;font-weight:700;text-decoration:underline;cursor:pointer">'+esc(o.player)+'</a>'+(mob&&hq?'<div style="font-size:11px;color:#889;font-weight:400;white-space:normal;max-width:130px">'+esc(facName(o.fac))+'</div>':'')+'</td>'+
+    (hq&&!mob?'<td '+td2+'>'+esc(facName(o.fac))+'</td>':'')+
     gk.map(k=>{const g=o.games[k];return '<td '+td2+'>'+(g?(g.best+'% <span style="color:#889">('+g.n+')</span>'):'—')+'</td>'}).join('')+
-    '<td '+td2+'>'+o.best+'%</td><td '+td2+'>'+errs.length+'</td><td '+td2+'>'+String(o.last||'').slice(0,10)+'</td></tr>'+
-    '<tr id="'+eid+'" style="display:none;background:#f7f9fd"><td colspan="'+(4+gk.length+(hq?1:0))+'" style="padding:10px 14px;text-align:right">'+
+    (mob?'':'<td '+td2+'>'+o.best+'%</td>')+'<td '+td2+'>'+errs.length+'</td>'+(mob?'':'<td '+td2+'>'+String(o.last||'').slice(0,10)+'</td>')+'</tr>'+
+    '<tr id="'+eid+'" style="display:none;background:#f7f9fd"><td colspan="'+(mob?(3+gk.length):(4+gk.length+(hq?1:0)))+'" style="padding:10px 14px;text-align:right">'+
      (errs.length?'<b style="color:#0f3270">الأخطاء التي فاتت '+esc(o.player)+':</b><ul style="margin:6px 18px 0 0;padding:0;line-height:1.9">'+errs.map(m=>'<li>'+esc(m.e[1])+' <span style="color:#889">('+esc(m.e[0])+' · '+esc(m.e[2])+')</span>'+(m.n>1?' ×'+m.n:'')+'</li>').join('')+'</ul>':'<span style="color:#889">لم يفته أي خطأ.</span>')+
     '</td></tr>';
   }).join('')+'</table></div><div class="mu" style="font-size:12px;margin-top:6px">اضغط على اسم اللاعب لعرض الأخطاء التي فاتته. بين القوسين عدد المحاولات.</div>';
