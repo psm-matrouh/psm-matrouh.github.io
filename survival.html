@@ -106,7 +106,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .flash.on{animation:fl .7s ease-out}
 .flash.big{background:radial-gradient(circle at 50% 45%,rgba(255,248,200,.98),rgba(240,210,122,.6) 55%,rgba(212,175,55,0) 85%);animation:fl 1s ease-out}
 @keyframes fl{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
-.lvl{position:fixed;left:0;right:0;top:34%;z-index:10;text-align:center;font-size:26px;font-weight:bold;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none;opacity:0}
+.lvl{position:fixed;left:50%;top:92px;margin-left:-90px;width:180px;z-index:10;text-align:center;font-size:20px;font-weight:bold;color:#10253E;padding:9px 0;border-radius:999px;background:linear-gradient(180deg,#F0D27A,#D4AF37);box-shadow:0 8px 22px rgba(0,0,0,.45);pointer-events:none;opacity:0}
 .lvl.on{animation:lv 1.2s ease-out}
 @keyframes lv{0%{opacity:0;transform:scale(.8)}20%{opacity:1;transform:scale(1.08)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
 /* ---- end ---- */
@@ -354,7 +354,7 @@ function finish(){
  st.phase="end";cancelAnimationFrame(raf);
  var safe=safeOf(st.reached),win=st.reached>=15,good=safe>=10;
  var best=+(ls("psm_sv_best")||0);if(safe>best){best=safe;ls("psm_sv_best",String(best))}
- $("eimg").innerHTML="";var im=document.createElement("img");im.alt="";im.src=good?"sn/26-win.webp":"sn/31-lose.webp";$("eimg").appendChild(im);
+ var im=$("eimg");im.style.animation="none";void im.offsetWidth;im.style.animation="";im.src=good?"sn/26-win.webp":"sn/31-lose.webp";
  $("eh").textContent=win?"كسبت التحدي!":good?"جولة قوية!":st.reached>=5?"انتهت الجولة":"انتهت الجولة";
  $("es").textContent=win?"جاوبت على ١٥ سؤال صح":(st.phase==="end"&&st.timeout?"الوقت خلص في السؤال "+ar(st.reached+1):"وقفت عند السؤال "+ar(st.reached+1));
  $("er").textContent=ar(st.reached);$("ep").innerHTML=ar(ptsOf(safe))+" <em>نقطة</em>";
