@@ -452,3 +452,19 @@ if(typeof me!=='undefined'&&me)buildNav();
   document.addEventListener('resize',place);
   setTimeout(place,500);
 })();
+
+/* ---- library selector polish v8: no ask pill anywhere on the library screen ---- */
+(function(){
+  function tick(){
+    var f=document.getElementById('askFab'); if(!f) return;
+    var gq=document.getElementById('gq'); var on=false;
+    if(gq){ var r=gq.getBoundingClientRect(); var cs=getComputedStyle(gq);
+      on = cs.display!=='none' && cs.visibility!=='hidden' && r.width>0 && r.bottom>0 && r.top<innerHeight; }
+    if(on){ if(f.getAttribute('data-libhide')!=='1'){ f.style.display='none'; f.setAttribute('data-libhide','1'); } }
+    else if(f.getAttribute('data-libhide')==='1'){ f.style.display=''; f.removeAttribute('data-libhide'); }
+  }
+  setInterval(tick,300);
+  document.addEventListener('scroll',tick,true);
+  document.addEventListener('resize',tick);
+  setTimeout(tick,400);
+})();
