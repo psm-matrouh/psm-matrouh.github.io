@@ -59,7 +59,7 @@ textarea{min-height:130px;resize:vertical;line-height:1.7}
    <h2><span class="step">٣</span>المراجعة والتقرير</h2>
    <div class="hint">بعد المراجعة بيتجهز تقرير PDF بالقالب المعتمد: نسبة التطابق، الفروق لكل معيار، وخطة التصحيح حسب الأولوية.</div>
    <button class="btn" id="go" disabled>ابدأ المراجعة</button>
-   <div class="msg info" id="gm" style="display:block">المراجعة الآلية بتتفعّل في الخطوة الجاية. لحد دلوقتي الرفع واختيار المعايير وقالب التقرير جاهزين.</div>
+   <div class="msg info" id="gm" style="display:block">ارفع السياسة، اختار المعايير، واضغط ابدأ المراجعة. التقرير بيتفتح في تبويب جديد جاهز للطباعة أو الحفظ PDF.</div>
    <button class="btn ghost" id="demo" style="display:none">معاينة القالب بنموذج تجريبي</button>
   </div>
  </div>
@@ -177,7 +177,7 @@ q('#sug').onclick=function(){
 };
 /* ---- review (step 3) ---- */
 var ASK_URL='https://script.google.com/macros/s/AKfycbyvL3XAqWdLwaBfKJbCjlBo4wbNRIcjnD_CrujhDC8gAZgWZ4oqjBmUJMH57gGCGbU2GQ/exec';
-var GO_ON=false,RUNNING=false;
+var GO_ON=true,RUNNING=false;
 function goAllowed(){return GO_ON||/[?&]go=1/.test(location.search)}
 function chunksOf(t){var out=[];t.split(/\n+/).forEach(function(p){p=p.trim();if(!p)return;while(p.length>600){var k=p.lastIndexOf(' ',600);if(k<200)k=600;out.push(p.slice(0,k));p=p.slice(k).trim()}if(p.length>=25)out.push(p)});return out}
 function pickPassages(chunks,s){
