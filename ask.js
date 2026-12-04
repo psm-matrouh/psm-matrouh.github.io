@@ -14,22 +14,15 @@ const MANUAL='1840dcea-feab-4acd-b0d9-a3a76b7229a4'; /* دليل معايير ا
 let IDX=null;
 async function loadIdx(st){
  if(IDX)return IDX.length;
+ try{const c=sessionStorage.getItem('askIdxV2');if(c){IDX=JSON.parse(c);return IDX.length;}}catch(e){}
  st('بيجهز مكتبة جهار…');
- const ch=await sb.from('gahar_chapters').select('id,code,name_ar').eq('manual_id',MANUAL);
- const chs=ch.data||[]; const cmap={}; chs.forEach(c=>cmap[c.id]=c);
- let all=[];
- for(let i=0;i<chs.length;i+=20){
-  const r=await sb.from('gahar_standards').select('id,chapter_id,code,text_ar,intent_ar').in('chapter_id',chs.slice(i,i+20).map(c=>c.id));
-  all=all.concat(r.data||[]);
- }
- const EL=[];
- for(let i=0;i<all.length;i+=60){
-  const er=await sb.from('gahar_measurable_elements').select('standard_id,code,text_ar').in('standard_id',all.slice(i,i+60).map(s=>s.id));
-  (er.data||[]).forEach(e=>EL.push(e));
- }
- const byStd={}; EL.forEach(e=>{(byStd[e.standard_id]=byStd[e.standard_id]||[]).push(e)});
- all.forEach(s=>{s._els=byStd[s.id]||[];s._n=normAr((s.code||'')+' '+(cmap[s.chapter_id]?(cmap[s.chapter_id].name_ar||''):'')+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(e=>e.text_ar).join(' '));});
- IDX=all; return all.length;
+ const r=await sb.from('gahar_chapters').select('id,code,name_ar,gahar_standards(id,code,text_ar,intent_ar,gahar_measurable_elements(code,text_ar))').eq('manual_id',MANUAL);
+ const chs=r.data||[]; const all=[];
+ chs.forEach(c=>{(c.gahar_standards||[]).forEach(s=>{s._els=s.gahar_measurable_elements||[];s._ch=c.name_ar||'';all.push(s);})});
+ all.forEach(s=>{s._n=normAr((s.code||'')+' '+s._ch+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(e=>e.text_ar).join(' '));delete s.gahar_measurable_elements;});
+ IDX=all;
+ try{sessionStorage.setItem('askIdxV2',JSON.stringify(all));}catch(e){}
+ return all.length;
 }
 function retrieve(q,k){
  const nq=normAr(q);
@@ -44,44 +37,78 @@ function retrieve(q,k){
   return{s,sc};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,k||10)
  .map(x=>{
-  const mels=(x.s._els||[]).filter(e=>{const ne=normAr(e.text_ar);return toks.some(t=>ne.includes(t))}).slice(0,4);
-  const elTxt=mels.length?'\nعناصر القياس:\n'+mels.map(e=>'- '+e.text_ar).join('\n'):'';
-  return{code:x.s.code,text:(String(x.s.text_ar||'')+'\nالقصد: '+String(x.s.intent_ar||'')+elTxt).slice(0,1400)};
+  const codeHit=codeM.some(c=>normc(x.s.code)===normc(c));
+  let mels;
+  if(codeHit){mels=(x.s._els||[]).slice(0,8);}
+  else{
+   mels=(x.s._els||[]).filter(e=>{const ne=normAr(e.text_ar);return toks.some(t=>ne.includes(t))}).slice(0,6);
+   if(!mels.length)mels=(x.s._els||[]).slice(0,6);
+  }
+  const elTxt=mels.length?'\nعناصر القياس المطلوبة (اسردها كلها نقطة نقطة بنفس الترتيب):\n'+mels.map((e,i)=>'- '+((e.code&&!/^\d+$/.test(String(e.code)))?('('+e.code+') '):(i+1)+') ')+e.text_ar).join('\n'):'';
+  return{code:x.s.code,text:(String(x.s.text_ar||'')+'\nالقصد: '+String(x.s.intent_ar||'')+elTxt).slice(0,1800)};
  });
 }
 
 /* ---------- UI ---------- */
 const css=`
-#askFab{position:fixed;bottom:88px;inset-inline-start:14px;z-index:70;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:12px 18px;font:700 14px Tahoma;box-shadow:0 6px 18px #0f327055;cursor:pointer}
-#askFab:hover{filter:brightness(1.1)}
-#askOv{position:fixed;inset:0;background:#0b1f4a88;z-index:200;display:flex;align-items:flex-end;justify-content:center;padding-bottom:96px;box-sizing:border-box}
-#askSheet{background:#f4f7fd;width:100%;max-width:760px;max-height:calc(100vh - 110px);border-radius:18px 18px 0 0;display:flex;flex-direction:column;font-family:Tahoma;direction:rtl;box-shadow:0 -8px 30px #0004}
-#askSheet .hd{background:linear-gradient(90deg,#0f3270,#1b4fa3);color:#fff;padding:12px 16px;border-radius:18px 18px 0 0;display:flex;align-items:center;justify-content:space-between}
-#askSheet .hd b{font-size:16px}
-#askSheet .bd{padding:14px 16px;overflow:auto}
-#askQ{width:100%;min-height:74px;border:2px solid #d5e0f2;border-radius:12px;padding:10px;font:14px Tahoma;resize:vertical;box-sizing:border-box}
+#askFab{position:fixed;bottom:88px;inset-inline-start:14px;z-index:70;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:11px 18px;font:700 14px Tahoma;box-shadow:0 8px 22px #0f327055;cursor:pointer;display:flex;align-items:center;gap:8px}
+#askFab:hover{filter:brightness(1.08)}
+#askFab img{width:26px;height:26px;border-radius:50%;border:2px solid #f3cf6a}
+#askOv{position:fixed;inset:0;background:#0b1f4a99;z-index:200;display:flex;align-items:flex-end;justify-content:center;padding-bottom:96px;box-sizing:border-box}
+#askSheet{background:linear-gradient(180deg,#eef4ff,#f7faff);width:100%;max-width:720px;max-height:calc(100vh - 110px);border-radius:26px 26px 0 0;display:flex;flex-direction:column;font-family:Tahoma;direction:rtl;box-shadow:0 -14px 44px #0005;animation:askIn .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes askIn{from{transform:translateY(28px) scale(.97);opacity:.5}to{transform:none;opacity:1}}
+#askSheet .hd{background:linear-gradient(120deg,#0f3270,#1b4fa3 70%,#2f6fd6);color:#fff;padding:12px 16px;border-radius:26px 26px 0 0;display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px #0f327033}
+#askSheet .hd img.askMascot{width:50px;height:50px;border-radius:50%;border:3px solid #f3cf6a;box-shadow:0 4px 12px #0004;flex:0 0 auto;background:#0f3270}
+#askSheet .hdT{flex:1;display:flex;flex-direction:column;line-height:1.35}
+#askSheet .hdT b{font-size:16px}
+#askSheet .hdT span{font-size:11.5px;opacity:.85}
+#askSheet .bd{padding:14px 16px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#askQBub{display:none;background:linear-gradient(180deg,#1b4fa3,#123a7d);color:#fff;border-radius:18px 18px 6px 18px;padding:10px 14px;max-width:86%;margin-inline-start:auto;font-size:14px;line-height:1.8;box-shadow:0 4px 14px #1b4fa333}
+.askA{display:flex;align-items:flex-start;gap:8px;display:none}
+.askA img{width:34px;height:34px;border-radius:50%;border:2px solid #f3cf6a;flex:0 0 auto;background:#0f3270;margin-top:4px}
+.askBubA{background:#fff;border:1px solid #e2e9f6;border-radius:6px 18px 18px 18px;padding:12px 14px;max-width:92%;box-shadow:0 6px 18px #0f327012;font-size:14.5px;line-height:1.95;white-space:pre-wrap;color:#16294d}
+#askThink{display:none;align-items:center;gap:8px;color:#4a5b7a;font-size:13px}
+#askThink .dots{display:inline-flex;gap:4px}
+#askThink .dots i{width:7px;height:7px;border-radius:50%;background:#1b4fa3;opacity:.35;animation:askDot 1.1s infinite}
+#askThink .dots i:nth-child(2){animation-delay:.18s}
+#askThink .dots i:nth-child(3){animation-delay:.36s}
+@keyframes askDot{0%,70%,100%{opacity:.28;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}
+.askInput{background:#fff;border:2px solid #dbe5f5;border-radius:18px;padding:8px 10px;display:flex;align-items:flex-end;gap:8px;box-shadow:0 4px 14px #0f32700d}
+#askQ{flex:1;min-height:48px;max-height:130px;border:0;outline:0;padding:6px 4px;font:14px Tahoma;resize:none;box-sizing:border-box;background:transparent}
+.askClip{background:#eef3fc;border:0;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;color:#1b4fa3;flex:0 0 auto}
+.askClip:hover{background:#e2ebfa}
+.askBtn{background:linear-gradient(180deg,#f3cf6a,#d9a521);color:#3a2a00;border:0;border-radius:14px;padding:10px 20px;font:800 14px Tahoma;cursor:pointer;flex:0 0 auto;box-shadow:0 4px 12px #d9a52155}
+.askBtn2{background:#fff;color:#0f3270;border:2px solid #cfdcf2;border-radius:12px;padding:8px 12px;font:700 12.5px Tahoma;cursor:pointer}
 #askFile{display:none}
-.askRow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.askBtn{background:linear-gradient(180deg,#d9a521,#b8891a);color:#16294d;border:0;border-radius:10px;padding:10px 18px;font:800 14px Tahoma;cursor:pointer}
-.askBtn2{background:#fff;color:#0f3270;border:2px solid #0f3270;border-radius:10px;padding:8px 14px;font:700 13px Tahoma;cursor:pointer}
-#askFileLbl{display:inline-flex;align-items:center;gap:6px}
-#askFileName{font-size:12px;color:#556;align-self:center}
-#askAns{margin-top:14px;display:none}
-.askCard{background:#fff;border:1px solid #dfe8f7;border-radius:12px;padding:14px;line-height:1.9;font-size:14.5px;white-space:pre-wrap}
-.askBadge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+#askFileName{font-size:11.5px;color:#556;align-self:center}
+.askBadge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:6px}
 .askBadge.books{background:#e7f6ec;color:#1e7b3c}
+.askBadge.chat{background:#eaf0ff;color:#1b4fa3}
 .askBadge.net{background:#fff4d6;color:#8a6414}
 .askBadge.none{background:#fde8e8;color:#b03a3a}
-.askLinks{font-size:12.5px;margin-top:10px;border-top:1px dashed #ccd6ea;padding-top:8px}
+.askLinks{font-size:12px;margin-top:10px;border-top:1px dashed #ccd6ea;padding-top:8px}
 .askLinks a{color:#1b4fa3;word-break:break-all}
-#askStat{font-size:13px;color:#667;margin-top:10px}
+#askStat{font-size:12.5px;color:#667;min-height:16px}
+.askExports{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
 `;
 const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
 
 let fab=document.getElementById('askFab');
 if(!fab){fab=document.createElement('button');fab.id='askFab';document.body.appendChild(fab);}
-fab.textContent='📚 اسأل مع جهار';
+fab.innerHTML='<img src="'+MASCOT+'" alt="">اسأل مع جهار';
 
+let panelOpen=false;
+function bpMode(){
+ try{
+  const h=document.getElementById('fab-root'); if(!h||!h.shadowRoot)return;
+  let st=h.shadowRoot.getElementById('psmAskBp');
+  if(!st){st=document.createElement('style');st.id='psmAskBp';h.shadowRoot.appendChild(st);}
+  st.textContent=panelOpen
+   ? '.bpFabWrapper,.bpFab,.bpMessagePreview{display:none!important}'
+   : '@media (max-width:820px){.bpFabWrapper{bottom:12px!important;right:10px!important;transform:scale(.72)!important;transform-origin:bottom right!important;opacity:.4!important}.bpMessagePreview.bpFABMessagePreview{display:none!important}}';
+ }catch(e){}
+}
+function closePanel(){try{if(!ov)return;ov.style.display='none';}catch(e){}panelOpen=false;bpMode();}
 let ov=null;
 function fitSheet(){
  try{
@@ -95,36 +122,36 @@ function fitSheet(){
  }catch(e){}
 }
 function openPanel(){
+ panelOpen=true;bpMode();setTimeout(bpMode,1200);
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><b>📚 اسأل مع جهار</b><button type="button" class="askBtn2" id="askClose" style="border-color:#fff;color:#fff;background:transparent">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt=""><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025</span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
-   <textarea id="askQ" placeholder="اكتب سؤالك عن معايير جهار هنا… مثال: ما هو المعيار IMT.06؟"></textarea>
-   <div class="askRow">
-    <button type="button" class="askBtn" id="askGo">اسأل</button>
-    <label class="askBtn2" id="askFileLbl">📎 صورة / PDF للسؤال<input type="file" id="askFile" accept="image/*,application/pdf"></label>
-    <span id="askFileName"></span>
-   </div>
-   <div id="askStat"></div>
-   <div id="askAns">
-    <div id="askBadge"></div>
-    <div class="askCard" id="askText"></div>
-    <div class="askLinks" id="askLinks" style="display:none"></div>
-    <div class="askRow">
-     <button type="button" class="askBtn2" id="askPdf">⬇ تحميل PDF</button>
-     <button type="button" class="askBtn2" id="askPng">⬇ تحميل صورة</button>
+   <div id="askQBub"></div>
+   <div class="askA" id="askAns">
+    <img src="${MASCOT}" alt="">
+    <div style="max-width:92%"><span class="askBadge" id="askBadge"></span><div class="askBubA" id="askText"></div><div class="askLinks" id="askLinks" style="display:none"></div>
+     <div class="askExports"><button type="button" class="askBtn2" id="askPdf">⬇ PDF</button><button type="button" class="askBtn2" id="askPng">⬇ صورة</button></div>
     </div>
    </div>
+   <div id="askThink"><span class="dots"><i></i><i></i><i></i></span><span id="askThinkTxt">بفكر…</span></div>
+   <div class="askInput">
+    <button type="button" class="askClip" id="askClip" title="ارفق صورة أو PDF">📎</button>
+    <textarea id="askQ" placeholder="اكتب سؤالك عن معايير جهار… مثال: المطلوب في المعيار IPC.05؟"></textarea>
+    <button type="button" class="askBtn" id="askGo">اسأل</button>
+   </div>
+   <div style="display:flex;gap:8px;align-items:center"><span id="askFileName"></span><span id="askStat"></span></div>
   </div>
  </div>`;
  document.body.appendChild(ov);
  fitSheet();
- window.addEventListener('resize',fitSheet);
- ov.addEventListener('click',e=>{if(e.target===ov)ov.style.display='none'});
- ov.querySelector('#askClose').onclick=()=>ov.style.display='none';
+ window.addEventListener('resize',()=>{fitSheet();bpMode();});
+ ov.addEventListener('click',e=>{if(e.target===ov)closePanel()});
+ ov.querySelector('#askClose').onclick=closePanel;
  ov.querySelector('#askGo').onclick=ask;
- ov.querySelector('#askFile').onchange=e=>{
+ ov.querySelector('#askClip').onclick=()=>ov.querySelector('#askFile').click();
+ov.querySelector('#askFile').onchange=e=>{
   const f=e.target.files[0];
   ov.querySelector('#askFileName').textContent=f?f.name:'';
   window.__askFile=null;
@@ -142,35 +169,51 @@ window.__askOpen=openPanel;
 
 const stat=t=>{if(ov)ov.querySelector('#askStat').textContent=t};
 const ASK_URL='https://script.google.com/macros/s/AKfycbyvL3XAqWdLwaBfKJbCjlBo4wbNRIcjnD_CrujhDC8gAZgWZ4oqjBmUJMH57gGCGbU2GQ/exec';
+const MASCOT='data:image/webp;base64,UklGRtQVAABXRUJQVlA4IMgVAADQWACdASrIAMgAPpVCm0klpCKhK5P76LASiWYAzfR3a0eGfwPO9tH+k8n/iH1z56HRvnU9Gv6t9hXxuPWX5k/OG9Kv929QD+x/8DrYvQe/aT06vZ5/dT0ycIH5TftPFPz2fAJptxn2Bfl8UvAI9m7/GAH65eBzq4+Jtc6oBfnr0ZtF31v7Cm7AIra970wqYj/+cO2WI/vzGQEA+BnLx/C7D7bKeCCmG3m63+HjhTIJEqnv2k+Zww8UwiapxjvRtG5lE36jGoor6uWumODkx5DMWLkefb0q1P2XbZI6LTXmc/pSGhlfLIAFKZGlpgbC3+ZtfRKA/euRbiuoSGXq7l+qqfoZIXFGh145k1uBkZlonhSLnEXQS+q9XvI7TAcGieaYO5EYXJrZAsm6iVV1VDd0O3lYUGeOAlkJaodgNwPeS5MJEmIQt1LnlUJal5PGpCQbm+2sQvU9yA66I63KGIA/IFtfbFaW/isVbS732Nqkta5bwZR7tX5D96oxiBtdddFB4UQQR5GWTCYFbrdtjMd6k++/INdAUgyRpVc1fDZbJccIKsmiymDOsCEtjHV9cQFtgyhmrgVkRpPzT07yyJxVdpmn/g/ddnLDzW1Op5n6PiA0CYmsXu3gqc4BQVUDXpsbqH7gCST7L8B/VFGhy1XyC7yFI7Y+BRRoobM1o/plR3p7GiNqRmjRZyyFzgjvuc/iWzEKDlJfZkZgck9fOb00kiOvJc/m4TdApY2Vq2Uvp5LSg7Q1LqqARG+UrQOSgu+J+YZeV1pB650trqKkS27Z9wUxQgoFRvfiRLikv8Pv65pXwaodwlptOtzXdT8Meb6ezuV8P1m0J8GXcelotdl31Caoa4aJ6xxhhwCyQ2TOp6CXqfqD0IH5A2sIMVtAAeDtxYRE1dbDDrEs6rIp3+8V3Dl3H/mzPjORrugosqt9MAUzDd/KttPiVWxQq7EgAAD++Wcf+EJ+whA+4AWXzxCgqgHkLpVBbrW6ZSpodbcAg+lVOmoz0mM+nWg74Lj/utfL8KqfW8G6+u8GQZi83UzcnYRL/Ax/FT8co3T711pm5Gp7+Nbf/IL+mqBMaJh6y1MiperpPm/c93lJuiU+LhDcr8BP8ASjin5pGWJ7CPXfpa6OnYXXlk7s+YatNLe/YMbTm4w7Fi+SwQkfYh0T5HWwNJz2CWPwMcEd7Ct873Tt/GkxtlHNEUgSHqM6hjdOp2fitxYqkxLvc7gfTxSWxE1JpuBGwEBr6lSRX+dpl8TQISApyf0ik/ukvu7rOu64qTFXNErYXW8AK+7mAbRRgM/Hq3oBe4VRfKiXsHd6reLIbIZB1s0KwHXhU7Q6XCewoB6FcWFrqP2i92b7CYfGSN6gft7dR+xd9htt+XzSLbKsF6xsKa4zxQzU0f27326wgC6IjsFERnifShvy6MuvKIu4PpDB6w0hSbr+di26vwwJsEjkA92uUEOAvC74+OrqfjogXORiRLMip+P3nyN7OFdpEoYhiVB7g/goCPXhx7A9+XGrnCkqaXUscAqsA7uP8lxB2wfL3Axv3FumkPR2uDmytLu6Ak61wHGNVy3FdG6nx3kIuIM/w8V80hgEs0zFeRWHbfm+wMb71G1FSP+ZqFq3cuCfw5NKR7H9XWISYUm3VXjFDXteoVkJOeESNpYpCZHT2+tUCksYjwvwZWZFy4Ui2/fLtYRzLOzmeaY/pFZVGzJeTV8UhfeAvBS7FWTdB3ABmx0Md3vMhMpuGHYfvk1aCRe5Lwg7U8Yr9UMTvcxcQmGo26lIo4qzCMQudZv53RQKvFB9nh8pGN/IwCjRK6kA9aDLl90I2YtoRFrdmP8cpd43F0BJTqJ8deQys+OK9q5TT6MAqSWASJ+K4rypUfkp7yMnCflbInYDmUo9mRPRCzoEkrTatyi+8I9O2MGWkgTSFm5/4OE4F/CEMGE/SYQW2CpYm3XSfikkE39MFRyond/zzfoZyEMwdX2s7Gcyya3U9m2LRM7Nce5pWuf2iXDSB+FvcTNRrLrLyfTb4CPMDFAwWbzHLrhtkEwfBcVBi0ZVd6uHhSWW0F8XAbTGOE/ANyUfbL15i3trJSbRVVyR9bSGKexPMUrVBAjbzvQPfrLqIaSu0Z1G9U8FLYjo6bXo2Y3XHbubD465k3w0zW1McNh/NJSdYLO3FbDc4e3uTEnvLCuUBsDWvBlllffgE+lp6DrE2OlrIce9HycRNAY0RkW4KE/KFnvwqG4UFgWHfyKhfQ7dsraIKHymascxRdbvfutMBhcZZm7s+E+r7Q7m52//qHpW1Zw+rMEaGiCp2dJIWFP2VHCu00IwOL7t6/VZFQaqsnTKkWn1p7lz+mdEjAku4K2jT4gRwqRF62rZzZ7ie/xy9iTBWa1fgKQ3AR759FO4ck4UEX/rsJg8FZmPPXrFTlYCxxzzZVCdJkl35rw09qmAtWn76RSUshbSza/ffRXWAY/VNAS3zEemYnKxNg26VMrAbrqCDDpuU3VfkMURKo9c++Ao3/P8WWvx3gnGfZDps+yFaMW1J1tAZPubGs9+L2//YmGuwrFRs4gyaOLx2htNcjxHETDDChwOos9iew5lNGTWfky74OsdQbHstx53CmrgTkzqiQOXbjJFZgNp4SngT9maHOFG167bYpDAHXVnCUzTmG2ol+3alNHwd8HCouZIpG7o/qvgFmI3yPe7k82VFCMR+AC1sKQ0jZaclj2iYLT6z7gXg3QQRma7vlcMW3AC5BOzNAvXUw2cy0J1Jte8VAgrZUf1yKnth17r9iO8bFFCpm7i/ERwR8l7gOm+Tw8qzBM3ASRnKO45f4NGIQzbqFlemz9rRmGGgzu71C6L/ufO8bKHaF4Bdz6t+uaW1mW6zF+Iqc1TVdoJrMZlaxy8wXqSp4G0wc4ZNPfVxK0EIZPEQUAHgJhPjGCoLmp3cebd578VXtlqucT/t1ydRlJ1SZphSaMSXeuoB3Y2qdbJwcfBtrrdkSYbuekWDfdfclFIeJxupkeG1l/v0thysTUnipWGNVJrjSIzL9mpDvCy8pktI2o7gzV8b/uaEWJjjXJ3ZAUt7KRBsU1PY8f8wnbU3dfh3nAcql8wTEVHxrBTX+6jGhTfvpqKL5u7J+4c+A1Td1MnsHC8XWYL/NaF1mWOdVkGU/ypxA/lH/M+UAeTtkhqcBMwks8x471dDRm3TixU7SORoOIvAqDeLMgA+mPFP4LknEtQ2nVcl9dLGxKvPc5s01G04U/Dds5O/bVYxXjbL9UuMU2PO5PpCSHTBvx9XqvM/17mYqO5oj2U7hCZKKU9uQ6J8kKPRGOdJnsI0j7c1iQRy6k5CMvOQSZ+CCCYw4D8acAL4dYLScTU3sgmdAgGpZqFtACgwLQSTNkWi+59H5vZl96dYbNA31pJFLKl2Il4XUcydjFpdbk7ORCvYPdDa1IwW/XjcYBp51hzCuFOL84gDo9wbrHPTJooqSohFPRcYiqF0EY7/nZQkXya4zw9uuLgqVb+KDeddQKUqIWdtt1aKVKAQiTlYIWV5bjyCt7imdaz3qy3lPMRYqa/XvQ/Q/W4AmbdvseDyetR4BKPqzx+AWPIEeAEG4HzN9QzBymvkHj2o69+V1QLxfSWhVste7b+RtyiYWzrqqTLxF5SHJLjbY85MIM6qiWI3a8PWVMkbRxH/S61uYt5PLYQObK2tx5gjRnloBDoyJBfRjELSXPoFMV7jvLtZxp4LVBilf+/oQpM/UrMnWjKKPZ0HDmaJeWHFsqKRf8/MkQrQm7oTrXFRDGDUUfsMlvckFsG/drQU7gp9vEuTXQWawRr43VKM1ceNqQuWy8WQLCVIenEIFVy82cWP8YGlSk/yXUy680n3uNTxJmXTiMk7zVCWMAXEk0pqJngysL52RWOf5lGXaofq9RI2gDPW8VmOKmRba6BRqiHdejkDxHU/e2xb7Ffww/khWLq+335u9hft66evxeGQN0ziMf+T/vsyxcJ+P9mRdm/A6enrLg+XSdhgbz7sp6GnMQM9wUsCIv5ptA8NnQQ7J7Lnmg7Wi6Z4kl168d9OlenyNREaW6N59UfaXFBIEe0fn78YtOa6pImjdkdCr2Of0ggR9L5PqaOlxFNm+6gT0d75oZp5g3+ZMNEu6JLSQh2CUSJzrimM/2ySBudjxpGbagS0+Dl1+PaAyFHwGDmN7Uf4yUmobalDErCAs8HkWuMMzgEn+5UZis7oNBtzuvzmRKD/LQXuT+fQsDzxYxjTSv11X5GZRLOsuBbX5lCl+JLR9zbIS1ZH5FjCTEzkudD3gIBIZ6fsfLAn19+Xpbehr91ZuQw31MT9bLqD5EFex9UL8H729BWXLxx5qlbogBMQ2VBpfJ5bFB9SJqKvO/QRu4RpQattKnXdxpMBmqeDa6jPRUX+Uwqp3yN/XMwp4SWB2vilugfECPgrGW8lnFv42v1vac60CaJvLJnqNU+RDJ5A4m49FpiCL5FYbE1Q7j6LTWSFuRBVU4f5dZzH+GkRmoxz/AkFQO1XWMfx3MSeyORjqk3nrvk7Flf+hMNISep2EjSFqD4UJ39Hxo34zMvFLOO6dZ0qy3PBrgS/7DfM4fQ1UHIJbXfmOy3kQz8GfxXx22ik3BIghFFUegkDSN+j0M4hgDqVCviD5X6v5xMmja2U46ZOsOt5mktPbXxJUtBCrlXosbuPXAl+eU/d/98R00W6Y1X8LQcRC1zD9OeCLexAGnzxcc1iZBbKBLzuqWb2Exq0DPX96H1Qo0/AtpV6oxpxo7XjfSHD4UK9Zyge5BjIYhCMFYjZnyJfwYjffAk50orZYvtFe3dTaTGabvMhnebC/WvEtGuJWyJ7aRPZycUA57U0Zrk0TPdsxuK73MfI+qfgEpvdn2cQzn3a8fKi0lMGYthsH2cTWEesN6mSdWwtKcEEV49cex1xbX9OvT3Z3PXgwDqQx7OwIEm6FV+o+g3oleGCx/SmrG3P4FVaai6327kWG5g4REz2ovQnz0zkq22ZeJDP+2DsT8qu+u4ERQTcYMqNsCBVe6TOjeQSGiqm/DIZSsxglt/G4UkaQEA7tRmlO4xDkkuoBbR1/mqwYxtIuw0vuAYHZAAVluH5x/dwQ29vjdImpdwaPZ2O94FT9hl+fa4Zg3m76A8yYapnvSX9jHn7/wLp4sGiw5XZ0cFVGSH6nrfBJHq8xY06OPaflcylUV2aQsF4lqPSQjTKK2iHT/54pfudvX4kxPPOzeBwBwEb9i9VjzPtjx3oC2xGjdbulSue0V4BaCNcXxjBYjUe1K4xUEs0hKBMdhcVhhLsf9iWOBArc0I0SRJQLTabkMXBP6RTDKeTvMj6dHD4mCkYcU7r+fjHMAcvPW0yQprsFTsA5wZBr4+22NT7XYSyz77Odgd/4zDhQd6XAgxY43TWafotLDaRCtzl1AUMVs+Ya5jC+KyzNTYskR/LGRro7Q/2whCorarV8m+GKP8YnPgiVRA8XyQl1flN/ypg1J6U3M62Sy1O7oWIBHlZeBduY/l2GLrP7TmuOZoZH5P5tCCWciA+PUeoensxLPIe8iAa/h+zPa3e4ycmUjLRECQi7HIhclP019fQ0VWuc4UggaBQ+eKIHPEz4lt5khTx1oNsqrPw1xB1dhDQTd0mQ2klDI7k0i5YUmuCGkl25odeTOHVLpPcKX5YT7ncJHLNzSnPCAW3LcdLBqoXy2MBU1OnnaIkXYr78XxYTt9gLdjc+UsIWqb1LKFz63bc+3Ch5Xk2odEpLAfDgF/wdIloecVelxMvK9xhjPLYp789zfsEv7KiK4O5Fi8jP8BX62dGmE6LSPnFnBb9spENvexwmphC2G/IZ8EYj67P0NKqjfLNhuEYJoIpJz8JsvW7kfyWoGTzeOSGpbOuqAwU4dA7DyMn9ULdloK7DBFKJIOdRCih8SRN824tEmb5faDciumrrn+vLDcb+Ks8lAnRPWCRwky++c7xssh30rPNuu9XMXsooMtl3obSP50KUkiN03jrMq3Cl0MRgGcEgtdWGd5kSFqAxkWuwa/JMDFW6pEXlHW/JGTSqIlo2VMVRL47SSv88fqqRCqVKyoCx/C9lo0njcBel0f12GKxviuoDLCOPqn/bE7z8HbP1bUGYrnx/l052fvQi9K4HCVwdLSgrmzbTXAAdSwMpwAC8KOCAnU2pMse6tpIJX8HsHFJI9iFwo7cyjGsqvavxQDdJgZ9YDuAP4yNC56ONs5mjC+3GrfNlFDgtCfmTcVtxXC6Xgf02NbRZ+AoFSmWyNqoPSPmiHreCJkl/2pB7ORbE21cIlJ9Nwyboq5iV7H5TW4t6a51W/1eIEu1MamAVEbXqdp8ajOb877sCVj1FF8ZXHbi2/qGMRpjJzle88xtLFrIFPSXvQCH5Uvuo6RYecEaowqsE1sV7braq9jeCz9f8xy64bZBlMHF0Hq16vbFib0R+OMBXjLRgLPyjfy3Oc1q5V4v62Wq5LTNpR6IF7bJqsZ8OHeo4LlcULd3O8tmy7tIXuFN9+ZcUoXYds9J57+SMsCDfJS1+9+8OzXPztCe4qjEjHFVZ1W5ZETbFHEIX8K5o4Agma4ue3V5Z9isawxgh0GxKWW3TOngc4T09sqYLGwCBUflOUqGqlVXAbuVa/n2d6vhQccxS1pXjfFuvnjYYQKAafponGptQk/LtaJQsXstwxkjeOPkMP+H/7HqsjmV0DSNueCIxfQ0ItOoo+dZwkbGO61aGSBMuCmQlPTbfhiQ4/bVAgHqNT9HPPir6rCjcd5Shbk0E6yjqww3fpaIgrWBFH4sySUXWiEO4PkXa5WdJ1mRh6o9KfSM1GtcdBH0yN1wAV8shqYWJepgh3Q00hUWws9inihvOsgBUsqxpqCIodoyQzw9yMC7w9VKhG6afSjFvTcyzvL5AeRYnUOIdZ+TX4+/d2js7wFFWc/khKHI4e+PJ00ZSyu88K10PB1Yk+v/3F+hwEYVmeWERal9Yq54HwOtXxbe8JACXocbAOSEtLmZk4EWzualRHAlm+i3TXmJAoSrZMW7P+QsykA6x9RiK4UoRUp8qCQ1/l12f5+Fkg0u191hGe7yZN3V8XioYDvhocnfJsUaajetTEqucLBLO3b42MMsYtQqqAu11OQwUfbqT50Io4WX1TbKFdH8+/SG2ELQflDXawADZGfSoFqGIn4RkUJPKtwnZw42Uqau3ZQbYJHwGGC0LMR+sA5Q5aO7lyze8ad6nPNCVrsoBSgNeMtSWS/4IoHlUb41LT/QddlD+EWqRSw50Yo5dsJKQ8vGY44StLwPgmxiLyDLjy0pFDW0x5DCIMLHHas10SZpmoJHieAD6zd0i+5Sn9BIuAZVebwb0jgj3eSTKManaL9yVZDamgRAxo+ftgqYih5lY3K0YG+I5RsDzzrw8ithZ23aqzmvtO8HuGzDOjC7PbGRmnFN3BIbKKfcPfHQqiC3xWmgAAAAA==';
 
 async function ask(){
- const q=ov.querySelector('#askQ').value.trim();
+ const qEl=ov.querySelector('#askQ');
+ const q=qEl.value.trim();
  const file=window.__askFile||null;
- if(!q&&!file){stat('اكتب سؤال أو ارفع ملف الأول');return;}
- const ans=ov.querySelector('#askAns'); ans.style.display='none';
+ if(!q&&!file){stat('اكتب سؤال أو ارفق صورة الأول');return;}
+ const ans=ov.querySelector('#askAns');
+ const badge=ov.querySelector('#askBadge'),txt=ov.querySelector('#askText'),links=ov.querySelector('#askLinks');
+ const qb=ov.querySelector('#askQBub');
+ qb.textContent=q||'سؤال في الملف المرفق';
+ qb.style.display='block';
+ badge.style.display='none'; links.style.display='none'; links.innerHTML='';
+ txt.textContent='ثانية واحدة، بدور في كتب جهار…';
+ ans.style.display='flex';
+ const think=ov.querySelector('#askThink');
+ const thinkTxt=ov.querySelector('#askThinkTxt');
+ think.style.display='none';
+ const ackT=setTimeout(()=>{think.style.display='flex';},700);
  try{
   await loadIdx(stat);
-  stat('بدور في الكتب…');
+  stat('بدور في الكتب…'); thinkTxt.textContent='بدور في كتب جهار…';
   const ctx=q?retrieve(q):[];
-  stat('بسأل جهار…');
+  stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token'))||{}).access_token;
   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'ask',token:tok,q,ctx,file})});
   const j=await r.json();
   stat('');
-  if(!j.ok){stat(j.e==='auth'?'سجل دخول تاني من فضلك':'حصلت مشكلة — جرب تاني');return;}
-  const badge=ov.querySelector('#askBadge'),txt=ov.querySelector('#askText'),links=ov.querySelector('#askLinks');
+  if(!j.ok){clearTimeout(ackT);stat('');txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
+  clearTimeout(ackT);
   txt.textContent=j.answer||'';
   links.style.display='none'; links.innerHTML='';
-  if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار 📚';}
+  badge.style.display='inline-block';
+  if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
+  else if(j.source==='chat'){badge.className='askBadge chat';badge.textContent='مساعد جهار'}
   else if(j.source==='internet'){
-   badge.className='askBadge net';badge.textContent='من الإنترنت 🌐';
+   badge.className='askBadge net';badge.textContent='من الإنترنت';
    if(j.links&&j.links.length){links.style.display='block';links.innerHTML='<b>المصادر:</b><br>'+j.links.map((l,i)=>`${i+1}. <a href="${l.url}" target="_blank" rel="noopener">${l.title||l.url}</a>`).join('<br>');}
   }else{
-   badge.className='askBadge none';badge.textContent='ملقتش إجابة';
-   txt.textContent='للأسف ملقيتش إجابة كافية لا في الكتب ولا على الإنترنت دلوقتي. لو الحصة الشهرية خلصت، جرّب الشهر الجاي 🙏';
+   badge.style.display='none';
+   txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
   }
-  ans.style.display='block';
- }catch(e){stat('حصلت مشكلة في الاتصال — جرب تاني');}
+  ans.style.display='flex';
+ }catch(e){stat('مش قادر أرد دلوقتي، جرّب تاني بعد شوية');}
+ finally{clearTimeout(ackT);think.style.display='none';}
 }
 
 /* ---------- exports ---------- */
