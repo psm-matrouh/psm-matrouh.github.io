@@ -70,7 +70,7 @@ if(typeof me!=='undefined'&&me)buildNav();
    document.head.appendChild(st);
   }catch(e){}
  }
- function signedIn(){ try{ return (typeof me!=='undefined' && me && me.id)?true:false; }catch(e){ return false; } }
+ function signedIn(){ try{ if(document.querySelector('input[type=password]'))return false; if(typeof me==='undefined'||!me||!me.id)return false; return true; }catch(e){ return false; } }
  function ensure(){
   try{
    if(document.getElementById('askFab'))return;
@@ -82,7 +82,7 @@ if(typeof me!=='undefined'&&me)buildNav();
      if(window.__askOpen){window.__askOpen();return;}
      if(LOADED)return;
      LOADED=true;
-     var s=document.createElement('script'); s.src='ask.js?v=3';
+     var s=document.createElement('script'); s.src='ask.js?v=4';
      s.onload=function(){try{if(window.__askOpen)window.__askOpen();}catch(e){}};
      s.onerror=function(){LOADED=false;};
      document.body.appendChild(s);
