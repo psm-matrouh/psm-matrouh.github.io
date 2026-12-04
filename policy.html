@@ -159,7 +159,10 @@ function render(filter){
 }
 function count(){var ids=Object.keys(SELECTED),e=0;IDX.forEach(function(s){if(SELECTED[s.id])e+=s._els.length});q('#sc').textContent=ar(ids.length);q('#ec').textContent=ar(e);refreshGo();
  document.querySelectorAll('.chap').forEach(function(d){var t=d.querySelectorAll('input[data-id]'),c=d.querySelectorAll('input[data-id]:checked');d.querySelector('.c').textContent=ar(c.length)+' / '+ar(t.length)})}
-function refreshGo(){q('#go').disabled=RUNNING||!goAllowed()||!(POLICY&&POLICY.length>=80&&Object.keys(SELECTED).length)}
+var CAPMSG='المراجعة الواحدة بتاخد لحد ١٠ معايير في المرة. اختار ١٠ أو أقل، وكمّل الباقي في مراجعة تانية.';
+function refreshGo(){var n=Object.keys(SELECTED).length,gm=q('#gm');
+ if(!RUNNING&&gm){if(n>10)msg(gm,'info',CAPMSG);else if(gm.textContent===CAPMSG)msg(gm,'info','')}
+ q('#go').disabled=RUNNING||!goAllowed()||n>10||!(POLICY&&POLICY.length>=80&&n)}
 q('#sq').oninput=function(){render(this.value)};
 q('#clr').onclick=function(){SELECTED={};IDX.forEach(function(s){delete s._sg});render(q('#sq').value);count()};
 q('#sug').onclick=function(){
@@ -175,6 +178,13 @@ q('#sug').onclick=function(){
  render(q('#sq').value);count();
  var first=q('.chap[open]');if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
 };
+async function labelManuals(){
+ try{var ms=await rest('gahar_manuals?select=id,facility_type,version'),chs=await rest('gahar_chapters?select=id,manual_id'),ml={},cm={};
+  ms.forEach(function(m){ml[m.id]=(m.facility_type==='phc'?'رعاية أولية':'مستشفيات')+' '+(/provisional/i.test(m.version||'')?'(الاعتماد المبدئي)':'2025')});
+  chs.forEach(function(c){cm[c.id]=ml[c.manual_id]||''});
+  IDX.forEach(function(s){var l=cm[s.chapter_id];if(l&&(s._ch||'').indexOf(l)<0)s._ch=l+' · '+(s._ch||'')});
+ }catch(e){}
+}
 /* ---- review (step 3) ---- */
 var ASK_URL='https://script.google.com/macros/s/AKfycbyvL3XAqWdLwaBfKJbCjlBo4wbNRIcjnD_CrujhDC8gAZgWZ4oqjBmUJMH57gGCGbU2GQ/exec';
 var GO_ON=true,RUNNING=false;
@@ -199,7 +209,7 @@ async function reviewOne(s,chunks){
  return null;
 }
 async function runReview(){
- if(RUNNING||!goAllowed())return;RUNNING=true;var go=q('#go'),gm=q('#gm');go.disabled=true;
+ if(RUNNING||!goAllowed())return;if(Object.keys(SELECTED).length>10){msg(q('#gm'),'info',CAPMSG);return}RUNNING=true;var go=q('#go'),gm=q('#gm');go.disabled=true;
  var sel=IDX.filter(function(s){return SELECTED[s.id]}),chunks=chunksOf(POLICY),done=[],failed=[];window.PSM_COST=[];
  try{
   for(var i=0;i<sel.length;i++){
@@ -221,7 +231,7 @@ if(/[?&]demo=1/.test(location.search)){q('#demo').style.display='block';q('#demo
 (async function(){
  if(!tok){q('#gate').style.display='block';return}
  q('#app').style.display='block';
- try{IDX=await loadIdx();render('');count();q('#sug').disabled=POLICY.length<80;
+ try{IDX=await loadIdx();await labelManuals();render('');count();q('#sug').disabled=POLICY.length<80;
   q('#stdl').insertAdjacentHTML('beforebegin','<div class="msg ok" style="display:block">فهرس المعايير جاهز: '+ar(IDX.length)+' معيار.</div>')}
  catch(e){q('#stdl').innerHTML='<div class="msg bad" style="display:block">مقدرتش أحمّل فهرس المعايير. ارجع وسجّل دخول تاني.</div>'}
 })();
