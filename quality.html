@@ -749,15 +749,18 @@ async function htmlToPdf(html,name){
   const H=Math.max(body.scrollHeight,d.documentElement.scrollHeight,300);
   fr.style.height=H+'px';
   await new Promise(r=>setTimeout(r,250));
+  const _brk=[];try{const _ms=d.querySelectorAll('.chartsec,.chart,.pb');for(let _i=0;_i<_ms.length;_i++){const _r=_ms[_i].getBoundingClientRect();const _t=_r.top+(d.documentElement.scrollTop||0);if(_t>0)_brk.push(Math.round(_t))}}catch(e){}
   const canvas=await window.html2canvas(body,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:W,width:W,height:H});
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:land?'landscape':'portrait'});
   const pw=land?297:210, ph=land?210:297;
   const pxPerPage=Math.floor(canvas.width*ph/pw);
+  const _k=canvas.width/W;const _cuts=_brk.map(function(v){return Math.round(v*_k)}).sort(function(a,b){return a-b});
   const ctx=canvas.getContext('2d');
   const blank=y=>{const dd=ctx.getImageData(0,y,canvas.width,1).data;let n=0;for(let i=0;i<dd.length;i+=4){if(dd[i]<245||dd[i+1]<245||dd[i+2]<245)n++}return n<canvas.width*0.02};
   let y=0,first=true;
   while(y<canvas.height){
    let cut=Math.min(pxPerPage,canvas.height-y);
+   for(let _ci=0;_ci<_cuts.length;_ci++){const _c=_cuts[_ci];if(_c>y+40&&_c<y+cut){cut=_c-y;break}}
    if(y+cut<canvas.height){for(let k=0;k<140;k++){const yy=y+cut-k;if(yy>y+cut*0.6&&blank(yy)){cut=cut-k;break}}}
    const t=document.createElement('canvas');t.width=canvas.width;t.height=cut;
    t.getContext('2d').drawImage(canvas,0,y,canvas.width,cut,0,0,canvas.width,cut);
