@@ -78,6 +78,7 @@ function showInfo(i){
  else if(i.state==="early"){q("#formCard").style.display="block";q("#go").disabled=true;say("info","يفتح التسجيل الساعة "+fmt(i.opens)+".")}
  else{q("#formCard").style.display="block";q("#go").disabled=true;say("info","انتهى وقت التسجيل لهذه المحاضرة ("+fmt(i.closes)+").")}
 }
+function devId(){try{var k="psmDevId",v=localStorage.getItem(k);if(!v){v="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem(k,v)}return v}catch(e){return ""}}
 function load(){
  rpc("attendance_info",{p_training:TID}).then(showInfo).catch(function(e){
   q("#info").innerHTML='<div class="lec">تعذّر تحميل بيانات المحاضرة</div><div class="meta">تحقق من الاتصال ثم أعد تحميل الصفحة.</div>';
@@ -89,12 +90,13 @@ function submit(){
  if(!j){say("bad","اكتب وظيفتك.");q("#jb").focus();return}
  if(!f){say("bad","اكتب اسم المنشأة.");q("#fc").focus();return}
  q("#go").disabled=true;say("info","جارٍ التسجيل…");
- rpc("attendance_checkin",{p_training:TID,p_name:n,p_facility:f,p_job:(j||null)}).then(function(r){
+ rpc("attendance_checkin",{p_training:TID,p_name:n,p_facility:f,p_job:(j||null),p_device:devId()}).then(function(r){
   if(!r){say("bad","تعذّر التسجيل. جرّب مرة أخرى.");q("#go").disabled=false;return}
   if(r.status==="ok"){say("ok","تم تسجيل حضورك ✓");q("#cnt").textContent="عدد الحاضرين حتى الآن: "+(r.count||0);q("#nm").value="";q("#jb").value="";q("#go").disabled=false;q("#nm").focus()}
   else if(r.status==="duplicate"){say("bad","أنت مسجّل بالفعل في هذه المحاضرة.");q("#go").disabled=false}
   else if(r.status==="early"){say("bad","لم يُفتح التسجيل بعد. يفتح الساعة "+fmt(r.opens)+".");q("#go").disabled=false}
   else if(r.status==="closed"){say("bad","انتهى وقت التسجيل لهذه المحاضرة.");q("#go").disabled=false}
+  else if(r.status==="device"){say("bad","هذا الجهاز سجّل حضور شخص آخر في هذه المحاضرة. سجّل من جهازك أنت.");q("#go").disabled=false}
   else if(r.status==="noname"){say("bad","اكتب اسمك أولاً.");q("#go").disabled=false}
   else if(r.status==="notime"){say("bad","لم يُحدَّد وقت المحاضرة بعد. اطلب من المنسّق ضبطه.");q("#go").disabled=false}
   else{say("bad","تعذّر التسجيل. جرّب مرة أخرى.");q("#go").disabled=false}
