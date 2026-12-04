@@ -407,3 +407,12 @@ if(typeof me!=='undefined'&&me)buildNav();
   document.addEventListener('change', function(e){ if(e.target&&e.target.id==='gms') setTimeout(function(){ hideFab(false); }, 300); }, true);
   setInterval(function(){ try{ css(); }catch(e){} }, 700);
 })();
+
+
+/* ---- library selector polish v5: pill hidden while book list is open (CSS-only) ---- */
+(function(){
+  if(document.getElementById('libSelCss2'))return;
+  var st=document.createElement('style'); st.id='libSelCss2';
+  st.textContent='body:has(#gms:focus) #askFab,body:has(#gms:active) #askFab{display:none!important;visibility:hidden!important}';
+  document.head.appendChild(st);
+})();
