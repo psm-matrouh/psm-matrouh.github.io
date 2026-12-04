@@ -927,7 +927,7 @@ async games(){
  });
  const gk=Object.keys(GNAME).filter(k=>rs.some(x=>x.game===k));
  const list=Object.values(by).sort((a,b)=>b.best-a.best||String(a.player).localeCompare(String(b.player),'ar'));
- const th2='style="padding:6px 8px;background:#0f3270;color:#fff;text-align:center"',td2='style="padding:6px 8px;border-bottom:1px solid #e3e9f3;text-align:center"';
+ const th2='style="padding:6px 5px;background:#0f3270;color:#fff;text-align:center;white-space:normal;line-height:1.25;font-size:12px"',td2='style="padding:6px 8px;border-bottom:1px solid #e3e9f3;text-align:center"';
  
  const mob=innerWidth<700;
  return '<div style="overflow:auto;padding-bottom:6px"><table style="width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap"><tr><th '+th2+'>#</th><th '+th2+'>اللاعب</th>'+(hq&&!mob?'<th '+th2+'>المستشفى</th>':'')+gk.map(k=>'<th '+th2+'>'+GNAME[k]+'</th>').join('')+(mob?'':'<th '+th2+'>أفضل نتيجة</th>')+'<th '+th2+'>عدد الأخطاء</th>'+(mob?'':'<th '+th2+'>آخر لعب</th>')+'</tr>'+
