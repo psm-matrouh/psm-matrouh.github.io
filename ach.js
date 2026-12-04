@@ -496,7 +496,7 @@ if(typeof me!=='undefined'&&me)buildNav();
     }
     return false;
   }
-  function onStart(e){
+  function onStart(e){ if(!e.isTrusted) return;
     var p=(e.touches&&e.touches[0])||e;
     var hit = isSelNode(e.target) || inSel(p.clientX,p.clientY);
     if(hit){ hide(true); arm(12000); } else if(held){ hide(false); }
