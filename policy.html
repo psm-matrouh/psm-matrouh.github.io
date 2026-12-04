@@ -159,10 +159,7 @@ function render(filter){
 }
 function count(){var ids=Object.keys(SELECTED),e=0;IDX.forEach(function(s){if(SELECTED[s.id])e+=s._els.length});q('#sc').textContent=ar(ids.length);q('#ec').textContent=ar(e);refreshGo();
  document.querySelectorAll('.chap').forEach(function(d){var t=d.querySelectorAll('input[data-id]'),c=d.querySelectorAll('input[data-id]:checked');d.querySelector('.c').textContent=ar(c.length)+' / '+ar(t.length)})}
-var CAPMSG='المراجعة الواحدة بتاخد لحد ١٠ معايير في المرة. اختار ١٠ أو أقل، وكمّل الباقي في مراجعة تانية.';
-function refreshGo(){var n=Object.keys(SELECTED).length,gm=q('#gm');
- if(!RUNNING&&gm){if(n>10)msg(gm,'info',CAPMSG);else if(gm.textContent===CAPMSG)msg(gm,'info','')}
- q('#go').disabled=RUNNING||!goAllowed()||n>10||!(POLICY&&POLICY.length>=80&&n)}
+function refreshGo(){var n=Object.keys(SELECTED).length;q('#go').disabled=RUNNING||!goAllowed()||!(POLICY&&POLICY.length>=80&&n)}
 q('#sq').oninput=function(){render(this.value)};
 q('#clr').onclick=function(){SELECTED={};IDX.forEach(function(s){delete s._sg});render(q('#sq').value);count()};
 q('#sug').onclick=function(){
@@ -209,18 +206,18 @@ async function reviewOne(s,chunks){
  return null;
 }
 async function runReview(){
- if(RUNNING||!goAllowed())return;if(Object.keys(SELECTED).length>10){msg(q('#gm'),'info',CAPMSG);return}RUNNING=true;var go=q('#go'),gm=q('#gm');go.disabled=true;
+ if(RUNNING||!goAllowed())return;RUNNING=true;var go=q('#go'),gm=q('#gm');go.disabled=true;if(q('#openrep'))q('#openrep').style.display='none';
  var sel=IDX.filter(function(s){return SELECTED[s.id]}),chunks=chunksOf(POLICY),done=[],failed=[];window.PSM_COST=[];
  try{
   for(var i=0;i<sel.length;i++){
    msg(gm,'info','جارٍ مراجعة المعيار '+ar(i+1)+' من '+ar(sel.length)+' ('+sel[i].code+')… سيب الصفحة مفتوحة');
-   var R=await reviewOne(sel[i],chunks);if(R)done.push(R);else failed.push(sel[i].code);
+   var R=await reviewOne(sel[i],chunks);if(R)done.push(R);else{failed.push(sel[i].code);done.push({code:sel[i].code,manual:sel[i]._mn||'',skipped:true,required:sel[i].text_ar||'',found:'لم تتم مراجعة هذا المعيار (تعذّرت المراجعة الآلية).',gap:'',action:'أعد مراجعة هذا المعيار في تقرير آخر.',priority:'low',owner:'',elements:[]})}
   }
-  if(!done.length){msg(gm,'bad','المراجعة ماكملتش. جرّب تاني بعد شوية.');return}
+  if(done.length===failed.length){msg(gm,'bad','المراجعة ماكملتش. جرّب تاني بعد شوية.');return}
   var data={test:/^TEST/i.test(POLICY),hospital:q('#hn').value||'',policy:q('#pn').value||'سياسة',version:q('#pv').value||'',date:q('#pd').value,standardsLabel:'دليل GAHAR 2025',standards:done};
   window.PSM_LAST=data;
-  var w=window.open('','_blank');if(w){w.document.write(PSM_renderReport(data));w.document.close();setTimeout(function(){w.print()},700)}
-  msg(gm,failed.length?'info':'ok','تمت مراجعة '+ar(done.length)+' معيار'+(failed.length?'. تعذّرت: '+failed.join('، ')+' (أعد المراجعة لها).':'. التقرير اتفتح في تبويب جديد.'));
+  var html=PSM_renderReport(data);var openRep=function(){var w=window.open('','_blank');if(w){w.document.write(html);w.document.close();setTimeout(function(){w.print()},700);return true}return false};window.PSM_OPEN=openRep;var ob=q('#openrep');if(!ob){ob=document.createElement('button');ob.id='openrep';ob.className='btn';ob.textContent='افتح التقرير';q('#gm').insertAdjacentElement('afterend',ob)}ob.style.display='block';ob.onclick=openRep;
+  msg(gm,failed.length?'info':'ok','تمت مراجعة '+ar(done.length-failed.length)+' معيار'+(failed.length?'. لم تتم مراجعة: '+failed.join('، ')+' (مذكورة في التقرير كغير مُراجَعة).':'. التقرير جاهز، اضغط افتح التقرير.'));
  }finally{RUNNING=false;refreshGo()}
 }
 q('#go').onclick=runReview;
