@@ -414,18 +414,18 @@ function prnChart(c,x){
 }
 function prnRender(P){
  if(P.rv){rvRender(P);return}
- const o=P.o||{},w=P.w;
+ const o=P.o||{},_w0=P.w;const w=(_w0&&!_w0.closed)?_w0:(window.open('','_blank')||null);
  const sheets=o.sheets?o.sheets.map(x=>Object.assign({},x,{title:x.title||x.sheetName})):[Object.assign({},o,{title:o.title||o.sheetName})].concat(o.detail?[Object.assign({},o.detail,{title:o.detail.title||o.detail.sheetName})]:[]);
  const cell=c=>c==null?'':(typeof c==='object'?String(c.v!=null?c.v:(c.t!=null?c.t:'')):String(c));
  const maxc=Math.max.apply(null,sheets.map(x=>(x.header||[]).length));
- const fs=maxc>20?7.5:maxc>12?9:11;
+ const fs=maxc>20?11.5:maxc>12?10:11;const _wide=maxc>20;const _land=o.landscape===true||maxc>5;
  const tbl=x=>'<table class="d"><thead><tr>'+(x.header||[]).map(h=>'<th>'+esc(cell(h))+'</th>').join('')+'</tr></thead><tbody>'+((x.rows||[]).length?x.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(cell(c))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+Math.max(1,(x.header||[]).length)+'">لا توجد بيانات</td></tr>')+'</tbody></table>';
  const head='<div class="hd"><img src="'+prnB2U(o.logo)+'" alt=""><div class="ht">'+(o.titleLines||[]).map(esc).join('<br>')+'</div><img src="'+prnB2U(o.logo2)+'" alt=""></div>';
  const sg=(o.signers&&o.signers.length)?'<div class="sg">'+o.signers.map(x=>'<div><b>'+esc(x)+'</b><div class="ln">التوقيع: ....................</div></div>').join('')+'</div>':'';
- const body=sheets.map((x,i)=>'<div class="sec'+(i?' pb':'')+'"><div class="sh">'+esc(x.title||'')+'</div>'+tbl(x)+(i===0?((o.charts||(o.chart?[o.chart]:[])).map(c=>prnChart(c,x)).join('')):'')+(i===sheets.length-1?sg:'')+'</div>').join('');
- const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(o.title||sheets[0].title||'تقرير')+'</title><style>@page{size:A4 '+(maxc>5?'landscape':'portrait')+';margin:8mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:'+fs+'px;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.ht{text-align:center;font-weight:700;line-height:1.7;font-size:12px}h1{text-align:center;font-size:17px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:4px 0 10px;border-bottom:3px solid #d9a521}.sec.pb{page-break-before:always}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px;page-break-after:avoid;font-size:13px}table.d{width:100%;max-width:100%;border-collapse:collapse;margin:3px 0;table-layout:auto}table.d th,table.d td{border:1px solid #556;padding:3px 4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-word;overflow-wrap:anywhere}table.d th{background:#dfe8f7}tr{page-break-inside:avoid}table.d tbody tr:nth-child(even){background:#f6f8fc}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid;font-size:12px}.sg>div{flex:1}.ln{margin-top:26px;color:#555}table.pg{width:100%;border:0}table.pg>thead{display:table-header-group}table.pg td.pc{border:0;padding:0}</style></head><body><table class="pg"><thead><tr><td class="pc">'+head+'</td></tr></thead><tbody><tr><td class="pc">'+(o.title?'<h1>'+esc(o.title)+'</h1>':'')+body+'</td></tr></tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
- if(window.htmlToPdf){try{w.close()}catch(e){};try{window.htmlToPdf(html,(o.title||'تقرير')+'.pdf');return}catch(e){}}
- w.document.write(html);w.document.close();
+ const body=sheets.map((x,i)=>'<div class="sec'+(i?' pb':'')+'"><div class="sh">'+esc(x.title||'')+'</div>'+tbl(x)+(i===sheets.length-1?sg:'')+'</div>'+(i===0?((o.charts||(o.chart?[o.chart]:[])).map(c=>'<div class="sec pb chartsec">'+prnChart(c,x)+'</div>').join('')):'')).join('');
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'+(_wide?'<meta name="psm-w" content="1300">':'')+'<title>'+esc(o.title||sheets[0].title||'تقرير')+'</title><style>@page{size:A4 '+(_land?'landscape':'portrait')+';margin:8mm}'+(_wide?'.d th,.d td{padding:2px 3px;word-break:break-word}':'.chart,.chartsec{page-break-inside:avoid;break-inside:avoid}')+'*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:'+fs+'px;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.ht{text-align:center;font-weight:700;line-height:1.7;font-size:12px}h1{text-align:center;font-size:17px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:4px 0 10px;border-bottom:3px solid #d9a521}.sec.pb{page-break-before:always}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px;page-break-after:avoid;font-size:13px}table.d{width:100%;max-width:100%;border-collapse:collapse;margin:3px 0;table-layout:auto}table.d th,table.d td{border:1px solid #556;padding:3px 4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-word;overflow-wrap:anywhere}table.d th{background:#dfe8f7}tr{page-break-inside:avoid}table.d tbody tr:nth-child(even){background:#f6f8fc}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid;font-size:12px}.sg>div{flex:1}.ln{margin-top:26px;color:#555}table.pg{width:100%;border:0}table.pg>thead{display:table-header-group}table.pg td.pc{border:0;padding:0}</style></head><body><table class="pg"><thead><tr><td class="pc">'+head+'</td></tr></thead><tbody><tr><td class="pc">'+(o.title?'<h1>'+esc(o.title)+'</h1>':'')+body+'</td></tr></tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
+ if(window.htmlToPdf){try{w.close()}catch(e){};try{window.htmlToPdf(html,(o.title||(sheets[0]&&sheets[0].title)||'تقرير')+'.pdf');return}catch(e){}}
+ if(!w){var _fr=document.createElement('iframe');_fr.setAttribute('aria-hidden','true');_fr.style.cssText='position:fixed;left:-12000px;top:0;border:0;width:1123px;height:800px';document.body.appendChild(_fr);_fr.srcdoc=html;_fr.onload=function(){try{_fr.contentWindow.focus();_fr.contentWindow.print()}catch(e){}};return}w.document.write(html);w.document.close();
 }
 function rvRender(P){
  const o=P.o||{};
@@ -453,7 +453,7 @@ function rvRender(P){
 async function prnRun(fn){
  const rv=!!window.__RVNEXT;window.__RVNEXT=false;
  if(rv&&!(typeof isSuper==='function'&&isSuper()))return;
- const w=rv?null:window.open('','_blank');if(!rv&&!w){alert('اسمح بالنوافذ المنبثقة');return}
+ const w=rv?null:window.open('','_blank');
  window.__PRN={w:w,o:null,rv:rv};
  try{await fn()}catch(e){}
  if(window.__PRN){window.__PRN=null;try{w&&w.close()}catch(e){}}
@@ -930,19 +930,19 @@ PAGES.psikpi=async function(){
    const sum=[],det=[];
    fl.forEach(f=>{const per=ms.map(m=>KPIS.map(k=>{const r=map[key(f.id,m,k[0])];return r?kPct(r.num,r.den):null}));const ca=KPIS.map((k,i)=>{let sn=0,sd=0;ms.forEach(m=>{const r=map[key(f.id,m,k[0])];if(r&&r.den>0){sn+=r.num;sd+=r.den}});return sd>0?kPct(sn,sd):null});sum.push([f.name_ar,...ca,avgArr(ca,1)]);ms.forEach((m,mi)=>det.push([f.name_ar,m,...per[mi],avgArr(per[mi],1)]))});
    const rows=sum;
-   dlXlsx(XB.build(Object.assign(await tbx('k','مؤشرات سلامة المرضى بالمستشفيات عن الفترة من '+mTxt(st.month)+' إلى '+mTxt(ms[ms.length-1]),'all'),{pretty:true,headerH:48,sheetName:'مؤشرات الفترة',header:head,rows:rows,detail:{sheetName:'تفصيل الشهور',header:dhead,rows:det},chart:{title:'متوسط المؤشرات خلال الفترة',catCol:'A',valCol:colName(KPIS.length+1),valTitle:'المتوسط العام %',colors:sum.map(r=>hex(r[KPIS.length+1])),nrows:sum.length}})),'kpi-'+st.month+'_'+st.to+'.xlsx');
+   dlXlsx(XB.build(Object.assign(await tbx('k','مؤشرات سلامة المرضى بالمستشفيات عن الفترة من '+mTxt(st.month)+' إلى '+mTxt(ms[ms.length-1]),'all'),{landscape:true,pretty:true,headerH:48,sheetName:'مؤشرات الفترة',header:head,rows:rows,detail:{sheetName:'تفصيل الشهور',header:dhead,rows:det},chart:{title:'متوسط المؤشرات خلال الفترة',catCol:'A',valCol:colName(KPIS.length+1),valTitle:'المتوسط العام %',colors:sum.map(r=>hex(r[KPIS.length+1])),nrows:sum.length,rh:36}})),'kpi-'+st.month+'_'+st.to+'.xlsx');
    return;
   }
   if(st.fac==='all'){
    const rows=visFacs.map(f=>{const a=avgFor(f.id);return [f.name_ar,...KPIS.map(k=>{const r=map[key(f.id,st.month,k[0])];return r?kPct(r.num,r.den):null}),a.avg]});
    const avgCol=colName(KPIS.length+1);
    const head=['المنشأة',...KPIS.map(k=>k[1]),'المتوسط العام %'];
-   dlXlsx(XB.build(Object.assign(await tbx('k','مؤشرات سلامة المرضى بالمستشفيات عن شهر '+mTxt(st.month),'all'),{pretty:true,headerH:48,sheetName:'نسب المؤشرات',header:head,rows:rows,chart:{title:'متوسط مؤشرات سلامة المرضى - '+st.month,catCol:'A',valCol:avgCol,valTitle:'المتوسط العام %',colors:rows.map(r=>hex(r[KPIS.length+1])),anchorCol:0,anchorRow:rows.length+3,height:3600000}})),'kpi-'+st.month+'.xlsx');
+   dlXlsx(XB.build(Object.assign(await tbx('k','مؤشرات سلامة المرضى بالمستشفيات عن شهر '+mTxt(st.month),'all'),{landscape:true,pretty:true,headerH:48,sheetName:'نسب المؤشرات',header:head,rows:rows,chart:{title:'متوسط مؤشرات سلامة المرضى - '+st.month,catCol:'A',valCol:avgCol,valTitle:'المتوسط العام %',colors:rows.map(r=>hex(r[KPIS.length+1])),anchorCol:0,anchorRow:rows.length+3,height:3600000}})),'kpi-'+st.month+'.xlsx');
    return;
   }
   const head=['المنشأة','الشهر','اسم المؤشر','البسط','المقام','النسبة %'];
   const rows=KPIS.map(k=>{const r=map[key(st.fac,st.month,k[0])];return [facName(st.fac),st.month,k[1],k[2]+'\n'+(r&&r.num!==null?r.num:''),k[3]+'\n'+(r&&r.den!==null?r.den:''),r?kPct(r.num,r.den):null]});
-  dlXlsx(XB.build(Object.assign(await tbx('k','مؤشرات سلامة المرضى - '+facName(st.fac)+' عن شهر '+mTxt(st.month),st.fac),{pretty:true,headerH:48,sheetName:'المؤشرات',header:head,rows:rows,widths:[22,10,26,48,48,14],chart:{title:'مؤشرات '+facName(st.fac)+' - '+st.month,catCol:'C',valCol:'F',valTitle:'النسبة %',colors:rows.map(r=>hex(r[5])),anchorCol:7}})),'kpi-'+st.fac.slice(0,8)+'-'+st.month+'.xlsx');
+  dlXlsx(XB.build(Object.assign(await tbx('k','مؤشرات سلامة المرضى - '+facName(st.fac)+' عن شهر '+mTxt(st.month),st.fac),{landscape:true,pretty:true,headerH:48,sheetName:'المؤشرات',header:head,rows:rows,widths:[22,10,26,48,48,14],chart:{title:'مؤشرات '+facName(st.fac)+' - '+st.month,catCol:'C',valCol:'F',valTitle:'النسبة %',colors:rows.map(r=>hex(r[5])),anchorCol:7}})),'kpi-'+st.fac.slice(0,8)+'-'+st.month+'.xlsx');
  };
 };
 /* ---- Drive space (master_admin, or super_admin with the 'space' module) ---- */
