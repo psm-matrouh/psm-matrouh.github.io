@@ -34,7 +34,7 @@ button:disabled{opacity:.6}
 <div class="wrap">
  <div class="head">
   <h1>تسجيل حضور المحاضرة</h1>
-  <div class="sub">إدارة سلامة المرضى بمطروح · اكتب اسمك ووظيفتك واختر منشأتك</div>
+  <div class="sub">إدارة سلامة المرضى بمطروح · اكتب اسمك ووظيفتك ومنشأتك</div>
  </div>
  <div class="card" id="info"><div class="meta">جارٍ التحميل…</div></div>
  <div class="card" id="formCard" style="display:none">
@@ -43,7 +43,7 @@ button:disabled{opacity:.6}
   <label for="jb">الوظيفة</label>
   <input id="jb" autocomplete="organization-title" placeholder="مثال: ممرض، فني أشعة، أخصائي جودة">
   <label for="fc">المنشأة</label>
-  <select id="fc"><option value="">جارٍ التحميل…</option></select>
+  <input id="fc" autocomplete="organization" placeholder="اكتب اسم المنشأة">
   <button id="go">تأكيد الحضور</button>
   <div class="msg" id="msg"></div>
   <div class="count" id="cnt"></div>
@@ -78,17 +78,6 @@ function showInfo(i){
  else if(i.state==="early"){q("#formCard").style.display="block";q("#go").disabled=true;say("info","يفتح التسجيل الساعة "+fmt(i.opens)+".")}
  else{q("#formCard").style.display="block";q("#go").disabled=true;say("info","انتهى وقت التسجيل لهذه المحاضرة ("+fmt(i.closes)+").")}
 }
-function loadFacilities(){
- var sel=q("#fc");
- var ADMIN="إدارة سلامة المرضى / المديرية";
- var fill=function(list){
-  var opts=['<option value="">اختر المنشأة</option>','<option value="'+esc(ADMIN)+'">'+esc(ADMIN)+'</option>'];
-  (list||[]).forEach(function(x){var nm=x&&x.name?x.name:x;if(nm)opts.push('<option value="'+esc(nm)+'">'+esc(nm)+'</option>')});
-  sel.innerHTML=opts.join("");
- };
- fill([]);
- rpc("attendance_facilities",{}).then(function(l){fill(Array.isArray(l)?l:[])}).catch(function(){});
-}
 function load(){
  rpc("attendance_info",{p_training:TID}).then(showInfo).catch(function(e){
   q("#info").innerHTML='<div class="lec">تعذّر تحميل بيانات المحاضرة</div><div class="meta">تحقق من الاتصال ثم أعد تحميل الصفحة.</div>';
@@ -97,7 +86,8 @@ function load(){
 function submit(){
  var n=(q("#nm").value||"").trim(), j=(q("#jb").value||"").trim(), f=(q("#fc").value||"").trim();
  if(!n){say("bad","اكتب اسمك أولاً.");q("#nm").focus();return}
- if(!f){say("bad","اختر المنشأة من القائمة.");q("#fc").focus();return}
+ if(!j){say("bad","اكتب وظيفتك.");q("#jb").focus();return}
+ if(!f){say("bad","اكتب اسم المنشأة.");q("#fc").focus();return}
  q("#go").disabled=true;say("info","جارٍ التسجيل…");
  rpc("attendance_checkin",{p_training:TID,p_name:n,p_facility:f,p_job:(j||null)}).then(function(r){
   if(!r){say("bad","تعذّر التسجيل. جرّب مرة أخرى.");q("#go").disabled=false;return}
@@ -115,7 +105,6 @@ function submit(){
  TID=p.get("t")||"";
  if(!TID){q("#info").innerHTML='<div class="lec">رابط غير صالح</div><div class="meta">افتح الرابط الذي أرسله لك المنسّق.</div>';return}
  q("#go").addEventListener("click",submit);
- loadFacilities();
  load();
 })();
 </script>
