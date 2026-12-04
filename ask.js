@@ -83,6 +83,17 @@ if(!fab){fab=document.createElement('button');fab.id='askFab';document.body.appe
 fab.textContent='📚 اسأل مع جهار';
 
 let ov=null;
+function fitSheet(){
+ try{
+  var ph=document.getElementById('pwahelp');var h=0;
+  if(ph){var r=ph.getBoundingClientRect();if(getComputedStyle(ph).display!=='none'&&r.height>0)h=Math.round(r.height);}
+  var ovv=document.getElementById('askOv'),sh=document.getElementById('askSheet');
+  if(!ovv||!sh)return;
+  ovv.style.paddingBottom=(h+16)+'px';
+  sh.style.maxHeight=Math.max(240,innerHeight-h-120)+'px';
+  sh.style.borderRadius='18px';
+ }catch(e){}
+}
 function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
@@ -108,6 +119,8 @@ function openPanel(){
   </div>
  </div>`;
  document.body.appendChild(ov);
+ fitSheet();
+ window.addEventListener('resize',fitSheet);
  ov.addEventListener('click',e=>{if(e.target===ov)ov.style.display='none'});
  ov.querySelector('#askClose').onclick=()=>ov.style.display='none';
  ov.querySelector('#askGo').onclick=ask;
