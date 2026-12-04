@@ -357,7 +357,7 @@ function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id
     return zip(files);
   }
 const XB={build:build,buildSheets:buildSheets};
-const AM=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
+const AM=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const mTxt=m=>AM[+String(m).slice(5,7)-1]+' '+String(m).slice(0,4);
 const rangeMonths=(a,b)=>{const ms=[];let [y,m]=a.split('-').map(Number);const [y2,m2]=b.split('-').map(Number);while(y*12+m<=y2*12+m2&&ms.length<60){ms.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++}}return ms};
 const avgArr=(a,d)=>{a=a.filter(x=>x!==null&&x!==undefined);return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*(d?10:1))/(d?10:1):null};
@@ -837,7 +837,7 @@ PAGES.cs=async function(){
 };
 /* ---- patient safety KPI scorecard (24 indicators, monthly, per hospital) ---- */
 const KPIS=[
-['patient_id','تعريف المريض','عدد المرضى الذين تم تعريفهم بطريقة صحيحه طبقا للسياسة','إجمالي عدد المرضى الذين تم فحص تعريفهم طبقا للسياسة',0],
+['patient_id','تعريف المريض','عدد المرضى الذين تم تعريفهم بطريقة صحيحة طبقا للسياسة','إجمالي عدد المرضى الذين تم فحص تعريفهم طبقا للسياسة',0],
 ['verbal','الأوامر الشفهية والتليفونية','عدد مرات اعطاء الأوامر الشفهية بطريقة صحيحة طبقا للسياسة','إجمالي عدد مرات الأوامر الشفهية والتلفونية المعطاة',0],
 ['critical_results','النتائج الحرجة','عدد مرات تبليغ النتائج الحرجة بطريقة صحيحة طبقا للسياسة','إجمالي عدد مرات تبليغ النتائج الحرجة',0],
 ['handover','التسليم والتسلم','عدد مرات تسليم والتسلم بطريقة صحيحة','إجمالي عدد المرضى الذين تم فحص ملفاتهم',0],
@@ -847,20 +847,20 @@ const KPIS=[
 ['critical_alarms','الإنذارات الحرجة','عدد الأيام التي تم فيها اختبار الإنذارات الحرجة','إجمالي عدد أيام الشهر',0],
 ['catheters','التوصيل غير السليم للقساطر والأنابيب','عدد المرضى الذين تم بالفعل اتخاذ إجراءات الحماية من التوصيل الغير سليم للقساطر والأنابيب','إجمالي عدد المرضى التي يجب اتخاذ إجراءات الحماية من التوصيل الغير سليم للقساطر والأنابيب طبقا للسياسة',0],
 ['rrt','فريق الاستجابة السريعة','عدد مرات التزام الفريق الطبي بسياسة RRT في حالة طلب الفريق','إجمالي عدد الإجراءات التي من الواجب اتخاذها في حالة طلب الفريق',0],
-['cpr','الإنعاش القلبي الرئوي','عدد الحالات التي تم استجابه الفريق الطبي طبقا لسياسه انعاش القلبي الرئوي','عدد حالات الانعاش القلب الرئوي',0],
+['cpr','الإنعاش القلبي الرئوي','عدد الحالات التي تم استجابة الفريق الطبي طبقا لسياسه انعاش القلبي الرئوي','عدد حالات الإنعاش القلبي الرئوي',0],
 ['radiation','نسبة العاملين المعرضين للإشعاع','جميع العاملين المعرضين للإشعاع والمسجلين ضمن البرنامج الاشعاعي','العاملين الذين تم قياس جرعاتهم فعليا خلال فترة زمنية محددة',0],
 ['marking','وضع العلامة الجراحية','عدد المرضى الذين تم وضع العلامة لهم وفقا للسياسة','إجمالي عدد المرضى الذين تم عمل إجراءات تداخلية لهم',0],
 ['doc_check','التحقق من الوثائق والمعدات','عدد مرات التحقق من الوثائق والمعدات قبل الإجراء التداخلي','إجمالي عدد الإجراءات التداخلية التي تم مراجعتها',0],
 ['timeout','الوقت المستقطع','عدد مرات القيام بالوقت المستقطع قبل الإجراء التداخلي وفقا للسياسة','إجمالي عدد الإجراءات التداخلية التي تم مراجعتها',0],
 ['instrument_count','عد الآلات والأدوات','عدد مرات الالتزام بعد الآلات والأدوات قبل الإجراء التداخلي وفقا للسياسة','إجمالي عدد الإجراءات التداخلية التي تم مراجعتها',0],
-['med_rec','التوافق الدوائي','عدد مرات عمل التوافق الدوائي بطريقة  صحيحة','إجمالي عدد الملفات التي تم مراجعتها',0],
+['med_rec','التوافق الدوائي','عدد مرات عمل التوافق الدوائي بطريقة صحيحة','إجمالي عدد الملفات التي تم مراجعتها',0],
 ['drug_label','تعريف الأدوية','عدد مرات تعريف الأدوية بطريقة صحيحة','إجمالي عدد الأدوية التي تم مراجعتها',0],
-['high_risk_drugs','الأدوية عالية الخطورة والالكتروليتات المركزة','عدد بنود المطابقة (من واقع قائمة التحقق للتخزين و الفصل و التمييز طبقا للسياسة )','إجمالي عدد البنود (من واقع قائمة التحقق)',0],
+['high_risk_drugs','الأدوية عالية الخطورة والإلكتروليتات المركزة','عدد بنود المطابقة (من واقع قائمة التحقق للتخزين و الفصل و التمييز طبقا للسياسة )','إجمالي عدد البنود (من واقع قائمة التحقق)',0],
 ['lookalike','الأدوية المتشابهة في الشكل أو النطق','عدد بنود المطابقة (من واقع قائمة التحقق للتخزين و الفصل و التمييز طبقا للسياسة )','إجمالي عدد البنود (من واقع قائمة التحقق)',0],
 ['hand_hygiene','غسيل الأيدي','عدد مرات غسل الأيدي بطريقة صحيحة طبقا للسياسة','إجمالي عدد الفرص المتاحة لغسل الأيدي',0],
 ['fire_safety','سلامة البيئة والمنشآت','عدد المدربين على مكافحة الحريق','إجمالي عدد العاملين بالمستشفى',0],
 ['devices','معايير الأجهزة الطبية','عدد الأجهزة الطبية التي تم عمل معايرة لها','إجمالي عدد الأجهزة الطبية',0],
-['forbidden_abbrev','الاختصارات الممنوعة','عدد مرات استخدام اختصارات  ممنوعة أثناء كتابة الأدوية','إجمالي عدد الوصفات التي تم مراجعتها',1],
+['forbidden_abbrev','الاختصارات الممنوعة','عدد مرات استخدام اختصارات ممنوعة أثناء كتابة الأدوية','إجمالي عدد الوصفات التي تم مراجعتها',1],
 ];
 const KNAME=Object.fromEntries(KPIS.map(k=>[k[0],k[1]]));
 const kPct=(n,d)=>(n===null||n===undefined||n===''||d===null||d===undefined||d===''||+d===0)?null:Math.round((+n/+d)*1000)/10;
@@ -1395,7 +1395,7 @@ PAGES.tests=async function(){
   if(st.sel&&st.sel.length){
    body+=`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>م</th><th>المعيار</th><th>السؤال</th><th>الاختيارات (✔ = الصحيحة)</th><th></th></tr></thead><tbody>${
     st.sel.map((q,i)=>`<tr><td>${i+1}</td><td style="direction:ltr">${esc(window.GMAP&&q.std?GMAP.label(st.aud,q.std)+' – '+GMAP.BOOK[GMAP.aud(st.aud)]:String(q.std||''))}</td><td style="text-align:right;white-space:pre-line">${esc(q.q)}</td><td style="text-align:right;min-width:300px">${(q.opts||[]).map((o,k)=>`<div style="padding:3px 6px;margin:2px 0;border-radius:6px;font-size:13px;${o===q.a?'background:#e6f6ec;color:#17693a;font-weight:700':'background:#f6f7fa'}">${o===q.a?'✔ ':(k+1)+'. '}${esc(o)}</div>`).join('')}<div style="font-size:11px;color:var(--mut);margin-top:4px">${esc(q.rationale||'')}</div></td><td><button class="btn sm ghost" data-swap="${i}">تبديل</button></td></tr>`).join('')}</tbody></table></div>
-   <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><div style="width:100%;font-weight:700;font-size:14px">اختر نوع النشر:  اختبار Pre-Test  أو  اختبار Post-Test</div><button class="btn gold" id="t_save_pre">📝 نشر كـ اختبار Pre-Test</button><button class="btn" id="t_save_post" style="background:#0b2a4a;color:#fff">✅ نشر كـ اختبار Post-Test</button><button class="btn ghost" id="t_clear">إلغاء</button></div><div id="t_msg" style="margin-top:8px;font-size:13px;color:#1a8f4c;word-break:break-all">${esc(st.msg||'')}</div></div>`;
+   <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><div style="width:100%;font-weight:700;font-size:14px">اختر نوع النشر: اختبار Pre-Test أو اختبار Post-Test</div><button class="btn gold" id="t_save_pre">📝 نشر كاختبار Pre-Test</button><button class="btn" id="t_save_post" style="background:#0b2a4a;color:#fff">✅ نشر كاختبار Post-Test</button><button class="btn ghost" id="t_clear">إلغاء</button></div><div id="t_msg" style="margin-top:8px;font-size:13px;color:#1a8f4c;word-break:break-all">${esc(st.msg||'')}</div></div>`;
   } else if(st.msg){
    body+=`<div class="card"><div style="font-size:13px;color:${/تعذر/.test(st.msg)?'#c0392b':'#1a8f4c'}">${esc(st.msg)}</div></div>`;
   }
@@ -1987,7 +1987,7 @@ function mark(scope,list,msg){
  clear(scope);
  list.forEach(e=>{e.classList.add('psm-bad');const m=document.createElement('div');m.className='psm-msg';const lb=((e.closest('.f')&&e.closest('.f').querySelector('label'))||{textContent:''}).textContent.replace(/[*:]/g,'').replace(/\(.*?\)/g,'').trim().slice(0,40);m.textContent=e.type==='file'?('لازم ترفع الملف'+(lb?' «'+lb+'»':'')):(e.tagName==='SELECT'?('لازم تختار'+(lb?' «'+lb+'»':'')):('لازم تكتب'+(lb?' «'+lb+'»':'')));(e.closest('.f')||e).insertAdjacentElement(e.closest('.f')?'beforeend':'afterend',m);
   const rm=()=>{e.classList.remove('psm-bad');m.remove();e.removeEventListener('input',rm);e.removeEventListener('change',rm)};e.addEventListener('input',rm);e.addEventListener('change',rm)});
- const b=document.createElement('div');b.className='psm-ban';b.textContent=list.length?('ناقص '+(list.length===1?'حقل واحد مطلوب':list.length===2?'حقلين مطلوبين':list.length<=10?list.length+' حقول مطلوبة':list.length+' حقل مطلوب')+' (متعلّم عليه بالأحمر). كمّله وPost-Testن اضغط حفظ.'):msg;
+ const b=document.createElement('div');b.className='psm-ban';b.textContent=list.length?('ناقص '+(list.length===1?'حقل واحد مطلوب':list.length===2?'حقلين مطلوبين':list.length<=10?list.length+' حقول مطلوبة':list.length+' حقل مطلوب')+' (متعلّم عليه بالأحمر). كمّله و Post-Test ثم اضغط حفظ.'):msg;
  const host=scope.id==='mb'?scope:(scope.id==='main'?scope:scope);host.insertBefore(b,host.firstChild);
  const f=list[0];if(f&&f.scrollIntoView)f.scrollIntoView({block:'center',behavior:'smooth'});
 }
