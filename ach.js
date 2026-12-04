@@ -436,7 +436,7 @@ if(typeof me!=='undefined'&&me)buildNav();
   document.addEventListener('change', function(e){ if(onSel(e)){ arm(400); } }, true);
 })();
 
-/* ---- library selector polish v7: pill hidden whenever the book selector is on screen ---- */
+
 (function(){
   function place(){
     var g=document.getElementById('gms'), f=document.getElementById('askFab');
@@ -453,7 +453,7 @@ if(typeof me!=='undefined'&&me)buildNav();
   setTimeout(place,500);
 })();
 
-/* ---- library selector polish v8: no ask pill anywhere on the library screen ---- */
+
 (function(){
   function tick(){
     var f=document.getElementById('askFab'); if(!f) return;
