@@ -2187,11 +2187,13 @@ document.addEventListener('click',function(ev){
   list.innerHTML=rows.slice(0,60).map(function(r){
    var d=r.details||{};var dt=String(d.session_date||'').slice(0,10);var tm=d.session_time||'';
    return '<div style="border:1px solid #dfe8f7;border-radius:10px;padding:8px 10px;margin:6px 0">'+
+    '<input class="trnatt_tp" data-id="'+r.id+'" value="'+esc2(d.topic||r.title)+'" placeholder="موضوع المحاضرة" style="width:100%;padding:8px 10px;border:1px solid #cdd8e8;border-radius:9px;font:inherit;font-size:14px;margin-bottom:6px;background:#fbfdff">'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">'+
      '<div style="min-width:150px"><b>'+esc2(d.topic||r.title)+'</b><div style="font-size:12px;color:#6b7a99">'+(dt||'بدون تاريخ')+(tm?' · '+esc2(tm):' · الوقت غير محدد')+'</div></div>'+
      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
-      '<input type="time" class="trnatt_t" data-id="'+r.id+'" value="'+esc2(tm)+'" style="width:118px">'+
-      '<button class="btn sm ghost" data-save="'+r.id+'">حفظ الوقت</button>'+
+      '<input type="date" class="trnatt_d" data-id="'+r.id+'" value="'+esc2(dt)+'" style="width:146px" title="يوم المحاضرة">'+
+      '<input type="time" class="trnatt_t" data-id="'+r.id+'" value="'+esc2(tm)+'" style="width:118px" title="وقت المحاضرة">'+
+      '<button class="btn sm ghost" data-save="'+r.id+'">حفظ الموضوع والتاريخ والوقت</button>'+
       '<button class="btn sm" data-copy="'+r.id+'">نسخ رابط الحضور</button>'+
       '<button class="btn sm ghost" data-list="'+r.id+'">الحضور</button>'+
      '</div></div><div id="trnrows_'+r.id+'"></div></div>';
@@ -2201,8 +2203,14 @@ document.addEventListener('click',function(ev){
    var tr=await sb.from('trainings').select('details').eq('id',id).limit(1);
    var det=(tr.data&&tr.data[0]&&tr.data[0].details)||{};
    var d2=Object.assign({},det);var v=(inp2.value||'').trim();
+   var inpD=list.querySelector('.trnatt_d[data-id="'+id+'"]'),inpT=list.querySelector('.trnatt_tp[data-id="'+id+'"]');
+   var dv=inpD?(inpD.value||'').trim():'',tp=inpT?(inpT.value||'').trim():'';
    if(v)d2.session_time=v;else delete d2.session_time;
-   var up=await sb.from('trainings').update({details:d2,updated_at:new Date().toISOString()}).eq('id',id);
+   if(dv)d2.session_date=dv;else delete d2.session_date;
+   if(tp)d2.topic=tp;
+   var upd={details:d2,updated_at:new Date().toISOString()};
+   if(tp)upd.title=tp;
+   var up=await sb.from('trainings').update(upd).eq('id',id);
    flash(b,up.error?'تعذر الحفظ':'تم ✓');
    if(!up.error)PAGES.trn();
   }});
@@ -2210,7 +2218,7 @@ document.addEventListener('click',function(ev){
    var id=b.dataset.copy;var inp2=list.querySelector('.trnatt_t[data-id="'+id+'"]');
    var ok=await copyText(linkFor(id));
    flash(b,ok?'تم النسخ ✓':'تعذر النسخ');
-   if(ok&&!(inp2.value||'').trim()){inp2.style.borderColor='#c0392b';inp2.focus();alert('الرابط انسخ، لكن وقت المحاضرة غير محدد بعد: عيّن الوقت واضغط «حفظ الوقت» حتى يقبل الرابط تسجيل الحضور.')}
+   if(ok&&!(inp2.value||'').trim()){inp2.style.borderColor='#c0392b';inp2.focus();alert('الرابط انسخ، لكن يوم ووقت المحاضرة غير محددين بعد: عيّن التاريخ والوقت واضغط «حفظ الموضوع والتاريخ والوقت» حتى يقبل الرابط تسجيل الحضور.')}
   }});
   list.querySelectorAll('[data-list]').forEach(function(b){b.onclick=function(){
    var id=b.dataset.list;drawList(id,document.getElementById('trnrows_'+id));
