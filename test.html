@@ -109,7 +109,7 @@ async function submit(){
   const r=await sb.rpc('submit_test',{p_code:DEF.code,p_name:DEF._name,p_facility:DEF._fac,p_score:score,p_total:QS.length,p_answers:answers});
   if(r.error){btn.disabled=false;btn.textContent='إرسال الاختبار';alert('تعذر الإرسال: '+r.error.message);return}
   P.style.width='100%';
-  A.innerHTML=head('اختبار معايير جهار','تم')+'<div class="wrap"><div class="card done"><div class="ic">✓</div><h2>تم الإرسال</h2>'+
+  A.innerHTML=head('اختبار معايير جهار','تم استلام إجاباتك وحفظ النتيجة')+'<div class="wrap"><div class="card done"><div class="ic">✓</div><h2>تم الإرسال</h2>'+
    '<p>شكرًا '+esc(DEF._name)+' — تم تسجيل إجاباتك.<br>النتيجة ظهرت لإدارة سلامة المرضى.</p></div>'+
    '<button class="btn ghost" onclick="location.reload()">إغلاق</button></div>';
   const f=document.querySelector('.foot');if(f)f.remove();
