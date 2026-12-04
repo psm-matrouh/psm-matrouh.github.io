@@ -136,6 +136,9 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .cf{position:fixed;top:-16px;width:9px;height:14px;z-index:8;opacity:0;pointer-events:none;animation:cf linear forwards;will-change:transform,opacity}
 @keyframes cf{0%{transform:translate3d(0,0,0) rotate(0);opacity:1}100%{transform:translate3d(var(--dx),108vh,0) rotate(var(--rt));opacity:.9}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.sparks,.cf{display:none}}
+#xout{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;z-index:60;width:40px;height:40px;border-radius:50%;background:rgba(7,26,48,.85);border:1.5px solid rgba(212,175,55,.75);color:#F0D27A;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.45);padding:0}
+#xout:active{transform:scale(.93)}
+.qhead{padding-left:46px}
 </style>
 </head>
 <body>
@@ -144,6 +147,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 <div class="sparks" id="sparks"></div>
 <div class="flash" id="flash"></div>
 <div class="lvl" id="lvl"></div>
+<button id="xout" aria-label="خروج" title="خروج">✕</button>
 <main id="app">
 
 <!-- START -->
@@ -382,6 +386,20 @@ async function record(safe){
 $("retry").onclick=function(){record(safeOf(st.reached))};
 $("again").onclick=function(){show("s1")};
 $("back").onclick=function(){if(history.length>1&&document.referrer)history.back();else location.href="quality.html"};
+(function(){
+ try{
+  var stnd=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  var fromApp=false;try{fromApp=!!sessionStorage.getItem("psmGameNav")}catch(e){}
+  var ref=document.referrer||"";
+  if(stnd&&!fromApp&&ref.indexOf(location.host)<0){location.replace("quality.html");return}
+ }catch(e){}
+ var x=document.getElementById("xout");
+ if(x)x.onclick=function(){
+  var s2=document.getElementById("s2");
+  if(s2&&s2.classList.contains("on")&&!confirm("هل تريد الخروج من الجولة؟ لن تُحسب نتيجتك."))return;
+  location.href="quality.html";
+ };
+})();
 })();
 </script>
 </body>
