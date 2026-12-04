@@ -2172,6 +2172,7 @@ document.addEventListener('click',function(ev){
   __attLogos=o;return o;
  }
  function attPagesHtml(rows,det,pageNo,pages,logos){
+  var ipf=attIpFlag(rows),ipg=attIpGroups(rows);
   var base=baseUrl();
   var topic=esc2(det.topic||'محاضرة');
   var sd=String(det.session_date||'').slice(0,10), tm=det.session_time||'', trainer=(det.trainer||'').trim();
@@ -2194,7 +2195,6 @@ document.addEventListener('click',function(ev){
   }else{
    top='<div class="attp-ttl2">كشف حضور محاضرة تدريبية — '+topic+' (تابع)</div>';
   }
-  var ipf=attIpFlag(rows),ipg=attIpGroups(rows);
   var start=pageNo===1?0:12+(pageNo-2)*20;
   var pageRows=rows.slice(start, pageNo===1?12:start+20);
   var trs=pageRows.map(function(r,i){
