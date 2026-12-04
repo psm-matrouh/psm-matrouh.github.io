@@ -2127,16 +2127,111 @@ document.addEventListener('click',function(ev){
   try{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();var ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}
  }
  function csv(rows,topic){
-  var head=['الاسم','الكود','وقت التسجيل'];
-  var body=rows.map(function(r){return [r.person_name,r.person_code||'',fmtDT(r.checked_in_at)]});
+  var head=['الاسم','الوظيفة','المنشأة','وقت التسجيل'];
+  var body=rows.map(function(r){return [r.person_name,r.job_title||'',r.facility||'',fmtTS(r.checked_in_at)]});
   var all=[head].concat(body);
   var txt=all.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
   var b=new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='حضور - '+(topic||'محاضرة')+'.csv';a.click();
  }
  async function loadRows(id){
-  var r=await sb.from('training_attendance').select('person_name,person_code,checked_in_at').eq('training_id',id).order('checked_in_at');
+  var r=await sb.from('training_attendance').select('person_name,person_code,facility,job_title,checked_in_at').eq('training_id',id).order('checked_in_at');
   return (r.data||[]);
+ }
+ function fmtTS(iso){try{var d=new Date(iso);var p=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}catch(e){return iso||''}}
+ function arN(n){try{return Number(n).toLocaleString('ar-EG')}catch(e){return String(n)}}
+ function arDay(sd){try{var d=new Date(String(sd)+'T00:00:00');return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return sd}}
+ function arTime(tm){try{var p=String(tm).split(':');var h=+p[0],m=+p[1];var h12=h%12;if(h12===0)h12=12;return arN(h12)+':'+arN((m<10?'0':'')+m)+' '+(h<12?'صباحاً':'مساءً')}catch(e){return tm}}
+ function attPagesHtml(rows,det,pageNo,pages){
+  var base=baseUrl();
+  var topic=esc2(det.topic||'محاضرة');
+  var sd=String(det.session_date||'').slice(0,10), tm=det.session_time||'', trainer=(det.trainer||'').trim();
+  var head='<div class="attp-hd"><img class="attp-lg" src="'+base+'logo.jpg" alt=""><div class="attp-ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img class="attp-lg" src="data:image/jpeg;base64,'+DIR_LOGO_B64+'" alt=""></div>';
+  var top='';
+  if(pageNo===1){
+   var f=rows.length?fmtDT(rows[0].checked_in_at):'—', l=rows.length?fmtDT(rows[rows.length-1].checked_in_at):'—';
+   top='<div class="attp-ttl">كشف حضور محاضرة تدريبية</div><div class="attp-sub">تسجيل إلكتروني عبر رابط الحضور</div>'+
+    '<table class="attp-meta">'+
+     '<tr><th>موضوع المحاضرة</th><td>'+topic+'</td></tr>'+
+     '<tr><th>اليوم والتاريخ</th><td>'+(sd?esc2(arDay(sd)):'—')+'</td></tr>'+
+     '<tr><th>الوقت</th><td>'+(tm?esc2(arTime(tm)):'—')+'</td></tr>'+
+     (trainer?'<tr><th>المحاضر</th><td>'+esc2(trainer)+'</td></tr>':'')+
+    '</table>'+
+    '<div class="attp-stats">'+
+     '<div class="attp-chip"><b>'+arN(rows.length)+'</b><span>عدد الحاضرين</span></div>'+
+     '<div class="attp-chip"><b>'+esc2(f)+'</b><span>أول تسجيل</span></div>'+
+     '<div class="attp-chip"><b>'+esc2(l)+'</b><span>آخر تسجيل</span></div>'+
+    '</div>';
+  }else{
+   top='<div class="attp-ttl2">كشف حضور محاضرة تدريبية — '+topic+' (تابع)</div>';
+  }
+  var start=pageNo===1?0:12+(pageNo-2)*20;
+  var pageRows=rows.slice(start, pageNo===1?12:start+20);
+  var trs=pageRows.map(function(r,i){
+   var idx=start+i+1;
+   return '<tr><td class="c">'+arN(idx)+'</td><td>'+esc2(r.person_name||'')+'</td><td>'+esc2(r.job_title||'—')+'</td><td>'+esc2(r.facility||'—')+'</td><td class="c">'+esc2(fmtDT(r.checked_in_at))+'</td></tr>';
+  }).join('');
+  if(!trs)trs='<tr><td colspan="5" class="c">لم يسجّل أحد الحضور بعد.</td></tr>';
+  var body='<table class="attp-tbl"><thead><tr><th class="c" style="width:34px">م</th><th>الاسم</th><th style="width:150px">الوظيفة</th><th style="width:170px">المنشأة</th><th style="width:120px">وقت التسجيل</th></tr></thead><tbody>'+trs+'</tbody></table>';
+  var ft='<div class="attp-sg"><div><b>مسؤول التدريب</b><div class="attp-ln">التوقيع: ....................</div></div><div><b>مدير إدارة سلامة المرضى</b><div class="attp-ln">التوقيع: ....................</div></div></div>'+
+   '<div class="attp-ft"><span>صفحة '+arN(pageNo)+' من '+arN(pages)+'</span><span>تم التوليد: '+esc2(fmtDT(new Date().toISOString()))+'</span></div>';
+  return head+top+'<div class="attp-grow"></div>'+body+ft;
+ }
+ var ATTP_CSS='.attp-pg{width:794px;height:1123px;background:#fff;color:#12233d;font-family:Tahoma,Arial,sans-serif;padding:26px 28px 16px;box-sizing:border-box;display:flex;flex-direction:column;direction:rtl;overflow:hidden}'+
+  '.attp-hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px}'+
+  '.attp-lg{height:74px;width:96px;object-fit:contain}'+
+  '.attp-ht{text-align:center;font-weight:700;font-size:15px;line-height:1.75;color:#0f3270}'+
+  '.attp-ttl{text-align:center;font-size:24px;font-weight:800;color:#0f3270;margin:16px 0 2px}'+
+  '.attp-ttl2{text-align:center;font-size:17px;font-weight:800;color:#0f3270;margin:10px 0 4px}'+
+  '.attp-sub{text-align:center;font-size:12.5px;color:#6b7a99;margin-bottom:12px}'+
+  '.attp-meta{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:13.5px}'+
+  '.attp-meta th{width:132px;background:#0f3270;color:#fff;padding:8px 10px;text-align:right;font-weight:700;border:1px solid #0f3270}'+
+  '.attp-meta td{padding:8px 10px;border:1px solid #dbe4f3;background:#f7fafe;font-weight:700}'+
+  '.attp-stats{display:flex;gap:10px;margin:0 0 14px}'+
+  '.attp-chip{flex:1;border:1px solid #dbe4f3;border-radius:10px;padding:8px 6px;text-align:center;background:#fbfdff}'+
+  '.attp-chip b{display:block;font-size:18px;color:#0f3270}'+
+  '.attp-chip span{font-size:11.5px;color:#6b7a99}'+
+  '.attp-grow{flex:1}'+
+  '.attp-tbl{width:100%;border-collapse:collapse;font-size:13px}'+
+  '.attp-tbl th{background:#0f3270;color:#fff;padding:8px 6px;font-size:12.5px;border:1px solid #0f3270}'+
+  '.attp-tbl td{padding:7px 6px;border-bottom:1px solid #e3ebf7;border-inline:1px solid #eef3fb}'+
+  '.attp-tbl tbody tr:nth-child(even) td{background:#f6f9fe}'+
+  '.attp-tbl td.c,.attp-tbl th.c{text-align:center}'+
+  '.attp-sg{display:flex;justify-content:space-between;gap:40px;margin-top:22px;font-size:13px}'+
+  '.attp-sg>div{flex:1;text-align:center}'+
+  '.attp-ln{color:#6b7a99;margin-top:6px;font-size:12px}'+
+  '.attp-ft{display:flex;justify-content:space-between;margin-top:14px;padding-top:8px;border-top:1px solid #e3ebf7;font-size:11.5px;color:#6b7a99}';
+ async function attPdfReport(rows,det){
+  var host=null;
+  try{
+   if(typeof loadPdfLibs!=='function')throw new Error('pdf libs');
+   await loadPdfLibs();
+   var topic=det.topic||'محاضرة';
+   var per1=12,perN=20;
+   var pages=1+Math.max(0,Math.ceil((rows.length-per1)/perN));
+   host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;z-index:-1';
+   var st=document.createElement('style');st.textContent=ATTP_CSS;host.appendChild(st);
+   for(var k=1;k<=pages;k++){var dv=document.createElement('div');dv.className='attp-pg';dv.innerHTML=attPagesHtml(rows,det,k,pages);host.appendChild(dv)}
+   document.body.appendChild(host);
+   var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+   var els=host.querySelectorAll('.attp-pg');
+   for(var j=0;j<els.length;j++){
+    var canvas=await window.html2canvas(els[j],{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false});
+    if(j)doc.addPage();
+    doc.addImage(canvas.toDataURL('image/jpeg',0.93),'JPEG',0,0,210,297);
+   }
+   doc.save('حضور - '+topic+'.pdf');
+  }finally{if(host)host.remove()}
+ }
+ async function attXlsxReport(rows,det){
+  var PX=window.PSM_XLSX;
+  if(!PX||!PX.XB||!PX.dlXlsx)throw new Error('xlsx');
+  var topic=det.topic||'محاضرة';
+  var tb=await PX.tbx('t','كشف حضور - '+topic,'all');
+  tb.signers=['مسؤول التدريب','مدير إدارة سلامة المرضى'];
+  PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:16,sheets:[
+   {sheetName:'الحضور',title:'كشف حضور محاضرة تدريبية - '+topic,header:['م','الاسم','الوظيفة','المنشأة','وقت التسجيل'],rows:rows.map(function(r,i){return [i+1,r.person_name||'',r.job_title||'—',r.facility||'—',fmtTS(r.checked_in_at)]}),col1W:6,colW:22}
+  ]}),'حضور - '+topic+'.xlsx');
  }
  async function drawList(id,host){
   host.innerHTML='<div style="font-size:12px;color:#6b7a99;padding:6px 0">جارٍ التحميل…</div>';
@@ -2147,15 +2242,21 @@ document.addEventListener('click',function(ev){
   host.innerHTML='<div style="margin-top:8px;border-top:1px solid #edf2fb;padding-top:8px">'+
    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">'+
     '<b style="font-size:13px;color:#0f3270">عدد الحاضرين: '+rows.length+'</b>'+
+    '<button class="btn sm" data-pdf="'+id+'">🖨 كشف الحضور PDF</button>'+
+    '<button class="btn sm ghost" data-xlsx="'+id+'">⬇ Excel منسق</button>'+
     '<button class="btn sm ghost" data-csv="'+id+'">⬇ CSV</button>'+
     (canSet()?'<span style="font-size:12px;color:#6b7a99;margin-inline-start:auto">استثناء لهذه المحاضرة: يفتح قبل <input type="number" min="0" max="240" class="trnatt_ob" data-id="'+id+'" value="'+esc2(ob)+'" placeholder="افتراضي" style="width:64px"> دقيقة ويغلق بعد <input type="number" min="0" max="240" class="trnatt_ca" data-id="'+id+'" value="'+esc2(ca)+'" placeholder="افتراضي" style="width:64px"> دقيقة <button class="btn sm ghost" data-ovr="'+id+'">حفظ</button></span>':'')+
    '</div>'+
-   (rows.length?'<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="padding:6px;background:#0f3270;color:#fff">#</th><th style="padding:6px;background:#0f3270;color:#fff">الاسم</th><th style="padding:6px;background:#0f3270;color:#fff">الكود</th><th style="padding:6px;background:#0f3270;color:#fff">وقت التسجيل</th></tr>'+
-     rows.map(function(r,i){return '<tr><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center">'+(i+1)+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.person_name)+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center">'+esc2(r.person_code||'—')+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center;white-space:nowrap">'+fmtDT(r.checked_in_at)+'</td></tr>'}).join('')+
+   (rows.length?'<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="padding:6px;background:#0f3270;color:#fff">#</th><th style="padding:6px;background:#0f3270;color:#fff">الاسم</th><th style="padding:6px;background:#0f3270;color:#fff">الوظيفة</th><th style="padding:6px;background:#0f3270;color:#fff">المنشأة</th><th style="padding:6px;background:#0f3270;color:#fff">وقت التسجيل</th></tr>'+
+     rows.map(function(r,i){return '<tr><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center">'+(i+1)+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.person_name)+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.job_title||'—')+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.facility||'—')+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center;white-space:nowrap">'+fmtDT(r.checked_in_at)+'</td></tr>'}).join('')+
     '</table></div>':'<div style="font-size:13px;color:#6b7a99">لم يسجّل أحد الحضور بعد.</div>')+
    '</div>';
   var cb=host.querySelector('[data-csv]');
   if(cb)cb.onclick=function(){csv(rows,det.topic||'')};
+  var pbtn=host.querySelector('[data-pdf]');
+  if(pbtn)pbtn.onclick=async function(){var t0=pbtn.textContent;pbtn.disabled=true;pbtn.textContent='جارٍ التوليد…';try{await attPdfReport(rows,det)}catch(e){alert('تعذر توليد ملف PDF. جرّب مرة أخرى.')}finally{pbtn.disabled=false;pbtn.textContent=t0}};
+  var xbtn=host.querySelector('[data-xlsx]');
+  if(xbtn)xbtn.onclick=async function(){var t0=xbtn.textContent;xbtn.disabled=true;xbtn.textContent='جارٍ التوليد…';try{await attXlsxReport(rows,det)}catch(e){alert('تعذر تصدير ملف Excel. جرّب مرة أخرى.')}finally{xbtn.disabled=false;xbtn.textContent=t0}};
   var ob2=host.querySelector('[data-ovr]');
   if(ob2)ob2.onclick=async function(){
    var o=host.querySelector('.trnatt_ob').value, c=host.querySelector('.trnatt_ca').value;
