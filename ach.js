@@ -58,3 +58,37 @@ try{const _ma=modAllowed;modAllowed=k=>k==='ach'?!!(me&&isHQ()):_ma(k)}catch(e){
 if(!NAV.some(n=>n[0]==='ach')){const at=NAV.findIndex(n=>n[0]==='dir');NAV.splice(at<0?1:at+1,0,['ach','🏆','انجازات إدارة سلامة المرضى بمطروح',isHQ])}
 if(typeof me!=='undefined'&&me)buildNav();
 })();
+
+/* ---- ask-gahar side button (library page only); panel code loads on first click ---- */
+(function(){
+ var LOADED=false;
+ function ensure(){
+  try{
+   if(document.getElementById('askFab'))return;
+   var b=document.createElement('button');
+   b.id='askFab'; b.type='button'; b.textContent='\u{1F4DA} اسأل مع جهار';
+   b.onclick=function(){
+    try{
+     if(window.__askOpen){window.__askOpen();return;}
+     if(LOADED)return;
+     LOADED=true;
+     var s=document.createElement('script'); s.src='ask.js?v=1';
+     s.onload=function(){try{if(window.__askOpen)window.__askOpen();}catch(e){}};
+     s.onerror=function(){LOADED=false;};
+     document.body.appendChild(s);
+    }catch(e){}
+   };
+   document.body.appendChild(b);
+  }catch(e){}
+ }
+ function drop(){try{var b=document.getElementById('askFab');if(b)b.remove();}catch(e){}}
+ function tick(){
+  try{
+   var m=document.getElementById('main');
+   var lib=m&&/مكتبة معايير GAHAR/.test(m.textContent||'');
+   if(lib)ensure();else drop();
+  }catch(e){}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);
+ setInterval(tick,1200);
+})();
