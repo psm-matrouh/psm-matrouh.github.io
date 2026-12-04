@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261204s"></script>
+<script src="gahar_map.js?v=20261204t"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -140,6 +140,12 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 .int .ih{font-weight:700;color:var(--navy);margin-bottom:4px}
 .int .li{display:flex;gap:6px;align-items:flex-start;margin:3px 0}
 .int .li .lt{font-weight:700;color:#8a6510;white-space:nowrap}
+.tree .elq{margin:8px 0 4px}
+.tree .elq>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--navy);background:#eef3ff;border:1px solid #d6e2f7;border-radius:999px;padding:6px 14px;font-size:13.5px}
+.tree .elq>summary::-webkit-details-marker{display:none}
+.tree .elq>summary::before{content:'▾';color:var(--gold);font-size:12px}
+.tree .elq[open]>summary::before{content:'▴'}
+.tree .elq>summary:hover{background:#e2ebfb}
 .mx td,.mx th{text-align:center;font-size:12px;padding:7px 6px}.mx td:first-child,.mx th:first-child{text-align:right}
 .bot{display:none}
 @media(max-width:820px){
@@ -840,7 +846,9 @@ async gahar(){
   const sFlt=(c,q)=>C.st.filter(s=>s.chapter_id===c.id&&(SHOWUN||!s.needs_review)&&(!q||(s.code+' '+((window.GMAP&&GMAP.reqs(_aud,s.code))||[]).join(' ')+(s.text_ar||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
   const _curM=ms.find(m=>m.id===cur)||{};const _aud=_curM.facility_type==='phc'?'phc':'hospital';
   const codeH=s=>{let hd=s.code,bk='';if(/^(EQR|GSR)\./.test(s.code)){const h=window.GMAP&&GMAP.handbook(_aud,s.code);if(h){hd=h+' ('+s.code+')';bk=GMAP.BOOK[_aud]}}else if(window.GMAP){const r=GMAP.reqs(_aud,s.code);if(r.length){hd=s.code+' ('+r.join('، ')+')';bk=GMAP.BOOK[_aud]}}return '<b>'+esc(hd)+'</b>'+(bk?' <span class="badge" style="background:#eef3ff;color:#1c3a6e">'+esc(bk)+'</span>':'')};
-  const stdH=s=>`<div class="std">${codeH(s)} ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}<div>${esc(s.text_ar||'')}</div>${intentBlock(s)}${(C.me[s.id]||[]).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||'')}</div>`).join('')}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`;
+  const stdH=s=>{const meH=(C.me[s.id]||[]).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||'')}</div>`).join('');
+   const elQ=(_curM.facility_type==='phc'&&s.code==='MMS.13'&&meH)?`<details class="elq"><summary>إيه هما العناصر؟</summary>${meH}</details>`:meH;
+   return `<div class="std">${codeH(s)} ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}<div>${esc(s.text_ar||'')}</div>${intentBlock(s)}${elQ}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`};
   const meLoad=async c=>{
     const all=C.st.filter(s=>s.chapter_id===c.id).map(s=>s.id);
     const miss=all.filter(id=>!C.me[id]);
@@ -1758,7 +1766,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261204t';
+  sc.src='sections.js?v=20261204s';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1767,7 +1775,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261204n"></script>
+<script src="ach.js?v=20261204o"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
