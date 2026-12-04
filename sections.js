@@ -14,7 +14,7 @@ const MODS={
  audits:{r:'aud',icon:'✅',name:'التقييم الذاتي (SAT)',fields:[['audit_date','date','تاريخ التقييم'],['scope','text','النطاق (قسم/فصل)'],['findings','area','الملاحظات'],['score','text','النتيجة %']]},
  policies:{r:'pol',icon:'📄',name:'السياسات والإجراءات',fields:[['code','text','الكود'],['version','text','الإصدار'],['review_date','date','تاريخ المراجعة'],['summary','area','ملخص']]},
  committees:{r:'com',icon:'🏥',name:'اللجان الطبية',note:'ممنوع كتابة اسم مريض أو رقم ملف أو أي بيانات تعريفية.',fields:[['committee','select','اللجنة',[['infection','مكافحة العدوى'],['quality','الجودة وسلامة المرضى'],['pharmacy','الدواء والعلاج'],['mortality','الوفيات والمراجعة'],['blood','نقل الدم'],['ethics','أخلاقيات المهنة'],['safety','السلامة والصحة المهنية'],['other','أخرى']]],['meeting_date','date','تاريخ الاجتماع'],['members','area','الأعضاء الحاضرون'],['agenda','area','جدول الأعمال'],['decisions','area','القرارات والتوصيات'],['followup','area','متابعة التنفيذ (المسؤول والموعد)'],['next_meeting','date','موعد الاجتماع القادم']]},
- trainings:{r:'trn',icon:'🎓',name:'التدريب',fields:[['session_date','date','تاريخ الجلسة'],['trainer','text','المدرب'],['attendees','text','عدد الحضور'],['topic','area','الموضوع']]}
+ trainings:{r:'trn',icon:'🎓',name:'التدريب',fields:[['session_date','date','تاريخ الجلسة'],['session_time','time','وقت الجلسة'],['trainer','text','المدرب'],['attendees','text','عدد الحضور'],['topic','area','الموضوع']]}
 };
 const CAN_W=()=>me&&me.role!=='viewer';
 (function(){if(document.getElementById('dlb_css'))return;const st=document.createElement('style');st.id='dlb_css';st.textContent='.dlb{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;cursor:pointer;border-radius:12px;padding:7px 14px;font:inherit;font-weight:700;font-size:13px;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;box-shadow:0 3px 0 var(--navy),0 6px 12px #0f32703a;transition:.1s;white-space:nowrap;text-decoration:none}.dlb:active{transform:translateY(2px);box-shadow:0 1px 0 var(--navy)}.dlb svg{width:16px;height:16px;flex:none}.dlb[disabled]{opacity:.55;pointer-events:none}@media(max-width:640px){.dlb{width:100%;padding:12px 14px;font-size:15px}}';document.head.appendChild(st)})();
@@ -2110,4 +2110,129 @@ document.addEventListener('click',function(ev){
    setTimeout(()=>{if(document.getElementById('psm-al')===bd)cl()},60000);
   }catch(e){}
  };
+})();
+
+/* ---- per-lecture attendance panel (check-in links, list, CSV, window settings) ---- */
+(function(){
+ if(window.__trnAttHooked)return;window.__trnAttHooked=1;
+ var NL='\n';
+ function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function baseUrl(){return location.origin+location.pathname.replace(/[^\/]*$/,'')}
+ function linkFor(id){return baseUrl()+'attendance.html?t='+id}
+ function canSet(){try{return (typeof isSuper==='function'&&isSuper())||(me&&/master|super/i.test(String(me.role||'')))}catch(e){return false}}
+ function fmtDT(iso){try{return new Date(iso).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return iso}}
+ function flash(b,t){var o=b.textContent;b.textContent=t;setTimeout(function(){b.textContent=o},1400)}
+ async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();var ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}
+ }
+ function csv(rows,topic){
+  var head=['الاسم','الكود','وقت التسجيل'];
+  var body=rows.map(function(r){return [r.person_name,r.person_code||'',fmtDT(r.checked_in_at)]});
+  var all=[head].concat(body);
+  var txt=all.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+  var b=new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='حضور - '+(topic||'محاضرة')+'.csv';a.click();
+ }
+ async function loadRows(id){
+  var r=await sb.from('training_attendance').select('person_name,person_code,checked_in_at').eq('training_id',id).order('checked_in_at');
+  return (r.data||[]);
+ }
+ async function drawList(id,host){
+  host.innerHTML='<div style="font-size:12px;color:#6b7a99;padding:6px 0">جارٍ التحميل…</div>';
+  var rows=await loadRows(id);
+  var tr=await sb.from('trainings').select('details').eq('id',id).limit(1);
+  var det=(tr.data&&tr.data[0]&&tr.data[0].details)||{};
+  var ob=det.checkin_open_min||'', ca=det.checkin_close_min||'';
+  host.innerHTML='<div style="margin-top:8px;border-top:1px solid #edf2fb;padding-top:8px">'+
+   '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">'+
+    '<b style="font-size:13px;color:#0f3270">عدد الحاضرين: '+rows.length+'</b>'+
+    '<button class="btn sm ghost" data-csv="'+id+'">⬇ CSV</button>'+
+    (canSet()?'<span style="font-size:12px;color:#6b7a99;margin-inline-start:auto">استثناء لهذه المحاضرة: يفتح قبل <input type="number" min="0" max="240" class="trnatt_ob" data-id="'+id+'" value="'+esc2(ob)+'" placeholder="افتراضي" style="width:64px"> دقيقة ويغلق بعد <input type="number" min="0" max="240" class="trnatt_ca" data-id="'+id+'" value="'+esc2(ca)+'" placeholder="افتراضي" style="width:64px"> دقيقة <button class="btn sm ghost" data-ovr="'+id+'">حفظ</button></span>':'')+
+   '</div>'+
+   (rows.length?'<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="padding:6px;background:#0f3270;color:#fff">#</th><th style="padding:6px;background:#0f3270;color:#fff">الاسم</th><th style="padding:6px;background:#0f3270;color:#fff">الكود</th><th style="padding:6px;background:#0f3270;color:#fff">وقت التسجيل</th></tr>'+
+     rows.map(function(r,i){return '<tr><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center">'+(i+1)+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.person_name)+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center">'+esc2(r.person_code||'—')+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center;white-space:nowrap">'+fmtDT(r.checked_in_at)+'</td></tr>'}).join('')+
+    '</table></div>':'<div style="font-size:13px;color:#6b7a99">لم يسجّل أحد الحضور بعد.</div>')+
+   '</div>';
+  var cb=host.querySelector('[data-csv]');
+  if(cb)cb.onclick=function(){csv(rows,det.topic||'')};
+  var ob2=host.querySelector('[data-ovr]');
+  if(ob2)ob2.onclick=async function(){
+   var o=host.querySelector('.trnatt_ob').value, c=host.querySelector('.trnatt_ca').value;
+   var d2=Object.assign({},det);
+   if(o!=='')d2.checkin_open_min=+o; else delete d2.checkin_open_min;
+   if(c!=='')d2.checkin_close_min=+c; else delete d2.checkin_close_min;
+   var up=await sb.from('trainings').update({details:d2,updated_at:new Date().toISOString()}).eq('id',id);
+   flash(ob2,up.error?'تعذر الحفظ':'تم ✓');
+  };
+ }
+ async function panel(){
+  var host=document.getElementById('main');if(!host||document.getElementById('trnatt_card'))return;
+  var fac=(me&&me.facility_id)||'';
+  var q=sb.from('trainings').select('id,title,details,facility_id').order('created_at',{ascending:false}).limit(300);
+  if(fac)q=q.eq('facility_id',fac);
+  var res=await q;if(res.error)return;
+  var rows=(res.data||[]).filter(function(r){return (r.details||{}).kind==='session'});
+  var sres=await sb.from('attendance_settings').select('*').eq('id',1).limit(1);
+  var S=(sres.data&&sres.data[0])||{open_before_min:15,close_after_min:30};
+  var card=document.createElement('div');card.className='card';card.id='trnatt_card';card.style.margin='0 0 12px';
+  card.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+    '<b style="color:#0f3270;font-size:15px">🎟️ حضور المحاضرات</b>'+
+    '<span style="color:#6b7a99;font-size:12px">رابط لكل محاضرة · يفتح التسجيل قبلها '+esc2(S.open_before_min)+' دقيقة ويغلق بعدها '+esc2(S.close_after_min)+' دقيقة</span>'+
+    (canSet()?'<button class="btn sm ghost" id="trnatt_cfg" style="margin-inline-start:auto">⚙ ضبط المدة</button>':'')+
+   '</div><div id="trnatt_list" style="margin-top:8px"></div>';
+  host.insertBefore(card,host.firstChild);
+  var list=card.querySelector('#trnatt_list');
+  if(!rows.length){list.innerHTML='<div style="font-size:13px;color:#6b7a99">لا توجد جلسات تدريب مسجّلة بعد. أضف جلسة من زر «+ جديد».</div>';return}
+  list.innerHTML=rows.slice(0,60).map(function(r){
+   var d=r.details||{};var dt=String(d.session_date||'').slice(0,10);var tm=d.session_time||'';
+   return '<div style="border:1px solid #dfe8f7;border-radius:10px;padding:8px 10px;margin:6px 0">'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">'+
+     '<div style="min-width:150px"><b>'+esc2(d.topic||r.title)+'</b><div style="font-size:12px;color:#6b7a99">'+(dt||'بدون تاريخ')+(tm?' · '+esc2(tm):' · الوقت غير محدد')+'</div></div>'+
+     '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+      '<input type="time" class="trnatt_t" data-id="'+r.id+'" value="'+esc2(tm)+'" style="width:118px">'+
+      '<button class="btn sm ghost" data-save="'+r.id+'">حفظ الوقت</button>'+
+      '<button class="btn sm" data-copy="'+r.id+'">نسخ رابط الحضور</button>'+
+      '<button class="btn sm ghost" data-list="'+r.id+'">الحضور</button>'+
+     '</div></div><div id="trnrows_'+r.id+'"></div></div>';
+  }).join('');
+  list.querySelectorAll('[data-save]').forEach(function(b){b.onclick=async function(){
+   var id=b.dataset.save;var inp2=list.querySelector('.trnatt_t[data-id="'+id+'"]');
+   var tr=await sb.from('trainings').select('details').eq('id',id).limit(1);
+   var det=(tr.data&&tr.data[0]&&tr.data[0].details)||{};
+   var d2=Object.assign({},det);var v=(inp2.value||'').trim();
+   if(v)d2.session_time=v;else delete d2.session_time;
+   var up=await sb.from('trainings').update({details:d2,updated_at:new Date().toISOString()}).eq('id',id);
+   flash(b,up.error?'تعذر الحفظ':'تم ✓');
+   if(!up.error)PAGES.trn();
+  }});
+  list.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=async function(){
+   var id=b.dataset.copy;var inp2=list.querySelector('.trnatt_t[data-id="'+id+'"]');
+   var ok=await copyText(linkFor(id));
+   flash(b,ok?'تم النسخ ✓':'تعذر النسخ');
+   if(ok&&!(inp2.value||'').trim()){inp2.style.borderColor='#c0392b';inp2.focus();alert('الرابط انسخ، لكن وقت المحاضرة غير محدد بعد: عيّن الوقت واضغط «حفظ الوقت» حتى يقبل الرابط تسجيل الحضور.')}
+  }});
+  list.querySelectorAll('[data-list]').forEach(function(b){b.onclick=function(){
+   var id=b.dataset.list;drawList(id,document.getElementById('trnrows_'+id));
+  }});
+  var cfg=card.querySelector('#trnatt_cfg');
+  if(cfg)cfg.onclick=function(){
+   openModal('<h3>⚙ مدة فتح تسجيل الحضور</h3>'+
+    '<div style="font-size:13px;color:#6b7a99;margin-bottom:8px">تنطبق على كل المحاضرات، ويمكن استثناء محاضرة واحدة من قائمة الحضور.</div>'+
+    '<div class="f"><label>يفتح قبل المحاضرة (دقيقة)</label><input id="trnatt_ob" type="number" min="0" max="240" value="'+esc2(S.open_before_min)+'"></div>'+
+    '<div class="f"><label>يغلق بعد المحاضرة (دقيقة)</label><input id="trnatt_ca" type="number" min="0" max="240" value="'+esc2(S.close_after_min)+'"></div>'+
+    '<div class="err" id="trnatt_err"></div><button class="btn gold" id="trnatt_ok">حفظ</button>');
+   document.getElementById('trnatt_ok').onclick=async function(){
+    var o=+document.getElementById('trnatt_ob').value, c=+document.getElementById('trnatt_ca').value;
+    if(!(o>=0)||!(c>=0)){document.getElementById('trnatt_err').textContent='اكتب أرقامًا صحيحة';return}
+    var up=await sb.from('attendance_settings').update({open_before_min:o,close_after_min:c,updated_at:new Date().toISOString()}).eq('id',1);
+    if(up.error){document.getElementById('trnatt_err').textContent='تعذر الحفظ';return}
+    closeModal();PAGES.trn();
+   };
+  };
+ }
+ var _trn=PAGES.trn;
+ if(typeof _trn==='function'){
+  PAGES.trn=async function(){await _trn.apply(null,arguments);try{await panel()}catch(e){}};
+ }
 })();
