@@ -421,7 +421,7 @@ async function boot(){
   me=p;me.email=session.user.email;
   sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
   if(!(fr&&fr.data))await loadFacs();
-  applyBrand();show('app');buildNav();loadBot();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);startSessWatch();
+  applyBrand();show('app');buildNav();/* PSM 2026-12-04: Botpress webchat launcher disabled - JAHAR ask pill replaces it. Re-enable by restoring this call. */go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);startSessWatch();
 }
 function applyBrand(){
   const f=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
