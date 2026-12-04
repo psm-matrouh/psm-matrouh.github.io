@@ -1,0 +1,167 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مراجعة السياسات · سلامة المرضى بمطروح</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#eef3fa;font-family:Tahoma,Arial,sans-serif;color:#12233d;padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(40px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:720px;margin:0 auto}
+.head{background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 8px 22px #0f327033;border-bottom:3px solid #e0b43a}
+.head h1{margin:0 0 6px;font-size:19px}.head .sub{font-size:13px;opacity:.92;line-height:1.7}
+.back{display:block;margin:0 0 10px;padding:12px;text-align:center;background:#fff;border-radius:12px;color:#0f3270;font-weight:700;text-decoration:none;font-size:14px}
+.card{background:#fff;border-radius:16px;padding:16px 18px;margin-top:14px;box-shadow:0 4px 16px #0f327014}
+.card h2{margin:0 0 4px;font-size:16px;color:#0f3270}.card .hint{font-size:12.5px;color:#5a6b85;line-height:1.8;margin-bottom:10px}
+.step{display:inline-block;background:#e0b43a;color:#0f3270;border-radius:999px;width:24px;height:24px;line-height:24px;text-align:center;font-size:13px;font-weight:800;margin-inline-end:8px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px;color:#0f3270}
+input[type=text],input[type=date],textarea,select{width:100%;padding:11px 12px;border:1px solid #cdd8e8;border-radius:12px;font:inherit;font-size:15px;background:#fbfdff}
+textarea{min-height:130px;resize:vertical;line-height:1.7}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.btn{display:block;width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;font:700 15px Tahoma;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,#f0c75a,#d9a521);color:#2a2000}
+.btn.ghost{background:#fff;color:#0f3270;border:1px solid #cdd8e8}
+.btn:disabled{opacity:.55;cursor:default}
+.file{border:2px dashed #9fb4d6;border-radius:14px;padding:16px;text-align:center;background:#f7faff;color:#3a4a63;font-size:14px;line-height:1.8}
+.msg{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:13.5px;line-height:1.8;display:none}
+.msg.ok{display:block;background:#e6f6ec;color:#1c7a44;font-weight:700}.msg.bad{display:block;background:#fdeaea;color:#a42222;font-weight:700}.msg.info{display:block;background:#eef3fa;color:#3a4a63}
+.chap{border:1px solid #dfe8f7;border-radius:12px;margin:8px 0;overflow:hidden}
+.chap>summary{padding:10px 12px;font-weight:700;color:#0f3270;background:#f3f7fd;cursor:pointer;display:flex;gap:8px;align-items:center}
+.chap>summary .c{margin-inline-start:auto;font-size:12px;color:#5a6b85;font-weight:400}
+.std{display:flex;gap:10px;padding:9px 12px;border-top:1px solid #edf2fb;align-items:flex-start;font-size:13.5px;line-height:1.7}
+.std input{margin-top:6px;width:18px;height:18px;flex:none}
+.std b{color:#0f3270;white-space:nowrap}.std .sg{font-size:11.5px;color:#1c7a44;font-weight:700}
+.sel{position:sticky;bottom:8px;background:#0f3270;color:#fff;border-radius:14px;padding:10px 14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:14px;box-shadow:0 6px 18px #0f327055}
+.sel b{color:#f0c75a}
+.test{background:#fdeaea;border:2px solid #c8453b;color:#a42222;font-weight:700;text-align:center;padding:8px;border-radius:12px;margin-top:12px;font-size:13px}
+</style>
+<div class="wrap">
+ <a class="back" href="quality.html">← رجوع للبرنامج</a>
+ <div class="head"><h1>📑 مراجعة السياسات على معايير جهار</h1><div class="sub">ارفع السياسة، اختار المعايير، واطلع على تقرير بالفروق ونسبة التطابق وخطة التصحيح.</div></div>
+ <div id="gate" class="card" style="display:none"><div class="msg bad" style="display:block">لازم تسجّل دخول الأول من البرنامج، وبعدين ترجع للصفحة دي.</div></div>
+ <div id="app" style="display:none">
+  <div class="card">
+   <h2><span class="step">١</span>السياسة</h2>
+   <div class="hint">ارفع ملف Word أو PDF أو نص، أو الصق النص مباشرة. الملف بيتقرأ على جهازك ومش بيتخزن.</div>
+   <div class="file"><input type="file" id="pf" accept=".pdf,.docx,.txt,.md,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><div id="pfn" style="margin-top:6px;font-size:12.5px;color:#5a6b85">PDF · Word (docx) · نص</div></div>
+   <label for="pt">أو الصق نص السياسة هنا</label>
+   <textarea id="pt" placeholder="نص السياسة…"></textarea>
+   <div class="msg" id="pm"></div>
+   <div class="row"><div><label for="hn">اسم المستشفى</label><input type="text" id="hn"></div><div><label for="pn">اسم السياسة</label><input type="text" id="pn"></div></div>
+   <div class="row"><div><label for="pv">الإصدار</label><input type="text" id="pv" placeholder="مثال: 2.1"></div><div><label for="pd">تاريخ المراجعة</label><input type="date" id="pd"></div></div>
+  </div>
+  <div class="card">
+   <h2><span class="step">٢</span>المعايير</h2>
+   <div class="hint">اختار المعايير اللي هتتقارن بيها السياسة. زر الاقتراح بيرشّح المعايير الأقرب لنص السياسة من الفهرس (بدون أي تكلفة)، وتقدر تعدّل عليها.</div>
+   <button class="btn gold" id="sug" disabled>اقترح المعايير من نص السياسة</button>
+   <label for="sq">بحث في المعايير</label><input type="text" id="sq" placeholder="كود أو كلمة (مثال: IPC.05 أو نظافة الأيدي)">
+   <div id="stdl"><div class="msg info" style="display:block">جارٍ تحميل فهرس المعايير…</div></div>
+   <div class="sel"><span>المختار: <b id="sc">٠</b> معيار · <b id="ec">٠</b> عنصر</span><button class="btn ghost" id="clr" style="width:auto;margin:0;padding:6px 12px;font-size:13px">مسح</button></div>
+  </div>
+  <div class="card">
+   <h2><span class="step">٣</span>المراجعة والتقرير</h2>
+   <div class="hint">بعد المراجعة بيتجهز تقرير PDF بالقالب المعتمد: نسبة التطابق، الفروق لكل معيار، وخطة التصحيح حسب الأولوية.</div>
+   <button class="btn" id="go" disabled>ابدأ المراجعة</button>
+   <div class="msg info" id="gm" style="display:block">المراجعة الآلية بتتفعّل في الخطوة الجاية. لحد دلوقتي الرفع واختيار المعايير وقالب التقرير جاهزين.</div>
+   <button class="btn ghost" id="demo" style="display:none">معاينة القالب بنموذج تجريبي</button>
+  </div>
+ </div>
+</div>
+<script src="policy-report.js"></script>
+<script>
+var SB="https://xqmkrqonnjvspljbupbs.supabase.co",KEY="sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
+var q=function(s){return document.querySelector(s)};
+var AR='٠١٢٣٤٥٦٧٨٩';function ar(x){return String(x).replace(/[0-9]/g,function(d){return AR[+d]})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var normAr=function(s){return String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0600-\u06FFa-zA-Z0-9.\s]/g,' ').replace(/\s+/g,' ').trim().toLowerCase()};
+var STOP=new Set(('في من علي الي الى عن مع ام او ثم ما ماذا هي هو التي الذي هذا هذه ذلك كل بعض غير ذو ذات بين كان يكون تكون يتم تم يجب لا ان انه كما عند عندما اذا حتى قبل بعد خلال لكل لدي لدى ضمن وفق حسب الي الي على'.split(' ')).map(normAr));
+var tok=null;try{tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token'))||{}).access_token}catch(e){}
+var IDX=[],SELECTED={},POLICY='';
+function H(){return {apikey:KEY,Authorization:'Bearer '+tok}}
+async function rest(path){var out=[],f=0;while(true){var r=await fetch(SB+'/rest/v1/'+path,{headers:Object.assign({Range:f+'-'+(f+999),'Range-Unit':'items'},H())});if(!r.ok)throw new Error('rest '+r.status);var d=await r.json();out=out.concat(d);if(d.length<1000)break;f+=1000}return out}
+async function loadIdx(){
+ try{var c=sessionStorage.getItem('askIdxV3');if(c){var a=JSON.parse(c);if(a&&a.length>100&&a[0]._els)return a}}catch(e){}
+ var ch={},els={};
+ (await rest('gahar_chapters?select=id,name_ar')).forEach(function(c){ch[c.id]=c.name_ar||''});
+ var all=await rest('gahar_standards?select=id,chapter_id,code,text_ar,intent_ar&order=code');
+ (await rest('gahar_measurable_elements?select=standard_id,code,text_ar&order=code')).forEach(function(e){(els[e.standard_id]=els[e.standard_id]||[]).push(e)});
+ all.forEach(function(s){s._ch=ch[s.chapter_id]||'';s._els=els[s.id]||[];s._n=normAr((s.code||'')+' '+s._ch+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(function(e){return e.text_ar}).join(' '))});
+ return all;
+}
+function msg(el,k,t){el.className='msg '+k;el.textContent=t;el.style.display=t?'block':'none'}
+/* ---- text extraction ---- */
+function loadScript(u){return new Promise(function(res,rej){var s=document.createElement('script');s.src=u;s.onload=res;s.onerror=function(){rej(new Error('lib'))};document.head.appendChild(s)})}
+async function readDocx(f){
+ if(!window.JSZip)await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+ var z=await JSZip.loadAsync(await f.arrayBuffer());var x=await z.file('word/document.xml').async('string');
+ var d=new DOMParser().parseFromString(x,'application/xml');var ps=d.getElementsByTagName('w:p'),out=[];
+ for(var i=0;i<ps.length;i++){var ts=ps[i].getElementsByTagName('w:t'),l='';for(var j=0;j<ts.length;j++)l+=ts[j].textContent;if(l.trim())out.push(l)}
+ return out.join('\n');
+}
+async function readPdf(f){
+ if(!window.pdfjsLib){await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+  var w=await (await fetch('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js')).text();
+  pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}))}
+ var pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[];
+ for(var p=1;p<=pdf.numPages;p++){var pg=await pdf.getPage(p),tc=await pg.getTextContent(),line='',lastY=null;
+  tc.items.forEach(function(it){var y=Math.round(it.transform[5]);if(lastY!==null&&Math.abs(y-lastY)>3){out.push(line);line=''}line+=(line?' ':'')+it.str;lastY=y});
+  if(line)out.push(line)}
+ return out.join('\n');
+}
+async function extract(f){
+ var n=(f.name||'').toLowerCase();
+ if(n.endsWith('.docx'))return readDocx(f);
+ if(n.endsWith('.pdf')||f.type==='application/pdf')return readPdf(f);
+ return f.text();
+}
+function setPolicy(t){POLICY=(t||'').trim();q('#sug').disabled=POLICY.length<80||!IDX.length;refreshGo()}
+q('#pf').onchange=async function(){
+ var f=this.files[0];if(!f)return;var m=q('#pm');q('#pfn').textContent=f.name;
+ if(f.size>15*1048576){msg(m,'bad','الملف كبير. الحد 15 ميجا.');return}
+ msg(m,'info','جارٍ قراءة الملف…');
+ try{var t=await extract(f);
+  if((t||'').replace(/\s/g,'').length<150){msg(m,'bad','مقدرتش أقرا نص كفاية من الملف. غالباً صور أو ممسوح ضوئياً. الصق النص أو ارفعه Word.');setPolicy('');return}
+  q('#pt').value=t;setPolicy(t);if(!q('#pn').value)q('#pn').value=f.name.replace(/\.[^.]+$/,'');
+  msg(m,'ok','تمت قراءة '+ar(t.length)+' حرف من الملف. راجع النص بالأسفل.');
+ }catch(e){msg(m,'bad','حصلت مشكلة في قراءة الملف. جرّب الصق النص.')}
+};
+q('#pt').oninput=function(){setPolicy(this.value)};
+q('#pd').value=new Date().toISOString().slice(0,10);
+/* ---- standards ---- */
+function render(filter){
+ var nq=normAr(filter||''),box=q('#stdl'),by={};
+ IDX.forEach(function(s){if(nq&&!s._n.includes(nq)&&normAr(s.code).replace(/[\s.]/g,'').indexOf(nq.replace(/[\s.]/g,''))<0)return;(by[s._ch||'أخرى']=by[s._ch||'أخرى']||[]).push(s)});
+ var keys=Object.keys(by);
+ if(!keys.length){box.innerHTML='<div class="msg info" style="display:block">مفيش معايير مطابقة للبحث.</div>';return}
+ box.innerHTML=keys.map(function(k){var L=by[k],cs=L.filter(function(s){return SELECTED[s.id]}).length;
+  return '<details class="chap"'+(nq||cs?' open':'')+'><summary>'+esc(k)+'<span class="c">'+ar(cs)+' / '+ar(L.length)+'</span></summary>'+L.map(function(s){
+   return '<label class="std"><input type="checkbox" data-id="'+esc(s.id)+'"'+(SELECTED[s.id]?' checked':'')+'><span><b><bdi>'+esc(s.code)+'</bdi></b> '+esc((s.text_ar||'').slice(0,140))+(s._sg?'<br><span class="sg">مقترح ('+ar(s._sg)+')</span>':'')+'</span></label>'}).join('')+'</details>'}).join('');
+ box.querySelectorAll('input[data-id]').forEach(function(c){c.onchange=function(){if(c.checked)SELECTED[c.dataset.id]=1;else delete SELECTED[c.dataset.id];count()}});
+}
+function count(){var ids=Object.keys(SELECTED),e=0;IDX.forEach(function(s){if(SELECTED[s.id])e+=s._els.length});q('#sc').textContent=ar(ids.length);q('#ec').textContent=ar(e);refreshGo();
+ document.querySelectorAll('.chap').forEach(function(d){var t=d.querySelectorAll('input[data-id]'),c=d.querySelectorAll('input[data-id]:checked');d.querySelector('.c').textContent=ar(c.length)+' / '+ar(t.length)})}
+function refreshGo(){q('#go').disabled=true}
+q('#sq').oninput=function(){render(this.value)};
+q('#clr').onclick=function(){SELECTED={};IDX.forEach(function(s){delete s._sg});render(q('#sq').value);count()};
+q('#sug').onclick=function(){
+ var pn=normAr(POLICY),df={},N=IDX.length,tf={};
+ pn.split(' ').forEach(function(t){if(t.length>=3&&!STOP.has(t)&&!/^\d+$/.test(t))tf[t]=(tf[t]||0)+1});
+ Object.keys(tf).forEach(function(t){var d=0;for(var i=0;i<N;i++)if(IDX[i]._n.includes(t))d++;df[t]=d});
+ var w={};Object.keys(tf).forEach(function(t){if(df[t]>0&&df[t]<N*0.25)w[t]=Math.log(N/df[t])*Math.min(tf[t],4)});
+ var top=Object.keys(w).sort(function(a,b){return w[b]-w[a]}).slice(0,60);
+ var sc=IDX.map(function(s){var v=0;top.forEach(function(t){if(s._n.includes(t))v+=w[t]});return {s:s,v:v}}).sort(function(a,b){return b.v-a.v});
+ SELECTED={};IDX.forEach(function(s){delete s._sg});
+ var best=sc[0]?sc[0].v:0;
+ sc.slice(0,12).forEach(function(x){if(x.v>=best*0.45){SELECTED[x.s.id]=1;x.s._sg=Math.round(x.v/best*100)+'%'}});
+ render(q('#sq').value);count();
+ var first=q('.chap[open]');if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
+};
+/* ---- demo preview (hidden unless ?demo=1) ---- */
+if(/[?&]demo=1/.test(location.search)){q('#demo').style.display='block';q('#demo').onclick=function(){
+ var s=document.createElement('script');s.src='policy-demo.js';s.onload=function(){var w=window.open('','_blank');w.document.write(PSM_renderReport(window.PSM_DEMO));w.document.close();setTimeout(function(){w.print()},600)};document.head.appendChild(s)}}
+/* ---- boot ---- */
+(async function(){
+ if(!tok){q('#gate').style.display='block';return}
+ q('#app').style.display='block';
+ try{IDX=await loadIdx();render('');count();q('#sug').disabled=POLICY.length<80;
+  q('#stdl').insertAdjacentHTML('beforebegin','<div class="msg ok" style="display:block">فهرس المعايير جاهز: '+ar(IDX.length)+' معيار.</div>')}
+ catch(e){q('#stdl').innerHTML='<div class="msg bad" style="display:block">مقدرتش أحمّل فهرس المعايير. ارجع وسجّل دخول تاني.</div>'}
+})();
+</script>
