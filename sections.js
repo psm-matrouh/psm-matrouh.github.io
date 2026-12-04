@@ -2135,13 +2135,34 @@ document.addEventListener('click',function(ev){
   var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='حضور - '+(topic||'محاضرة')+'.csv';a.click();
  }
  async function loadRows(id){
-  var r=await sb.from('training_attendance').select('person_name,person_code,facility,job_title,checked_in_at').eq('training_id',id).order('checked_in_at');
+  var r=await sb.from('training_attendance').select('person_name,person_code,facility,job_title,checked_in_at,ip,device_id').eq('training_id',id).order('checked_in_at');
   return (r.data||[]);
  }
  function fmtTS(iso){try{var d=new Date(iso);var p=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}catch(e){return iso||''}}
  function arN(n){try{return Number(n).toLocaleString('ar-EG')}catch(e){return String(n)}}
  function arDay(sd){try{var d=new Date(String(sd)+'T00:00:00');return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return sd}}
  function arTime(tm){try{var p=String(tm).split(':');var h=+p[0],m=+p[1];var h12=h%12;if(h12===0)h12=12;return arN(h12)+':'+arN((m<10?'0':'')+m)+' '+(h<12?'صباحاً':'مساءً')}catch(e){return tm}}
+ function attFlags(rows){
+  var byIp={},byDev={},flag={},byName={};
+  (rows||[]).forEach(function(r){
+   var nm=String(r.person_name||'').trim();
+   var k=nm+'|'+String(r.checked_in_at||'');
+   byName[k]=nm;
+   var ip=String(r.ip||'').trim(); if(ip){(byIp[ip]=byIp[ip]||[]).push(k)}
+   var dv=String(r.device_id||'').trim(); if(dv){(byDev[dv]=byDev[dv]||[]).push({k:k,n:nm})}
+  });
+  Object.keys(byIp).forEach(function(ip){
+   var n={};byIp[ip].forEach(function(k){n[byName[k]]=1});
+   if(Object.keys(n).length>=4){byIp[ip].forEach(function(k){if(!flag[k])flag[k]='ip'})}
+  });
+  Object.keys(byDev).forEach(function(dv){
+   var n={};byDev[dv].forEach(function(o){n[o.n]=1});
+   if(Object.keys(n).length>=2){byDev[dv].forEach(function(o){if(!flag[o.k])flag[o.k]='device'})}
+  });
+  return {flag:flag,count:Object.keys(flag).length};
+ }
+ function attIpFlag(rows){return attFlags(rows).flag}
+ function attIpGroups(rows){var c=attFlags(rows).count;return c?[{n:c}]:[]}
  var __attLogos=null;
  async function attLogos(){
   if(__attLogos)return __attLogos;
@@ -2168,16 +2189,17 @@ document.addEventListener('click',function(ev){
     '<div class="attp-stats">'+
      '<div class="attp-chip"><b>'+arN(rows.length)+'</b><span>عدد الحاضرين</span></div>'+
      '<div class="attp-chip"><b>'+esc2(f)+'</b><span>أول تسجيل</span></div>'+
-     '<div class="attp-chip"><b>'+esc2(l)+'</b><span>آخر تسجيل</span></div>'+
+     '<div class="attp-chip"><b>'+esc2(l)+'</b><span>آخر تسجيل</span></div>'+(ipg.length?'<div class="attp-chip attp-chip-warn"><b>'+arN(ipg[0].n)+'</b><span>عدد التنبيهات</span></div>':'')+
     '</div>';
   }else{
    top='<div class="attp-ttl2">كشف حضور محاضرة تدريبية — '+topic+' (تابع)</div>';
   }
+  var ipf=attIpFlag(rows),ipg=attIpGroups(rows);
   var start=pageNo===1?0:12+(pageNo-2)*20;
   var pageRows=rows.slice(start, pageNo===1?12:start+20);
   var trs=pageRows.map(function(r,i){
    var idx=start+i+1;
-   return '<tr><td class="c">'+arN(idx)+'</td><td>'+esc2(r.person_name||'')+'</td><td>'+esc2(r.job_title||'—')+'</td><td>'+esc2(r.facility||'—')+'</td><td class="c">'+esc2(fmtDT(r.checked_in_at))+'</td></tr>';
+   return '<tr><td class="c">'+arN(idx)+'</td><td>'+esc2(r.person_name||'')+(ipf[String(r.person_name||'').trim()+'|'+String(r.checked_in_at||'')]?' <span class="attp-wn">⚠</span>':'')+'</td><td>'+esc2(r.job_title||'—')+'</td><td>'+esc2(r.facility||'—')+'</td><td class="c">'+esc2(fmtDT(r.checked_in_at))+'</td></tr>';
   }).join('');
   if(!trs)trs='<tr><td colspan="5" class="c">لم يسجّل أحد الحضور بعد.</td></tr>';
   var body='<table class="attp-tbl"><thead><tr><th class="c" style="width:34px">م</th><th>الاسم</th><th style="width:140px">الوظيفة</th><th style="width:190px">المنشأة</th><th style="width:150px">وقت التسجيل</th></tr></thead><tbody>'+trs+'</tbody></table>';
@@ -2199,6 +2221,9 @@ document.addEventListener('click',function(ev){
   '.attp-chip{flex:1;border:1px solid #dbe4f3;border-radius:10px;padding:8px 6px;text-align:center;background:#fbfdff}'+
   '.attp-chip b{display:block;font-size:18px;color:#0f3270}'+
   '.attp-chip span{font-size:11.5px;color:#6b7a99}'+
+  '.attp-chip-warn{border-color:#f0c2c2;background:#fff5f5}'+
+  '.attp-chip-warn b{color:#b42318}'+
+  '.attp-wn{color:#b42318;font-weight:700;font-size:12px}'+
   '.attp-grow{flex:1}'+
   '.attp-tbl{width:100%;border-collapse:collapse;font-size:13px}'+
   '.attp-tbl th{background:#0f3270;color:#fff;padding:8px 6px;font-size:12.5px;border:1px solid #0f3270}'+
@@ -2239,25 +2264,26 @@ document.addEventListener('click',function(ev){
   var tb=await PX.tbx('t','كشف حضور - '+topic,'all');
   tb.signers=['مسؤول التدريب','مدير إدارة سلامة المرضى'];
   PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:16,sheets:[
-   {sheetName:'الحضور',title:'كشف حضور محاضرة تدريبية - '+topic,header:['م','الاسم','الوظيفة','المنشأة','وقت التسجيل'],rows:rows.map(function(r,i){return [i+1,r.person_name||'',r.job_title||'—',r.facility||'—',fmtTS(r.checked_in_at)]}),col1W:6,colW:22}
+   {sheetName:'الحضور',title:'كشف حضور محاضرة تدريبية - '+topic,header:['م','الاسم','الوظيفة','المنشأة','وقت التسجيل','تنبيه'],rows:(function(){var fl=attFlags(rows).flag;return rows.map(function(r,i){var w=fl[String(r.person_name||'').trim()+'|'+String(r.checked_in_at||'')];return [i+1,r.person_name||'',r.job_title||'—',r.facility||'—',fmtTS(r.checked_in_at),w?'⚠ تنبيه':'']})})(),col1W:6,colW:22}
   ]}),'حضور - '+topic+'.xlsx');
  }
  async function drawList(id,host){
   host.innerHTML='<div style="font-size:12px;color:#6b7a99;padding:6px 0">جارٍ التحميل…</div>';
   var rows=await loadRows(id);
+  var _fl=attFlags(rows).flag,_fn=attFlags(rows).count;
   var tr=await sb.from('trainings').select('details').eq('id',id).limit(1);
   var det=(tr.data&&tr.data[0]&&tr.data[0].details)||{};
   var ob=det.checkin_open_min||'', ca=det.checkin_close_min||'';
   host.innerHTML='<div style="margin-top:8px;border-top:1px solid #edf2fb;padding-top:8px">'+
    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">'+
-    '<b style="font-size:13px;color:#0f3270">عدد الحاضرين: '+rows.length+'</b>'+
+    '<b style="font-size:13px;color:#0f3270">عدد الحاضرين: '+rows.length+'</b>'+(_fn?'<b style="font-size:13px;color:#b42318">⚠ عدد التنبيهات: '+_fn+'</b>':'')+
     '<button class="btn sm" data-pdf="'+id+'">🖨 كشف الحضور PDF</button>'+
     '<button class="btn sm ghost" data-xlsx="'+id+'">⬇ Excel منسق</button>'+
     '<button class="btn sm ghost" data-csv="'+id+'">⬇ CSV</button>'+
     (canSet()?'<span style="font-size:12px;color:#6b7a99;margin-inline-start:auto">استثناء لهذه المحاضرة: يفتح قبل <input type="number" min="0" max="240" class="trnatt_ob" data-id="'+id+'" value="'+esc2(ob)+'" placeholder="افتراضي" style="width:64px"> دقيقة ويغلق بعد <input type="number" min="0" max="240" class="trnatt_ca" data-id="'+id+'" value="'+esc2(ca)+'" placeholder="افتراضي" style="width:64px"> دقيقة <button class="btn sm ghost" data-ovr="'+id+'">حفظ</button></span>':'')+
    '</div>'+
    (rows.length?'<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="padding:6px;background:#0f3270;color:#fff">#</th><th style="padding:6px;background:#0f3270;color:#fff">الاسم</th><th style="padding:6px;background:#0f3270;color:#fff">الوظيفة</th><th style="padding:6px;background:#0f3270;color:#fff">المنشأة</th><th style="padding:6px;background:#0f3270;color:#fff">وقت التسجيل</th></tr>'+
-     rows.map(function(r,i){return '<tr><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center">'+(i+1)+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.person_name)+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.job_title||'—')+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.facility||'—')+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center;white-space:nowrap">'+fmtDT(r.checked_in_at)+'</td></tr>'}).join('')+
+     rows.map(function(r,i){return '<tr><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center">'+(i+1)+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.person_name)+(_fl[String(r.person_name||'').trim()+'|'+String(r.checked_in_at||'')]?' <span style="color:#b42318;font-weight:700" title="اسم مشترك في الجهاز أو الشبكة مع اسم آخر — تنبيه للمراجعة">⚠</span>':'')+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.job_title||'—')+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb">'+esc2(r.facility||'—')+'</td><td style="padding:6px;border-bottom:1px solid #edf2fb;text-align:center;white-space:nowrap">'+fmtDT(r.checked_in_at)+'</td></tr>'}).join('')+
     '</table></div>':'<div style="font-size:13px;color:#6b7a99">لم يسجّل أحد الحضور بعد.</div>')+
    '</div>';
   var cb=host.querySelector('[data-csv]');
