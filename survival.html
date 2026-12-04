@@ -150,11 +150,11 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 <section class="scr on" id="s1">
   <div class="hero"><img src="sn/32-hero.webp" alt="" decoding="async"><div class="cap"><h1>سلم النجاة</h1><div class="kick">معايير جهار &nbsp;•&nbsp; سلامة المرضى</div></div></div>
   <div class="panel">
-    <div class="rule"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="#D4AF37"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/><path d="M13 6.5h-1.6v6l4.6 2.8.8-1.4-3.8-2.3V6.5z"/></svg></div><p>١٥ سؤال. إجابة غلط أو وقت يخلص = الجولة توقف</p></div>
-    <div class="rule"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="#D4AF37"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3.1-5.8 3.1 1.1-6.4L2.6 9.4l6.5-.9L12 2.6z"/></svg></div><p>محطة أمان عند ٥ و١٠ بتحفظ نقاطك</p></div>
+    <div class="rule"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="#D4AF37"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/><path d="M13 6.5h-1.6v6l4.6 2.8.8-1.4-3.8-2.3V6.5z"/></svg></div><p>١٥ سؤال. إجابة خاطئة أو انتهاء الوقت تُنهي الجولة</p></div>
+    <div class="rule"><div class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="#D4AF37"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3.1-5.8 3.1 1.1-6.4L2.6 9.4l6.5-.9L12 2.6z"/></svg></div><p>محطتا أمان عند السؤال ٥ و١٠ تحفظان نقاطك</p></div>
   </div>
   <div class="panel">
-    <h3>٣ وسائل مساعدة في كل جولة (مرة واحدة لكل وسيلة)</h3>
+    <h3>ثلاث وسائل مساعدة في كل جولة، كل واحدة تُستخدم مرة واحدة</h3>
     <div class="lls">
       <div class="ll"><div class="circ"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#D4AF37" stroke-width="1.6"/><path d="M12 3a9 9 0 0 1 0 18z" fill="#D4AF37"/></svg></div>٥٠:٥٠</div>
       <div class="ll"><div class="circ"><svg width="24" height="24" viewBox="0 0 24 24" fill="#D4AF37"><path d="M4 5.5v13l8.5-6.5L4 5.5zM13.5 5.5v13L22 12l-8.5-6.5z"/></svg></div>تخطي</div>
@@ -183,7 +183,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
   <div class="trow"><span>الوقت المتبقي</span><b id="tv">٣٠</b></div>
   <div class="track"><div class="fill" id="fill"></div></div>
   <div class="lad" id="lad"></div>
-  <div class="lcap">محطتنا أمان عند <b>٥</b> و<b>١٠</b></div>
+  <div class="lcap">محطتا الأمان عند <b>٥</b> و<b>١٠</b></div>
   <div class="qc"><img class="wd" src="sn/28-ward.webp" alt="" loading="lazy"><div class="in"><h2 id="qt"></h2><div class="hn" id="qh" style="display:none"></div></div></div>
   <div class="opts" id="opts"></div>
   <div class="llr">
@@ -202,14 +202,14 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
       <div class="sb" id="es"></div>
       <div class="big"><div class="n" id="en">٠</div><div class="t">محطة الأمان</div></div>
       <div class="tiles">
-        <div class="tile"><div class="k">آخر سؤال وصلت له</div><div class="v" id="er">٠</div></div>
+        <div class="tile"><div class="k">أعلى سؤال وصلت إليه</div><div class="v" id="er">٠</div></div>
         <div class="tile"><div class="k">نقاطك المضمونة</div><div class="v" id="ep">٠ <em>نقطة</em></div></div>
       </div>
       <div class="best" id="eb"></div>
       <div class="msg" id="em"></div>
       <div id="stdb"></div>
       <button id="retry">أعد المحاولة</button>
-      <button class="gold" id="again" style="margin-top:14px">العب تاني</button>
+      <button class="gold" id="again" style="margin-top:14px">العب مرة أخرى</button>
       <button class="ghost" id="back">رجوع للألعاب</button>
     </div>
   </div>
@@ -328,7 +328,7 @@ function reveal(i){
 }
 function mascot(on){var m=$("mas");m.classList.remove("ok");if(on){void m.offsetWidth;m.classList.add("ok")}}
 function flash(big){var f=$("flash");f.className="flash";void f.offsetWidth;f.className="flash "+(big?"big":"on")}
-function lvlTxt(n){var l=$("lvl"),t=(n===5||n===10)?"محطة أمان! "+ar(n):n===15?"وصلت للقمة!":"مستوى "+ar(n);l.textContent=t;l.className="lvl";void l.offsetWidth;l.className="lvl on"}
+function lvlTxt(n){var l=$("lvl"),t=(n===5||n===10)?"محطة أمان! "+ar(n):n===15?"وصلت إلى القمة!":"مستوى "+ar(n);l.textContent=t;l.className="lvl";void l.offsetWidth;l.className="lvl on"}
 /* ---- lifelines ---- */
 $("l1").onclick=function(){if(st.phase!=="ask"||st.ll[1])return;st.ll[1]=1;SND.ll();var o=st.q.sh,bs=$("opts").children,w=[],k;for(k=0;k<o.length;k++)if(!o[k].ok)w.push(k);shuffle(w);bs[w[0]].classList.add("gone");bs[w[1]].classList.add("gone");bs[w[0]].disabled=bs[w[1]].disabled=true;refreshLL()};
 $("l2").onclick=function(){if(st.phase!=="ask"||st.ll[2])return;st.ll[2]=1;st.skipped++;SND.ll();load();refreshLL()};
@@ -355,11 +355,11 @@ function finish(){
  var safe=safeOf(st.reached),win=st.reached>=15,good=safe>=10;
  var best=+(ls("psm_sv_best")||0);if(safe>best){best=safe;ls("psm_sv_best",String(best))}
  var im=$("eimg");im.style.animation="none";void im.offsetWidth;im.style.animation="";im.src=good?"sn/26-win.webp":"sn/31-lose.webp";
- $("eh").textContent=win?"كسبت التحدي!":good?"جولة قوية!":st.reached>=5?"انتهت الجولة":"انتهت الجولة";
- $("es").textContent=win?"جاوبت على ١٥ سؤال صح":(st.phase==="end"&&st.timeout?"الوقت خلص في السؤال "+ar(st.reached+1):"وقفت عند السؤال "+ar(st.reached+1));
+ $("eh").textContent=win?"أكملت التحدي!":good?"جولة قوية!":st.reached>=5?"انتهت الجولة":"انتهت الجولة";
+ $("es").textContent=win?"جاوبت على ١٥ سؤال صح":(st.phase==="end"&&st.timeout?"انتهى الوقت في السؤال "+ar(st.reached+1):"توقفت عند السؤال "+ar(st.reached+1));
  $("er").textContent=ar(st.reached);$("ep").innerHTML=ar(ptsOf(safe))+" <em>نقطة</em>";
- $("eb").innerHTML="أفضل جولة ليك: <b>السؤال "+ar(best)+"</b>";
- var m;if(win)m="أنت وصلت للسؤال ١٥. ممتاز.";else if(safe>=10)m="محطة ١٠ حفظت لك "+ar(PTS[9])+" نقطة. جرّب تاني للقمة.";else if(safe>=5)m="محطة ٥ حفظت لك "+ar(PTS[4])+" نقطة. جرّب تاني.";else m="لسه ما وصلتش لمحطة الأمان الأولى (السؤال ٥). جرّب تاني، الأسئلة بتتغير.";
+ $("eb").innerHTML="أفضل جولة لك: <b>السؤال "+ar(best)+"</b>";
+ var m;if(win)m="أكملت الأسئلة الخمسة عشر كلها. ممتاز.";else if(safe>=10)m="محطة ١٠ حفظت لك "+ar(PTS[9])+" نقطة. حاول مرة أخرى للقمة.";else if(safe>=5)m="محطة ٥ حفظت لك "+ar(PTS[4])+" نقطة. حاول مرة أخرى.";else m="لم تصل بعد إلى محطة الأمان الأولى (السؤال ٥). حاول مرة أخرى، فالأسئلة تتغير.";
  $("em").textContent=m;
  $("en").textContent="٠";show("s3");countUp($("en"),safe);
  if(good)confetti();
@@ -377,7 +377,7 @@ async function record(safe){
   if(r.error)throw r.error;
   setS("✔ تم تسجيل نتيجتك في النظام، وستظهر في صفحة النتائج.","ok");
  }catch(e){try{console.error("survival record failed",e)}catch(_){}
-  st.rec=false;setS("تعذّر تسجيل النتيجة في النظام، ما اتحفظتش. اضغط إعادة المحاولة.","er");$("retry").style.display="block"}
+  st.rec=false;setS("تعذّر تسجيل النتيجة، ولم تُحفظ. اضغط إعادة المحاولة.","er");$("retry").style.display="block"}
 }
 $("retry").onclick=function(){record(safeOf(st.reached))};
 $("again").onclick=function(){show("s1")};
