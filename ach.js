@@ -82,7 +82,7 @@ if(typeof me!=='undefined'&&me)buildNav();
      if(window.__askOpen){window.__askOpen();return;}
      if(LOADED)return;
      LOADED=true;
-     var s=document.createElement('script'); s.src='ask.js?v=4';
+     var s=document.createElement('script'); s.src='ask.js?v='+Date.now();
      s.onload=function(){try{if(window.__askOpen)window.__askOpen();}catch(e){}};
      s.onerror=function(){LOADED=false;};
      document.body.appendChild(s);
