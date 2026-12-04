@@ -9,6 +9,7 @@ window.GMAP={
  aud:function(a){return a==='phc'?'phc':'hospital'},
  handbook:function(a,req){var k=String(req).slice(0,3);var d=D[this.aud(a)][k];return d?d[req]||null:null},
  reqs:function(a,code){return R[this.aud(a)][code]||[]},
+ codeHtml:function(a,s){var c=String(s.code),e=function(x){return String(x).replace(/[&<>]/g,function(ch){return ch==='&'?'&amp;':(ch==='<'?'&lt;':'&gt;')})},hd=c,bk='';if(/^(EQR|GSR)\./.test(c)){var h=this.handbook(a,c);if(h){hd=h+' ('+c+')';bk=BOOK[this.aud(a)]}}else{var r=this.reqs(a,c);if(r.length){hd=c+' ('+r.join('، ')+')';bk=BOOK[this.aud(a)]}}return '<b>'+e(hd)+'</b>'+(bk?' <span class="badge" style="background:#eef3ff;color:#1c3a6e">'+e(bk)+'</span>':'')},
  label:function(a,req){var h=this.handbook(a,req);return h?h+' ('+req+')':req}
 };
 })();
