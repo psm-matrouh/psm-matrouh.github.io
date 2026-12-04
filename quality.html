@@ -918,7 +918,8 @@ async games(){
  const gk=Object.keys(GNAME).filter(k=>rs.some(x=>x.game===k));
  const list=Object.values(by).sort((a,b)=>b.best-a.best||String(a.player).localeCompare(String(b.player),'ar'));
  const th2='style="padding:6px 8px;background:#0f3270;color:#fff;text-align:center"',td2='style="padding:6px 8px;border-bottom:1px solid #e3e9f3;text-align:center"';
- return '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th '+th2+'>#</th><th '+th2+'>اللاعب</th>'+(hq?'<th '+th2+'>المستشفى</th>':'')+gk.map(k=>'<th '+th2+'>'+GNAME[k]+'</th>').join('')+'<th '+th2+'>أفضل نتيجة</th><th '+th2+'>أخطاء فائتة</th><th '+th2+'>آخر لعب</th></tr>'+
+ const pad=(()=>{try{const ph=document.getElementById('pwahelp');return (ph&&ph.offsetParent?Math.round(ph.getBoundingClientRect().height):0)+24}catch(e){return 24}})();
+ return '<div style="overflow:auto;padding-bottom:'+pad+'px"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th '+th2+'>#</th><th '+th2+'>اللاعب</th>'+(hq?'<th '+th2+'>المستشفى</th>':'')+gk.map(k=>'<th '+th2+'>'+GNAME[k]+'</th>').join('')+'<th '+th2+'>أفضل نتيجة</th><th '+th2+'>عدد الأخطاء</th><th '+th2+'>آخر لعب</th></tr>'+
   list.map((o,i)=>{const eid='gme_'+i;const errs=Object.values(o.errs).sort((a,b)=>b.n-a.n);
    return '<tr><td '+td2+'>'+(i+1)+'</td><td '+td2+'><a href="#" onclick="var t=document.getElementById(\''+eid+'\');t.style.display=t.style.display===\'none\'?\'table-row\':\'none\';return false" style="color:#1b4fa3;font-weight:700;text-decoration:underline;cursor:pointer">'+esc(o.player)+'</a></td>'+
     (hq?'<td '+td2+'>'+esc(facName(o.fac))+'</td>':'')+
