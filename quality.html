@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261204t"></script>
+<script src="gahar_map.js?v=20261204u"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -141,6 +141,9 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 .int .li{display:flex;gap:6px;align-items:flex-start;margin:3px 0}
 .int .li .lt{font-weight:700;color:#8a6510;white-space:nowrap}
 .tree .elq{margin:8px 0 4px}
+.tree .elq .elqb{margin-top:6px}
+.tree .elq .li{display:flex;gap:6px;align-items:flex-start;margin:3px 0;font-size:14px;line-height:1.9}
+.tree .elq .lt{font-weight:700;color:#8a6510;white-space:nowrap}
 .tree .elq>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--navy);background:#eef3ff;border:1px solid #d6e2f7;border-radius:999px;padding:6px 14px;font-size:13.5px}
 .tree .elq>summary::-webkit-details-marker{display:none}
 .tree .elq>summary::before{content:'▾';color:var(--gold);font-size:12px}
@@ -846,9 +849,27 @@ async gahar(){
   const sFlt=(c,q)=>C.st.filter(s=>s.chapter_id===c.id&&(SHOWUN||!s.needs_review)&&(!q||(s.code+' '+((window.GMAP&&GMAP.reqs(_aud,s.code))||[]).join(' ')+(s.text_ar||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
   const _curM=ms.find(m=>m.id===cur)||{};const _aud=_curM.facility_type==='phc'?'phc':'hospital';
   const codeH=s=>{let hd=s.code,bk='';if(/^(EQR|GSR)\./.test(s.code)){const h=window.GMAP&&GMAP.handbook(_aud,s.code);if(h){hd=h+' ('+s.code+')';bk=GMAP.BOOK[_aud]}}else if(window.GMAP){const r=GMAP.reqs(_aud,s.code);if(r.length){hd=s.code+' ('+r.join('، ')+')';bk=GMAP.BOOK[_aud]}}return '<b>'+esc(hd)+'</b>'+(bk?' <span class="badge" style="background:#eef3ff;color:#1c3a6e">'+esc(bk)+'</span>':'')};
+    const ARORD=['أ','ب','ج','د','هـ','و','ز','ح','ط','ي','ك','ل','م','ن','س','ع','ف','ص','ق','ر','ش','ت','ث','خ','ذ','ض','ظ','غ'];
+  const arNorm=c=>{c=(c||'').replace(/ـ/g,'');if(c==='ه')c='هـ';if(c==='ا')c='أ';if(c==='ى')c='ي';return c};
+  const elqBlock=(s,mes)=>{
+    if(!(_curM.facility_type==='phc'&&s.code==='MMS.13'))return '';
+    let raw=(s.intent_ar&&String(s.intent_ar).trim())?String(s.intent_ar):'';
+    if(!raw&&s.notes&&String(s.notes).indexOf('الهدف:')>=0)raw=String(s.notes).split('الهدف:').slice(1).join('الهدف:');
+    const items=[];
+    String(raw).split(/\n+/).forEach(l=>{const m=l.trim().match(/^([\u0621-\u064A]ـ?)\)\s*(.+)$/);if(m)items.push({l:arNorm(m[1]),t:m[2]})});
+    if(!items.length)return '';
+    let lo=null,hi=null;
+    const scan=mes.map(m=>m.text_ar||'').join(' ')+' '+(s.text_ar||'');
+    const rm=scan.match(/\(\s*([\u0621-\u064A]ـ?)\s*إلى\s*([\u0621-\u064A]ـ?)\s*\)/);
+    if(rm){const a=ARORD.indexOf(arNorm(rm[1])),b=ARORD.indexOf(arNorm(rm[2]));if(a>=0&&b>=a){lo=a;hi=b}}
+    const sel=(lo===null)?items:items.filter(x=>{const k=ARORD.indexOf(x.l);return k>=lo&&k<=hi});
+    if(!sel.length)return '';
+    const body=sel.map(x=>`<div class="li"><span class="lt">${esc(x.l)} -</span><span>${biEsc(x.t)}</span></div>`).join('');
+    return `<details class="elq"><summary>إيه هما العناصر؟</summary><div class="elqb">${body}</div></details>`;
+  };
   const stdH=s=>{const meH=(C.me[s.id]||[]).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||'')}</div>`).join('');
-   const elQ=(_curM.facility_type==='phc'&&s.code==='MMS.13'&&meH)?`<details class="elq"><summary>إيه هما العناصر؟</summary>${meH}</details>`:meH;
-   return `<div class="std">${codeH(s)} ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}<div>${esc(s.text_ar||'')}</div>${intentBlock(s)}${elQ}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`};
+   const elQ=elqBlock(s,C.me[s.id]||[]);
+   return `<div class="std">${codeH(s)} ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}<div>${esc(s.text_ar||'')}</div>${intentBlock(s)}${elQ}${meH}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`};
   const meLoad=async c=>{
     const all=C.st.filter(s=>s.chapter_id===c.id).map(s=>s.id);
     const miss=all.filter(id=>!C.me[id]);
@@ -1766,7 +1787,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261204s';
+  sc.src='sections.js?v=20261204t';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1775,7 +1796,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261204o"></script>
+<script src="ach.js?v=20261204p"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
