@@ -1,0 +1,106 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تسجيل حضور محاضرة · سلامة المرضى بمطروح</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#eef3fa;font-family:Tahoma,Arial,sans-serif;color:#12233d;
+ padding:calc(18px + env(safe-area-inset-top,0px)) 14px calc(120px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:520px;margin:0 auto}
+.head{background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 8px 22px #0f327033}
+.head h1{margin:0 0 6px;font-size:19px}
+.head .sub{font-size:13px;opacity:.9;line-height:1.7}
+.card{background:#fff;border-radius:16px;padding:16px 18px;margin-top:14px;box-shadow:0 4px 16px #0f327014}
+.lec{font-size:17px;font-weight:700;color:#0f3270;line-height:1.6}
+.meta{font-size:13px;color:#5a6b85;margin-top:6px;line-height:1.9}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-top:8px}
+.b-open{background:#e6f6ec;color:#1c7a44}
+.b-early{background:#fff5e0;color:#8a6100}
+.b-closed{background:#fdeaea;color:#a42222}
+label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px;color:#0f3270}
+input{width:100%;padding:12px 14px;border:1px solid #cdd8e8;border-radius:12px;font:inherit;font-size:15px;background:#fbfdff}
+input:focus{outline:2px solid #1b4fa3;outline-offset:1px}
+button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;font:700 16px Tahoma;
+ background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;cursor:pointer}
+button:active{transform:scale(.99)}
+button:disabled{opacity:.6}
+.msg{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.8;display:none}
+.msg.ok{display:block;background:#e6f6ec;color:#1c7a44;font-weight:700}
+.msg.bad{display:block;background:#fdeaea;color:#a42222;font-weight:700}
+.msg.info{display:block;background:#eef3fa;color:#3a4a63}
+.count{font-size:13px;color:#5a6b85;margin-top:12px;text-align:center}
+.foot{text-align:center;font-size:12px;color:#8a99ad;margin-top:18px;line-height:1.8}
+</style>
+<div class="wrap">
+ <div class="head">
+  <h1>تسجيل حضور المحاضرة</h1>
+  <div class="sub">إدارة سلامة المرضى بمطروح · اكتب اسمك والكود الوظيفي إن وجد</div>
+ </div>
+ <div class="card" id="info"><div class="meta">جارٍ التحميل…</div></div>
+ <div class="card" id="formCard" style="display:none">
+  <label for="nm">الاسم</label>
+  <input id="nm" autocomplete="name" placeholder="اسمك بالكامل">
+  <label for="cd">الكود الوظيفي (اختياري)</label>
+  <input id="cd" autocomplete="off" placeholder="مثال: 12345">
+  <button id="go">تأكيد الحضور</button>
+  <div class="msg" id="msg"></div>
+  <div class="count" id="cnt"></div>
+ </div>
+ <div class="foot">هذه الصفحة لتسجيل الحضور فقط. لا تُدخل أي بيانات مرضى.</div>
+</div>
+<script>
+var SB="https://xqmkrqonnjvspljbupbs.supabase.co",KEY="sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
+var TID="";
+function q(s){return document.querySelector(s)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fmt(iso){try{var d=new Date(iso);return d.toLocaleString("ar-EG",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}catch(e){return iso}}
+function rpc(fn,body){
+ return fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+KEY},body:JSON.stringify(body)})
+  .then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error(t);return t?JSON.parse(t):null})});
+}
+function say(cls,txt){var m=q("#msg");m.className="msg "+cls;m.textContent=txt}
+function showInfo(i){
+ var box=q("#info");
+ if(!i||i.status==="notfound"){box.innerHTML='<div class="lec">المحاضرة غير موجودة</div><div class="meta">تأكد من الرابط الذي وصلك من المنسّق.</div>';return}
+ if(i.status==="notime"){
+  box.innerHTML='<div class="lec">'+esc(i.title||"محاضرة")+'</div><div class="meta">لم يُحدَّد وقت هذه المحاضرة بعد، لذلك لا يمكن تسجيل الحضور الآن. اطلب من المنسّق ضبط وقت المحاضرة.</div><span class="badge b-early">الوقت غير محدد</span>';
+  return;
+ }
+ var st=i.state==="open"?"مفتوح الآن":(i.state==="early"?"لم يُفتح بعد":"مغلق");
+ var cls=i.state==="open"?"b-open":(i.state==="early"?"b-early":"b-closed");
+ box.innerHTML='<div class="lec">'+esc(i.topic||i.title)+'</div>'+
+  '<div class="meta">'+(i.trainer?'المحاضر: '+esc(i.trainer)+'<br>':'')+'الموعد: '+fmt(i.date+"T"+i.time+":00")+'</div>'+
+  '<span class="badge '+cls+'">التسجيل: '+st+'</span>';
+ q("#cnt").textContent="عدد الحاضرين حتى الآن: "+(i.count||0);
+ if(i.state==="open"){q("#formCard").style.display="block"}
+ else if(i.state==="early"){q("#formCard").style.display="block";q("#go").disabled=true;say("info","يفتح التسجيل الساعة "+fmt(i.opens)+".")}
+ else{q("#formCard").style.display="block";q("#go").disabled=true;say("info","انتهى وقت التسجيل لهذه المحاضرة ("+fmt(i.closes)+").")}
+}
+function load(){
+ rpc("attendance_info",{p_training:TID}).then(showInfo).catch(function(e){
+  q("#info").innerHTML='<div class="lec">تعذّر تحميل بيانات المحاضرة</div><div class="meta">تحقق من الاتصال ثم أعد تحميل الصفحة.</div>';
+ });
+}
+function submit(){
+ var n=(q("#nm").value||"").trim(), c=(q("#cd").value||"").trim();
+ if(!n){say("bad","اكتب اسمك أولاً.");q("#nm").focus();return}
+ q("#go").disabled=true;say("info","جارٍ التسجيل…");
+ rpc("attendance_checkin",{p_training:TID,p_name:n,p_code:(c||null)}).then(function(r){
+  if(!r){say("bad","تعذّر التسجيل. جرّب مرة أخرى.");q("#go").disabled=false;return}
+  if(r.status==="ok"){say("ok","تم تسجيل حضورك ✓");q("#cnt").textContent="عدد الحاضرين حتى الآن: "+(r.count||0);q("#nm").value="";q("#cd").value=""}
+  else if(r.status==="duplicate"){say("bad","أنت مسجّل بالفعل في هذه المحاضرة.");q("#go").disabled=false}
+  else if(r.status==="early"){say("bad","لم يُفتح التسجيل بعد. يفتح الساعة "+fmt(r.opens)+".");q("#go").disabled=false}
+  else if(r.status==="closed"){say("bad","انتهى وقت التسجيل لهذه المحاضرة.");q("#go").disabled=false}
+  else if(r.status==="noname"){say("bad","اكتب اسمك أولاً.");q("#go").disabled=false}
+  else if(r.status==="notime"){say("bad","لم يُحدَّد وقت المحاضرة بعد. اطلب من المنسّق ضبطه.");q("#go").disabled=false}
+  else{say("bad","تعذّر التسجيل. جرّب مرة أخرى.");q("#go").disabled=false}
+ }).catch(function(){say("bad","تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.");q("#go").disabled=false});
+}
+(function(){
+ var p=new URLSearchParams(location.search);
+ TID=p.get("t")||"";
+ if(!TID){q("#info").innerHTML='<div class="lec">رابط غير صالح</div><div class="meta">افتح الرابط الذي أرسله لك المنسّق.</div>';return}
+ q("#go").addEventListener("click",submit);
+ load();
+})();
+</script>
+</html>
