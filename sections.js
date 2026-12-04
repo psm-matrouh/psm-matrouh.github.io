@@ -2231,8 +2231,22 @@ document.addEventListener('click',function(ev){
    };
   };
  }
- var _trn=PAGES.trn;
- if(typeof _trn==='function'){
-  PAGES.trn=async function(){await _trn.apply(null,arguments);try{await panel()}catch(e){}};
+ function trnActive(){
+  var h=(location.hash||'').replace('#','');
+  if(h==='trn')return true;
+  var m=document.getElementById('main');
+  return !!(m&&(m.innerText||'').indexOf('\u0645\u0646\u0638\u0648\u0645\u0629 \u0627\u0644\u062a\u062f\u0631\u064a\u0628')>-1);
  }
+ var _busy=false;
+ async function tick(){
+  if(_busy)return;
+  if(!trnActive())return;
+  if(document.getElementById('trnatt_card'))return;
+  _busy=true;try{await panel()}catch(e){}_busy=false;
+ }
+ window.addEventListener('hashchange',function(){setTimeout(tick,300)});
+ var mo=new MutationObserver(function(){if(trnActive()&&!document.getElementById('trnatt_card'))setTimeout(tick,150)});
+ function arm(){var m=document.getElementById('main');if(m)mo.observe(m,{childList:true});else setTimeout(arm,500)}
+ arm();
+ setTimeout(tick,800);
 })();
