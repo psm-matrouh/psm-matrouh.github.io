@@ -76,7 +76,11 @@ function retrieve(q,k){
   }
   const elTxt=mels.length?'\nعناصر القياس المطلوبة (اسردها كلها نقطة نقطة بنفس الترتيب):\n'+mels.map((e,i)=>'- '+((e.code&&!/^\d+$/.test(String(e.code)))?('('+e.code+') '):(i+1)+') ')+e.text_ar).join('\n'):'';
   const bk=manName(x.s._man);
-  return{book:bk,code:x.s.code,text:('['+bk+'] '+String(x.s.text_ar||'')+'\nالقصد: '+String(x.s.intent_ar||'')+elTxt).slice(0,1800)};
+  /* some library intents are attached to the wrong standard; only pass an intent that
+     actually talks about the same thing as the standard text */
+  const shareIntent=(()=>{const a=normAr(x.s.text_ar||'').split(' ').filter(t=>t.length>=4&&!STOP.has(t));const b=normAr(x.s.intent_ar||'');if(!a.length||!b)return false;return a.filter(t=>b.indexOf(t)>=0).length>=2;})();
+  const intTxt=shareIntent?('\nالقصد: '+String(x.s.intent_ar||'')):'';
+  return{book:bk,code:x.s.code,text:('['+bk+'] '+String(x.s.text_ar||'')+intTxt+elTxt).slice(0,1800)};
  });
 }
 /* a code that exists only in the other audience's books: say so, do not answer from the wrong book */
