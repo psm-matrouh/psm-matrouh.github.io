@@ -35,7 +35,7 @@ textarea{min-height:130px;resize:vertical;line-height:1.7}
 <div class="wrap">
  <a class="back" href="quality.html">← رجوع للبرنامج</a>
  <div class="head"><h1>📑 مراجعة السياسات على معايير جهار</h1><div class="sub">ارفع السياسة، اختار المعايير، واطلع على تقرير بالفروق ونسبة التطابق وخطة التصحيح.</div></div>
- <div id="gate" class="card" style="display:none"><div class="msg bad" style="display:block">لازم تسجّل دخول الأول من البرنامج، وبعدين ترجع للصفحة دي.</div></div>
+ <div id="gate" class="card" style="display:none"><div class="msg bad" style="display:block">لازم تسجّل دخول الأول من البرنامج، وبعدين ترجع للصفحة دي.</div><a class="btn gold" href="quality.html" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">افتح البرنامج وسجّل الدخول</a><button class="btn ghost" onclick="location.reload()">تم التسجيل؟ اضغط للمحاولة تاني</button></div>
  <div id="app" style="display:none">
   <div class="card">
    <h2><span class="step">١</span>السياسة</h2>
@@ -223,10 +223,10 @@ async function runReview(){
 q('#go').onclick=runReview;
 /* ---- demo preview (hidden unless ?demo=1) ---- */
 if(/[?&]demo=1/.test(location.search)){q('#demo').style.display='block';q('#demo').onclick=function(){
- var s=document.createElement('script');s.src='policy-demo.js';s.onload=function(){var w=window.open('','_blank');w.document.write(PSM_renderReport(window.PSM_DEMO));w.document.close();setTimeout(function(){w.print()},600)};document.head.appendChild(s)}}
+ var s=document.createElement('script');s.src='policy-demo.js?v=20261205a';s.onload=function(){var w=window.open('','_blank');w.document.write(PSM_renderReport(window.PSM_DEMO));w.document.close();setTimeout(function(){w.print()},600)};document.head.appendChild(s)}}
 /* ---- boot ---- */
 (async function(){
- if(!tok){q('#gate').style.display='block';return}
+ if(!tok){q('#gate').style.display='block';var _re=function(){try{if((JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token'))||{}).access_token)location.reload()}catch(e){}};window.addEventListener('focus',_re);document.addEventListener('visibilitychange',function(){if(!document.hidden)_re()});return}
  q('#app').style.display='block';
  try{IDX=await loadIdx();await labelManuals();render('');count();q('#sug').disabled=POLICY.length<80;
   q('#stdl').insertAdjacentHTML('beforebegin','<div class="msg ok" style="display:block">فهرس المعايير جاهز: '+ar(IDX.length)+' معيار.</div>')}
