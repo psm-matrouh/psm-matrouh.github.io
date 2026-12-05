@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261205o"></script>
+<script src="gahar_map.js?v=20261206a"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -307,16 +307,13 @@ const canAdminFac=()=>me&&['master_admin','super_admin','patient_safety_officer'
 const canAudit=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
 const OFFICER_DEFAULT=['gahar','inc','capa','risk','aud','pol','trn','cs','psikpi','rep','games'];
+const allKeys=()=>MODS.filter(m=>m[0]!=='perm').map(m=>m[0]);
+const modListOf=u=>Array.isArray(u.modules)?u.modules:((u.role==='master_admin'||u.role==='super_admin')?allKeys():OFFICER_DEFAULT);
 function modAllowed(k){
   if(!me)return false;
   if(ALWAYS.includes(k))return true;
   if(k==='perm')return isMaster();
-  if(k==='tests')return isSuper();
-  if(k==='sys')return isSuper();
-  if(isMaster())return true;
-  if(me.role==='super_admin')return true;
-  const m=Array.isArray(me.modules)?me.modules:OFFICER_DEFAULT;
-  return m.includes(k);
+  return modListOf(me).includes(k);
 }
 function roleChoices(){
   if(isMaster())return ROLE_ORDER;
@@ -551,7 +548,7 @@ async function backupNow(){
 async function permToggle(uid,key,el){
   el.disabled=true;
   const u=(PAGES._pm||[]).find(x=>x.id===uid);if(!u){el.disabled=false;return}
-  const cur=new Set(Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT);
+  const cur=new Set(modListOf(u));
   if(el.checked)cur.add(key);else cur.delete(key);
   const arr=[...cur];
   const r=await sb.from('profiles').update({modules:arr}).eq('id',uid);
@@ -918,8 +915,7 @@ async perm(){
   PAGES._pm=data||[];
   const cols=MODS.filter(m=>m[0]!=='perm');
   const cell=(u,k)=>{
-    if(u.role!=='patient_safety_officer')return '<td><input type="checkbox" checked disabled title="صلاحية ثابتة"></td>';
-    const cur=Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT;
+    const cur=modListOf(u);
     return `<td><input type="checkbox" ${cur.includes(k)?'checked':''} onchange="permToggle('${u.id}','${k}',this)"></td>`;
   };
   $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel" style="overflow-x:auto"><table class="mx"><thead><tr><th>المستخدم</th>${cols.map(m=>`<th>${m[1]}<br><span style="font-size:11px;font-weight:400">${m[2]}</span></th>`).join('')}</tr></thead><tbody>${PAGES._pm.map(u=>`<tr><td style="text-align:right;white-space:nowrap"><b>${esc(u.full_name)}</b><br><span style="font-size:12px;color:var(--mut)">${ROLES[u.role]||u.role}${u.facility_id?' · '+esc(facName(u.facility_id)):''}</span></td>${cols.map(m=>cell(u,m[0])).join('')}</tr>`).join('')}</tbody></table></div><div id="pms" style="margin-top:8px;font-size:13px;color:var(--mut);min-height:18px"></div>`;
@@ -1866,9 +1862,9 @@ function userEdit(id){
   const canEdit=u.id!==me.id&&canAdminFac()&&(isSuper()||(u.facility_id===me.facility_id&&u.role==='patient_safety_officer'));
   const canMail=canEdit||(u.id===me.id&&isSuper());
   const canReset=isSuper();
-  const canMod=isMaster()&&u.role==='patient_safety_officer';
+  const canMod=isMaster();
   const roles=roleChoices();
-  const cur=Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT;
+  const cur=modListOf(u);
   openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))} · ${ROLES[u.role]||u.role}</p>
    ${canEdit?`<div class="f"><label>اسم المستخدم</label><input id="u_un" dir="ltr" autocomplete="off" value="${esc(u.username||'')}"></div>`:''}
    ${canMail?`<div class="f"><label>الإيميل الشخصي</label><input id="u_mail" dir="ltr" type="email" autocomplete="off" placeholder="name@gmail.com"><div style="font-size:12px;color:var(--mut);margin-top:4px">عليه هيتبعت رابط استعادة كلمة المرور.</div></div>`:''}
@@ -1969,7 +1965,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261205o';
+  sc.src='sections.js?v=20261206a';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1978,7 +1974,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261205o"></script>
+<script src="ach.js?v=20261206a"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
