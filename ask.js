@@ -15,7 +15,7 @@ const STOP=new Set(('في من علي الي الى عن مع ام او ثم م�
 let IDX=null, MANUALS={};
 async function loadIdx(st){
  if(IDX)return IDX.length;
- try{const c=sessionStorage.getItem('askIdxV4');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length)return IDX.length;}}catch(e){}
+ try{const c=sessionStorage.getItem('askIdxV5');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length)return IDX.length;}}catch(e){}
  st('ثانية واحدة…');
  const chName={},chMan={},els={},all=[];
  {const rm=await sb.from('gahar_manuals').select('id,name_ar,facility_type,version');(rm.data||[]).forEach(m=>{MANUALS[m.id]=m;});}
@@ -25,7 +25,7 @@ async function loadIdx(st){
  all.forEach(s=>{s._els=els[s.id]||[];});
  all.forEach(s=>{s._n=normAr((s.code||'')+' '+s._ch+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(e=>e.text_ar).join(' '));s._n2=s._n.replace(/(^| )ال/g,'$1');});
  IDX=all;
- try{sessionStorage.setItem('askIdxV4',JSON.stringify({s:all,m:MANUALS}));}catch(e){}
+ try{sessionStorage.setItem('askIdxV5',JSON.stringify({s:all,m:MANUALS}));}catch(e){}
  return all.length;
 }
 /* ---------- book (manual) awareness ---------- */
