@@ -65,7 +65,8 @@ function retrieve(q,k){
   if(nq.length>10&&s._n.includes(nq))sc+=10;
   if(!aud.prov&&!isProv(MANUALS[s._man]))sc+=1;
   return{s,sc};
- }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,k||10)
+ }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc)
+ .filter((x,i,a)=>i<6&&x.sc>=a[0].sc*0.45)
  .map(x=>{
   const codeHit=codeM.some(c=>normc(x.s.code)===normc(c));
   let mels;
