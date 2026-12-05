@@ -85,11 +85,17 @@ function renderIntro(){
   '<p class="lbl" style="margin-top:12px">اسم المنشأة</p><input id="fc" placeholder="مثال: مستشفى المركز">'+
   '<p style="font-size:13px;color:var(--mut);line-height:1.8;margin:14px 0 0">عدد الأسئلة: '+QS.length+' — اختر إجابة واحدة لكل سؤال. النتيجة تُحفظ لدي إدارة سلامة المرضى.</p></div>'+
   '<button class="btn" id="go">ابدأ الاختبار</button></div>';
-  document.getElementById('go').onclick=()=>{
+  document.getElementById('go').onclick=async()=>{
     const nm=document.getElementById('nm').value.trim(),fc=document.getElementById('fc').value.trim(),ph=document.getElementById('ph').value.replace(/[^0-9]/g,'');
+    const oldErr=document.getElementById('ph_err');if(oldErr)oldErr.remove();
     if(nm.length<3){alert('اكتب الاسم');return}
     if(!/^01[0125][0-9]{8}$/.test(ph)){alert('اكتب رقم موبايل مصري صحيح: 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015');return}
     if(fc.length<3){alert('اكتب اسم المنشأة');return}
+    const btn=document.getElementById('go');btn.disabled=true;btn.textContent='جارٍ التحقق…';
+    const chk=await sb.rpc('test_can_take',{p_code:DEF.code,p_phone:ph});
+    btn.disabled=false;btn.textContent='ابدأ الاختبار';
+    if(chk.error){alert('تعذر التحقق من الرقم: '+chk.error.message);return}
+    if(chk.data===false){const d=document.createElement('div');d.id='ph_err';d.className='err';d.style.marginTop='10px';d.textContent='الرقم ده عمل الاختبار ده قبل كده، ومينفعش يتعمله تاني. لو الرقم غلط، صحّحه. ولو محتاج تعيد الاختبار، كلّم إدارة سلامة المرضى.';document.getElementById('ph').insertAdjacentElement('afterend',d);return}
     DEF._name=nm;DEF._fac=fc;DEF._phone=ph;renderQs();
   };
 }
