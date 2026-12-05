@@ -199,6 +199,49 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 }
 @media(min-width:821px){#pwahelp{left:16px!important;right:auto!important;bottom:16px!important;width:380px!important;border-radius:16px!important;box-shadow:0 8px 30px #0f327040!important}body:has(#pwahelp) #main{padding-bottom:200px}}
 </style>
+
+<style id="psm-fix-dec5">
+/* ===== shared mobile layout fixes (Dec 5) ===== */
+:root{--psmNavH:77px;--psmBot:0px}
+@media(max-width:820px){:root{--psmBot:calc(var(--psmNavH) + env(safe-area-inset-bottom,0px))}}
+/* install banner + ask pill: one bottom offset, always above the tab bar */
+@media(max-width:820px){
+ #pwa_bar{bottom:calc(var(--psmBot) + 8px)!important;z-index:240!important;padding:6px 12px!important;gap:8px!important}
+ #askFab{bottom:calc(var(--psmBot) + 10px)!important;z-index:230!important}
+ body:has(#pwa_bar) #askFab{bottom:calc(var(--psmBot) + 56px)!important}
+ body:has(#pwahelp) #askFab{display:none!important}
+}
+#pwa_bar>span{flex:1 1 auto;min-width:0}
+#pwa_bar #pwa_bar_x{min-width:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center}
+/* native date / month / time pickers: one LTR box everywhere, readable */
+input[type=date],input[type=month],input[type=time],input[type=datetime-local]{direction:ltr;text-align:left;font-family:Tahoma,Arial,sans-serif;min-height:44px}
+/* modals never exceed the screen and never sit under the tab bar */
+@media(max-width:820px){
+ .modal{align-items:flex-start;padding:10px 10px calc(10px + var(--psmBot))}
+ .modal .box{max-height:90vh;max-height:calc(100dvh - 20px - var(--psmBot));padding-top:14px}
+ .modal.sheet{padding:0 0 var(--psmBot)}
+ .modal.sheet .box{max-height:70vh;max-height:calc(100dvh - 24px - var(--psmBot))}
+}
+.modal .box .mclose{margin-bottom:0}
+.mfoot{position:sticky;bottom:-20px;z-index:6;background:#fff;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 0 6px;margin-top:6px;box-shadow:0 -8px 16px #0f327012}
+/* chapter / code picker keeps its arrow inside the field */
+.cbx{width:100%;min-width:190px}
+.cbx>div>input.cbx_i{min-width:0}
+/* wide tables: obvious horizontal scroll + a hint line */
+.card{scrollbar-width:thin}
+.psm-hint{font-size:11.5px;color:#6b7a99;margin:4px 2px 0;display:flex;align-items:center;gap:4px}
+.psm-hint::before{content:'\2194';font-size:14px}
+/* training tab strip wraps instead of clipping the last tab */
+@media(max-width:640px){.trnt{flex-wrap:wrap!important}.trnt button{flex:1 1 30%!important;padding:0 6px!important}}
+/* progress bars used by the status and drive-space pages */
+.psm-prog{height:8px;border-radius:99px;background:#e7eefb;overflow:hidden}
+.psm-prog>i{display:block;height:100%;width:8%;background:linear-gradient(90deg,#2f6fd6,#1b4fa3);border-radius:99px;transition:width .35s ease}
+.psm-spin{width:16px;height:16px;border:2.5px solid #cfe0fb;border-top-color:#1b4fa3;border-radius:50%;display:inline-block;animation:psmSpin .8s linear infinite}
+@keyframes psmSpin{to{transform:rotate(360deg)}}
+#inc_f{min-width:170px}
+/* tests list action buttons: big enough to tap, with space between */
+#main .tc table.t td[data-th=""] .btn{min-height:40px;padding:0 14px;margin:0 0 6px 6px}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -505,7 +548,18 @@ function gsrOpen(){
   document.body.appendChild(o);
 }
 function gsrClose(){const o=$('#gsr_ov');if(o)o.remove()}
+function closeOverlays(){
+ try{if(typeof closeModal==='function')closeModal()}catch(e){}
+ try{if(typeof gsrClose==='function')gsrClose()}catch(e){}
+ ['fselov','psm-rv','qr_ov','askOv'].forEach(function(id){var el=document.getElementById(id);if(el){try{el.remove()}catch(e){el.style.display='none'}}});
+ try{var _fb=document.getElementById('askFab');if(_fb)_fb.style.display=''}catch(e){}
+ try{var _ap=document.getElementById('askOv');if(_ap)_ap.style.display='none'}catch(e){}
+ try{if(window.__askPanelLoaded&&document.getElementById('askOv'))document.getElementById('askOv').style.display='none'}catch(e){}
+ document.querySelectorAll('.side,.side.open').forEach(function(x){x.classList.remove('open','show','active')});
+ document.querySelectorAll('#app.side-open,#app.nav-open,body.side-open,body.nav-open').forEach(function(x){x.classList.remove('side-open','nav-open')});
+}
 function go(r){
+  closeOverlays();
   if(!modAllowed(r))r='home';
   {const i=navStack.lastIndexOf(r);if(i>=0)navStack.length=i+1;else{navStack.push(r);if(navStack.length>40)navStack.shift()}}
   route=r;location.hash=r;
@@ -614,7 +668,7 @@ async function buildReport(fid,m){
   st.textContent='جارٍ تجهيز الصفحات…';
   const logoD=await _pdfImg('logo.jpg');
   const facLogoD=f&&f.logo_url?await _pdfImg(f.logo_url):null;
-  const today=new Date().toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
+  const today=new Date().toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
   const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
   const band=t=>'<div style="background:linear-gradient(135deg,#0f3270,#1b4fa3);color:#fff;padding:16px 26px;display:flex;align-items:center;gap:13px;border-bottom:4px solid '+GOLD+'">'+
    (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover">':'')+
@@ -815,7 +869,7 @@ async usr(){
   PAGES._us=data||[];
   $('#main').innerHTML=title('المستخدمون',canAdminFac()?'<button class="btn gold" onclick="userForm()">+ إضافة مستخدم</button>':'')+
   `<div class="panel"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>المنشأة</th><th>الوحدات</th><th>الحالة</th><th>آخر دخول</th></tr></thead><tbody>${
-   PAGES._us.map(u=>`<tr class="row" onclick="userEdit('${u.id}')"><td>${esc(u.full_name)}</td><td dir="ltr">${esc(u.username||'—')}</td><td>${ROLES[u.role]||u.role}</td><td>${esc(facName(u.facility_id))}</td><td>${modSummary(u)}</td><td><span class="badge ${u.status==='active'?'g':'r'}">${u.status==='active'?'نشط':'معطّل'}</span></td><td>${u.last_login?new Date(u.last_login).toLocaleString('ar-EG'):'—'}</td></tr>`).join('')}</tbody></table></div>`;
+   PAGES._us.map(u=>`<tr class="row" onclick="userEdit('${u.id}')"><td>${esc(u.full_name)}</td><td dir="ltr">${esc(u.username||'—')}</td><td>${ROLES[u.role]||u.role}</td><td>${esc(facName(u.facility_id))}</td><td>${modSummary(u)}</td><td><span class="badge ${u.status==='active'?'g':'r'}">${u.status==='active'?'نشط':'معطّل'}</span></td><td>${u.last_login?new Date(u.last_login).toLocaleString('ar-EG-u-nu-latn'):'—'}</td></tr>`).join('')}</tbody></table></div>`;
 },
 async perm(){
   if(!isMaster()){go('home');return}
@@ -980,10 +1034,11 @@ async games(){
 })()
 :'<div style="color:var(--mut);padding:14px">لا توجد محاولات مسجلة بعد. شارك رابط اللعبة مع فريقك.</div>')+'</div>';
    window.gmXls=async()=>{try{const PX=window.PSM_XLSX;if(!PX||!PX.XB.buildSheets){alert('تعذر تحميل مكتبة التصدير — حدث الصفحة');return}
-    const tb=await PX.tbx('t','',flt==='all'?(isHQ()?'all':undefined):flt);
+    const FACG=(flt==='all')?(isHQ()?'كل المنشآت':facName(me&&me.facility_id)):facName(flt);
+    const tb=await PX.tbx('t','نتائج لعبة اكتشف الخطأ - '+FACG+' - '+new Date().toISOString().slice(0,10),(flt==='all')?(isHQ()?'all':undefined):flt);
     const sheets=[{sheetName:'الترتيب',title:'ترتيب لعبة اكتشف الخطأ',header:['#','اللاعب','المستشفى','النقاط','من','%','أخطاء','أسئلة %','الوقت (ثانية)','التاريخ'],widths:[6,26,26,9,8,8,10,10,13,13],rows:rank.map((x,i)=>[i+1,x.player,facName(x.facility_id),x.score,x.total,pc(x),x.found+'/'+etot(x),qacc(x)==null?'':qacc(x),x.secs==null?'':x.secs,String(x.created_at).slice(0,10)])},
      {sheetName:'الأخطاء الأكثر إهمالا',title:'الأخطاء الأكثر إهمالا في لعبة اكتشف الخطأ',header:['الغرفة','الخطأ','المعيار','عدد من فاته','النسبة %','عدد المحاولات'],widths:[26,60,16,12,10,12],rows:ml.map(m=>[m.e[0],m.e[1],m.e[2],m.n,nE?Math.round(m.n/nE*100):0,nE])}];
-    PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:14,sheets:sheets}),'نتائج لعبة اكتشف الخطأ.xlsx')}catch(e){alert('تعذر تصدير الملف')}};
+    PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:14,sheets:sheets}),'نتائج لعبة اكتشف الخطأ - '+FACG+'.xlsx')}catch(e){alert('تعذر تصدير الملف')}};
   };
   window.gmFlt=v=>{flt=v;draw()};
   draw();
@@ -1153,7 +1208,7 @@ async function satListRender(){
  if(S.pg>=pages)S.pg=pages-1;if(S.pg<0)S.pg=0;
  const pageM=months.slice(S.pg*PER,S.pg*PER+PER);
  const byFac=m=>{const o={};rows.filter(f=>mOf(f)===m).forEach(f=>{(o[f.facility_id]=o[f.facility_id]||[]).push(f)});Object.values(o).forEach(a=>a.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at))));return o};
- const mName=m=>{try{return new Date(m+'-01T00:00:00').toLocaleDateString('ar-EG',{month:'long',year:'numeric'})}catch(e){return m}};
+ const mName=m=>{try{return new Date(m+'-01T00:00:00').toLocaleDateString('ar-EG-u-nu-latn',{month:'long',year:'numeric'})}catch(e){return m}};
  let body='';
  pageM.forEach(m=>{
   const g=byFac(m);
@@ -1535,8 +1590,10 @@ async function trnXls(st,d){
  try{
   const PX=window.PSM_XLSX;
   if(!PX||!PX.XB.buildSheets){alert('تعذر تحميل مكتبة التصدير — حدث الصفحة');return}
-  const tb=await PX.tbx('t','',(!st.fac||st.fac==='all')?(isHQ()?'all':undefined):st.fac);
+  const FAC=(!st.fac||st.fac==='all')?(isHQ()?'كل المنشآت':facName(me&&me.facility_id)):facName(st.fac);
   const MN=pdfMTxt(st.month);
+  const TTL='سجل التدريب - '+FAC+' - '+MN;
+  const tb=await PX.tbx('t',TTL,(!st.fac||st.fac==='all')?(isHQ()?'all':undefined):st.fac);
   const sheets=[
    {sheetName:'الجلسات',title:'سجل جلسات التدريب - '+((!st.fac||st.fac==='all')?'كل المنشآت':facName(st.fac))+' - '+MN,header:['التاريخ','الموضوع','المدرب','المنشأة','أطباء','تمريض','فنيين','إداريين','خدمات معاونة','أخرى','إجمالي الحضور'],widths:[24,28,15,22,8,8,8,8,12,8,15],rows:d.sessions.map(x=>{const dd=x.details||{};const num=k=>dd.att?(parseInt(dd.att[k])||0):'';return [dd.session_date||String(x.created_at).slice(0,10),x.title,dd.trainer||'',facName(x.facility_id),num('dr'),num('nur'),num('tec'),num('adm'),num('sup'),num('oth'),parseInt(dd.attendees)||0]})},
    {sheetName:'الخطة',title:'الخطة التدريبية عن شهر '+MN,header:['الشهر','البند','المنشأة','الحالة'],widths:[24,60,40,20],rows:d.plans.map(x=>{const dd=x.details||{};return [dd.month||st.month,x.title,facName(x.facility_id),TRN_PLAN_ST[x.status]||x.status]})},
@@ -1546,7 +1603,7 @@ async function trnXls(st,d){
    {sheetName:'المتابعة',title:'المتابعة الميدانية عن شهر '+MN,header:['التاريخ','الغرض','القسم / المنطقة','ملاحظات','المنشأة','الحالة'],widths:[24,36,22,34,26,15],rows:(d.visits||[]).map(x=>{const dd=x.details||{};return [dd.visit_date||String(x.created_at).slice(0,10),x.title,dd.area||'',dd.notes||'',facName(x.facility_id),TRN_VISIT_ST[x.status]||x.status]})}
   ];
   if(d.view){if(!trnSup())return;trnReview(sheets,MN);return}
-  PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:14,sheets:sheets}),'تقرير التدريب - '+st.month+'.xlsx');
+  PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:14,sheets:sheets}),'تقرير التدريب - '+FAC+' - '+st.month+'.xlsx');
  }catch(e){alert('تعذر تصدير الملف')}
 }
 window.addEventListener('load',()=>{if(typeof PAGES!=='undefined')PAGES.trn=trnPage});
@@ -1598,6 +1655,25 @@ window.__psmAfterSections=function(){
 
 PAGES.home=PAGES.home;
 
+/* ---------- wide tables: tell the user they can scroll sideways ---------- */
+(function(){
+ function hints(root){
+  try{
+   (root||document).querySelectorAll('.card').forEach(function(c){
+    if(c.dataset.psmh)return;
+    var ov=getComputedStyle(c).overflowX;
+    if((ov==='auto'||ov==='scroll')&&c.scrollWidth>c.clientWidth+2){
+     c.dataset.psmh='1';
+     var h=document.createElement('div');h.className='psm-hint';h.textContent='اسحب لرؤية باقي الأعمدة';
+     if(c.parentNode)c.parentNode.insertBefore(h,c.nextSibling);
+    }
+   });
+  }catch(e){}
+ }
+ window.psmScrollHints=hints;
+ var t=null;
+ try{new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){hints(document.getElementById('main'))},220)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+})();
 /* ---------- PWA (Q33): offline shell + friendly install helper ----------
    SW caches only same-origin static shell files - never Supabase/Drive/auth/API.
    Helper is dismissible and remembered (localStorage), no permissions, no notifications,
@@ -1633,13 +1709,13 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)r
   if(!me)return; /* only after login (me is a top-level let, not on window) */
   if(document.getElementById('pwa_bar')||document.getElementById('pwahelp'))return;
   var b=document.createElement('div');b.id='pwa_bar';
-  b.style.cssText='position:fixed;bottom:10px;right:10px;left:auto;z-index:70;background:#fff;border:1px solid #dbe4f5;border-radius:999px;box-shadow:0 6px 20px #0f327026;padding:5px 8px 5px 10px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);box-sizing:border-box;font-family:Tahoma;direction:rtl';
+  b.style.cssText='position:fixed;bottom:calc(var(--psmBot,0px) + 8px);right:10px;left:auto;z-index:240;background:#fff;border:1px solid #dbe4f5;border-radius:999px;box-shadow:0 6px 20px #0f327026;padding:5px 8px 5px 10px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);box-sizing:border-box;font-family:Tahoma;direction:rtl';
   b.innerHTML='<img src="icon-192.png" alt="" style="width:24px;height:24px;border-radius:7px;flex:none">'+
    '<span style="font-size:12.5px;color:#16294d;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ثبّت التطبيق على موبايلك</span>'+
    '<button type="button" id="pwa_bar_go" style="flex:none;background:linear-gradient(180deg,#d9a521,#c2911a);color:#16294d;border:0;border-radius:999px;padding:5px 11px;font:800 12.5px Tahoma;cursor:pointer">تثبيت</button>'+
    '<button type="button" id="pwa_bar_x" aria-label="إغلاق" style="flex:none;background:transparent;border:0;color:#5a6b8c;font:700 15px Tahoma;cursor:pointer;padding:0 2px">✕</button>';
   document.body.appendChild(b);
-  if(!document.getElementById('pwa_bar_css')){var _pc=document.createElement('style');_pc.id='pwa_bar_css';_pc.textContent='@media(max-width:820px){#pwa_bar{bottom:70px!important}body{padding-bottom:118px!important}}';document.head.appendChild(_pc);}
+  if(!document.getElementById('pwa_bar_css')){var _pc=document.createElement('style');_pc.id='pwa_bar_css';_pc.textContent='@media(max-width:820px){body{padding-bottom:118px!important}}';document.head.appendChild(_pc);}
   document.body.style.paddingBottom='54px'; /* reserve the bar height so it can never sit on top of content or buttons */
   document.getElementById('pwa_bar_x').onclick=function(){dismiss()};
   document.getElementById('pwa_bar_go').onclick=function(){openSheet()};
