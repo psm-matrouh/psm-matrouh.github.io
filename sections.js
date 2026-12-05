@@ -947,7 +947,7 @@ PAGES.psikpi=async function(){
 };
 /* ---- Drive space (master_admin, or super_admin with the 'space' module) ---- */
 PAGES.space=async function(){
- const ok=me&&(me.role==='master_admin'||(me.role==='super_admin'&&Array.isArray(me.modules)&&me.modules.includes('space')));
+ const ok=!!(me&&((typeof modAllowed==='function')?modAllowed('space'):(me.role==='master_admin')));
  if(!ok){$('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="err">غير مسموح لك بهذه الصفحة</div>';return}
  const tk=async f=>{let s=(await sb.auth.getSession()).data.session;if(!s||f||(s.expires_at&&s.expires_at*1000-Date.now()<120000)){try{const r=await sb.auth.refreshSession();if(r&&r.data&&r.data.session)s=r.data.session}catch(e){}}return s?s.access_token:''};
  const post=async o=>{const call=async f=>{const t=await tk(f);if(!t)return{ok:false,e:'auth'};const r=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:t},o))});return r.json()};let d=await call(false);if(d&&d.ok===false&&d.e==='auth')d=await call(true);return d};
@@ -1679,7 +1679,7 @@ const ins=[['inc','⚠️','الإبلاغ عن الأحداث العارضة (O
 const at=NAV.findIndex(n=>n[0]==='audit');
 ins.forEach((n,i)=>NAV.splice((at<0?NAV.length:at)+i,0,[n[0],n[1],n[2],()=>true]));
 NAV.splice((NAV.findIndex(n=>n[0]==='audit')+1)||NAV.length,0,['rep','🗂️','التقارير',()=>true]);
-NAV.splice(NAV.findIndex(n=>n[0]==='audit')+1||NAV.length,0,['space','💾','مساحة درايف',()=>me&&(me.role==='master_admin'||(me.role==='super_admin'&&Array.isArray(me.modules)&&me.modules.includes('space')))]);
+NAV.splice(NAV.findIndex(n=>n[0]==='audit')+1||NAV.length,0,['space','💾','مساحة درايف',()=>!!(me&&((typeof modAllowed==='function')?modAllowed('space'):(me.role==='master_admin')))]);
 if(typeof me!=='undefined'&&me)buildNav();
 /* ---- all-hospitals indicators report: table + charts, PDF + Excel ---- */
 (function(){
@@ -1990,7 +1990,7 @@ PAGES.pe=async function(){
  const ap=$('#pe_ap');if(ap){ap.onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'prn')};$('#pe_ax').onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'xl')}}
 };
 /* users management: officer has no access (UI); data layer enforced by RLS + create-user function */
-try{window.__ma0=(0,eval)('modAllowed');(0,eval)('modAllowed=function(k){if(k===\'usr\'&&me&&me.role===\'patient_safety_officer\')return false;return window.__ma0(k)}')}catch(e){}
+/* module permissions are decided only by modAllowed(k) and the database has_mod(k) */
 /* report print/PDF/Excel buttons: master + super only (quarterly report page keeps officer print) */
 (function(){const IDS=['cs_exp','cs_prn','kp_exp','kp_prn','kp_full','kp_fullx','pe_hp','pe_hx','pe_ap','pe_ax','inc_exp','inc_prn'];
  const strip=()=>{if(!me||hq())return;IDS.forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})};
