@@ -62,6 +62,7 @@ let DEF=null,QS=[],ANS={};
 function head(t,s,b){return '<header><img class="lgo" src="logo.jpg" alt="إدارة سلامة المرضى"><div class="h1">'+esc(t)+'</div><p class="sub">'+esc(s)+'</p>'+(b?'<div class="badge">'+esc(b)+'</div>':'')+'<p class="fic">السيناريوهات في الأسئلة خيالية وأُعدّت لأغراض التدريب فقط.</p>'+'</header>'}
 function fail(m){A.innerHTML=head('اختبار معايير جهار','تعذر فتح الاختبار')+'<div class="wrap"><div class="card"><div class="err">'+esc(m)+'</div></div></div>'}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function devId(){try{var k='psmDevId',v=localStorage.getItem(k);if(!v){v='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem(k,v)}return v}catch(e){return ''}}
 async function boot(){
   let code=new URLSearchParams(location.search).get('t');if(code){try{code=decodeURIComponent(code)}catch(e){}code=code.replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()}
   if(!code){fail('اللينك غير مكتمل. اطلب لينك الاختبار من إدارة سلامة المرضى.');return}
@@ -85,6 +86,7 @@ function renderIntro(){
   '<p class="lbl" style="margin-top:12px">اسم المنشأة</p><input id="fc" placeholder="مثال: مستشفى المركز">'+
   '<p style="font-size:13px;color:var(--mut);line-height:1.8;margin:14px 0 0">عدد الأسئلة: '+QS.length+' — اختر إجابة واحدة لكل سؤال. النتيجة تُحفظ لدي إدارة سلامة المرضى.</p></div>'+
   '<button class="btn" id="go">ابدأ الاختبار</button></div>';
+  const showBlock=msg=>{const old=document.getElementById('ph_err');if(old)old.remove();const d=document.createElement('div');d.id='ph_err';d.className='err';d.style.marginTop='10px';d.textContent=msg;document.getElementById('ph').insertAdjacentElement('afterend',d)};
   document.getElementById('go').onclick=async()=>{
     const nm=document.getElementById('nm').value.trim(),fc=document.getElementById('fc').value.trim(),ph=document.getElementById('ph').value.replace(/[^0-9]/g,'');
     const oldErr=document.getElementById('ph_err');if(oldErr)oldErr.remove();
@@ -92,11 +94,12 @@ function renderIntro(){
     if(!/^01[0125][0-9]{8}$/.test(ph)){alert('اكتب رقم موبايل مصري صحيح: 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015');return}
     if(fc.length<3){alert('اكتب اسم المنشأة');return}
     const btn=document.getElementById('go');btn.disabled=true;btn.textContent='جارٍ التحقق…';
-    const chk=await sb.rpc('test_can_take',{p_code:DEF.code,p_phone:ph});
+    const chk=await sb.rpc('test_entry_check',{p_code:DEF.code,p_phone:ph,p_device:devId()});
     btn.disabled=false;btn.textContent='ابدأ الاختبار';
-    if(chk.error){alert('تعذر التحقق من الرقم: '+chk.error.message);return}
-    if(chk.data===false){const d=document.createElement('div');d.id='ph_err';d.className='err';d.style.marginTop='10px';d.textContent='الرقم ده عمل الاختبار ده قبل كده، ومينفعش يتعمله تاني. لو الرقم غلط، صحّحه. ولو محتاج تعيد الاختبار، كلّم إدارة سلامة المرضى.';document.getElementById('ph').insertAdjacentElement('afterend',d);return}
-    DEF._name=nm;DEF._fac=fc;DEF._phone=ph;renderQs();
+    if(chk.error){alert('تعذر التحقق: '+chk.error.message);return}
+    if(chk.data==='phone'){showBlock('الرقم ده عمل الاختبار ده قبل كده، ومينفعش يتعمله تاني. لو الرقم غلط، صحّحه. ولو محتاج تعيد الاختبار، كلّم إدارة سلامة المرضى.');return}
+    if(chk.data==='device'){showBlock('الجهاز ده دخل الاختبار ده قبل كده. كل حد يمتحن من جهازه. لو الجهاز مش بتاعك، كلّم إدارة سلامة المرضى.');return}
+    DEF._name=nm;DEF._fac=fc;DEF._phone=ph;DEF._dev=devId();renderQs();
   };
 }
 function fmt(q){if(!q.std)return '';const a=DEF&&DEF.audience;return window.GMAP?GMAP.label(a,q.std)+' – '+GMAP.BOOK[GMAP.aud(a)]:String(q.std)}
@@ -115,7 +118,7 @@ async function submit(){
   const btn=document.getElementById('sub');btn.disabled=true;btn.textContent='جارٍ الإرسال…';
   const answers=QS.map(q=>({std:q.std,eoc:q.eoc,q:q.q,picked:ANS[q.n]||null,correct:q.correct}));
   const score=answers.filter(a=>a.picked===a.correct).length;
-  const r=await sb.rpc('submit_test',{p_code:DEF.code,p_name:DEF._name,p_facility:DEF._fac,p_phone:DEF._phone,p_score:score,p_total:QS.length,p_answers:answers});
+  const r=await sb.rpc('submit_test',{p_code:DEF.code,p_name:DEF._name,p_facility:DEF._fac,p_phone:DEF._phone,p_device:(DEF._dev||devId()),p_score:score,p_total:QS.length,p_answers:answers});
   if(r.error){btn.disabled=false;btn.textContent='إرسال الاختبار';alert('تعذر الإرسال: '+r.error.message);return}
   P.style.width='100%';
   A.innerHTML=head('اختبار معايير جهار','تم استلام إجاباتك وحفظ النتيجة')+'<div class="wrap"><div class="card done"><div class="ic">✓</div><h2>تم الإرسال</h2>'+
