@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261205c"></script>
+<script src="gahar_map.js?v=20261205d"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -1814,7 +1814,7 @@ function facForm(id){
 function userEdit(id){
   const u=PAGES._us.find(x=>x.id===id);if(!u)return;
   const canEdit=u.id!==me.id&&canAdminFac()&&(isSuper()||(u.facility_id===me.facility_id&&u.role==='patient_safety_officer'));
-  const canReset=u.id!==me.id&&isSuper();
+  const canReset=isSuper();
   const canMod=isMaster()&&u.role==='patient_safety_officer';
   const roles=roleChoices();
   const cur=Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT;
@@ -1823,7 +1823,7 @@ function userEdit(id){
    <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
    <div class="f"><label>الحالة</label><select id="u_s" ${canEdit&&isMaster()?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
    ${canMod?modBox('um',cur,'الوحدات المسموح بها لهذا الحساب'):''}
-   ${canEdit?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb">${canReset?`<div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button> `:''}<button class="btn ghost" id="urn" type="button">حفظ اسم المستخدم</button><div class="err" id="upe"></div>`:''}
+   ${(canEdit||canReset)?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb">${canReset?`<div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button> `:''}${canEdit?`<button class="btn ghost" id="urn" type="button">حفظ اسم المستخدم</button>`:''}<div class="err" id="upe"></div>`:''}
    ${isMaster()&&u.id!==me.id&&u.role!=='master_admin'?(u.status==='disabled'?`<button class="btn ghost" type="button" onclick="masterRestore('user','${u.id}')">↩ إعادة تفعيل المستخدم</button> `:'')+`<button class="btn sm" type="button" style="background:#b3261e;color:#fff" onclick="masterRemove('user','${u.id}')">🗑 إزالة المستخدم</button>`:''}<div class="err" id="ue"></div>
    <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':''}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
   const rp=$('#urp');if(rp)rp.onclick=async()=>{const pw=$('#u_pw').value;if(pw.length<8){$('#upe').textContent='كلمة المرور 8 أحرف على الأقل';return}
@@ -1907,7 +1907,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261205c';
+  sc.src='sections.js?v=20261205d';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1916,7 +1916,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261205c"></script>
+<script src="ach.js?v=20261205d"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
