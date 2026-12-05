@@ -149,6 +149,9 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 .tree .elq>summary::before{content:'▾';color:var(--gold);font-size:12px}
 .tree .elq[open]>summary::before{content:'▴'}
 .tree .elq>summary:hover{background:#e2ebfb}
+.int.gd{border-right-color:var(--navy);background:#f1f6fd}
+.int.gd .ih{color:var(--navy)}
+.int.gd .li .lt{color:var(--navy)}
 .mx td,.mx th{text-align:center;font-size:12px;padding:7px 6px}.mx td:first-child,.mx th:first-child{text-align:right}
 .bot{display:none}
 @media(max-width:820px){
@@ -975,9 +978,26 @@ async gahar(){
     const body=sel.map(x=>`<div class="li"><span class="lt">${esc(x.l)} -</span><span>${biEsc(x.t)}</span></div>`).join('');
     return `<details class="elq"><summary>إيه هما العناصر؟</summary><div class="elqb">${body}</div></details>`;
   };
+  const splitNotes=s=>{
+    const LN=String(s.notes||'').split('\n');
+    const GH=/^(دليل عملية المسح|دليل عملية المراجعة)\s*:?\s*(.*)$/;
+    const NX=/^(الهدف|التصنيف|متطلب سلامة GAHAR|الكلمات الرئيسية|المعايير ذات الصلة|المعيار المقابل في دليل المستشفيات|أدلة الامتثال|دليل عملية المسح|دليل عملية المراجعة)\s*:/;
+    let lab='',g=[],rest=[],inG=false;
+    LN.forEach(l=>{const t=l.trim();
+      if(!inG){const m=t.match(GH);if(m){inG=true;lab=m[1];if(m[2].trim())g.push(m[2].trim());return}}
+      else if(NX.test(t)){inG=false;rest.push(l);return}
+      if(inG){if(t)g.push(t);return}
+      rest.push(l);
+    });
+    return {lab:lab,g:g,rest:rest.join('\n').replace(/\n{3,}/g,'\n\n').trim()};
+  };
+  const guideBlock=s=>{const NP2=splitNotes(s);if(!NP2.g.length)return '';
+    const body=NP2.g.map(l=>`<div class="li"><span class="lt">-</span><span>${biEsc(l.replace(/^[\-–—•▪●·*]\s*/,''))}</span></div>`).join('');
+    return `<div class="int gd"><div class="ih">${esc(NP2.lab)}</div>${body}</div>`};
   const stdH=s=>{const meH=(C.me[s.id]||[]).map(m=>`<div class="me">• ${esc(m.code)}: ${esc(m.text_ar||'')}</div>`).join('');
    const elQ=elqBlock(s,C.me[s.id]||[]);
-   return `<div class="std">${codeH(s)} ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}<div>${esc(s.text_ar||'')}</div>${intentBlock(s)}${elQ}${meH}${(s.notes||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}<div style="white-space:pre-wrap">${esc(s.notes||'')}</div></details>`:''}</div>`};
+   const REST=splitNotes(s).rest;
+   return `<div class="std">${codeH(s)} ${s.is_mandatory?'<span class="badge r">إلزامي</span>':''}<div>${esc(s.text_ar||'')}</div>${intentBlock(s)}${guideBlock(s)}${elQ}${meH}${(REST||s.source_page)?`<details class="sd"><summary>تفاصيل المصدر</summary>${s.source_page?`<div>المصدر: ${esc(s.source_ref||'')} – صفحة ${s.source_page}</div>`:''}${REST?`<div style="white-space:pre-wrap">${esc(REST)}</div>`:''}</details>`:''}</div>`};
   const meLoad=async c=>{
     const all=C.st.filter(s=>s.chapter_id===c.id).map(s=>s.id);
     const miss=all.filter(id=>!C.me[id]);
