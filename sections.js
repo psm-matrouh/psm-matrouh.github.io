@@ -1296,7 +1296,7 @@ async function resUI(st){
  const g=id=>document.getElementById(id);
  const dtl=s=>{try{return new Date(s).toLocaleString('en-GB',{timeZone:'Africa/Cairo',hour12:false}).slice(0,17)}catch(e){return dt(s)}};
  if(!rs.code){
-  box.innerHTML='<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="f"><label>بحث باسم الاختبار</label><input id="rs_q" value="'+esc(rs.q)+'" placeholder="اسم أو كود الاختبار"></div><div class="f"><label>من تاريخ</label><input type="date" id="rs_f" value="'+rs.from+'"></div><div class="f"><label>إلى تاريخ</label><input type="date" id="rs_t" value="'+rs.to+'"></div><button class="btn gold" id="rs_go">بحث</button></div></div><div class="card" id="rs_l" style="overflow:auto">جارٍ التحميل…</div><div id="rs_cmp"></div>';
+  box.innerHTML='<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="f"><label>بحث باسم الاختبار</label><input id="rs_q" value="'+esc(rs.q)+'" placeholder="اسم أو كود الاختبار"></div><div class="f"><label>من تاريخ</label><input type="date" id="rs_f" value="'+rs.from+'"></div><div class="f"><label>إلى تاريخ</label><input type="date" id="rs_t" value="'+rs.to+'"></div><button class="btn gold" id="rs_go">بحث</button></div></div><div class="card" id="rs_l" style="overflow:auto">جارٍ التحميل…</div>';
   const go=()=>{rs.q=g('rs_q').value.trim();rs.from=g('rs_f').value;rs.to=g('rs_t').value;resUI(st)};
   g('rs_go').onclick=go;g('rs_q').onkeydown=e=>{if(e.key==='Enter')go()};
   const r=await sb.rpc('test_list',{p_q:rs.q,p_from:rs.from||null,p_to:rs.to||null});
@@ -1309,12 +1309,23 @@ async function resUI(st){
   const rows=rowsAll.filter(x=>x.title!==x.code||keepDel[x.code]);
   L.innerHTML=rows.length?'<div class="psm-rl">'+rows.map(x=>'<div class="psm-rr" data-open="'+esc(x.code)+'"><div class="psm-rt" dir="auto">'+esc(x.title===x.code?('اختبار محذوف — '+x.code):x.title)+' <span style="font-size:11px;padding:1px 6px;border-radius:8px;background:'+(x.kind==='post'?'#e6f6ec':'#e8eefb')+'">'+bt(x.kind)+'</span></div><div class="psm-rd">'+dt(x.created_at)+'</div></div>').join('')+'</div>'+(rows.length>=300?'<div style="font-size:12px;color:var(--mut);margin-top:6px">أول 300 اختبار. استخدم البحث لتضييق القائمة.</div>':''):'لا توجد اختبارات مطابقة';
   L.querySelectorAll('[data-open]').forEach(tr=>tr.onclick=()=>{const x=rows.find(y=>y.code===tr.dataset.open);rs.code=x.code;rs.title=x.title;rs.pg=0;rs.fac='';rs.kind='';rs.nm='';rs.f2='';rs.t2='';resUI(st)});
-  const c=await sb.rpc('test_compare');const C=(c.data||[]).filter(x=>x.pre_n||x.post_n);
-  if(g('rs_cmp')&&C.length)g('rs_cmp').innerHTML='<style>@media (max-width:820px){#rs_cmp table.t{font-size:11px!important}#rs_cmp table.t th,#rs_cmp table.t td{padding:4px 3px!important;white-space:normal!important}}</style><div class="card" style="overflow:auto"><b>مقارنة Pre-Test / Post-Test لنفس الامتحان</b><table class="t" style="margin-top:8px"><thead><tr><th>الامتحان</th><th>Pre-Test (عدد)</th><th>Pre-Test %</th><th>Post-Test (عدد)</th><th>Post-Test %</th><th>الفرق</th></tr></thead><tbody>'+C.map(x=>{const a=x.pre_avg==null?null:Math.round(x.pre_avg),b=x.post_avg==null?null:Math.round(x.post_avg);return '<tr><td style="direction:ltr">'+esc(x.exam_id)+'</td><td>'+x.pre_n+'</td><td>'+(a==null?'-':a+'%')+'</td><td>'+x.post_n+'</td><td>'+(b==null?'-':b+'%')+'</td><td>'+(a!=null&&b!=null?((b-a>0?'+':'')+(b-a)+'%'):'-')+'</td></tr>'}).join('')+'</tbody></table></div>';
   return;
  }
- box.innerHTML='<div class="card"><button class="btn sm ghost" id="rs_back">→ كل الاختبارات</button> <b style="margin-right:8px">'+latIso(rs.title)+'</b><div id="rs_sum" style="font-size:13px;color:var(--mut);margin-top:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px"><div class="f"><label>المنشأة</label><select id="rs_fac"><option value="">الكل</option></select></div><div class="f"><label>النوع</label><select id="rs_k"><option value="">الكل</option><option value="pre">Pre-Test</option><option value="post">Post-Test</option></select></div><div class="f"><label>من</label><input type="date" id="rs_f2" value="'+rs.f2+'"></div><div class="f"><label>إلى</label><input type="date" id="rs_t2" value="'+rs.t2+'"></div><div class="f"><label>الاسم</label><input id="rs_nm" value="'+esc(rs.nm)+'"></div><button class="btn gold" id="rs_ap">تطبيق</button></div></div><div class="card" id="rs_tb" style="overflow:auto">جارٍ التحميل…</div>';
+ box.innerHTML='<div class="card"><button class="btn sm ghost" id="rs_back">→ كل الاختبارات</button> <b style="margin-right:8px">'+latIso(rs.title)+'</b><div id="rs_sum" style="font-size:13px;color:var(--mut);margin-top:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px"><div class="f"><label>المنشأة</label><select id="rs_fac"><option value="">الكل</option></select></div><div class="f"><label>النوع</label><select id="rs_k"><option value="">الكل</option><option value="pre">Pre-Test</option><option value="post">Post-Test</option></select></div><div class="f"><label>من</label><input type="date" id="rs_f2" value="'+rs.f2+'"></div><div class="f"><label>إلى</label><input type="date" id="rs_t2" value="'+rs.t2+'"></div><div class="f"><label>الاسم</label><input id="rs_nm" value="'+esc(rs.nm)+'"></div><button class="btn gold" id="rs_ap">تطبيق</button></div></div><div class="card" id="rs_cmp2" style="margin-top:10px">جارٍ التحميل…</div><div class="card" id="rs_tb" style="overflow:auto">جارٍ التحميل…</div>';
  g('rs_back').onclick=()=>{rs.code=null;resUI(st)};
+ sb.rpc('test_compare_exam',{p_code:rs.code}).then(r=>{
+  const b=g('rs_cmp2');if(!b)return;
+  const x=(r.data&&r.data[0])||null;
+  const ttl=(x&&x.exam_title)||rs.title||rs.code;
+  const pa=(x&&x.pre_avg!=null)?Math.round(x.pre_avg):null;
+  const po=(x&&x.post_avg!=null)?Math.round(x.post_avg):null;
+  let h='<b>مقارنة القبلي والبعدي</b><div style="font-size:13px;color:var(--mut);margin-top:2px">'+esc(ttl)+'</div>';
+  if(pa==null&&po==null){h+='<div style="margin-top:8px">لسه مفيش نتائج للامتحان ده، فمفيش حاجة نقارنها.</div>'}
+  else if(pa==null){h+='<div style="margin-top:8px">نسبة البعدي: '+po+'% — مفيش نتائج قبلي للامتحان ده.</div>'}
+  else if(po==null){h+='<div style="margin-top:8px">نسبة القبلي: '+pa+'% — لسه محدش خلّص البوست-تست، والمقارنة هتظهر أول ما تيجي نتيجة بعدي.</div>'}
+  else{const d=po-pa;h+='<table class="t" style="margin-top:8px"><thead><tr><th>نسبة القبلي</th><th>نسبة البعدي</th><th>الفرق</th></tr></thead><tbody><tr><td>'+pa+'%</td><td>'+po+'%</td><td style="font-weight:700;color:'+(d>0?'#1a7f37':d<0?'#b42318':'inherit')+'">'+(d>0?'+':'')+d+'%</td></tr></tbody></table>'}
+  b.innerHTML=h;
+ });
  g('rs_k').value=rs.kind;
  const ap=()=>{rs.fac=g('rs_fac').value;rs.kind=g('rs_k').value;rs.f2=g('rs_f2').value;rs.t2=g('rs_t2').value;rs.nm=g('rs_nm').value.trim();rs.pg=0;load()};
  g('rs_ap').onclick=ap;g('rs_nm').onkeydown=e=>{if(e.key==='Enter')ap()};
