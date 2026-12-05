@@ -60,7 +60,7 @@ function retrieve(q,k){
  if(codeM.length){const exact=pool.filter(s=>codeM.some(c=>normc(s.code)===normc(c)));if(exact.length)pool=exact.slice(0,3);}
  return pool.map(s=>{
   let sc=0;
-  for(const t of toks){const t2=t.replace(/^ال/,'');if(s._n.includes(t)||(t2.length>=3&&s._n2.includes(t2)))sc+=t.length>=5?3:2;}
+  for(const t of toks){if(s._n.includes(t))sc+=t.length>=5?3:2;}
   for(const c of codeM){if(normc(s.code)===normc(c))sc+=50;}
   if(nq.length>10&&s._n.includes(nq))sc+=10;
   if(!aud.prov&&!isProv(MANUALS[s._man]))sc+=1;
