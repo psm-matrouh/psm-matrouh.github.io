@@ -23,7 +23,7 @@ async function loadIdx(st){
  {let f=0;while(true){const rr=await sb.from('gahar_standards').select('id,chapter_id,code,text_ar,intent_ar').range(f,f+999);const d=rr.data||[];d.forEach(s=>{s._ch=chName[s.chapter_id]||'';s._man=chMan[s.chapter_id]||'';s._els=[];all.push(s);});if(d.length<1000)break;f+=1000;}}
  {let f=0;while(true){const rr=await sb.from('gahar_measurable_elements').select('standard_id,code,text_ar').range(f,f+999);const d=rr.data||[];d.forEach(e=>{(els[e.standard_id]=els[e.standard_id]||[]).push(e);});if(d.length<1000)break;f+=1000;}}
  all.forEach(s=>{s._els=els[s.id]||[];});
- all.forEach(s=>{s._n=normAr((s.code||'')+' '+s._ch+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(e=>e.text_ar).join(' '));});
+ all.forEach(s=>{s._n=normAr((s.code||'')+' '+s._ch+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(e=>e.text_ar).join(' '));s._n2=s._n.replace(/(^| )ال/g,'$1');});
  IDX=all;
  try{sessionStorage.setItem('askIdxV4',JSON.stringify({s:all,m:MANUALS}));}catch(e){}
  return all.length;
@@ -60,7 +60,7 @@ function retrieve(q,k){
  if(codeM.length){const exact=pool.filter(s=>codeM.some(c=>normc(s.code)===normc(c)));if(exact.length)pool=exact.slice(0,3);}
  return pool.map(s=>{
   let sc=0;
-  for(const t of toks){if(s._n.includes(t))sc+=t.length>=5?3:2;}
+  for(const t of toks){const t2=t.replace(/^ال/,'');if(s._n.includes(t)||(t2.length>=3&&s._n2.includes(t2)))sc+=t.length>=5?3:2;}
   for(const c of codeM){if(normc(s.code)===normc(c))sc+=50;}
   if(nq.length>10&&s._n.includes(nq))sc+=10;
   if(!aud.prov&&!isProv(MANUALS[s._man]))sc+=1;
