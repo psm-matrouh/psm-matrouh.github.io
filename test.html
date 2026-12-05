@@ -80,14 +80,17 @@ async function loadQuestions(){
 function renderIntro(){
   A.innerHTML=head('اختبار معايير جهار',(SEC[DEF.section]||DEF.section)+' — '+(KIND[DEF.kind]||DEF.kind),AUD[DEF.audience]||'')+
   '<div class="wrap"><div class="card"><p class="lbl">الاسم</p><input id="nm" placeholder="اكتب اسمك بالكامل" autocomplete="name">'+
+  '<p class="lbl" style="margin-top:12px">رقم الموبايل</p><input id="ph" placeholder="01xxxxxxxxx" inputmode="numeric" autocomplete="tel" maxlength="11" dir="ltr">'+
+  '<p style="font-size:12px;color:var(--mut);margin:4px 0 0">نفس الرقم في القبلي والبعدي عشان نقدر نقارن نتيجتك.</p>'+
   '<p class="lbl" style="margin-top:12px">اسم المنشأة</p><input id="fc" placeholder="مثال: مستشفى المركز">'+
   '<p style="font-size:13px;color:var(--mut);line-height:1.8;margin:14px 0 0">عدد الأسئلة: '+QS.length+' — اختر إجابة واحدة لكل سؤال. النتيجة تُحفظ لدي إدارة سلامة المرضى.</p></div>'+
   '<button class="btn" id="go">ابدأ الاختبار</button></div>';
   document.getElementById('go').onclick=()=>{
-    const nm=document.getElementById('nm').value.trim(),fc=document.getElementById('fc').value.trim();
+    const nm=document.getElementById('nm').value.trim(),fc=document.getElementById('fc').value.trim(),ph=document.getElementById('ph').value.replace(/[^0-9]/g,'');
     if(nm.length<3){alert('اكتب الاسم');return}
+    if(!/^01[0125][0-9]{8}$/.test(ph)){alert('اكتب رقم موبايل مصري صحيح: 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015');return}
     if(fc.length<3){alert('اكتب اسم المنشأة');return}
-    DEF._name=nm;DEF._fac=fc;renderQs();
+    DEF._name=nm;DEF._fac=fc;DEF._phone=ph;renderQs();
   };
 }
 function fmt(q){if(!q.std)return '';const a=DEF&&DEF.audience;return window.GMAP?GMAP.label(a,q.std)+' – '+GMAP.BOOK[GMAP.aud(a)]:String(q.std)}
@@ -106,7 +109,7 @@ async function submit(){
   const btn=document.getElementById('sub');btn.disabled=true;btn.textContent='جارٍ الإرسال…';
   const answers=QS.map(q=>({std:q.std,eoc:q.eoc,q:q.q,picked:ANS[q.n]||null,correct:q.correct}));
   const score=answers.filter(a=>a.picked===a.correct).length;
-  const r=await sb.rpc('submit_test',{p_code:DEF.code,p_name:DEF._name,p_facility:DEF._fac,p_score:score,p_total:QS.length,p_answers:answers});
+  const r=await sb.rpc('submit_test',{p_code:DEF.code,p_name:DEF._name,p_facility:DEF._fac,p_phone:DEF._phone,p_score:score,p_total:QS.length,p_answers:answers});
   if(r.error){btn.disabled=false;btn.textContent='إرسال الاختبار';alert('تعذر الإرسال: '+r.error.message);return}
   P.style.width='100%';
   A.innerHTML=head('اختبار معايير جهار','تم استلام إجاباتك وحفظ النتيجة')+'<div class="wrap"><div class="card done"><div class="ic">✓</div><h2>تم الإرسال</h2>'+
