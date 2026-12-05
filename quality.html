@@ -900,11 +900,25 @@ async gahar(){
   window._gcache=window._gcache||{};
   let C=window._gcache[cur];
   if(!C){
-    let ch=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',cur).order('sort_order').order('code').order('id'));
-    if(!ch.length)for(const mm of ms){if(mm.id===cur)continue;const c2=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',mm.id).order('sort_order').order('code').order('id'));if(c2.length){ch=c2;cur=mm.id;break}}
-    const ids=ch.map(c=>c.id);
-    let st=[];if(ids.length){st=await pAll(()=>sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code').order('id'))}
-    C={ch:ch,st:st,me:{}};window._gcache[cur]=C;
+    const loadOne=async mid=>{
+      try{
+        const ch=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',mid).order('sort_order').order('code').order('id'));
+        if(!ch.length)return {ch:[],st:[]};
+        const ids=ch.map(c=>c.id);
+        const st=await pAll(()=>sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code').order('id'));
+        return {ch:ch,st:st};
+      }catch(e){return {ch:[],st:[],err:e}}
+    };
+    const first=await loadOne(cur);
+    if(first.ch.length){C={ch:first.ch,st:first.st,me:{}};window._gcache[cur]=C}
+    else{
+      const others=ms.filter(mm=>mm.id!==cur);
+      const res=await Promise.all(others.map(mm=>loadOne(mm.id)));
+      for(let i=0;i<others.length;i++){if(res[i]&&res[i].ch.length){cur=others[i].id;C={ch:res[i].ch,st:res[i].st,me:{}};window._gcache[cur]=C;break}}
+      if(!C)C={ch:[],st:[],me:{}};
+      window._gcache[cur]=C;
+    }
+    ms.forEach(mm=>{if(window._gcache[mm.id])return;loadOne(mm.id).then(r=>{if(r&&r.ch.length)window._gcache[mm.id]={ch:r.ch,st:r.st,me:{}}}).catch(()=>{})});
   }
   PAGES._gm=cur;
   $('#main').innerHTML=title('مكتبة معايير GAHAR')+
