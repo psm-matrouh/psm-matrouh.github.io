@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261205e"></script>
+<script src="gahar_map.js?v=20261205f"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -391,7 +391,7 @@ $('#lf').addEventListener('submit',async e=>{
 
 $('#fpw').addEventListener('click',e=>{e.preventDefault();forgotPw()});
 function forgotPw(){
-  openModal('<h3>نسيت كلمة المرور</h3><p style="color:var(--mut);font-size:14px;margin-bottom:14px">اكتب اسم المستخدم اللي بتدخل بيه. لو الإيميل مسجل عند مسؤول النظام، هيوصلك رابط عليه.</p><div class="f"><label>اسم المستخدم</label><input id="fu" dir="ltr" autocomplete="off" placeholder="username"></div><div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs" type="button">ابعت رابط الاستعادة</button><button class="btn ghost" type="button" onclick="closeModal()">رجوع للدخول</button></div><p style="color:var(--mut);font-size:12.5px;margin-top:12px">الرابط صالح 30 دقيقة وبيشتغل مرة واحدة.</p>');
+  openModal('<h3>نسيت كلمة المرور</h3><p style="color:var(--mut);font-size:14px;margin-bottom:14px">اكتب اسم المستخدم اللي بتدخل بيه. لو الإيميل مسجل عند مسؤول النظام، هيوصلك رابط عليه.</p><div class="f"><label>اسم المستخدم</label><input id="fu" dir="ltr" autocomplete="off" placeholder="username"></div><p style="color:var(--mut);font-size:12.5px;margin:-6px 0 12px">تغيير كلمة المرور بيتم عن طريق الماستر أو السوبر.</p><div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs" type="button">ابعت رابط الاستعادة</button><button class="btn ghost" type="button" onclick="closeModal()">رجوع للدخول</button></div><p style="color:var(--mut);font-size:12.5px;margin-top:12px">الرابط صالح 30 دقيقة وبيشتغل مرة واحدة.</p>');
   $('#fs').onclick=async()=>{
     const un=$('#fu').value.trim().toLowerCase();
     if(!un){$('#fe').textContent='اكتب اسم المستخدم';return}
@@ -1968,7 +1968,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261205e';
+  sc.src='sections.js?v=20261205f';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1977,7 +1977,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261205e"></script>
+<script src="ach.js?v=20261205f"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
