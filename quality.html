@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261205d"></script>
+<script src="gahar_map.js?v=20261205e"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -269,6 +269,7 @@ bdi{white-space:nowrap}
     <div class="f"><label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" required dir="ltr"></div>
     <button class="btn gold" id="lb" type="submit">دخول</button>
     <div class="err" id="le"></div>
+    <div style="margin-top:12px"><a href="#" id="fpw" style="color:var(--blue);font-size:13.5px;font-weight:600;text-decoration:none">نسيت كلمة المرور؟</a></div>
   </form>
 </section>
 
@@ -385,6 +386,34 @@ $('#lf').addEventListener('submit',async e=>{
   boot();
 });
 
+$('#fpw').addEventListener('click',e=>{e.preventDefault();forgotPw()});
+function forgotPw(){
+  openModal('<h3>نسيت كلمة المرور</h3><p style="color:var(--mut);font-size:14px;margin-bottom:14px">اكتب اسم المستخدم اللي بتدخل بيه. لو الإيميل مسجل عند مسؤول النظام، هيوصلك رابط عليه.</p><div class="f"><label>اسم المستخدم</label><input id="fu" dir="ltr" autocomplete="off" placeholder="username"></div><div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs" type="button">ابعت رابط الاستعادة</button><button class="btn ghost" type="button" onclick="closeModal()">رجوع للدخول</button></div><p style="color:var(--mut);font-size:12.5px;margin-top:12px">الرابط صالح 30 دقيقة وبيشتغل مرة واحدة.</p>');
+  $('#fs').onclick=async()=>{
+    const un=$('#fu').value.trim().toLowerCase();
+    if(!un){$('#fe').textContent='اكتب اسم المستخدم';return}
+    $('#fs').disabled=true;
+    const r=await sb.functions.invoke('create-user',{body:{action:'request',username:un}});
+    $('#fs').disabled=false;
+    if(r.error||(r.data&&r.data.error)){$('#fe').textContent=(r.data&&r.data.error)||'تعذر الإرسال دلوقتي. حاول تاني.';return}
+    $('#fe').innerHTML='<span class="ok">لو الاسم ده موجود وعليه إيميل، الرسالة في الطريق. بص في مجلد السبام كمان.</span>';
+  };
+}
+function resetPw(tok){
+  openModal('<h3>كلمة مرور جديدة</h3><p style="color:var(--mut);font-size:14px;margin-bottom:14px">اختار كلمة مرور جديدة لحسابك.</p><div class="f"><label>كلمة المرور الجديدة</label><input id="np1" type="password" dir="ltr" autocomplete="new-password"></div><div class="f"><label>تأكيد كلمة المرور</label><input id="np2" type="password" dir="ltr" autocomplete="new-password"></div><div class="err" id="ne"></div><div style="display:flex;gap:8px"><button class="btn gold" id="nsv" type="button">حفظ كلمة المرور</button><button class="btn ghost" type="button" onclick="closeModal()">إلغاء</button></div><p style="color:var(--mut);font-size:12.5px;margin-top:12px">لو الرابط انتهى، اطلب واحد جديد من شاشة الدخول.</p>');
+  $('#nsv').onclick=async()=>{
+    const a=$('#np1').value,b=$('#np2').value;
+    if(a.length<8){$('#ne').textContent='كلمة المرور 8 أحرف على الأقل';return}
+    if(a!==b){$('#ne').textContent='كلمتين المرور مش زي بعض';return}
+    $('#nsv').disabled=true;
+    const r=await sb.functions.invoke('create-user',{body:{action:'redeem',token:tok,password:a}});
+    $('#nsv').disabled=false;
+    if(r.error||(r.data&&r.data.error)){$('#ne').textContent=(r.data&&r.data.error)||'تعذر تغيير كلمة المرور';return}
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
+    $('#mb').innerHTML='<div style="text-align:center;padding:8px 4px"><h3>تم تغيير كلمة المرور</h3><p style="color:var(--mut);font-size:14px;margin:8px 0 16px">تقدر تدخل دلوقتي باسم المستخدم وكلمة المرور الجديدة.</p><button class="btn gold" type="button" onclick="closeModal()">تم</button></div>';
+  };
+}
+
 function facLogo(id){const i=document.createElement('input');i.type='file';i.accept='image/png,image/jpeg,image/webp';
  i.onchange=async()=>{const fl=i.files[0];if(!fl)return;
   if(fl.size>1048576||!/^image\/(png|jpeg|webp)$/.test(fl.type)){alert('اللوجو لازم يكون PNG أو JPG أو WEBP وأقل من 1 ميجا');return}
@@ -472,7 +501,8 @@ function loadBot(){
 async function boot(){
   try{const om=sessionStorage.getItem('psm_out_msg');if(om){sessionStorage.removeItem('psm_out_msg');const le=$('#le');if(le)le.textContent=om}}catch(_){}
   const {data:{session}}=await sb.auth.getSession();
-  if(!session){show('login');return}
+  const rh=location.hash.match(/^#reset=([a-f0-9]{64})$/);
+  if(!session){show('login');if(rh)setTimeout(()=>resetPw(rh[1]),150);return}
   const [pr,fr]=await Promise.all([
     sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle(),
     sb.from('facilities').select('*').order('name_ar')]);
@@ -1820,12 +1850,14 @@ function userEdit(id){
   const cur=Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT;
   openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))} · ${ROLES[u.role]||u.role}</p>
    ${canEdit?`<div class="f"><label>اسم المستخدم</label><input id="u_un" dir="ltr" autocomplete="off" value="${esc(u.username||'')}"></div>`:''}
+   ${canEdit?`<div class="f"><label>الإيميل الشخصي</label><input id="u_mail" dir="ltr" type="email" autocomplete="off" placeholder="name@gmail.com"><div style="font-size:12px;color:var(--mut);margin-top:4px">عليه هيتبعت رابط استعادة كلمة المرور.</div></div>`:''}
    <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
    <div class="f"><label>الحالة</label><select id="u_s" ${canEdit&&isMaster()?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
    ${canMod?modBox('um',cur,'الوحدات المسموح بها لهذا الحساب'):''}
    ${(canEdit||canReset)?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb">${canReset?`<div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button> `:''}${canEdit?`<button class="btn ghost" id="urn" type="button">حفظ اسم المستخدم</button>`:''}<div class="err" id="upe"></div>`:''}
    ${isMaster()&&u.id!==me.id&&u.role!=='master_admin'?(u.status==='disabled'?`<button class="btn ghost" type="button" onclick="masterRestore('user','${u.id}')">↩ إعادة تفعيل المستخدم</button> `:'')+`<button class="btn sm" type="button" style="background:#b3261e;color:#fff" onclick="masterRemove('user','${u.id}')">🗑 إزالة المستخدم</button>`:''}<div class="err" id="ue"></div>
    <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':''}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
+  const umEl=$('#u_mail');if(umEl){sb.from('profile_emails').select('email').eq('user_id',id).maybeSingle().then(({data:ed})=>{if(ed&&ed.email)umEl.value=ed.email})}
   const rp=$('#urp');if(rp)rp.onclick=async()=>{const pw=$('#u_pw').value;if(pw.length<8){$('#upe').textContent='كلمة المرور 8 أحرف على الأقل';return}
     rp.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}})}const data=rr.data,error=rr.error;rp.disabled=false;
     if(error||data?.error){$('#upe').textContent=(data&&data.error)||'تعذر تغيير كلمة المرور';return}
@@ -1834,7 +1866,10 @@ function userEdit(id){
     rn.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}})}rn.disabled=false;
     if(rr.error||rr.data?.error){$('#upe').textContent=(rr.data&&rr.data.error)||'تعذر تغيير اسم المستخدم';return}
     $('#upe').innerHTML='<span class="ok">تم تغيير اسم المستخدم</span>';PAGES.usr()};
-  const b=$('#us');if(b)b.onclick=async()=>{const row={role:$('#u_r').value};if(isMaster())row.status=$('#u_s').value;if(canMod)row.modules=readMods('um');const r=await sb.from('profiles').update(row).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}closeModal();PAGES.usr()};
+  const b=$('#us');if(b)b.onclick=async()=>{const row={role:$('#u_r').value};if(isMaster())row.status=$('#u_s').value;if(canMod)row.modules=readMods('um');const r=await sb.from('profiles').update(row).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}
+    const um=$('#u_mail');if(um){const mv=um.value.trim().toLowerCase();if(mv&&!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(mv)){$('#ue').textContent='الإيميل مش مظبوط';return}
+      if(mv){const r2=await sb.from('profile_emails').upsert({user_id:id,email:mv,updated_at:new Date().toISOString()});if(r2.error){$('#ue').textContent='تعذر حفظ الإيميل';return}}}
+    closeModal();PAGES.usr()};
 }
 function userForm(){
   const fl=isSuper()?facs:facs.filter(f=>f.id===me.facility_id);
@@ -1843,6 +1878,7 @@ function userForm(){
   openModal(`<h3>إضافة مستخدم</h3>
   <div class="row2"><div class="f"><label>الاسم</label><input id="n_name"></div><div class="f"><label>رقم الموبايل</label><input id="n_ph" dir="ltr"></div></div>
   <div class="f"><label>اسم المستخدم (إنجليزي، بدون مسافات)</label><input id="n_un" dir="ltr" autocomplete="off" placeholder="username"></div>
+  <div class="f"><label>الإيميل الشخصي</label><input id="n_mail" dir="ltr" type="email" autocomplete="off" placeholder="name@gmail.com"><div style="font-size:12px;color:var(--mut);margin-top:4px">عليه هيتبعت رابط استعادة كلمة المرور لو اتنست.</div></div>
   <div class="row2"><div class="f"><label>الدور</label><select id="n_r">${roles.map(r=>`<option value="${r}" ${r==='patient_safety_officer'?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
   <div class="f"><label>المنشأة</label><select id="n_f"><option value="">بدون منشأة (المديرية)</option>${fl.map(f=>`<option value="${f.id}">${esc(f.name_ar)}</option>`).join('')}</select></div></div>
   ${canMod?modBox('nm',OFFICER_DEFAULT,'الوحدات المسموح بها'):''}
@@ -1854,10 +1890,15 @@ function userForm(){
     if(!/^[a-z0-9._-]{3,30}$/.test(body.username)){$('#ne').textContent='اسم المستخدم 3 إلى 30 حرف إنجليزي أو أرقام أو . _ -';return}
     if(!body.full_name||body.password.length<8){$('#ne').textContent='اكمل الاسم وكلمة مرور 8 أحرف';return}
     if(!hq&&!body.facility_id){$('#ne').textContent='اختر المنشأة';return}
+    const mail=$('#n_mail').value.trim().toLowerCase();
+    const mailOk=/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(mail);
+    if(hq&&!mailOk){$('#ne').textContent='اكتب الإيميل الشخصي للمدير';return}
+    if(mail&&!mailOk){$('#ne').textContent='الإيميل مش مظبوط';return}
     $('#ns').disabled=true;
     let r1=await sb.functions.invoke('create-user',{body});let data=r1.data,error=r1.error;
     if(error){await sb.auth.refreshSession();r1=await sb.functions.invoke('create-user',{body});data=r1.data;error=r1.error}
     if(!error&&data&&data.id&&canMod){const r2=await sb.from('profiles').update({modules:readMods('nm')}).eq('id',data.id);if(r2.error)console.warn(r2.error)}
+    if(!error&&data&&data.id&&mail){const r3=await sb.from('profile_emails').upsert({user_id:data.id,email:mail,updated_at:new Date().toISOString()});if(r3.error)console.warn(r3.error)}
     $('#ns').disabled=false;
     if(error||data?.error){const st=error&&error.context&&error.context.status;$('#ne').textContent=(data&&data.error)||(st===401?'انتهت الجلسة. اعمل خروج ودخول تاني وحاول':st===403?'مش مسموح لك تعمل الحساب ده':'تعذر إنشاء المستخدم');return}
     closeModal();PAGES.usr();
@@ -1907,7 +1948,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261205d';
+  sc.src='sections.js?v=20261205e';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1916,7 +1957,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261205d"></script>
+<script src="ach.js?v=20261205e"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
