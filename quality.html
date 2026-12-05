@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261205f"></script>
+<script src="gahar_map.js?v=20261205g"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -1864,19 +1864,20 @@ function facForm(id){
 function userEdit(id){
   const u=PAGES._us.find(x=>x.id===id);if(!u)return;
   const canEdit=u.id!==me.id&&canAdminFac()&&(isSuper()||(u.facility_id===me.facility_id&&u.role==='patient_safety_officer'));
+  const canMail=canEdit||(u.id===me.id&&isSuper());
   const canReset=isSuper();
   const canMod=isMaster()&&u.role==='patient_safety_officer';
   const roles=roleChoices();
   const cur=Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT;
   openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))} · ${ROLES[u.role]||u.role}</p>
    ${canEdit?`<div class="f"><label>اسم المستخدم</label><input id="u_un" dir="ltr" autocomplete="off" value="${esc(u.username||'')}"></div>`:''}
-   ${canEdit?`<div class="f"><label>الإيميل الشخصي</label><input id="u_mail" dir="ltr" type="email" autocomplete="off" placeholder="name@gmail.com"><div style="font-size:12px;color:var(--mut);margin-top:4px">عليه هيتبعت رابط استعادة كلمة المرور.</div></div>`:''}
+   ${canMail?`<div class="f"><label>الإيميل الشخصي</label><input id="u_mail" dir="ltr" type="email" autocomplete="off" placeholder="name@gmail.com"><div style="font-size:12px;color:var(--mut);margin-top:4px">عليه هيتبعت رابط استعادة كلمة المرور.</div></div>`:''}
    <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
    <div class="f"><label>الحالة</label><select id="u_s" ${canEdit&&isMaster()?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
    ${canMod?modBox('um',cur,'الوحدات المسموح بها لهذا الحساب'):''}
    ${(canEdit||canReset)?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb">${canReset?`<div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button> `:''}${canEdit?`<button class="btn ghost" id="urn" type="button">حفظ اسم المستخدم</button>`:''}<div class="err" id="upe"></div>`:''}
    ${isMaster()&&u.id!==me.id&&u.role!=='master_admin'?(u.status==='disabled'?`<button class="btn ghost" type="button" onclick="masterRestore('user','${u.id}')">↩ إعادة تفعيل المستخدم</button> `:'')+`<button class="btn sm" type="button" style="background:#b3261e;color:#fff" onclick="masterRemove('user','${u.id}')">🗑 إزالة المستخدم</button>`:''}<div class="err" id="ue"></div>
-   <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':''}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
+   <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':(canMail?'<button class="btn gold" id="us">حفظ الإيميل</button>':'')}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
   const umEl=$('#u_mail');if(umEl){sb.from('profile_emails').select('email').eq('user_id',id).maybeSingle().then(({data:ed})=>{if(ed&&ed.email)umEl.value=ed.email})}
   const rp=$('#urp');if(rp)rp.onclick=async()=>{const pw=$('#u_pw').value;if(pw.length<8){$('#upe').textContent='كلمة المرور 8 أحرف على الأقل';return}
     rp.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}})}const data=rr.data,error=rr.error;rp.disabled=false;
@@ -1886,7 +1887,7 @@ function userEdit(id){
     rn.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}})}rn.disabled=false;
     if(rr.error||rr.data?.error){$('#upe').textContent=(rr.data&&rr.data.error)||'تعذر تغيير اسم المستخدم';return}
     $('#upe').innerHTML='<span class="ok">تم تغيير اسم المستخدم</span>';PAGES.usr()};
-  const b=$('#us');if(b)b.onclick=async()=>{const row={role:$('#u_r').value};if(isMaster())row.status=$('#u_s').value;if(canMod)row.modules=readMods('um');const r=await sb.from('profiles').update(row).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}
+  const b=$('#us');if(b)b.onclick=async()=>{if(canEdit){const row={role:$('#u_r').value};if(isMaster())row.status=$('#u_s').value;if(canMod)row.modules=readMods('um');const r=await sb.from('profiles').update(row).eq('id',id);if(r.error){$('#ue').textContent='تعذر الحفظ';return}}
     const um=$('#u_mail');if(um){const mv=um.value.trim().toLowerCase();if(mv&&!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(mv)){$('#ue').textContent='الإيميل مش مظبوط';return}
       if(mv){const r2=await sb.from('profile_emails').upsert({user_id:id,email:mv,updated_at:new Date().toISOString()});if(r2.error){$('#ue').textContent='تعذر حفظ الإيميل';return}}}
     closeModal();PAGES.usr()};
@@ -1968,7 +1969,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261205f';
+  sc.src='sections.js?v=20261205g';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1977,7 +1978,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261205f"></script>
+<script src="ach.js?v=20261205g"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
