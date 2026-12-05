@@ -1328,16 +1328,18 @@ async function resUI(st){
  });
  sb.rpc('test_compare_people',{p_code:rs.code}).then(r=>{
   const b=g('rs_cmp3');if(!b)return;
-  const rows=r.data||[];
+  const all=r.data||[],rows=all.filter(x=>x.matched),old=all.filter(x=>!x.matched);
+  const oldN=old.reduce((s,x)=>s+(+x.pre_n||0)+(+x.post_n||0),0);
+  const oldLine=oldN?' فيه '+oldN+' محاولة قديمة من غير رقم موبايل مش داخلة في الجدول ده.':'';
   let h='<b>فرق التقدم لكل شخص</b>';
-  if(!rows.length){h+='<div style="margin-top:8px">لسه مفيش حد خد الامتحان ده.</div>';b.innerHTML=h;return;}
-  h+='<div style="overflow:auto"><table class="t" style="margin-top:8px"><thead><tr><th>الاسم</th><th>المنشأة</th><th>نسبة القبلي</th><th>نسبة البعدي</th><th>الفرق</th></tr></thead><tbody>';
+  if(!rows.length){h+='<div style="margin-top:8px">لسه مفيش حد خد الامتحان ده برقم موبايل.'+oldLine+'</div>';b.innerHTML=h;return;}
+  h+='<div style="overflow:auto"><table class="t" style="margin-top:8px"><thead><tr><th>الاسم</th><th>المنشأة</th><th>رقم الموبايل</th><th>نسبة القبلي</th><th>نسبة البعدي</th><th>الفرق</th></tr></thead><tbody>';
   rows.forEach(x=>{
     const pa=x.pre_pct==null?null:Math.round(x.pre_pct),po=x.post_pct==null?null:Math.round(x.post_pct);
     const df=(pa!=null&&po!=null)?po-pa:null;
-    h+='<tr><td>'+esc(x.taker_name)+'</td><td>'+esc(x.facility_name||'-')+'</td><td>'+(pa==null?'-':pa+'%')+'</td><td>'+(po==null?'-':po+'%')+'</td><td style="font-weight:700;color:'+(df==null?'inherit':df>0?'#1a7f37':df<0?'#b42318':'inherit')+'">'+(df==null?'-':(df>0?'+':'')+df+'%')+'</td></tr>';
+    h+='<tr><td>'+esc(x.taker_name)+'</td><td>'+esc(x.facility_name||'-')+'</td><td dir="ltr" style="text-align:center">'+esc(x.taker_phone||'-')+'</td><td>'+(pa==null?'-':pa+'%')+'</td><td>'+(po==null?'-':po+'%')+'</td><td style="font-weight:700;color:'+(df==null?'inherit':df>0?'#1a7f37':df<0?'#b42318':'inherit')+'">'+(df==null?'-':(df>0?'+':'')+df+'%')+'</td></tr>';
   });
-  h+='</tbody></table></div><div style="font-size:12px;color:var(--mut);margin-top:6px">مرتب بالفرق من الأكبر للأصغر، واللي لسه معملش البوست-تست تحت.</div>';
+  h+='</tbody></table></div><div style="font-size:12px;color:var(--mut);margin-top:6px">المقارنة برقم الموبايل: محاولات نفس الرقم بتتجمع مع بعض. مرتب بالفرق من الأكبر للأصغر، واللي لسه معملش البوست-تست تحت.'+oldLine+'</div>';
   b.innerHTML=h;
  });
  g('rs_k').value=rs.kind;
