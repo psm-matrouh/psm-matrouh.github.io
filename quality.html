@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261204v"></script>
+<script src="gahar_map.js?v=20261205b"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -370,7 +370,7 @@ function enhanceFacSelects(){
 }
 new MutationObserver(()=>enhanceFacSelects()).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',enhanceFacSelects);
-function pwPrompt(){openModal(`<div class="panel" style="padding:18px;max-width:420px"><h3 style="margin-bottom:8px">كلمة المرور مؤقتة</h3><p style="color:var(--mut);font-size:14px;margin-bottom:12px">حسابك مستخدم بكلمة مرور مؤقتة. غيّرها من صفحة حسابي.</p><button class="btn gold" onclick="closeModal();go('me')">غيّر كلمة المرور</button> <button class="btn ghost" style="margin-top:10px" onclick="closeModal()">لاحقاً</button></div>`)}
+function pwPrompt(){openModal(`<div class="panel" style="padding:18px;max-width:420px"><h3 style="margin-bottom:8px">كلمة المرور مؤقتة</h3><p style="color:var(--mut);font-size:14px;margin-bottom:12px">كلمة المرور اللي بتستخدمها مؤقتة. لو محتاج تغيّرها اطلب من الماستر أو السوبر.</p><button class="btn gold" onclick="closeModal();sb.from('profiles').update({must_change_password:false}).eq('id',me.id).then(()=>{})">تمام</button></div>`)}
 $('#md').addEventListener('click',e=>{if(e.target.id==='md')closeModal()});
 
 /* ---------- auth ---------- */
@@ -974,11 +974,9 @@ async gahar(){
   draw('');$('#gq').oninput=e=>draw(e.target.value);const g=$('#gms');if(g)g.onchange=e=>{PAGES._gm=e.target.value;PAGES.gahar()};
 },
 me(){
-  $('#main').innerHTML=title('الملف الشخصي')+`<div class="panel" style="padding:18px;max-width:520px"><p><b>${esc(me.full_name)}</b></p><p style="color:var(--mut)">${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):''}</p><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><h3 style="margin-bottom:8px">الصورة الرمزية</h3><div class="f"><label>تظهر في الصفحة الرئيسية عندما لا يوجد شعار خاص بالمنشأة</label><select id="avs"><option value="">تلقائي (شعار الوزارة)</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><h3 style="margin-bottom:8px">تغيير كلمة المرور</h3><div class="f"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="np" type="password" dir="ltr" autocomplete="new-password"></div><button class="btn" id="npb">حفظ</button><div class="err" id="npe"></div></div>`;
+  $('#main').innerHTML=title('الملف الشخصي')+`<div class="panel" style="padding:18px;max-width:520px"><p><b>${esc(me.full_name)}</b></p><p style="color:var(--mut)">${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):''}</p><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><h3 style="margin-bottom:8px">الصورة الرمزية</h3><div class="f"><label>تظهر في الصفحة الرئيسية عندما لا يوجد شعار خاص بالمنشأة</label><select id="avs"><option value="">تلقائي (شعار الوزارة)</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><p style="font-size:13px;color:var(--mut)">كلمة المرور تتغير عن طريق الماستر أو السوبر. لو محتاج كلمة مرور جديدة اطلبها منهم.</p></div>`;
   const _avs=$('#avs');_avs.value=localStorage.getItem('avatar_'+me.id)||'';_avs.onchange=e=>{if(e.target.value)localStorage.setItem('avatar_'+me.id,e.target.value);else localStorage.removeItem('avatar_'+me.id)};
-  $('#npb').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#npe').textContent='كلمة المرور قصيرة';return}
-    const {error}=await sb.auth.updateUser({password:v});$('#npe').innerHTML=error?esc(error.message):'<span class="ok">تم التغيير</span>';
-    if(!error)sb.from('profiles').update({must_change_password:false}).eq('id',me.id).then(()=>{})};
+
 },
 async games(){
   const base=location.origin+location.pathname.replace(/[^\/]*$/,'');
@@ -1816,6 +1814,7 @@ function facForm(id){
 function userEdit(id){
   const u=PAGES._us.find(x=>x.id===id);if(!u)return;
   const canEdit=u.id!==me.id&&canAdminFac()&&(isSuper()||(u.facility_id===me.facility_id&&u.role==='patient_safety_officer'));
+  const canReset=u.id!==me.id&&isSuper();
   const canMod=isMaster()&&u.role==='patient_safety_officer';
   const roles=roleChoices();
   const cur=Array.isArray(u.modules)?u.modules:OFFICER_DEFAULT;
@@ -1824,13 +1823,13 @@ function userEdit(id){
    <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
    <div class="f"><label>الحالة</label><select id="u_s" ${canEdit&&isMaster()?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
    ${canMod?modBox('um',cur,'الوحدات المسموح بها لهذا الحساب'):''}
-   ${canEdit?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb"><div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button> <button class="btn ghost" id="urn" type="button">حفظ اسم المستخدم</button><div class="err" id="upe"></div>`:''}
+   ${canEdit?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb">${canReset?`<div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button> `:''}<button class="btn ghost" id="urn" type="button">حفظ اسم المستخدم</button><div class="err" id="upe"></div>`:''}
    ${isMaster()&&u.id!==me.id&&u.role!=='master_admin'?(u.status==='disabled'?`<button class="btn ghost" type="button" onclick="masterRestore('user','${u.id}')">↩ إعادة تفعيل المستخدم</button> `:'')+`<button class="btn sm" type="button" style="background:#b3261e;color:#fff" onclick="masterRemove('user','${u.id}')">🗑 إزالة المستخدم</button>`:''}<div class="err" id="ue"></div>
    <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':''}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
   const rp=$('#urp');if(rp)rp.onclick=async()=>{const pw=$('#u_pw').value;if(pw.length<8){$('#upe').textContent='كلمة المرور 8 أحرف على الأقل';return}
     rp.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'reset_password',user_id:id,password:pw}})}const data=rr.data,error=rr.error;rp.disabled=false;
     if(error||data?.error){$('#upe').textContent=(data&&data.error)||'تعذر تغيير كلمة المرور';return}
-    $('#upe').innerHTML='<span class="ok">تم تغيير كلمة المرور. سيُطلب من المستخدم تغييرها عند الدخول.</span>';$('#u_pw').value=''};
+    $('#upe').innerHTML='<span class="ok">تم تغيير كلمة المرور. هتظهر للمستخدم رسالة إنها مؤقتة عند الدخول.</span>';$('#u_pw').value=''};
   const rn=$('#urn');if(rn)rn.onclick=async()=>{const un=$('#u_un').value.trim().toLowerCase();if(!/^[a-z0-9._-]{3,30}$/.test(un)){$('#upe').textContent='اسم المستخدم 3 إلى 30 حرف إنجليزي أو أرقام أو . _ -';return}
     rn.disabled=true;let rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}});if(rr.error){await sb.auth.refreshSession();rr=await sb.functions.invoke('create-user',{body:{action:'rename',user_id:id,username:un}})}rn.disabled=false;
     if(rr.error||rr.data?.error){$('#upe').textContent=(rr.data&&rr.data.error)||'تعذر تغيير اسم المستخدم';return}
@@ -1908,7 +1907,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261205a';
+  sc.src='sections.js?v=20261205b';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1917,7 +1916,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261204q"></script>
+<script src="ach.js?v=20261205b"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
