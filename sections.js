@@ -1311,21 +1311,8 @@ async function resUI(st){
   L.querySelectorAll('[data-open]').forEach(tr=>tr.onclick=()=>{const x=rows.find(y=>y.code===tr.dataset.open);rs.code=x.code;rs.title=x.title;rs.pg=0;rs.fac='';rs.kind='';rs.nm='';rs.f2='';rs.t2='';resUI(st)});
   return;
  }
- box.innerHTML='<div class="card"><button class="btn sm ghost" id="rs_back">→ كل الاختبارات</button> <b style="margin-right:8px">'+latIso(rs.title)+'</b><div id="rs_sum" style="font-size:13px;color:var(--mut);margin-top:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px"><div class="f"><label>المنشأة</label><select id="rs_fac"><option value="">الكل</option></select></div><div class="f"><label>النوع</label><select id="rs_k"><option value="">الكل</option><option value="pre">Pre-Test</option><option value="post">Post-Test</option></select></div><div class="f"><label>من</label><input type="date" id="rs_f2" value="'+rs.f2+'"></div><div class="f"><label>إلى</label><input type="date" id="rs_t2" value="'+rs.t2+'"></div><div class="f"><label>الاسم</label><input id="rs_nm" value="'+esc(rs.nm)+'"></div><button class="btn gold" id="rs_ap">تطبيق</button></div></div><div class="card" id="rs_cmp2" style="margin-top:10px">جارٍ التحميل…</div><div class="card" id="rs_cmp3" style="margin-top:10px">جارٍ التحميل…</div><div class="card" id="rs_tb" style="overflow:auto">جارٍ التحميل…</div>';
+ box.innerHTML='<div class="card"><button class="btn sm ghost" id="rs_back">→ كل الاختبارات</button> <b style="margin-right:8px">'+latIso(rs.title)+'</b><div id="rs_sum" style="font-size:13px;color:var(--mut);margin-top:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px"><div class="f"><label>المنشأة</label><select id="rs_fac"><option value="">الكل</option></select></div><div class="f"><label>النوع</label><select id="rs_k"><option value="">الكل</option><option value="pre">Pre-Test</option><option value="post">Post-Test</option></select></div><div class="f"><label>من</label><input type="date" id="rs_f2" value="'+rs.f2+'"></div><div class="f"><label>إلى</label><input type="date" id="rs_t2" value="'+rs.t2+'"></div><div class="f"><label>الاسم</label><input id="rs_nm" value="'+esc(rs.nm)+'"></div><button class="btn gold" id="rs_ap">تطبيق</button></div></div><div class="card" id="rs_cmp3" style="margin-top:10px">جارٍ التحميل…</div><div class="card" id="rs_tb" style="overflow:auto">جارٍ التحميل…</div>';
  g('rs_back').onclick=()=>{rs.code=null;resUI(st)};
- sb.rpc('test_compare_exam',{p_code:rs.code}).then(r=>{
-  const b=g('rs_cmp2');if(!b)return;
-  const x=(r.data&&r.data[0])||null;
-  const ttl=(x&&x.exam_title)||rs.title||rs.code;
-  const pa=(x&&x.pre_avg!=null)?Math.round(x.pre_avg):null;
-  const po=(x&&x.post_avg!=null)?Math.round(x.post_avg):null;
-  let h='<b>مقارنة القبلي والبعدي</b><div style="font-size:13px;color:var(--mut);margin-top:2px">'+esc(ttl)+'</div>';
-  if(pa==null&&po==null){h+='<div style="margin-top:8px">لسه مفيش نتائج للامتحان ده، فمفيش حاجة نقارنها.</div>'}
-  else if(pa==null){h+='<div style="margin-top:8px">Post-Test %: '+po+'% — مفيش نتائج Pre-Test للامتحان ده.</div>'}
-  else if(po==null){h+='<div style="margin-top:8px">Pre-Test %: '+pa+'% — لسه محدش خلّص الـ Post-Test، والمقارنة هتظهر أول ما تيجي نتيجته.</div>'}
-  else{const d=po-pa;h+='<table class="t" style="margin-top:8px"><thead><tr><th>Pre-Test %</th><th>Post-Test %</th><th>الفرق</th></tr></thead><tbody><tr><td>'+pa+'%</td><td>'+po+'%</td><td style="font-weight:700;color:'+(d>0?'#1a7f37':d<0?'#b42318':'inherit')+'">'+(d>0?'+':'')+d+'%</td></tr></tbody></table>'}
-  b.innerHTML=h;
- });
  sb.rpc('test_compare_people',{p_code:rs.code}).then(r=>{
   const b=g('rs_cmp3');if(!b)return;
   const all=r.data||[],rows=all.filter(x=>x.matched),old=all.filter(x=>!x.matched);
@@ -1357,7 +1344,7 @@ async function resUI(st){
   const [r,sm]=await Promise.all([q,sb.rpc('test_stats',par)]);
   if(r.error){tb.textContent='تعذر تحميل النتائج: '+r.error.message;return}
   const tot=r.count||0,pages=Math.max(1,Math.ceil(tot/PS)),s0=(sm.data&&sm.data[0])||{};
-  if(g('rs_sum'))g('rs_sum').textContent='عدد النتائج: '+(s0.n!=null?s0.n:tot)+(s0.avg_pct!=null?' — المتوسط: '+Math.round(s0.avg_pct)+'%':'');
+  if(g('rs_sum'))g('rs_sum').textContent='عدد النتائج: '+(s0.n!=null?s0.n:tot);
   const R=r.data||[];
   tb.innerHTML=(R.length?'<table class="t"><thead><tr><th>التاريخ</th><th>الاسم</th><th>المنشأة</th><th>النوع</th><th>الدرجة</th></tr></thead><tbody>'+R.map(x=>'<tr><td>'+esc(dtl(x.created_at))+'</td><td>'+esc(x.taker_name)+'</td><td>'+esc(x.facility_name)+'</td><td>'+bt(x.kind)+'</td><td>'+x.score+'/'+x.total+'</td></tr>').join('')+'</tbody></table>':'لا توجد نتائج')+
    '<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px"><button class="btn sm ghost" id="rs_pv" '+(rs.pg<=0?'disabled':'')+'>السابق</button><span style="font-size:13px">صفحة '+(rs.pg+1)+' من '+pages+'</span><button class="btn sm ghost" id="rs_nx" '+(rs.pg+1>=pages?'disabled':'')+'>التالي</button></div>';
