@@ -1352,7 +1352,7 @@ async function resUI(st){
 }
 PAGES.sys=async function(){
  const M=document.getElementById('main');
- if(!isSuper()){M.innerHTML=title('🩺 حالة النظام','')+'<div class="card">هذا القسم متاح للماستر أدمن والسوبر أدمن فقط.</div>';return}
+ if(typeof modAllowed!=='function'||!modAllowed('sys')){go('home');return}
  M.innerHTML=title('🩺 حالة النظام','<button class="btn sm ghost" id="sy_re">تحديث</button>')+'<div class="card" id="sy_b"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="psm-spin"></span><b>بنجهّز فحص النظام…</b></div><div class="psm-prog"><i id="sy_p"></i></div><div id="sy_t" style="font-size:12.5px;color:#6b7a99;margin-top:8px">قاعدة البيانات (Supabase)…</div></div>';
  document.getElementById('sy_re').onclick=()=>PAGES.sys();
  const pset=(p,t)=>{const e=document.getElementById('sy_p');if(e)e.style.width=p+'%';const q=document.getElementById('sy_t');if(q)q.textContent=t};
@@ -1386,7 +1386,7 @@ PAGES.sys=async function(){
 };
 PAGES.tests=async function(){
  const M=$('#main');
- if(typeof modAllowed!=='function'||!modAllowed('tests')){M.innerHTML=title('📝 الاختبارات','')+'<div class="card">القسم ده مقفول لحسابك. الماستر أدمن يفتحه من مصفوفة الصلاحيات.</div>';return}
+ if(typeof modAllowed!=='function'||!modAllowed('tests')){go('home');return}
  const st=PAGES._t=PAGES._t||{tab:'build',sec:'GSR',kind:'pre',aud:'hospital',n:10,sel:null,pool:null,msg:''};
  let SECT=['GSR','EQR','OGM'];try{const sr=await sb.rpc('test_sections');if(sr.data&&sr.data.length)SECT=[...new Set(['GSR','EQR','OGM'].concat(sr.data))]}catch(e){}
  const KIND=[['pre','Pre-Test'],['post','Post-Test']];
