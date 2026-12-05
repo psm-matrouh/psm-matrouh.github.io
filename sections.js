@@ -1321,9 +1321,9 @@ async function resUI(st){
   const po=(x&&x.post_avg!=null)?Math.round(x.post_avg):null;
   let h='<b>مقارنة القبلي والبعدي</b><div style="font-size:13px;color:var(--mut);margin-top:2px">'+esc(ttl)+'</div>';
   if(pa==null&&po==null){h+='<div style="margin-top:8px">لسه مفيش نتائج للامتحان ده، فمفيش حاجة نقارنها.</div>'}
-  else if(pa==null){h+='<div style="margin-top:8px">نسبة البعدي: '+po+'% — مفيش نتائج قبلي للامتحان ده.</div>'}
-  else if(po==null){h+='<div style="margin-top:8px">نسبة القبلي: '+pa+'% — لسه محدش خلّص البوست-تست، والمقارنة هتظهر أول ما تيجي نتيجة بعدي.</div>'}
-  else{const d=po-pa;h+='<table class="t" style="margin-top:8px"><thead><tr><th>نسبة القبلي</th><th>نسبة البعدي</th><th>الفرق</th></tr></thead><tbody><tr><td>'+pa+'%</td><td>'+po+'%</td><td style="font-weight:700;color:'+(d>0?'#1a7f37':d<0?'#b42318':'inherit')+'">'+(d>0?'+':'')+d+'%</td></tr></tbody></table>'}
+  else if(pa==null){h+='<div style="margin-top:8px">Post-Test %: '+po+'% — مفيش نتائج Pre-Test للامتحان ده.</div>'}
+  else if(po==null){h+='<div style="margin-top:8px">Pre-Test %: '+pa+'% — لسه محدش خلّص الـ Post-Test، والمقارنة هتظهر أول ما تيجي نتيجته.</div>'}
+  else{const d=po-pa;h+='<table class="t" style="margin-top:8px"><thead><tr><th>Pre-Test %</th><th>Post-Test %</th><th>الفرق</th></tr></thead><tbody><tr><td>'+pa+'%</td><td>'+po+'%</td><td style="font-weight:700;color:'+(d>0?'#1a7f37':d<0?'#b42318':'inherit')+'">'+(d>0?'+':'')+d+'%</td></tr></tbody></table>'}
   b.innerHTML=h;
  });
  sb.rpc('test_compare_people',{p_code:rs.code}).then(r=>{
@@ -1333,7 +1333,7 @@ async function resUI(st){
   const oldLine=oldN?' فيه '+oldN+' محاولة قديمة من غير رقم موبايل مش داخلة في الجدول ده.':'';
   let h='<b>فرق التقدم لكل شخص</b>';
   if(!rows.length){h+='<div style="margin-top:8px">لسه مفيش حد خد الامتحان ده برقم موبايل.'+oldLine+'</div>';b.innerHTML=h;return;}
-  h+='<div style="overflow:auto"><table class="t" style="margin-top:8px"><thead><tr><th>الاسم</th><th>المنشأة</th><th>رقم الموبايل</th><th>نسبة القبلي</th><th>نسبة البعدي</th><th>الفرق</th></tr></thead><tbody>';
+  h+='<div style="overflow:auto"><table class="t" style="margin-top:8px"><thead><tr><th>الاسم</th><th>المنشأة</th><th>رقم الموبايل</th><th>Pre-Test %</th><th>Post-Test %</th><th>الفرق</th></tr></thead><tbody>';
   rows.forEach(x=>{
     const pa=x.pre_pct==null?null:Math.round(x.pre_pct),po=x.post_pct==null?null:Math.round(x.post_pct);
     const df=(pa!=null&&po!=null)?po-pa:null;
