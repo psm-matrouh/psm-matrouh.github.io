@@ -263,7 +263,9 @@ async function ask(){
   const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=t;};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
-  const ctx=q?retrieve(q):[];
+  const hits=q?retrieve(q):[];
+  /* one short instruction line so the answer stays inside the excerpts and names their codes */
+  const ctx=hits.length?[{book:'',code:'',text:'ملاحظة: أجب من المقاطع دي بس، واذكر كود كل معيار جوه الإجابة. لو الرقم أو التفصيل المطلوب مش مذكور، اذكر اللي الكتب بتقوله عن الموضوع بنفس الأكواد.'}].concat(hits):[];
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token'))||{}).access_token;
   const sent=q;qEl.value='';
