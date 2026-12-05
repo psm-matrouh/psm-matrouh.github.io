@@ -1333,17 +1333,18 @@ async function resUI(st){
  async function load(){
   const tb=g('rs_tb');if(!tb)return;tb.textContent='جارٍ التحميل…';
   const par={p_code:rs.code,p_fac:rs.fac,p_kind:rs.kind,p_from:rs.f2||null,p_to:rs.t2||null,p_name:rs.nm};
-  let q=sb.from('test_results').select('created_at,taker_name,facility_name,score,total,kind',{count:'exact'}).eq('def_code',rs.code);
+  let q=sb.from('test_results').select('created_at,taker_name,facility_name,score,total,kind,taker_ip,taker_dev',{count:'exact'}).eq('def_code',rs.code);
   if(rs.fac)q=q.eq('facility_name',rs.fac);if(rs.kind)q=q.eq('kind',rs.kind);
   if(rs.f2)q=q.gte('created_at',rs.f2+'T00:00:00Z');if(rs.t2)q=q.lte('created_at',rs.t2+'T23:59:59.999Z');
   if(rs.nm)q=q.ilike('taker_name','%'+rs.nm.replace(/[%_,()]/g,' ')+'%');
   q=q.order('created_at',{ascending:false}).range(rs.pg*PS,rs.pg*PS+PS-1);
-  const [r,sm]=await Promise.all([q,sb.rpc('test_stats',par)]);
+  const [r,sm,fl]=await Promise.all([q,sb.rpc('test_stats',par),sb.rpc('test_dupflags',{p_code:rs.code})]);
   if(r.error){tb.textContent='تعذر تحميل النتائج: '+r.error.message;return}
   const tot=r.count||0,pages=Math.max(1,Math.ceil(tot/PS)),s0=(sm.data&&sm.data[0])||{};
   if(g('rs_sum'))g('rs_sum').textContent='عدد النتائج: '+(s0.n!=null?s0.n:tot);
   const R=r.data||[];
-  tb.innerHTML=(R.length?'<table class="t"><thead><tr><th>التاريخ</th><th>الاسم</th><th>المنشأة</th><th>النوع</th><th>الدرجة</th></tr></thead><tbody>'+R.map(x=>'<tr><td>'+esc(dtl(x.created_at))+'</td><td>'+esc(x.taker_name)+'</td><td>'+esc(x.facility_name)+'</td><td>'+bt(x.kind)+'</td><td>'+x.score+'/'+x.total+'</td></tr>').join('')+'</tbody></table>':'لا توجد نتائج')+
+  const FL=(fl&&fl.data)||{},FIP=FL.ips||[],FDEV=FL.devs||[];
+  tb.innerHTML=(R.length?'<table class="t"><thead><tr><th>التاريخ</th><th>الاسم</th><th>المنشأة</th><th>النوع</th><th>الدرجة</th><th>IP</th></tr></thead><tbody>'+R.map(x=>{const flg=(x.taker_ip&&FIP.indexOf(x.taker_ip)>=0)||(x.taker_dev&&FDEV.indexOf(x.taker_dev)>=0);return '<tr><td>'+esc(dtl(x.created_at))+'</td><td>'+esc(x.taker_name)+(flg?' <span title="نفس الشبكة أو نفس الجهاز مع اسم تاني" style="color:#b42318">⚠</span>':'')+'</td><td>'+esc(x.facility_name)+'</td><td>'+bt(x.kind)+'</td><td>'+x.score+'/'+x.total+'</td><td dir="ltr" style="font-size:11px;white-space:nowrap">'+esc(x.taker_ip||'-')+'</td></tr>'}).join('')+'</tbody></table>':'لا توجد نتائج')+
    '<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px"><button class="btn sm ghost" id="rs_pv" '+(rs.pg<=0?'disabled':'')+'>السابق</button><span style="font-size:13px">صفحة '+(rs.pg+1)+' من '+pages+'</span><button class="btn sm ghost" id="rs_nx" '+(rs.pg+1>=pages?'disabled':'')+'>التالي</button></div>';
   if(g('rs_pv'))g('rs_pv').onclick=()=>{rs.pg--;load()};if(g('rs_nx'))g('rs_nx').onclick=()=>{rs.pg++;load()};
  }
