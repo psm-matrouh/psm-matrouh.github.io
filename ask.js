@@ -55,7 +55,9 @@ function retrieve(q,k){
  const toks=nq.split(' ').filter(t=>t.length>=2&&!STOP.has(t));
  const codeM=codeTokens(q);
  const aud=audience(q);
- const pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
+ let pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
+ /* an exact code in the question: answer from that standard only, not from a mix of neighbours */
+ if(codeM.length){const exact=pool.filter(s=>codeM.some(c=>normc(s.code)===normc(c)));if(exact.length)pool=exact.slice(0,3);}
  return pool.map(s=>{
   let sc=0;
   for(const t of toks){if(s._n.includes(t))sc+=t.length>=5?3:2;}
