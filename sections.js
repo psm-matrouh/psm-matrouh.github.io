@@ -1928,12 +1928,15 @@ async function peLoad(){
 }
 const PEH=['الكود','المعيار','العناصر المقيمة','النسبة %','التقييم'];
 const stdRows=rec=>(rec.details.stds||[]).map(s=>[s.c,s.t,s.n+' / '+s.k,s.p,ST(s.p)]);
+const peTot=stds=>{const pv=stds.filter(s=>s.p!==null).map(s=>s.p);return {pct:pv.length?r1(pv.reduce((a,b)=>a+b,0)/pv.length):null,ns:pv.length,nt:stds.length,n:stds.reduce((a,s)=>a+s.n,0),k:stds.reduce((a,s)=>a+s.k,0),m:stds.reduce((a,s)=>a+s.m,0)}};
+const totRow=T=>['الإجمالي العام (متوسط المعايير)','متوسط '+T.ns+' معيار فيها عناصر مقيّمة من '+T.nt+' (غير قابل للتطبيق مستبعد)',T.n+' / '+T.k,T.pct,ST(T.pct)];
+const PEMH='عناصر غير مطابق + جزئي (العدد من الإجمالي)';
 const SIG=['مسئول إشراك المرضى','مدير إدارة سلامة المرضى','مدير مديرية مطروح'];
 async function repHosp(rec,mode){
  const f=facs.find(x=>x.id===rec.facility_id);const d=rec.details;const m=d.month;
  const ca=chapAvg(d.stds);const crow=CHK.map(k=>[CHP[k]+' ('+k+')',ca[k]]).filter(x=>x[1]!==null);
  const go=async()=>{
-  const sr=stdRows(rec);
+  const sr=[totRow(peTot(d.stds))].concat(stdRows(rec));
   const o=Object.assign(await tbx('k','إشراك المرضى - '+(f?f.name_ar:'')+' عن شهر '+mTxt(m),rec.facility_id),{pretty:true,headerH:40,signers:SIG,
    sheetName:'المعايير',header:PEH,rows:sr,colW:18,
    chart:{title:'متوسط نسبة كل فصل - '+(f?f.name_ar:''),rows:crow,catCol:'A',valCol:'B',valTitle:'%',colors:crow.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:sr.length+3,height:3600000}});
@@ -1947,7 +1950,9 @@ async function repAll(recs,m1,m2,mode){
  const pick=(fid,mm)=>recs.find(r=>r.facility_id===fid&&mm.includes(r.details.month));
  const R=fl.map(f=>pick(f.id,ms));
  const CA=R.map(r=>r?chapAvg(r.details.stds):null);
- const sum=fl.map((f,i)=>{const r=R[i];let lo=null,lc='-';if(r){CHK.forEach(k=>{const v=CA[i][k];if(v!==null&&(lo===null||v<lo)){lo=v;lc=k}})}return [f.name_ar,r?r.details.total:null,r?r.details.stds.reduce((a,s)=>a+s.m,0):null,lc,lo]});
+ const sum=fl.map((f,i)=>{const r=R[i];let lo=null,lc='-';if(r){CHK.forEach(k=>{const v=CA[i][k];if(v!==null&&(lo===null||v<lo)){lo=v;lc=k}})}return [f.name_ar,r?peTot(r.details.stds).pct:null,r?(peTot(r.details.stds).m+' من '+peTot(r.details.stds).k):null,lc,lo]});
+ const have=R.filter(Boolean).map(r=>peTot(r.details.stds));const hv=have.map(t=>t.pct).filter(v=>v!==null);
+ const sumT=['متوسط المستشفيات ('+have.length+' من '+fl.length+' مستشفى)',hv.length?r1(hv.reduce((a,b)=>a+b,0)/hv.length):null,have.length?(have.reduce((a,t)=>a+t.m,0)+' من '+have.reduce((a,t)=>a+t.k,0)):null,'-',null];
  const codes=[];const seen={};recs.forEach(r=>r.details.stds.forEach(s=>{if(!seen[s.c]){seen[s.c]=s.t;codes.push(s.c)}}));
  codes.sort();
  const mat=codes.map(c=>[c+' '+String(seen[c]).slice(0,50),...fl.map((f,i)=>{const r=R[i];const s=r&&r.details.stds.find(x=>x.c===c);return s?s.p:null}),null]);
@@ -1956,16 +1961,16 @@ async function repAll(recs,m1,m2,mode){
  const chavg=chrows.map(x=>{const v=x.slice(1).filter(y=>y!==null);return [x[0],v.length?r1(v.reduce((a,b)=>a+b,0)/v.length):null]});
  const label=range?('عن الفترة من '+mTxt(ms[0])+' إلى '+mTxt(ms[ms.length-1])):('عن شهر '+mTxt(ms[0]));
  const charts=[
-  {title:'النتيجة الإجمالية لإشراك المرضى بكل مستشفى',catCol:'A',valCol:'B',valTitle:'%',colors:sum.map(x=>HEXC(x[1]))},
+  {title:'النتيجة الإجمالية لإشراك المرضى بكل مستشفى',catCol:'A',valCol:'B',valTitle:'%',nrows:sum.length,colors:sum.map(x=>HEXC(x[1]))},
   {title:'مقارنة المستشفيات حسب فصول المعايير',kind:'multi',rows:chrows,series:fl.map((f,i)=>({name:f.name_ar,col:CN(i+1),color:PAL[i%PAL.length]}))},
   {title:'متوسط كل فصل على مستوى المستشفيات',rows:chavg,catCol:'A',valCol:'B',valTitle:'%',colors:chavg.map(x=>HEXC(x[1]))}
  ];
  if(range){const tr=ms.map(mm=>[mTxt(mm),...fl.map(f=>{const r=pick(f.id,[mm]);return r?r.details.total:null})]);charts.push({title:'تطور النتيجة الإجمالية لكل مستشفى خلال الفترة',kind:'multi',rows:tr,series:fl.map((f,i)=>({name:f.name_ar,col:CN(i+1),color:PAL[i%PAL.length]}))})}
  const go=async()=>{
   const o=Object.assign(await tbx('k','إشراك المرضى بالمستشفيات '+label,'all'),{pretty:true,headerH:40,signers:SIG,
-   sheetName:'ملخص المستشفيات',header:['المستشفى','الإجمالي %','عناصر غير مطابقة/جزئية','أقل فصل','نسبة أقل فصل %'],rows:sum,
+   sheetName:'ملخص المستشفيات',header:['المستشفى','الإجمالي %',PEMH,'أقل فصل','نسبة أقل فصل %'],rows:sum.concat([sumT]),
    detail:{sheetName:'المعايير حسب المستشفى',header:['المعيار',...fl.map(f=>f.name_ar),'متوسط المستشفيات %'],rows:mat},
-   chart:{title:'النتيجة الإجمالية لإشراك المرضى بكل مستشفى',catCol:'A',valCol:'B',valTitle:'%',colors:sum.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:sum.length+3,height:3600000},charts:charts});
+   chart:{title:'النتيجة الإجمالية لإشراك المرضى بكل مستشفى',catCol:'A',valCol:'B',valTitle:'%',nrows:sum.length,colors:sum.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:sum.length+4,height:3600000},charts:charts});
   dlXlsx(XB.build(o),'pe-all-'+ms[0]+(range?'_'+ms[ms.length-1]:'')+'.xlsx');
  };
  return mode==='prn'?prnRun(go):go();
@@ -1982,9 +1987,11 @@ PAGES.pe=async function(){
  const byF={};mrecs.forEach(r=>byF[r.facility_id]=r);
  const sel=st.fac&&byF[st.fac]?byF[st.fac]:(!sup&&mrecs[0]?mrecs[0]:null);
  let h='<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label><input type="month" id="pe_m" value="'+st.month+'"></div></div>';
- h+='<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>النتيجة الإجمالية</th><th>عناصر غير مطابقة/جزئية</th><th></th></tr></thead><tbody>'+fl.map(f=>{const r=byF[f.id];const nmn=r?r.details.stds.reduce((a,s)=>a+s.m,0):null;return '<tr><td>'+esc(f.name_ar)+'</td><td>'+(r?'<b style="color:'+COL(r.details.total)+'">'+(r.details.total===null?'—':r.details.total+'%')+'</b>':'<span style="color:#999">لم يُرفع</span>')+'</td><td>'+(r?nmn:'-')+'</td><td>'+(r?'<button class="btn sm ghost" data-v="'+f.id+'">عرض</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
- if(sel){const d=sel.details;
-  h+='<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>'+esc(nm(sel.facility_id))+' - '+esc(d.month)+' - الإجمالي: <span style="color:'+COL(d.total)+'">'+(d.total===null?'—':d.total+'%')+'</span></b>'+(sup?'<span><button class="btn sm ghost" id="pe_hp">طباعة / PDF</button> <button class="btn sm ghost" id="pe_hx">Excel</button></span>':'')+'</div>'+
+ {const hh=mrecs.map(r=>peTot(r.details.stds).pct).filter(v=>v!==null);if(sup&&hh.length)h+='<div class="card" style="margin-bottom:10px"><b>متوسط المستشفيات: <span style="color:'+COL(r1(hh.reduce((a,b)=>a+b,0)/hh.length))+'">'+r1(hh.reduce((a,b)=>a+b,0)/hh.length)+'%</span></b> <small style="color:#6b7a99">('+hh.length+' من '+fl.length+' مستشفى مرفوع)</small></div>'}
+ h+='<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>المنشأة</th><th>النتيجة الإجمالية</th><th>'+PEMH+'</th><th></th></tr></thead><tbody>'+fl.map(f=>{const r=byF[f.id];const tt=r?peTot(r.details.stds):null;const nmn=tt?(tt.m+' من '+tt.k):null;return '<tr><td>'+esc(f.name_ar)+'</td><td>'+(r?'<b style="color:'+COL(tt.pct)+'">'+(tt.pct===null?'—':tt.pct+'%')+'</b>':'<span style="color:#999">لم يُرفع</span>')+'</td><td>'+(r?nmn:'-')+'</td><td>'+(r?'<button class="btn sm ghost" data-v="'+f.id+'">عرض</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+ if(sel){const d=sel.details;const T=peTot(d.stds);
+  h+='<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>'+esc(nm(sel.facility_id))+' - '+esc(d.month)+' - الإجمالي: <span style="color:'+COL(T.pct)+'">'+(T.pct===null?'—':T.pct+'%')+'</span></b>'+(sup?'<span><button class="btn sm ghost" id="pe_hp">طباعة / PDF</button> <button class="btn sm ghost" id="pe_hx">Excel</button></span>':'')+'</div>'+
+  '<div style="margin-top:10px;background:#f3f7fd;border-radius:12px;padding:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><div style="font-size:26px;font-weight:800;color:'+COL(T.pct)+'">'+(T.pct===null?'—':T.pct+'%')+'</div><div style="font-size:13px;line-height:1.7">متوسط <b>'+T.ns+'</b> معيار فيها عناصر مقيّمة (من '+T.nt+'، غير قابل للتطبيق مستبعد)<br>عناصر مقيّمة: <b>'+T.n+'</b> من <b>'+T.k+'</b></div></div>'+
   '<div style="overflow:auto;margin-top:8px"><table class="t"><thead><tr>'+PEH.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+d.stds.map(s=>'<tr><td>'+esc(s.c)+'</td><td>'+esc(s.t)+'</td><td>'+s.n+' / '+s.k+'</td><td><b style="color:'+COL(s.p)+'">'+(s.p===null?'NA':s.p+'%')+'</b></td><td>'+ST(s.p)+'</td></tr>').join('')+'</tbody></table></div></div>';
  }
  h+='<div class="card" style="margin-top:10px"><b>'+(sup?'تقارير كل المستشفيات':'تقارير')+'</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0"><label>من شهر</label><input type="month" id="pe_r1" value="'+st.month+'"></div><div class="f" style="margin:0"><label>إلى شهر (اختياري)</label><input type="month" id="pe_r2"></div>'+(sup?'<button class="btn gold" id="pe_ap">تقرير شامل (PDF)</button><button class="btn ghost" id="pe_ax">تقرير شامل (Excel)</button>':'')+'</div></div>';
