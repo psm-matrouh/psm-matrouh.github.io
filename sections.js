@@ -602,7 +602,8 @@ async function dl(f){
    const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'get',token:session.access_token,fid:f.drive_file_id})});
    const j=await res.json();if(!j.ok){alert(j.e==='role'?'غير مسموح لك بفتح هذا الملف':'تعذر فتح الملف');return}
    const bin=atob(j.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u8],{type:j.mime}));a.download=j.name;a.click();return;
+   let u8b=u8;try{if(window.PEXL)u8b=await window.PEXL.fix(f,u8,j.name)}catch(e){}
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u8b],{type:j.mime}));a.download=j.name;a.click();return;
   }
   alert('تعذر فتح الملف');
  }catch(e){alert('تعذر فتح الملف')}
@@ -2921,4 +2922,114 @@ PAGES.pe=async function(){
   document.getElementById('pev_open').onclick=open;
  }catch(e){}
 };
+})();
+
+/* ---- تنزيل ملف إشراك المرضى بقيم محسوبة ----
+   When the uploaded PE workbook is downloaded, the formula cells that come down
+   broken (#NAME?) are replaced with the values the app computes from the item
+   scores: each standard's percentage (column D), its state (column E), the N
+   helper column and the checklist percentages. Only those <c> elements inside the
+   sheet XML are rewritten, so sheets, layout, styles, merges and logos stay as
+   they are. The file in Drive is never modified. */
+(function(){
+let _zipP=null;
+function loadZip(){
+ if(_zipP)return _zipP;
+ _zipP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=()=>res(window.JSZip);s.onerror=()=>rej(new Error('zip'));document.head.appendChild(s)});
+ return _zipP;
+}
+const DSH='الخطة التصحيحية التفصيلية', CSH='قائمة التحقق';
+const clean=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
+const PRE='PCC|ACT|ICD|CSS|SAS|MMS|IPC|OGM|CAI|QPI|GSR';
+function codeOf(t){
+ t=String(t);const re=new RegExp('('+PRE+')[ .:]*(\\d+)','g');let m,c=null,g=null;
+ while((m=re.exec(t))){const k=m[1]+'.'+String(+m[2]).padStart(2,'0');if(m[1]==='GSR'){if(!g)g=k}else if(!c)c=k}
+ if(c)return c;const re2=new RegExp('(\\d+)[ .]*('+PRE+')');m=re2.exec(t);if(m&&m[2]!=='GSR')return m[2]+'.'+String(+m[1]).padStart(2,'0');
+ return c||g;
+}
+const xesc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function setCell(xml,addr,value,isText){
+ const re=new RegExp('<c r="'+addr+'"([^>]*?)(/>|>[\\s\\S]*?</c>)');
+ const m=re.exec(xml);if(!m)return null;
+ const attrs=m[1].replace(/\s+t="[^"]*"/g,'');
+ const rep='<c r="'+addr+'"'+attrs+(isText?' t="str"':'')+'><v>'+(isText?xesc(value):value)+'</v></c>';
+ return xml.slice(0,m.index)+rep+xml.slice(m.index+m[0].length);
+}
+async function fix(file,u8,name){
+ try{
+  const nm=String(name||(file&&file.file_name)||'');
+  if(!u8||!/\.xlsx$/i.test(nm))return u8;
+  await loadXlsx();
+  const wb=XLSX.read(u8,{type:'array',cellFormula:true});
+  const ws=wb.Sheets[DSH];
+  if(!ws||!ws['!ref'])return u8;
+  const rng=XLSX.utils.decode_range(ws['!ref']);
+  const val=(r,c)=>{const x=ws[XLSX.utils.encode_cell({r:r,c:c})];return x?x.v:undefined};
+  const heads=[];let cur=null;
+  for(let r=1;r<=rng.e.r;r++){
+   const a=val(r,0),c=val(r,2);
+   const aS=a===undefined?'':clean(a);
+   const isScore=c===0||c===1||c===2||(typeof c==='string'&&clean(c).toUpperCase()==='NA');
+   if(aS&&!/^\d+$/.test(aS)&&!isScore&&val(r,1)===undefined){if(codeOf(aS)){cur={r:r+1,s:0,n:0};heads.push(cur)}continue}
+   if(!cur||!isScore)continue;
+   if(typeof c==='number'){cur.s+=c;cur.n++}
+  }
+  if(!heads.length)return u8;
+  const D={},E={};
+  heads.forEach(h=>{
+   const p=h.n?Math.round(h.s/(2*h.n)*1000000)/1000000:'NA';
+   D['D'+h.r]=p;
+   E['E'+h.r]=h.n===0?'Not Applicable':(p>=0.8?'Met':(p>=0.5?'Partial Met':'Not Met'));
+  });
+  const N={};
+  Object.keys(ws).forEach(k=>{
+   if(k[0]==='!')return;
+   if(!/^N\d+$/.test(k))return;
+   const f=ws[k]&&ws[k].f?String(ws[k].f):'';
+   const m=/^D(\d+)$/.exec(f);
+   if(m&&D['D'+m[1]]!==undefined)N[k]=D['D'+m[1]];
+  });
+  const C={};
+  const cws=wb.Sheets[CSH];
+  if(cws)Object.keys(cws).forEach(k=>{
+   if(k[0]==='!')return;
+   if(!/^[A-Z]+\d+$/.test(k))return;
+   const f=cws[k]&&cws[k].f?String(cws[k].f):'';
+   const m=/^(?:'([^']+)'|([^!]+))!([A-Z]+\d+)$/.exec(f);
+   if(!m)return;
+   const sh=(m[1]||m[2]||'').trim(),ref=m[3];
+   if(sh!==DSH)return;
+   if(N[ref]!==undefined)C[k]=N[ref];else if(D[ref]!==undefined)C[k]=D[ref];else if(E[ref]!==undefined)C[k]=E[ref];
+  });
+  const total=Object.keys(D).length+Object.keys(E).length+Object.keys(N).length+Object.keys(C).length;
+  if(!total)return u8;
+  const JSZip=await loadZip();
+  const zip=await JSZip.loadAsync(u8);
+  const wbx=await zip.file('xl/workbook.xml').async('string');
+  const relx=await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const rel={};
+  relx.replace(/<Relationship\b[^>]*>/g,t=>{const id=/Id="([^"]+)"/.exec(t);const tg=/Target="([^"]+)"/.exec(t);if(id&&tg)rel[id[1]]=tg[1].replace(/^\/?xl\//,'').replace(/^\//,'');return t});
+  const paths={};
+  wbx.replace(/<sheet\b[^>]*>/g,t=>{const n=/name="([^"]+)"/.exec(t);const ri=/r:id="([^"]+)"/.exec(t);if(n&&ri&&rel[ri[1]])paths[n[1].replace(/&amp;/g,'&')]='xl/'+rel[ri[1]];return t});
+  const jobs=[[DSH,Object.assign({},D,E,N)],[CSH,C]];
+  let patched=0;
+  for(const [sh,cells] of jobs){
+   const p=paths[sh];if(!p||!zip.file(p))continue;
+   let xml=await zip.file(p).async('string');
+   let changed=false;
+   Object.keys(cells).forEach(ad=>{
+    const v=cells[ad];
+    const isText=(typeof v==='string');
+    const nx=setCell(xml,ad,v,isText);
+    if(nx&&nx!==xml){xml=nx;changed=true;patched++}
+   });
+   if(changed)zip.file(p,xml);
+  }
+  if(!patched)return u8;
+  if(zip.file('xl/calcChain.xml'))zip.remove('xl/calcChain.xml');
+  const out=await zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
+  return out;
+ }catch(e){return u8}
+}
+window.PEXL={fix:fix};
 })();
