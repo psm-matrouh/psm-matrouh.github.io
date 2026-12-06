@@ -2939,14 +2939,6 @@ function loadZip(){
  return _zipP;
 }
 const DSH='الخطة التصحيحية التفصيلية', CSH='قائمة التحقق';
-const clean=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
-const PRE='PCC|ACT|ICD|CSS|SAS|MMS|IPC|OGM|CAI|QPI|GSR';
-function codeOf(t){
- t=String(t);const re=new RegExp('('+PRE+')[ .:]*(\\d+)','g');let m,c=null,g=null;
- while((m=re.exec(t))){const k=m[1]+'.'+String(+m[2]).padStart(2,'0');if(m[1]==='GSR'){if(!g)g=k}else if(!c)c=k}
- if(c)return c;const re2=new RegExp('(\\d+)[ .]*('+PRE+')');m=re2.exec(t);if(m&&m[2]!=='GSR')return m[2]+'.'+String(+m[1]).padStart(2,'0');
- return c||g;
-}
 const xesc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function setCell(xml,addr,value,isText){
  const re=new RegExp('<c r="'+addr+'"([^>]*?)(/>|>[\\s\\S]*?</c>)');
@@ -2965,35 +2957,38 @@ async function fix(file,u8,name){
   if(!ws||!ws['!ref'])return u8;
   const rng=XLSX.utils.decode_range(ws['!ref']);
   const val=(r,c)=>{const x=ws[XLSX.utils.encode_cell({r:r,c:c})];return x?x.v:undefined};
-  const heads=[];let cur=null;
-  for(let r=1;r<=rng.e.r;r++){
-   const a=val(r,0),c=val(r,2);
-   const aS=a===undefined?'':clean(a);
-   const isScore=c===0||c===1||c===2||(typeof c==='string'&&clean(c).toUpperCase()==='NA');
-   if(aS&&!/^\d+$/.test(aS)&&!isScore&&val(r,1)===undefined){if(codeOf(aS)){cur={r:r+1,s:0,n:0};heads.push(cur)}continue}
-   if(!cur||!isScore)continue;
-   if(typeof c==='number'){cur.s+=c;cur.n++}
-  }
-  if(!heads.length)return u8;
-  const D={},E={};
-  heads.forEach(h=>{
-   const p=h.n?Math.round(h.s/(2*h.n)*1000000)/1000000:'NA';
-   D['D'+h.r]=p;
-   E['E'+h.r]=h.n===0?'Not Applicable':(p>=0.8?'Met':(p>=0.5?'Partial Met':'Not Met'));
-  });
-  const N={};
+  const rows=[];
   Object.keys(ws).forEach(k=>{
-   if(k[0]==='!')return;
-   if(!/^N\d+$/.test(k))return;
+   if(k[0]==='!'||!/^N\d+$/.test(k))return;
    const f=ws[k]&&ws[k].f?String(ws[k].f):'';
    const m=/^D(\d+)$/.exec(f);
-   if(m&&D['D'+m[1]]!==undefined)N[k]=D['D'+m[1]];
+   if(m){const r=+m[1];if(rows.indexOf(r)<0)rows.push(r)}
+  });
+  rows.sort((a,b)=>a-b);
+  if(!rows.length)return u8;
+  const D={},E={},N={},pctOf={};
+  rows.forEach((R,i)=>{
+   const end=(i+1<rows.length?rows[i+1]:rng.e.r+2);
+   let s=0,n=0;
+   for(let r=R;r<end;r++){
+    const c=val(r-1,2);
+    if(c===0||c===1||c===2){s+=c;n++}
+   }
+   const p=n?Math.round(s/(2*n)*1000000)/1000000:'NA';
+   pctOf[R]=p;
+   D['D'+R]=p;
+   E['E'+R]=n===0?'Not Applicable':(p>=0.8?'Met':(p>=0.5?'Partial Met':'Not Met'));
+  });
+  Object.keys(ws).forEach(k=>{
+   if(k[0]==='!'||!/^N\d+$/.test(k))return;
+   const f=ws[k]&&ws[k].f?String(ws[k].f):'';
+   const m=/^D(\d+)$/.exec(f);
+   if(m&&pctOf[+m[1]]!==undefined)N[k]=pctOf[+m[1]];
   });
   const C={};
   const cws=wb.Sheets[CSH];
   if(cws)Object.keys(cws).forEach(k=>{
-   if(k[0]==='!')return;
-   if(!/^[A-Z]+\d+$/.test(k))return;
+   if(k[0]==='!'||!/^[A-Z]+\d+$/.test(k))return;
    const f=cws[k]&&cws[k].f?String(cws[k].f):'';
    const m=/^(?:'([^']+)'|([^!]+))!([A-Z]+\d+)$/.exec(f);
    if(!m)return;
@@ -3001,8 +2996,7 @@ async function fix(file,u8,name){
    if(sh!==DSH)return;
    if(N[ref]!==undefined)C[k]=N[ref];else if(D[ref]!==undefined)C[k]=D[ref];else if(E[ref]!==undefined)C[k]=E[ref];
   });
-  const total=Object.keys(D).length+Object.keys(E).length+Object.keys(N).length+Object.keys(C).length;
-  if(!total)return u8;
+  if(!rows.length)return u8;
   const JSZip=await loadZip();
   const zip=await JSZip.loadAsync(u8);
   const wbx=await zip.file('xl/workbook.xml').async('string');
@@ -3013,14 +3007,13 @@ async function fix(file,u8,name){
   wbx.replace(/<sheet\b[^>]*>/g,t=>{const n=/name="([^"]+)"/.exec(t);const ri=/r:id="([^"]+)"/.exec(t);if(n&&ri&&rel[ri[1]])paths[n[1].replace(/&amp;/g,'&')]='xl/'+rel[ri[1]];return t});
   const jobs=[[DSH,Object.assign({},D,E,N)],[CSH,C]];
   let patched=0;
-  for(const [sh,cells] of jobs){
-   const p=paths[sh];if(!p||!zip.file(p))continue;
+  for(const job of jobs){
+   const p=paths[job[0]];if(!p||!zip.file(p))continue;
    let xml=await zip.file(p).async('string');
    let changed=false;
-   Object.keys(cells).forEach(ad=>{
-    const v=cells[ad];
-    const isText=(typeof v==='string');
-    const nx=setCell(xml,ad,v,isText);
+   Object.keys(job[1]).forEach(ad=>{
+    const v=job[1][ad];
+    const nx=setCell(xml,ad,v,typeof v==='string');
     if(nx&&nx!==xml){xml=nx;changed=true;patched++}
    });
    if(changed)zip.file(p,xml);
