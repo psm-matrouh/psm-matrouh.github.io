@@ -1917,8 +1917,7 @@ async function peCommit(){
   st.textContent='جارٍ حفظ النتائج…';
   const det={source:'pe_excel',month:m,file:file.name,total:parsed.total,hd:parsed.hd,items:parsed.stds.reduce((a,s)=>a.concat(s.e.map(y=>({c:s.c,o:y.i,s:y.s,t:y.t,a:y.a,eo:y.o,fo:y.f,tf:y.w,lk:'',ow:'',du:''}))),[]),stds:parsed.stds.map(x=>({c:x.c,t:x.t,p:x.p,n:x.n,k:x.k,m:x.m,e:x.e.map(y=>y.s<2&&y.s!==null?y:{i:y.i,s:y.s})}))};
   const row={facility_id:fid,title:'PE-'+m,status:'draft',details:det,updated_at:new Date().toISOString()};
-  const ex=await sb.from('ps_reports').select('id').eq('facility_id',fid).eq('title','PE-'+m).limit(1);
-  const r2=(ex.data&&ex.data[0])?await sb.from('ps_reports').update(row).eq('id',ex.data[0].id):await sb.from('ps_reports').insert(Object.assign({created_by:me&&me.id},row));
+  const r2=await sb.from('ps_reports').upsert(Object.assign({created_by:me&&me.id},row),{onConflict:'facility_id,title'});
   if(r2.error)throw new Error('تعذر حفظ النتائج: '+(r2.error.message||''));
   st.textContent='تم ✔';
   setTimeout(()=>{closeModal();PAGES.pe()},900);
