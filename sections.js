@@ -2861,7 +2861,6 @@ function missTab(){
  const dsel=(v,l)=>'<button class="btn sm '+(S.deg===v?'gold':'ghost')+'" data-deg="'+v+'" style="padding:3px 9px;font-size:11.5px">'+l+'</button>';
  return '<div class="card" style="margin-bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:13px">'+(deg===0?'كل العناصر الناقصة':'كل العناصر الجزئية')+'</b><span style="background:#d9a521;color:#1b2b45;font-weight:800;border-radius:999px;padding:3px 11px;font-size:12px;margin-inline-start:auto">'+tot+'</span></div>'+
   '<div style="display:flex;gap:6px;margin-bottom:8px">'+dsel(0,'غير مطابق')+dsel(1,'جزئي')+'</div>'+
-  '<div style="display:flex;gap:6px;margin-bottom:8px">'+fl('own',S.own)+fl('ch',S.ch?CHP[S.ch]:'')+'</div>'+
   '<div style="display:flex;gap:6px;margin-bottom:8px"><select id="pev_own" style="flex:1;font-size:12px;padding:7px;border:1px solid #e2e9f4;border-radius:10px"><option value="">المسؤول: الكل</option>'+owners.map(o=>'<option value="'+esc(o)+'"'+(S.own===o?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>'+
    '<select id="pev_ch" style="flex:1;font-size:12px;padding:7px;border:1px solid #e2e9f4;border-radius:10px"><option value="">الباب: الكل</option>'+CHK.map(ch=>'<option value="'+ch+'"'+(S.ch===ch?' selected':'')+'>'+esc(CHP[ch])+'</option>').join('')+'</select></div>'+
   '<div class="card" style="margin-bottom:10px;padding:9px 11px"><input id="pev_q" value="'+esc(S.q)+'" placeholder="ابحث في نص العنصر أو كود المعيار…" style="width:100%;border:0;outline:0;font-size:12.5px;font-family:inherit"></div>'+
