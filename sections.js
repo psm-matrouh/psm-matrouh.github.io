@@ -588,7 +588,7 @@ function qfAsk(mo,hosp){
   const e2=v=>String(v==null?'':v).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
   const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف ملف '+e2(mo)+' لمستشفى '+e2(hosp)+'. الحذف نهائي، والموظف هيرجع يرفع الملف من جديد. تأكيد الحذف؟</div><div style="font-size:13px;color:#667;margin-top:8px">الملف هيفضل في درايف.</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
+  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف ملف '+e2(mo)+' لمستشفى '+e2(hosp)+'. الحذف نهائي، والموظف هيرجع يرفع الملف من جديد. تأكيد الحذف؟</div><div style="font-size:13px;color:#667;margin-top:8px">هيتشال معاه السجل المرتبط، والملف هيروح سلة مهملات درايف.</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
   document.body.appendChild(d);
   const done=v=>{try{d.remove()}catch(e){};res(v)};
   d.querySelector('#qf_ok').onclick=()=>done(true);
@@ -597,15 +597,29 @@ function qfAsk(mo,hosp){
  });
 }
 async function qfDel(id){
- const g=await sb.from('qfiles').select('id,facility_id,details,created_at').eq('id',id).maybeSingle();
+ const g=await sb.from('qfiles').select('id,facility_id,details,created_at,drive_file_id,file_name,category').eq('id',id).maybeSingle();
  const row=g.data||{};
  const mo=mLabelOf((row.details&&row.details.month)||(row.created_at?String(row.created_at).slice(0,7):''));
  const hosp=typeof facName==='function'?facName(row.facility_id):'';
  if(!await qfAsk(mo,hosp))return false;
+ let tr='',rec=false;
+ if(row.drive_file_id){
+  try{
+   const {data:{session}}=await sb.auth.getSession();
+   const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'sp_trash_files',token:session.access_token,ids:[row.drive_file_id]})});
+   const jr=await res.json();
+   if(!jr||!jr.ok){alert('تعذر حذف نسخة درايف ('+((jr&&jr.e)||'')+') — لم يُحذف السجل');return false}
+   tr=jr.files>0?'الملف اتحذف من درايف':'الملف مش موجود في درايف';
+   rec=!!(jr.records||jr.audits);
+  }catch(e){alert('تعذر حذف نسخة درايف — لم يُحذف السجل');return false}
+ }else{tr='مفيش نسخة في درايف'}
  const r=await sb.from('qfiles').delete().eq('id',id);
- if(r.error){alert('تعذر الحذف: '+r.error.message);return false}
+ if(r.error){alert('اتحذف من درايف لكن تعذر حذف السجل: '+r.error.message);return false}
+ const out=[tr];if(rec)out.push('واتشال السجل المرتبط');out.push('واتشال سجل الملف');
+ alert('تم: '+out.join(' · '));
  return true
 }
+window.PSM_QF_DEL=qfDel;
 async function filesFor(table,rec){
  const {data}=await sb.from('qfiles').select('*').eq('link_table',table).eq('link_id',rec.id).order('created_at',{ascending:false});
  FLIST=data||[];

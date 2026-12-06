@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261206ae"></script>
+<script src="gahar_map.js?v=20261206af"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -1212,6 +1212,8 @@ function satUpModal(){
  };
  $('#sat_ok').onclick=satCommit;
 }
+const DUP_TXT='تواصل مع إدارة سلامة المرضى بالمديرية لوجود ملف مسبق مرفوع خلال الشهر';
+const AM12=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 async function satCommit(){
  const btn=$('#sat_ok'),st=$('#sat_s'),er=$('#sat_e');er.textContent='';btn.disabled=true;
  try{
@@ -1221,6 +1223,9 @@ async function satCommit(){
   if(!window.__sat)throw new Error('اختر الملف أولًا');
   const m=new Date().toISOString().slice(0,7);
   const file=window.__sat.file,parsed=window.__sat.parsed;
+  const _mi=+String(m).slice(5,7);const _lbl=(AM12[_mi-1]||m)+' '+String(m).slice(0,4);
+  const _dq=await sb.from('qfiles').select('id').eq('category','sat_files').eq('facility_id',fid).eq('details->>month',m).limit(1);
+  if(_dq.data&&_dq.data.length){er.textContent=_lbl+': '+DUP_TXT;btn.disabled=false;st.textContent='';return}
   st.textContent='جارٍ رفع الملف…';
   let s=(await sb.auth.getSession()).data.session;
   if(!s||(s.expires_at&&s.expires_at*1000-Date.now()<300000)){const rr=await sb.auth.refreshSession();if(rr.data.session)s=rr.data.session}
@@ -1289,8 +1294,8 @@ async function satListRender(){
     '<span style="min-width:150px;font-weight:600">'+esc(f.name_ar)+'</span>'+
     '<span style="min-width:90px;text-align:center;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700;'+(top?'background:#e8f6ee;color:#1e8449':'background:#fdecea;color:#922b21')+'">'+(top?'✔ تم الرفع':'✖ لم يُرفع')+'</span>'+
     '<span style="flex:1;min-width:170px;color:#445;font-size:13px">'+(top?esc(top.file_name||top.title||'ملف SAT')+' <small style="color:#889">'+esc(String(top.created_at||'').slice(0,10))+'</small>':'<span style="color:#889">لا يوجد ملف لهذا الشهر</span>')+'</span>'+
-    '<span style="display:flex;gap:6px;align-items:center">'+(top&&sup?'<button class="dlb" data-sd="'+top.id+'">تحميل</button>':'')+(older.length?'<button class="btn sm ghost" data-so="'+f.id+'">نسخ أقدم ('+older.length+')</button>':'')+'</span></div>'+
-    (older.length?'<div data-ol="'+f.id+'" style="display:none">'+older.map(o=>'<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:5px 6px 5px 22px;background:#fafcff;border-bottom:1px solid #edf2fb;font-size:12.5px;color:#667"><span>↳ '+esc(o.file_name||o.title||'ملف SAT')+' <small>'+esc(String(o.created_at||'').slice(0,10))+'</small></span><span>'+(sup?'<button class="dlb" data-sd="'+o.id+'">تحميل</button>':'')+'</span></div>').join('')+'</div>':'');
+    '<span style="display:flex;gap:6px;align-items:center">'+(top&&sup?'<button class="dlb" data-sd="'+top.id+'">تحميل</button><button class="dlx" data-qd="'+top.id+'" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>':'')+(older.length?'<button class="btn sm ghost" data-so="'+f.id+'">نسخ أقدم ('+older.length+')</button>':'')+'</span></div>'+
+    (older.length?'<div data-ol="'+f.id+'" style="display:none">'+older.map(o=>'<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:5px 6px 5px 22px;background:#fafcff;border-bottom:1px solid #edf2fb;font-size:12.5px;color:#667"><span>↳ '+esc(o.file_name||o.title||'ملف SAT')+' <small>'+esc(String(o.created_at||'').slice(0,10))+'</small></span><span>'+(sup?'<button class="dlb" data-sd="'+o.id+'">تحميل</button><button class="dlx" data-qd="'+o.id+'" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>':'')+'</span></div>').join('')+'</div>':'');
   });
   body+='</div></div>';
  });
@@ -1307,6 +1312,7 @@ async function satListRender(){
  const top=main.querySelector('.top');
  if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
  host.querySelectorAll('button[data-sd]').forEach(b=>b.onclick=e=>{e.preventDefault();const f=rows.find(x=>x.id===b.dataset.sd);if(f)satDl(f)});
+  host.querySelectorAll('button[data-qd]').forEach(b=>b.onclick=async e=>{e.preventDefault();if(!window.PSM_QF_DEL)return;if(await window.PSM_QF_DEL(b.dataset.qd)){satListRender()}});
  host.querySelectorAll('button[data-so]').forEach(b=>b.onclick=e=>{e.preventDefault();const d=host.querySelector('[data-ol="'+b.dataset.so+'"]');if(d)d.style.display=d.style.display==='none'?'block':'none'});
  host.querySelectorAll('[data-mh]').forEach(h=>h.onclick=()=>{const b=host.querySelector('[data-mb="'+h.dataset.mh+'"]');if(b)b.style.display=b.style.display==='none'?'block':'none'});
  const ff=host.querySelector('#sat_ff');if(ff)ff.onchange=e=>{S.fac=e.target.value;S.pg=0;satListRender()};
@@ -1967,7 +1973,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261206ae';
+  sc.src='sections.js?v=20261206af';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1976,7 +1982,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261206ae"></script>
+<script src="ach.js?v=20261206af"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
