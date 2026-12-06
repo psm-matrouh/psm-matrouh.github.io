@@ -2553,8 +2553,9 @@ async function importFile(facId,fid,name){
  const up=await sb.from('sat_standards').upsert(rows,{onConflict:'facility_id,code'}).select('id,code');
  if(up.error)throw new Error(up.error.message);
  const map={};(up.data||[]).forEach(x=>map[x.code]=x.id);
- let evs=[];
- stds.forEach(s=>{const sid=map[s.code];if(!sid)return;s.lines.forEach(l=>evs.push({standard_id:sid,ord:l.ord,text:l.text,degree:l.degree}))});
+ let evs=[],cnt={};
+ stds.forEach(s=>{const sid=map[s.code];if(!sid)return;s.lines.forEach(l=>{cnt[sid]=(cnt[sid]||0)+1;evs.push({standard_id:sid,ord:cnt[sid],text:l.text,degree:l.degree})})});
+ const seen={};evs=evs.filter(x=>{const k=x.standard_id+'|'+x.ord;if(seen[k])return false;seen[k]=1;return true});
  for(let i=0;i<evs.length;i+=300){
   const ch=evs.slice(i,i+300);
   const rr=await sb.from('sat_evidence').upsert(ch,{onConflict:'standard_id,ord'});
