@@ -1911,7 +1911,7 @@ async function peCommit(){
   const ins=await sb.from('qfiles').insert({facility_id:fid,title:file.name,file_name:file.name,mime:mime,size_bytes:file.size,drive_file_id:j.id,drive_url:j.url,link_table:'pe_files',link_id:fid,category:'pe_files',details:{month:m}});
   if(ins.error)throw new Error('تم الرفع لكن تعذر تسجيل الملف');
   st.textContent='جارٍ حفظ النتائج…';
-  const det={source:'pe_excel',month:m,file:file.name,total:parsed.total,hd:parsed.hd,stds:parsed.stds.map(x=>({c:x.c,t:x.t,p:x.p,n:x.n,k:x.k,m:x.m,e:x.e.map(y=>y.s<2&&y.s!==null?y:{i:y.i,s:y.s})}))};
+  const det={source:'pe_excel',month:m,file:file.name,total:parsed.total,hd:parsed.hd,items:parsed.stds.reduce((a,s)=>a.concat(s.e.map(y=>({c:s.c,o:y.i,s:y.s,t:y.t,a:y.a,eo:y.o,fo:y.f,tf:y.w,lk:'',ow:'',du:''}))),[]),stds:parsed.stds.map(x=>({c:x.c,t:x.t,p:x.p,n:x.n,k:x.k,m:x.m,e:x.e.map(y=>y.s<2&&y.s!==null?y:{i:y.i,s:y.s})}))};
   const row={facility_id:fid,title:'PE-'+m,status:'draft',details:det,updated_at:new Date().toISOString()};
   const ex=await sb.from('ps_reports').select('id').eq('facility_id',fid).eq('title','PE-'+m).limit(1);
   const r2=(ex.data&&ex.data[0])?await sb.from('ps_reports').update(row).eq('id',ex.data[0].id):await sb.from('ps_reports').insert(Object.assign({created_by:me&&me.id},row));
@@ -2755,6 +2755,171 @@ PAGES.aud=async function(){
   const top=main.querySelector('.top');
   if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(bar,top.nextSibling);else main.insertBefore(bar,main.firstChild);
   document.getElementById('ev_open').onclick=open;
+ }catch(e){}
+};
+})();
+
+/* ---- مؤشرات إشراك المريض (PE evidence screens) ----
+   Two screens over the PE Excel the hospital uploads (ps_reports details.items):
+   1) معيار: the standard with its items - degree, evidence link, owner, date.
+   2) العناصر الناقصة: every non-conforming item grouped by chapter, with filters and search.
+   3) الخطة التصحيحية: the corrective plans already written in the uploaded file.
+   Degrees come from the file and are read-only; link/owner/date/plan text are saved into
+   details.items of the same ps_reports row. Scores and percentages are never touched. */
+(function(){
+const CHP={PCC:'الرعاية المتمركزة حول المريض',ACT:'الوصول والاستمرارية',ICD:'الرعاية المتكاملة',CSS:'الرعاية الحرجة والخاصة',SAS:'الجراحة والتخدير',MMS:'الدواء والسلامة',IPC:'مكافحة العدوى',OGM:'الحوكمة',CAI:'المشاركة المجتمعية',QPI:'تحسين الجودة'};
+const CHK=Object.keys(CHP);
+const S={fac:'',rec:null,D:null,tab:'std',code:'',q:'',own:'',ch:'',open:'',busy:'',msg:'',deg:0};
+const chOf=c=>String(c).slice(0,3);
+const items=()=>((S.D&&S.D.items)||[]);
+const stds=()=>((S.D&&S.D.stds)||[]);
+const stOf=c=>stds().find(x=>x.c===c);
+const pOf=c=>{const s=stOf(c);return s?s.p:null};
+const tOf=c=>{const s=stOf(c);return s?s.t:''};
+const DC=d=>d===null||d===undefined?'#8fa0bd':d===2?'#1a8f4c':d===1?'#c9a100':'#c0392b';
+const DL=d=>d===null||d===undefined?'NA':d===2?'مطابق':d===1?'مطابق جزئي':'غير مطابق';
+const keyOf=it=>it.c+'|'+it.o;
+function countsOf(c){const l=items().filter(x=>x.c===c);let ok=0,pa=0,no=0,na=0;l.forEach(x=>{if(x.s===2)ok++;else if(x.s===1)pa++;else if(x.s===0)no++;else na++});return {ok,pa,no,na,n:l.length}}
+function msg(t,bad){S.msg=t;const m=$('#pev_m');if(m){m.textContent=t;m.style.color=bad?'#c0392b':'#1a8f4c'}}
+async function saveOne(it,upd){
+ Object.assign(it,upd);
+ const nd=Object.assign({},S.D,{items:items()});
+ const r=await sb.from('ps_reports').update({details:nd,updated_at:new Date().toISOString()}).eq('id',S.rec.id);
+ msg(r.error?('تعذر الحفظ: '+r.error.message):'تم الحفظ ✓',!!r.error);
+}
+async function load(){
+ const r=await sb.from('ps_reports').select('id,facility_id,title,details,updated_at').like('title','PE-%').eq('facility_id',S.fac).order('title',{ascending:false}).limit(50);
+ if(r.error)throw new Error(r.error.message);
+ const rows=(r.data||[]).filter(x=>x.details&&x.details.source==='pe_excel');
+ S.rec=rows[0]||null;S.D=S.rec?S.rec.details:null;
+}
+function top(){
+ const fl=(typeof facs!=='undefined'?facs:[]).filter(f=>f.status!=='archived');
+ const fac=(typeof isHQ==='function'&&isHQ())?'<div class="f" style="margin:0"><label>المنشأة</label><select id="pev_fac">'+fl.map(f=>'<option value="'+f.id+'"'+(f.id===S.fac?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select></div>':'';
+ const rec=S.rec?'<div style="font-size:11.5px;color:#6b7a99;margin-top:8px">ملف: '+esc((S.D.file||''))+' · '+(S.D.month||'')+' · '+(stds().length)+' معيار · '+items().length+' عنصر · <b style="color:'+DC((S.D.total>=80?2:S.D.total>=50?1:0))+';background:#f4f7fc;border-radius:7px;padding:1px 7px">'+S.D.total+'%</b></div>':'';
+ return '<div class="top"><h2>📋 مؤشرات إشراك المريض</h2></div><div class="card" style="margin-bottom:10px">'+fac+rec+'<div id="pev_m" style="font-size:12px;color:#1a8f4c;margin-top:6px"></div></div>';
+}
+function tabs(){
+ const t=(k,l)=>'<button class="btn sm '+(S.tab===k?'gold':'ghost')+'" data-t="'+k+'">'+l+'</button>';
+ return '<div style="display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap">'+t('std','معيار')+t('miss','العناصر الناقصة')+t('plan','الخطة التصحيحية')+'</div>';
+}
+function stdTab(){
+ if(!stds().length)return '<div class="card">لا توجد معايير محمّلة لهذه المنشأة.</div>';
+ const cur=S.code||stds()[0].c;S.code=cur;
+ const c=countsOf(cur);
+ const pill=(n,l,col)=>'<div style="flex:1;background:#fff;border-radius:14px;box-shadow:0 2px 10px #0f32700f;padding:10px 6px;text-align:center"><div style="font-size:20px;font-weight:800;color:'+col+'">'+n+'</div><div style="font-size:11px;color:#6b7a99">'+l+'</div></div>';
+ const chips=d=>[0,1,2].map(v=>'<span style="min-width:30px;text-align:center;border-radius:9px;padding:3px 7px;font-size:11.5px;font-weight:800;border:1px solid #e6ecf6;'+(d===v?'background:'+DC(v)+';border-color:'+DC(v)+';color:#fff':'color:#3b5c92;background:#fff')+'">'+v+'</span>').join('');
+ const rows=items().filter(x=>x.c===cur).map(it=>{
+  const k=keyOf(it);
+  return '<div class="card" style="margin-bottom:8px;border-right:4px solid '+(it.s===0?'#e0a9a1':'#cfd8e6')+'">'+
+   '<div style="font-size:13px;line-height:1.65"><b style="color:#0f3270">'+esc(it.o)+'.</b> '+esc(it.t)+'</div>'+
+   '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">'+
+    '<span style="font-size:11px;color:#6b7a99">الدرجة</span>'+chips(it.s)+
+    '<input data-lk="'+esc(k)+'" value="'+esc(it.lk||'')+'" placeholder="🔗 رابط الملف" style="flex:1;min-width:130px;font-size:11.5px;direction:ltr;border:1px dashed #b9c8e0;border-radius:8px;padding:4px 8px">'+
+    '<input data-ow="'+esc(k)+'" value="'+esc(it.ow||'')+'" placeholder="👤 المسؤول" style="width:132px;font-size:11.5px;border:1px solid #e6ecf6;border-radius:8px;padding:4px 8px">'+
+    '<input data-du="'+esc(k)+'" type="date" value="'+(it.du||'')+'" style="width:124px;font-size:11.5px;border:1px solid #e6ecf6;border-radius:8px;padding:4px 8px">'+
+   '</div></div>';
+ }).join('');
+ return '<div class="card" style="margin-bottom:10px"><span style="font-size:11.5px;font-weight:700;color:#8a6d00;background:#fdf3d6;border:1px solid #f0dca0;border-radius:8px;padding:3px 8px;direction:ltr">'+esc(cur)+'</span>'+
+  '<div style="font-size:18px;font-weight:700;margin:8px 0 6px">'+esc(tOf(cur))+'</div>'+
+  '<div style="font-size:11.5px;color:#6b7a99">النسبة <span style="background:#fff4e0;color:#8a6d00;border-radius:999px;padding:2px 9px;font-weight:700">'+(pOf(cur)===null?'NA':pOf(cur)+'%')+' · '+DL(pOf(cur)===null?null:(pOf(cur)>=80?2:pOf(cur)>=50?1:0))+'</span> · '+c.n+' عناصر</div>'+
+  '<div style="margin-top:8px"><select id="pev_std" style="width:100%;font-size:12.5px;padding:7px;border:1px solid #e2e9f4;border-radius:10px">'+stds().map(x=>'<option value="'+x.c+'"'+(x.c===cur?' selected':'')+'>'+esc(x.c)+' — '+esc(String(x.t||'').slice(0,60))+'</option>').join('')+'</select></div></div>'+
+  '<div style="display:flex;gap:6px;margin-bottom:10px">'+pill(c.ok,'موجود','#1a8f4c')+pill(c.pa,'جزئي','#c9a100')+pill(c.no,'ناقص','#c0392b')+'</div>'+
+  (rows||'<div class="card">لا توجد عناصر لهذا المعيار.</div>');
+}
+function missTab(){
+ const deg=S.deg;
+ const base=items().filter(x=>x.s===deg);
+ const tot=base.length;
+ const fl=(l,v)=>'<div style="flex:1;min-width:0;background:#fff;border:1px solid #e2e9f4;border-radius:11px;padding:8px 9px"><div style="font-size:10px;color:#8fa0bd">'+l+'</div><b style="font-size:11.5px">'+esc(v||'الكل')+'</b></div>';
+ const owners=[...new Set(items().map(x=>x.ow).filter(Boolean))];
+ const q=S.q.trim().toLowerCase();
+ const match=x=>{if(S.ch&&chOf(x.c)!==S.ch)return false;if(S.own&&(x.ow||'')!==S.own)return false;if(q&&!(x.c.toLowerCase().indexOf(q)>=0||String(x.t).toLowerCase().indexOf(q)>=0||String(tOf(x.c)).toLowerCase().indexOf(q)>=0))return false;return true};
+ const groups=CHK.map(ch=>{
+  const rows=base.filter(x=>chOf(x.c)===ch&&match(x));
+  if(!rows.length)return '';
+  const open=S.open===ch;
+  const body=open?('<div style="padding:2px 10px 8px">'+rows.slice(0,60).map(x=>
+    '<div style="display:flex;gap:8px;padding:9px 2px;border-bottom:1px solid #f1f5fb;align-items:flex-start">'+
+     '<span style="font-size:10.5px;font-weight:800;color:#8a6d00;background:#fdf3d6;border:1px solid #f0dca0;border-radius:7px;padding:2px 6px;direction:ltr">'+esc(x.c)+'</span>'+
+     '<div style="flex:1;min-width:0"><div style="font-size:12px;line-height:1.55">'+esc(x.t)+'</div>'+
+     '<div style="display:flex;gap:6px;margin-top:5px;font-size:10.5px;color:#6b7a99;flex-wrap:wrap">'+
+      '<span style="background:'+DC(x.s)+';color:#fff;font-weight:800;border-radius:6px;padding:1px 7px">'+x.s+'</span>'+
+      '<span style="border:1px solid #e6ecf6;border-radius:6px;padding:1px 7px">مسؤول: '+esc(x.ow||'—')+'</span>'+
+      '<span style="border:1px solid #e6ecf6;border-radius:6px;padding:1px 7px">تاريخ: '+esc(x.du||'—')+'</span>'+
+      '<span data-openstd="'+esc(x.c)+'" style="border:1px dashed #b9c8e0;border-radius:6px;padding:1px 7px;color:#3b5c92;cursor:pointer">'+(x.lk?'📎 ملف':'📎 ملف')+'</span>'+
+     '</div></div></div>').join('')+(rows.length>60?'<div style="font-size:11px;color:#8fa0bd;padding:6px 2px">أول 60 من '+rows.length+'</div>':'')+'</div>'):'';
+  return '<div class="card" style="margin-bottom:7px;padding:0;overflow:hidden"><div data-ch="'+ch+'" style="display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer'+(open?';border-bottom:1px solid #eef2f8':'')+'">'+
+   '<span style="font-size:10.5px;font-weight:800;color:#8a6d00;background:#fdf3d6;border:1px solid #f0dca0;border-radius:7px;padding:2px 6px;direction:ltr">'+ch+'</span>'+
+   '<span style="flex:1;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(CHP[ch])+'</span>'+
+   '<span style="background:#fdecea;color:#c0392b;font-weight:800;font-size:11.5px;border-radius:999px;padding:3px 9px">'+rows.length+'</span>'+
+   '<span style="color:#9fb0c9;font-size:12px">'+(open?'▴':'▾')+'</span></div>'+body+'</div>';
+ }).join('');
+ const none=CHK.filter(ch=>!base.some(x=>chOf(x.c)===ch&&match(x)));
+ const all=items();
+ const nNo=all.filter(x=>x.s===0).length,nPa=all.filter(x=>x.s===1).length,nNa=all.filter(x=>x.s===null||x.s===undefined).length;
+ const dsel=(v,l)=>'<button class="btn sm '+(S.deg===v?'gold':'ghost')+'" data-deg="'+v+'" style="padding:3px 9px;font-size:11.5px">'+l+'</button>';
+ return '<div class="card" style="margin-bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:13px">'+(deg===0?'كل العناصر الناقصة':'كل العناصر الجزئية')+'</b><span style="background:#d9a521;color:#1b2b45;font-weight:800;border-radius:999px;padding:3px 11px;font-size:12px;margin-inline-start:auto">'+tot+'</span></div>'+
+  '<div style="display:flex;gap:6px;margin-bottom:8px">'+dsel(0,'غير مطابق')+dsel(1,'جزئي')+'</div>'+
+  '<div style="display:flex;gap:6px;margin-bottom:8px">'+fl('own',S.own)+fl('ch',S.ch?CHP[S.ch]:'')+'</div>'+
+  '<div style="display:flex;gap:6px;margin-bottom:8px"><select id="pev_own" style="flex:1;font-size:12px;padding:7px;border:1px solid #e2e9f4;border-radius:10px"><option value="">المسؤول: الكل</option>'+owners.map(o=>'<option value="'+esc(o)+'"'+(S.own===o?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>'+
+   '<select id="pev_ch" style="flex:1;font-size:12px;padding:7px;border:1px solid #e2e9f4;border-radius:10px"><option value="">الباب: الكل</option>'+CHK.map(ch=>'<option value="'+ch+'"'+(S.ch===ch?' selected':'')+'>'+esc(CHP[ch])+'</option>').join('')+'</select></div>'+
+  '<div class="card" style="margin-bottom:10px;padding:9px 11px"><input id="pev_q" value="'+esc(S.q)+'" placeholder="ابحث في نص العنصر أو كود المعيار…" style="width:100%;border:0;outline:0;font-size:12.5px;font-family:inherit"></div>'+
+  (groups||'<div class="card">لا توجد عناصر مطابقة للفلتر.</div>')+
+  (none.length?'<div style="font-size:10.5px;color:#8fa0bd;text-align:center;margin-top:8px">أبواب بدون عناصر: '+none.join(' · ')+'</div>':'')+
+  '<div style="font-size:10.5px;color:#8fa0bd;text-align:center;margin:8px 0 14px">'+nNo+' غير مطابق · '+nPa+' مطابق جزئيًا · '+nNa+' غير قابل للتطبيق</div>';
+}
+function planTab(){
+ const plans=items().filter(x=>x.a||x.eo||x.fo||x.tf);
+ if(!plans.length)return '<div class="card">لا توجد خطط تصحيحية مكتوبة في الملف المرفوع.</div>';
+ const byC={};plans.forEach(x=>{(byC[x.c]=byC[x.c]||[]).push(x)});
+ const f=(k,l,v,ph)=>'<div class="f"><label>'+l+'</label><input data-pl="'+esc(k)+'" data-pf="'+l+'" value="'+esc(v||'')+'" placeholder="'+(ph||'')+'" style="width:100%"></div>';
+ const box=Object.keys(byC).map(c=>'<div class="card" style="margin-bottom:10px"><span style="font-size:11.5px;font-weight:700;color:#8a6d00;background:#fdf3d6;border:1px solid #f0dca0;border-radius:8px;padding:3px 8px;direction:ltr">'+esc(c)+'</span><div style="font-size:14px;font-weight:700;margin:6px 0 8px">'+esc(tOf(c))+'</div>'+
+  byC[c].map(x=>'<div style="border-top:1px solid #eef2f8;padding-top:8px;margin-top:8px"><div style="font-size:12px;color:#6b7a99;margin-bottom:6px">'+esc(x.o)+'. '+esc(x.t)+'</div>'+
+   f(keyOf(x)+'|a','الإجراء التصحيحي',x.a)+f(keyOf(x)+'|eo','المسؤول عن التنفيذ',x.eo)+f(keyOf(x)+'|fo','المسؤول عن المتابعة',x.fo)+f(keyOf(x)+'|tf','الإطار الزمني',x.tf,'مثال: شهرين')+'</div>').join('')+'</div>').join('');
+ return '<div class="card" style="margin-bottom:10px"><b style="font-size:13px">الخطة التصحيحية كما وردت في الملف</b><div style="font-size:11.5px;color:#6b7a99;margin-top:4px">'+plans.length+' إجراء على '+Object.keys(byC).length+' معيار · التعديل هنا يُحفظ في سجل المنشأة ولا يمس درجات العناصر</div></div>'+box;
+}
+function draw(){
+ const M=$('#main');if(!M)return;
+ M.innerHTML=top()+(S.busy?'<div class="card">'+esc(S.busy)+'</div>':(!S.D?'<div class="card">لا يوجد ملف إشراك مرضى مرفوع لهذه المنشأة. ارفع الملف من شاشة إشراك المرضى أولاً.</div>':(tabs()+(S.tab==='std'?stdTab():(S.tab==='miss'?missTab():planTab())))));
+ bind();
+}
+function bind(){
+ const M=$('#main');if(!M)return;
+ const fs=$('#pev_fac');if(fs)fs.onchange=async()=>{S.fac=fs.value;S.code='';S.busy='جارٍ التحميل…';draw();try{await load()}catch(e){}S.busy='';draw()};
+ M.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.msg='';draw()});
+ const ss=$('#pev_std');if(ss)ss.onchange=()=>{S.code=ss.value;draw()};
+ M.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{S.open=S.open===b.dataset.ch?'':b.dataset.ch;draw()});
+ M.querySelectorAll('[data-openstd]').forEach(b=>b.onclick=()=>{S.code=b.dataset.openstd;S.tab='std';draw()});
+ M.querySelectorAll('[data-deg]').forEach(b=>b.onclick=()=>{S.deg=+b.dataset.deg;S.open='';draw()});
+ const ow=$('#pev_own');if(ow)ow.onchange=()=>{S.own=ow.value;draw()};
+ const ch=$('#pev_ch');if(ch)ch.onchange=()=>{S.ch=ch.value;draw()};
+ const q=$('#pev_q');if(q)q.oninput=()=>{S.q=q.value;clearTimeout(window.__pevT);window.__pevT=setTimeout(()=>{const v=q.value;draw();const n=$('#pev_q');if(n){n.focus();n.value=v}},350)};
+ M.querySelectorAll('[data-lk]').forEach(el=>el.onchange=()=>{const it=items().find(x=>keyOf(x)===el.dataset.lk);if(it)saveOne(it,{lk:el.value.trim()})});
+ M.querySelectorAll('[data-ow]').forEach(el=>el.onchange=()=>{const it=items().find(x=>keyOf(x)===el.dataset.ow);if(it)saveOne(it,{ow:el.value.trim()})});
+ M.querySelectorAll('[data-du]').forEach(el=>el.onchange=()=>{const it=items().find(x=>keyOf(x)===el.dataset.du);if(it)saveOne(it,{du:el.value})});
+ M.querySelectorAll('[data-pl]').forEach(el=>el.onchange=()=>{const p=el.dataset.pl.split('|');const it=items().find(x=>x.c===p[0]&&x.o===p[1]);if(!it)return;const upd={};upd[p[2]]=el.value.trim();saveOne(it,upd)});
+}
+async function open(){
+ if(typeof modAllowed==='function'&&!modAllowed('pe')){if(typeof go==='function')go('home');return}
+ const M=$('#main');if(M)M.innerHTML='<div class="card">جارٍ التحميل…</div>';
+ if(!S.fac)S.fac=(typeof me!=='undefined'&&me&&me.facility_id)?me.facility_id:((typeof facs!=='undefined'&&facs[0])?facs[0].id:'');
+ S.tab='std';S.code='';S.busy='';
+ try{await load()}catch(e){S.busy=''}
+ draw();
+}
+window.PEEV={open:open,_S:S};
+const _pe=PAGES.pe;
+PAGES.pe=async function(){
+ await _pe.apply(this,arguments);
+ try{
+  if(typeof modAllowed==='function'&&!modAllowed('pe'))return;
+  const main=$('#main');if(!main||document.getElementById('pev_bar'))return;
+  const bar=document.createElement('div');bar.className='card';bar.id='pev_bar';bar.style.marginBottom='10px';
+  bar.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn gold" id="pev_open" style="min-height:44px">📋 مؤشرات إشراك المريض</button><span style="font-size:12px;color:#6b7a99">درجة ومستند ومسؤول وتاريخ لكل عنصر، وقائمة بكل الناقص</span></div>';
+  const top=main.querySelector('.top');
+  if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(bar,top.nextSibling);else main.insertBefore(bar,main.firstChild);
+  document.getElementById('pev_open').onclick=open;
  }catch(e){}
 };
 })();
