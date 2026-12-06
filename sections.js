@@ -2181,7 +2181,8 @@ document.addEventListener('click',function(ev){
   const txt=(b.innerText||'').replace(/\s+/g,' ').trim(),oc=b.getAttribute('onclick')||'';
   if(b.closest('#psm-w,#psm-cf,#qr_ov'))return null;
   if(SKIP.test(txt)&&!DEL_TXT.test(txt))return null;
-  if(DEL_IDS.includes(b.id)||b.hasAttribute('data-del')||b.hasAttribute('data-x')||b.classList.contains('pl_del')||/masterRemove|masterDelete|deleteRow|delRow/.test(oc)||DEL_TXT.test(txt)||/🗑/.test(txt))return 'del';
+  if(b.hasAttribute('data-qd'))return null;
+   if(DEL_IDS.includes(b.id)||b.hasAttribute('data-del')||b.hasAttribute('data-x')||b.classList.contains('pl_del')||/masterRemove|masterDelete|deleteRow|delRow/.test(oc)||DEL_TXT.test(txt)||/🗑/.test(txt))return 'del';
   if(b.hasAttribute('data-fs')||SAVE_IDS.includes(b.id)||(b.id==='rc_ok'&&window.__psmEditCtx))return 'edit';
   return null;
  }
