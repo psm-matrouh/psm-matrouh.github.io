@@ -3067,6 +3067,94 @@ async function fix(file,u8,name){
  }catch(e){return u8}
 }
 window.PEXL={fix:fix};
+/* ---- PE uploaded-files board: same shape as the SAT files board ---- */
+async function peBoard(){
+ const main=$('#main'); if(!main) return;
+ [].slice.call(main.querySelectorAll('.card')).forEach(c=>{ if(c.id!=='pk_pe_files'&&c.textContent.indexOf('ملفات إشراك المرضى المرفوعة')>=0) c.remove(); });
+ const old=document.getElementById('pk_pe_files'); if(old) old.remove();
+ const list=(isHQ()?facs:facs.filter(f=>me&&f.id===me.facility_id)).filter(f=>f.status!=='archived');
+ if(!list.length)return;
+ const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+ const st=peBoard._st=peBoard._st||{fac:'all',from:'',to:'',pg:0,open:{}};
+ if(!st.from){const d=new Date(now.getFullYear(),now.getMonth()-5,1);st.from=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+ if(!st.to)st.to=cur;
+ if(st.open[cur]===undefined)st.open[cur]=true;
+ const host=document.createElement('div'); host.id='pk_pe_files';
+ host.innerHTML=`<div class="card" style="margin-bottom:10px">
+   <b>ملفات إشراك المرضى المرفوعة</b>
+   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px">
+    <div class="f" style="margin:0;min-width:170px"><label>المنشأة</label><select class="pb_fac"><option value="all" ${st.fac==='all'?'selected':''}>كل المستشفيات</option>${list.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
+    <div class="f" style="margin:0"><label>من شهر</label><input type="month" class="pb_from" value="${st.from}"></div>
+    <div class="f" style="margin:0"><label>إلى شهر</label><input type="month" class="pb_to" value="${st.to}"></div>
+   </div>
+   <div class="pb_board" style="margin-top:12px"></div>
+   <div class="pb_pg" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap"></div>
+  </div>`;
+ const top=main.querySelector('.top');
+ if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
+ const fs=host.querySelector('.pb_fac'),fr=host.querySelector('.pb_from'),to=host.querySelector('.pb_to'),bd=host.querySelector('.pb_board'),pg=host.querySelector('.pb_pg');
+ const PER=4;
+ const draw=async()=>{
+  bd.innerHTML='<div style="color:#889">جاري التحميل...</div>';pg.innerHTML='';
+  const r=await sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(2000);
+  const all=r.data||[];
+  const monthOf=f=>((f.details&&f.details.month)||String(f.created_at||'').slice(0,7)||'');
+  const bym={};all.forEach(f=>{const m=monthOf(f);if(!m)return;(bym[m]=bym[m]||[]).push(f)});
+  const ms=satMonths(st.from,st.to).reverse();
+  const fsel=st.fac;
+  const hits=f=>!fsel||fsel==='all'||f.facility_id===fsel;
+  const facsToShow=fsel==='all'?list:list.filter(f=>f.id===fsel);
+  const pages=Math.max(1,Math.ceil(ms.length/PER));if(st.pg>=pages)st.pg=pages-1;
+  const shown=ms.slice(st.pg*PER,st.pg*PER+PER);
+  let html='';
+  if(!shown.length)html='<div style="color:#889">لا توجد شهور في هذا النطاق</div>';
+  shown.forEach(m=>{
+   const files=(bym[m]||[]).filter(hits);
+   const got=facsToShow.filter(f=>files.some(x=>x.facility_id===f.id)).length;
+   const op=st.open[m]!==false;
+   html+=`<div style="border:1px solid #dfe8f7;border-radius:10px;margin-bottom:8px;overflow:hidden">
+    <div class="pb_mh" data-m="${m}" style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;background:${m===cur?'linear-gradient(90deg,#0f3270,#1b4fa3)':'#f3f6fc'};color:${m===cur?'#fff':'#0f3270'};cursor:pointer;font-weight:700">
+     <span>${esc(mTxt(m))} ${m===cur?'<small style="font-weight:400">(الشهر الحالي)</small>':''}</span>
+     <span style="font-size:13px">${got} من ${facsToShow.length} ${op?'▾':'▸'}</span>
+    </div>`;
+   if(op){
+    html+='<div style="padding:4px 8px 8px">';
+    facsToShow.forEach(f=>{
+     const mine=files.filter(x=>x.facility_id===f.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+     const top1=mine[0];
+     html+=`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:7px 6px;border-bottom:1px solid #edf2fb">
+      <span style="min-width:150px;font-weight:600">${esc(f.name_ar)}</span>
+      <span style="min-width:90px;text-align:center;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700;${top1?'background:#e8f6ee;color:#1e8449':'background:#fdecea;color:#922b21'}">${top1?'✔ تم الرفع':'✖ لم يُرفع'}</span>
+      <span style="flex:1;min-width:170px;color:#445;font-size:13px">${top1?esc(top1.file_name||top1.title)+' <small style="color:#889">'+new Date(top1.created_at).toLocaleDateString('ar-EG-u-nu-latn')+'</small>':'<span style="color:#889">لا يوجد ملف لهذا الشهر</span>'}</span>
+      <span style="display:flex;gap:6px;align-items:center">${top1&&canDlPlan()?`<button class="dlb" data-f="${top1.id}">تحميل</button>`:''}${mine.length>1?`<button class="btn sm ghost pb_more" data-m="${m}" data-f="${f.id}">نسخ أقدم (${mine.length-1})</button>`:''}</span>
+     </div>`;
+     if(mine.length>1&&st.open['v'+m+f.id]){
+      mine.slice(1).forEach(o=>{
+       html+=`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:5px 6px 5px 22px;background:#fafcff;border-bottom:1px solid #edf2fb;font-size:12.5px;color:#667">
+        <span>↳ ${esc(o.file_name||o.title)} <small>${new Date(o.created_at).toLocaleDateString('ar-EG-u-nu-latn')}</small></span>
+        <span>${canDlPlan()?`<button class="dlb" data-f="${o.id}">تحميل</button>`:''}</span></div>`;
+      });
+     }
+    });
+    html+='</div>';
+   }
+   html+='</div>';
+  });
+  bd.innerHTML=html;
+  if(pages>1)pg.innerHTML=`<button class="btn sm ghost" data-pg="-1" ${st.pg<=0?'disabled':''}>السابق</button><span style="color:#445">${st.pg+1} / ${pages}</span><button class="btn sm ghost" data-pg="1" ${st.pg>=pages-1?'disabled':''}>التالي</button>`;
+  bd.querySelectorAll('.pb_mh').forEach(h=>h.onclick=()=>{const m=h.dataset.m;st.open[m]=st.open[m]===false;draw()});
+  bd.querySelectorAll('.pb_more').forEach(b=>b.onclick=e=>{e.preventDefault();const key='v'+b.dataset.m+b.dataset.f;st.open[key]=!st.open[key];draw()});
+  bd.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=all.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
+  pg.querySelectorAll('button[data-pg]').forEach(b=>b.onclick=()=>{st.pg=Math.max(0,Math.min(pages-1,st.pg+ +b.dataset.pg));draw()});
+ };
+ fs.onchange=()=>{st.fac=fs.value;st.pg=0;draw()};
+ fr.onchange=()=>{if(fr.value){st.from=fr.value;st.pg=0;draw()}};
+ to.onchange=()=>{if(to.value){st.to=to.value;st.pg=0;draw()}};
+ await draw();
+}
+const _peBoardBase=PAGES.pe;
+PAGES.pe=async function(){await _peBoardBase.apply(this,arguments);try{await peBoard()}catch(e){}};
+
 })();
 /* ---- تقرير التقييم الذاتي لكل مستشفى (individual SAT report) ----
    Adds an Excel/PDF button on every SAT record in the audits table. The report
@@ -3101,6 +3189,8 @@ async function hosp(rec,mode){
  return mode==='prn'?prnRun(go):go();
 }
 async function decorate(){
+ const R=(typeof me!=='undefined'?me:(window.me||null));
+ if(!R||['master_admin','super_admin'].indexOf(R.role)<0)return;
  if(typeof route!=='undefined'&&route!=='aud')return;
  const main=document.getElementById('main');if(!main)return;
  const tbl=main.querySelector('table.t');if(!tbl||tbl.dataset.satx)return;
