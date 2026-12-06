@@ -952,12 +952,9 @@ PAGES.space=async function(){
  const tk=async f=>{let s=(await sb.auth.getSession()).data.session;if(!s||f||(s.expires_at&&s.expires_at*1000-Date.now()<120000)){try{const r=await sb.auth.refreshSession();if(r&&r.data&&r.data.session)s=r.data.session}catch(e){}}return s?s.access_token:''};
  const post=async o=>{const call=async f=>{const t=await tk(f);if(!t)return{ok:false,e:'auth'};const r=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:t},o))});return r.json()};let d=await call(false);if(d&&d.ok===false&&d.e==='auth')d=await call(true);return d};
  const fb=n=>{n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'};
- $('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="card" id="sp_wait"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="psm-spin"></span><b>بنجيب بيانات درايف…</b></div><div class="psm-prog"><i id="sp_p"></i></div><div id="sp_t" style="font-size:12.5px;color:#6b7a99;margin-top:8px">بنجهّز الطلب…</div></div>';
- const _sp0=Date.now();let _spn=0;
- const _spiv=setInterval(function(){_spn++;const _p=document.getElementById('sp_p'),_tx=document.getElementById('sp_t');if(_p)_p.style.width=Math.min(92,8+_spn*4)+'%';if(_tx)_tx.textContent='بنجيب الملفات والأحجام من درايف… '+Math.round((Date.now()-_sp0)/1000)+' ث'},700);
- let d;try{d=await post({op:'sp_list'})}catch(e){d=null}
- clearInterval(_spiv);
- if(!d||!d.ok){const em=(d&&d.e==='auth')?'انتهت صلاحية الجلسة. حدّث الصفحة وأعد المحاولة، وإذا تكرر سجّل الدخول من جديد.':(d&&d.e?' ('+esc(d.e)+')':'');$('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="err">تعذر تحميل بيانات المساحة '+em+'</div>';return}
+ const K='psm_sp_v1';
+ const waitCard=()=>{ $('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="card" id="sp_wait"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="psm-spin"></span><b>بنجيب بيانات درايف…</b></div><div class="psm-prog"><i id="sp_p"></i></div><div id="sp_t" style="font-size:12.5px;color:#6b7a99;margin-top:8px">بنجهّز الطلب…</div></div>';};
+ const draw=(d)=>{
  const months=Object.keys(d.months).sort().reverse();
  const files=(d.files||[]).slice().sort(function(a,b){return (b.month+'-'+b.hospital+'-'+b.name).localeCompare(a.month+'-'+a.hospital+'-'+a.name)});
  const pct=d.limit?Math.min(100,Math.round(d.used/d.limit*100)):0;
@@ -987,7 +984,20 @@ PAGES.space=async function(){
   try{const r=await post({op:'sp_trash_files',ids:ids});
    if(!r.ok){alert('تعذر التنفيذ ('+(r.e||'')+')')}else{alert('تم نقل '+r.files+' ملف إلى سلة درايف'+(r.audits?(' وحذف '+r.audits+' سجل تقييم ذاتي مرتبط'):'')+'. لتحرير المساحة فرّغ سلة درايف.')}
   }catch(e){alert('تعذر التنفيذ')}
-  PAGES.space()};
+  try{localStorage.removeItem(K)}catch(e){}PAGES.space()};
+ };
+ let cached=null;try{cached=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+ const had=!!(cached&&cached.d&&cached.d.ok);
+ if(had){draw(cached.d)}else{waitCard()}
+ const _sp0=Date.now();let _spn=0;
+ const _spiv=had?null:setInterval(function(){_spn++;const _p=document.getElementById('sp_p'),_tx=document.getElementById('sp_t');if(_p)_p.style.width=Math.min(92,8+_spn*4)+'%';if(_tx)_tx.textContent='بنجيب الملفات والأحجام من درايف… '+Math.round((Date.now()-_sp0)/1000)+' ث'},700);
+ const fresh=had&&(Date.now()-(cached.at||0)<60000);
+ let d=null;
+ if(!fresh){try{d=await post({op:'sp_list'})}catch(e){d=null}}
+ if(_spiv)clearInterval(_spiv);
+ if(d&&d.ok){try{localStorage.setItem(K,JSON.stringify({at:Date.now(),d:d}))}catch(e){}draw(d)}
+ else if(!had){const em=(d&&d.e==='auth')?'انتهت صلاحية الجلسة. حدّث الصفحة وأعد المحاولة، وإذا تكرر سجّل الدخول من جديد.':(d&&d.e?' ('+esc(d.e)+')':'');$('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="err">تعذر تحميل بيانات المساحة '+em+'</div>';}
+
 };
 try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='space'))GM.push(['space','💾','مساحة درايف'])}catch(e){}
 
@@ -1352,7 +1362,7 @@ async function resUI(st){
 }
 PAGES.sys=async function(){
  const M=document.getElementById('main');
- if(typeof modAllowed!=='function'||!modAllowed('sys')){go('home');return}
+ if(!isSuper()){M.innerHTML=title('🩺 حالة النظام','')+'<div class="card">هذا القسم متاح للماستر أدمن والسوبر أدمن فقط.</div>';return}
  M.innerHTML=title('🩺 حالة النظام','<button class="btn sm ghost" id="sy_re">تحديث</button>')+'<div class="card" id="sy_b"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="psm-spin"></span><b>بنجهّز فحص النظام…</b></div><div class="psm-prog"><i id="sy_p"></i></div><div id="sy_t" style="font-size:12.5px;color:#6b7a99;margin-top:8px">قاعدة البيانات (Supabase)…</div></div>';
  document.getElementById('sy_re').onclick=()=>PAGES.sys();
  const pset=(p,t)=>{const e=document.getElementById('sy_p');if(e)e.style.width=p+'%';const q=document.getElementById('sy_t');if(q)q.textContent=t};
@@ -1386,7 +1396,7 @@ PAGES.sys=async function(){
 };
 PAGES.tests=async function(){
  const M=$('#main');
- if(typeof modAllowed!=='function'||!modAllowed('tests')){go('home');return}
+ if(typeof modAllowed!=='function'||!modAllowed('tests')){M.innerHTML=title('📝 الاختبارات','')+'<div class="card">القسم ده مقفول لحسابك. الماستر أدمن يفتحه من مصفوفة الصلاحيات.</div>';return}
  const st=PAGES._t=PAGES._t||{tab:'build',sec:'GSR',kind:'pre',aud:'hospital',n:10,sel:null,pool:null,msg:''};
  let SECT=['GSR','EQR','OGM'];try{const sr=await sb.rpc('test_sections');if(sr.data&&sr.data.length)SECT=[...new Set(['GSR','EQR','OGM'].concat(sr.data))]}catch(e){}
  const KIND=[['pre','Pre-Test'],['post','Post-Test']];
