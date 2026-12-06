@@ -2702,7 +2702,7 @@ function draw(){
  };
  const ib=$('#ev_imp');if(ib)ib.onclick=async()=>{
   const msg=$('#ev_msg');msg.textContent='';
-  const qf=await sb.from('qfiles').select('id,file_name,drive_file_id,created_at').eq('link_table','sat_files').eq('facility_id',S.fac).order('created_at',{ascending:false}).limit(10);
+  const qf=await sb.from('qfiles').select('id,file_name,drive_file_id,created_at,category,link_table').eq('category','sat_files').eq('facility_id',S.fac).order('created_at',{ascending:false}).limit(10);
   const rows=(qf.data||[]).filter(x=>x.drive_file_id);
   if(!rows.length){msg.textContent='لا يوجد ملف SAT مرفوع لهذه المنشأة.';return}
   const pick=rows[0];
