@@ -588,7 +588,7 @@ function qfAsk(mo,hosp){
   const e2=v=>String(v==null?'':v).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
   const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="text-align:center;margin-bottom:8px"><img src="trash3d.png?v=1" alt="" style="width:104px;height:104px;display:inline-block"></div><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف الملف نهائيًا. متأكد؟</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
+  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="text-align:center;margin-bottom:8px"><img src="ico-oh.png?v=20261206aj" alt="" style="width:104px;height:104px;display:inline-block;object-fit:contain"></div><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف الملف نهائيًا. متأكد؟</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
   document.body.appendChild(d);
   const done=v=>{try{d.remove()}catch(e){};res(v)};
   d.querySelector('#qf_ok').onclick=()=>done(true);
@@ -608,13 +608,13 @@ async function qfDel(id){
    const {data:{session}}=await sb.auth.getSession();
    const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'sp_trash_files',token:session.access_token,ids:[row.drive_file_id]})});
    const jr=await res.json();
-   if(!jr||!jr.ok){alert('تعذر حذف نسخة درايف ('+((jr&&jr.e)||'')+') — لم يُحذف السجل');return false}
-   tr=jr.files>0?'الملف اتحذف من درايف':'الملف مش موجود في درايف';
+   if(!jr||!jr.ok){alert('تعذر حذف الملف من سلة المحذوفات ('+((jr&&jr.e)||'')+') — لم يُحذف السجل');return false}
+   tr=jr.files>0?'الملف اتحذف نهائيًا':'الملف مش موجود أصلًا';
    rec=!!(jr.records||jr.audits);
-  }catch(e){alert('تعذر حذف نسخة درايف — لم يُحذف السجل');return false}
- }else{tr='مفيش نسخة في درايف'}
+  }catch(e){alert('تعذر حذف الملف — لم يُحذف السجل');return false}
+ }else{tr='مفيش ملف محفوظ'}
  const r=await sb.from('qfiles').delete().eq('id',id);
- if(r.error){alert('اتحذف من درايف لكن تعذر حذف السجل: '+r.error.message);return false}
+ if(r.error){alert('اتحذف الملف لكن تعذر حذف السجل: '+r.error.message);return false}
  const out=[tr];if(rec)out.push('واتشال السجل المرتبط');out.push('واتشال سجل الملف');
  alert('تم: '+out.join(' · '));
  return true
@@ -988,20 +988,20 @@ PAGES.psikpi=async function(){
 /* ---- Drive space (master_admin, or super_admin with the 'space' module) ---- */
 PAGES.space=async function(){
  const ok=!!(me&&((typeof modAllowed==='function')?modAllowed('space'):(me.role==='master_admin')));
- if(!ok){$('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="err">غير مسموح لك بهذه الصفحة</div>';return}
+ if(!ok){$('#main').innerHTML=title('💾 مساحة التخزين','')+'<div class="err">غير مسموح لك بهذه الصفحة</div>';return}
  const tk=async f=>{let s=(await sb.auth.getSession()).data.session;if(!s||f||(s.expires_at&&s.expires_at*1000-Date.now()<120000)){try{const r=await sb.auth.refreshSession();if(r&&r.data&&r.data.session)s=r.data.session}catch(e){}}return s?s.access_token:''};
  const post=async o=>{const call=async f=>{const t=await tk(f);if(!t)return{ok:false,e:'auth'};const r=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:t},o))});return r.json()};let d=await call(false);if(d&&d.ok===false&&d.e==='auth')d=await call(true);return d};
  const fb=n=>{n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'};
  const K='psm_sp_v1';
- const waitCard=()=>{ $('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="card" id="sp_wait"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="psm-spin"></span><b>بنجيب بيانات درايف…</b></div><div class="psm-prog"><i id="sp_p"></i></div><div id="sp_t" style="font-size:12.5px;color:#6b7a99;margin-top:8px">بنجهّز الطلب…</div></div>';};
+ const waitCard=()=>{ $('#main').innerHTML=title('💾 مساحة التخزين','')+'<div class="card" id="sp_wait"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="psm-spin"></span><b>بنجيب بيانات التخزين…</b></div><div class="psm-prog"><i id="sp_p"></i></div><div id="sp_t" style="font-size:12.5px;color:#6b7a99;margin-top:8px">بنجهّز الطلب…</div></div>';};
  const draw=(d)=>{
  const months=Object.keys(d.months).sort().reverse();
  const files=(d.files||[]).slice().sort(function(a,b){return (b.month+'-'+b.hospital+'-'+b.name).localeCompare(a.month+'-'+a.hospital+'-'+a.name)});
  const pct=d.limit?Math.min(100,Math.round(d.used/d.limit*100)):0;
  let tf=0,tb=0;months.forEach(m=>{tf+=d.months[m].files;tb+=d.months[m].bytes});
- $('#main').innerHTML=title('💾 مساحة درايف','')+
-  `<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:18px;flex-wrap:wrap"><div><small>المستخدم من درايف</small><div style="font-size:20px;font-weight:800">${fb(d.used)}</div></div><div><small>الحد الكلي</small><div style="font-size:20px;font-weight:800">${fb(d.limit)}</div></div><div><small>ملفات المنصة</small><div style="font-size:20px;font-weight:800">${fb(tb)} (${tf} ملف)</div></div></div><div style="height:10px;background:#edf2fb;border-radius:6px;margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>=90?'#c0392b':pct>=70?'#e0a800':'#2e9e5b'}"></div></div><small>${pct}% مستخدم</small></div>`+
-  '<div class="err" style="margin:0 0 10px">الحذف ينقل الملفات المحددة فقط إلى سلة درايف ولا يحذف أي شيء نهائياً، ولا يحرر المساحة إلا بعد تفريغ سلة درايف.</div>'+
+ $('#main').innerHTML=title('💾 مساحة التخزين','')+
+  `<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:18px;flex-wrap:wrap"><div><small>المستخدم من المساحة</small><div style="font-size:20px;font-weight:800">${fb(d.used)}</div></div><div><small>الحد الكلي</small><div style="font-size:20px;font-weight:800">${fb(d.limit)}</div></div><div><small>ملفات المنصة</small><div style="font-size:20px;font-weight:800">${fb(tb)} (${tf} ملف)</div></div></div><div style="height:10px;background:#edf2fb;border-radius:6px;margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>=90?'#c0392b':pct>=70?'#e0a800':'#2e9e5b'}"></div></div><small>${pct}% مستخدم</small></div>`+
+  '<div class="err" style="margin:0 0 10px">الحذف ينقل الملفات المحددة فقط إلى سلة المحذوفات ولا يحذف أي شيء نهائياً، ولا يحرر المساحة إلا بعد تفريغ سلة المحذوفات.</div>'+
   (files.length?`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><b>${files.length} ملف</b><button class="btn" id="sp_del" disabled style="background:#c0392b;color:#fff;min-height:48px;padding:0 18px;font-size:15px">🗑️ حذف المحدد</button></div><div style="overflow:auto"><table class="t"><thead><tr><th style="width:52px;text-align:center"><input type="checkbox" id="sp_all" style="width:24px;height:24px"></th><th>الملف</th><th>الشهر</th><th>القسم</th><th>المستشفى</th><th>الحجم</th></tr></thead><tbody>${files.map(f=>`<tr><td style="text-align:center"><input type="checkbox" class="sp_cb" data-id="${esc(f.id)}" style="width:24px;height:24px"></td><td>${esc(f.name)}</td><td>${esc(f.month)}</td><td>${esc(f.section)}</td><td>${esc(f.hospital)}</td><td>${fb(f.size)}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="card">لا توجد ملفات شهرية</div>')+
   (months.length?'<div class="card"><b>تحميل ZIP لكل شهر</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+months.map(m=>`<button class="btn sm ghost" data-z="${esc(m)}">⬇️ ${esc(m)}</button>`).join('')+'</div></div>':'');
  document.querySelectorAll('#main [data-z]').forEach(b=>b.onclick=async()=>{
@@ -1019,10 +1019,10 @@ PAGES.space=async function(){
  const delb=$('#sp_del');if(delb)delb.onclick=async()=>{
   const ids=cbs().filter(c=>c.checked).map(c=>c.dataset.id);
   if(!ids.length)return;
-  if(!confirm('سيتم نقل '+ids.length+' ملف إلى سلة درايف (لا حذف نهائي)، وحذف سجلاته المرتبطة في المنصة (مثل سجل التقييم الذاتي SAT للملف). متابعة؟'))return;
+  if(!await PSM_UI.ask('سيتم نقل '+ids.length+' ملف إلى سلة المحذوفات (لا حذف نهائي)، وحذف سجلاته المرتبطة في المنصة (مثل سجل التقييم الذاتي SAT للملف). متابعة؟'))return;
   delb.disabled=true;const o=delb.textContent;delb.textContent='جاري التنفيذ...';
   try{const r=await post({op:'sp_trash_files',ids:ids});
-   if(!r.ok){alert('تعذر التنفيذ ('+(r.e||'')+')')}else{alert('تم نقل '+r.files+' ملف إلى سلة درايف'+(r.audits?(' وحذف '+r.audits+' سجل تقييم ذاتي مرتبط'):'')+'. لتحرير المساحة فرّغ سلة درايف.')}
+   if(!r.ok){alert('تعذر التنفيذ ('+(r.e||'')+')')}else{alert('تم نقل '+r.files+' ملف إلى سلة المحذوفات'+(r.audits?(' وحذف '+r.audits+' سجل تقييم ذاتي مرتبط'):'')+'.')}
   }catch(e){alert('تعذر التنفيذ')}
   try{localStorage.removeItem(K)}catch(e){}PAGES.space()};
  };
@@ -1030,16 +1030,16 @@ PAGES.space=async function(){
  const had=!!(cached&&cached.d&&cached.d.ok);
  if(had){draw(cached.d)}else{waitCard()}
  const _sp0=Date.now();let _spn=0;
- const _spiv=had?null:setInterval(function(){_spn++;const _p=document.getElementById('sp_p'),_tx=document.getElementById('sp_t');if(_p)_p.style.width=Math.min(92,8+_spn*4)+'%';if(_tx)_tx.textContent='بنجيب الملفات والأحجام من درايف… '+Math.round((Date.now()-_sp0)/1000)+' ث'},700);
+ const _spiv=had?null:setInterval(function(){_spn++;const _p=document.getElementById('sp_p'),_tx=document.getElementById('sp_t');if(_p)_p.style.width=Math.min(92,8+_spn*4)+'%';if(_tx)_tx.textContent='بنجيب الملفات والأحجام… '+Math.round((Date.now()-_sp0)/1000)+' ث'},700);
  const fresh=had&&(Date.now()-(cached.at||0)<60000);
  let d=null;
  if(!fresh){try{d=await post({op:'sp_list'})}catch(e){d=null}}
  if(_spiv)clearInterval(_spiv);
  if(d&&d.ok){try{localStorage.setItem(K,JSON.stringify({at:Date.now(),d:d}))}catch(e){}draw(d)}
- else if(!had){const em=(d&&d.e==='auth')?'انتهت صلاحية الجلسة. حدّث الصفحة وأعد المحاولة، وإذا تكرر سجّل الدخول من جديد.':(d&&d.e?' ('+esc(d.e)+')':'');$('#main').innerHTML=title('💾 مساحة درايف','')+'<div class="err">تعذر تحميل بيانات المساحة '+em+'</div>';}
+ else if(!had){const em=(d&&d.e==='auth')?'انتهت صلاحية الجلسة. حدّث الصفحة وأعد المحاولة، وإذا تكرر سجّل الدخول من جديد.':(d&&d.e?' ('+esc(d.e)+')':'');$('#main').innerHTML=title('💾 مساحة التخزين','')+'<div class="err">تعذر تحميل بيانات المساحة '+em+'</div>';}
 
 };
-try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='space'))GM.push(['space','💾','مساحة درايف'])}catch(e){}
+try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='space'))GM.push(['space','💾','مساحة التخزين'])}catch(e){}
 
 
 /* ---- CAPA plan file + SAT file per hospital: Drive <hospital>/خطط التحسين or <hospital>/SAT/<month> ---- */
@@ -1090,7 +1090,7 @@ async function planMount(kind){
   const rows=q.data||[];
   ls.innerHTML=rows.length?rows.map(f=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span>${esc(f.file_name||f.title)} <small style="color:#889">${new Date(f.created_at).toLocaleDateString('ar-EG-u-nu-latn')}</small></span>${canDlPlan()?`<button class="dlb" data-f="${f.id}">تحميل</button><button class="dlx" data-x="${f.id}" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>`:'<small style="color:#889">التحميل للمستر والسوبر أدمن</small>'}</div>`).join(''):'<div style="color:#889">لا توجد ملفات مرفوعة بعد</div>';
   ls.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=rows.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
- ls.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async e=>{e.preventDefault();if(!confirm('حذف هذا الملف؟'))return;const rr=await sb.from('qfiles').delete().eq('id',b.dataset.x);if(rr.error){alert('تعذر الحذف: '+rr.error.message);return}draw()});
+ ls.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async e=>{e.preventDefault();if(!await PSM_UI.ask('حذف هذا الملف؟'))return;const rr=await sb.from('qfiles').delete().eq('id',b.dataset.x);if(rr.error){alert('تعذر الحذف: '+rr.error.message);return}draw()});
  };
  fs.onchange=draw; if(mo)mo.onchange=draw;
  bt.onclick=async()=>{
@@ -1429,7 +1429,7 @@ PAGES.sys=async function(){
   out.push(row(true,'الجداول / المستخدمون',st.tables+' جدول — '+st.users+' مستخدم',''));
   const b=(st.beats||{}).backup,bm=(st.beats||{}).backup_manual;
   const last=[b&&b.at,bm&&bm.at].filter(Boolean).sort().pop();
-  out.push(row(last?hrs(last)<8*24:null,'آخر نسخة احتياطية',last?('منذ '+ago(last)):'لم تُسجل بعد في هذه الشاشة','النسخة الأسبوعية في Drive: PSM-Data-Backups (الأحدث يظهر هنا بعد تفعيل التسجيل)'));
+  out.push(row(last?hrs(last)<8*24:null,'آخر نسخة احتياطية',last?('منذ '+ago(last)):'لم تُسجل بعد في هذه الشاشة','النسخة الأسبوعية: PSM-Data-Backups (الأحدث يظهر هنا بعد تفعيل التسجيل)'));
  }
  pset(70,'النسخ الاحتياطي والفحص الدوري…');
  try{
@@ -1534,7 +1534,7 @@ PAGES.tests=async function(){
   const KL={pre:'Pre-Test',post:'Post-Test'};
   const tt=(st.lbl?st.lbl+' - ':'')+st.sec+' '+KL[kind]+' - '+({hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'})[st.aud];
   const row={code:cd,title:tt,section:st.sec,kind:kind,audience:st.aud,n_questions:st.sel.length,questions:st.sel,active:true,exam_id:st.exam.id};
-  const ex=D.find(x=>x.code===cd);if(ex){const ac=await sb.from('test_results').select('*',{count:'exact',head:true}).eq('def_code',cd);const an=(ac&&ac.count)||0;if(an>0&&!confirm('⚠ الاختبار '+cd+' عليه '+an+' نتيجة مسجلة. الحفظ هيغيّر الأسئلة للمحاولات الجديدة فقط — النتائج المسجلة هتفضل كما هي. متابعة الحفظ؟')){_reenable();return}}
+  const ex=D.find(x=>x.code===cd);if(ex){const ac=await sb.from('test_results').select('*',{count:'exact',head:true}).eq('def_code',cd);const an=(ac&&ac.count)||0;if(an>0&&!await PSM_UI.ask('⚠ الاختبار '+cd+' عليه '+an+' نتيجة مسجلة. الحفظ هيغيّر الأسئلة للمحاولات الجديدة فقط — النتائج المسجلة هتفضل كما هي. متابعة الحفظ؟')){_reenable();return}}
   const r=ex?await sb.from('test_defs').update(row).eq('id',ex.id):await sb.from('test_defs').insert(Object.assign({created_by:me&&me.id},row));
   if(r.error){_reenable();st.msg='تعذر الحفظ: '+r.error.message;PAGES.tests();return}
   st.msg='تم النشر كاختبار '+KL[kind]+' ✔ رابط الاختبار: '+site(cd)+' — تم تفريغ المسودة، وزر النشر اتقفل لحد ما تبني اختبار جديد';
@@ -1607,14 +1607,14 @@ PAGES.tests=async function(){
   const ac=await sb.from('test_results').select('*',{count:'exact',head:true}).eq('def_code',cd);
   const an=(ac&&ac.count)||0;
   if(an>0){
-   if(confirm('الاختبار '+cd+' عليه '+an+' نتيجة مسجلة.\n\n«موافق» = إيقاف الاختبار (المقترح): يتوقف عن استقبال إجابات جديدة، ونتائجه تفضل ظاهرة باسمها.\n«إلغاء» = خيارات أخرى، ومنها الحذف النهائي.')){
+   if(await PSM_UI.ask('الاختبار '+cd+' عليه '+an+' نتيجة مسجلة.\n\n«موافق» = إيقاف الاختبار (المقترح): يتوقف عن استقبال إجابات جديدة، ونتائجه تفضل ظاهرة باسمها.\n«إلغاء» = خيارات أخرى، ومنها الحذف النهائي.')){
     const r2=await sb.from('test_defs').update({active:false}).eq('id',did).select('id');
     st.msg=(r2.error||!r2.data||!r2.data.length)?('تعذر الإيقاف'+(r2.error?': '+r2.error.message:'')):('تم إيقاف الاختبار ✔ — '+an+' نتيجة محفوظة كما هي');
     PAGES.tests();return;
    }
-   if(!confirm('حذف الاختبار '+cd+' نهائيًا؟ النتائج المسجلة هتفضل محفوظة وتظهر في تبويب النتائج باسم «اختبار محذوف — '+cd+'».'))return;
+   if(!await PSM_UI.ask('حذف الاختبار '+cd+' نهائيًا؟ النتائج المسجلة هتفضل محفوظة وتظهر في تبويب النتائج باسم «اختبار محذوف — '+cd+'».'))return;
   }else{
-   if(!confirm('حذف الاختبار '+cd+' نهائيًا؟ لا توجد نتائج مسجلة عليه، ورابط الاختبار هيقف.'))return;
+   if(!await PSM_UI.ask('حذف الاختبار '+cd+' نهائيًا؟ لا توجد نتائج مسجلة عليه، ورابط الاختبار هيقف.'))return;
   }
   const r=await sb.from('test_defs').delete().eq('id',did).select('id');
   st.msg=(r.error||!r.data||!r.data.length)?('تعذر الحذف'+(r.error?': '+r.error.message:'')):('تم حذف الاختبار ✔'+(an>0?' — النتائج السابقة محفوظة وتظهر باسم «اختبار محذوف»':''));
@@ -1689,7 +1689,7 @@ PAGES.rep=async function(){
   const collect=()=>{const m={capa:{},trn:{}};document.querySelectorAll('.m_obst').forEach(i=>{(m.capa[i.dataset.id]=m.capa[i.dataset.id]||{}).obst=i.value});document.querySelectorAll('.m_done').forEach(i=>{(m.capa[i.dataset.id]=m.capa[i.dataset.id]||{}).done=i.value});document.querySelectorAll('.m_place').forEach(i=>{(m.trn[i.dataset.id]=m.trn[i.dataset.id]||{}).place=i.value});m.risk={assessed:$('#m_ra').value,method:$('#m_rm').value,prior:$('#m_rpr').value,fmea:$('#m_rfm').value,plansDone:$('#m_rpd').value,plans:$('#m_rpt').value,owner:$('#m_rown').value};m.notes=$('#m_notes').value;m.plans=(d.manual&&d.manual.plans)||[];return m};
   const apply=async()=>{d.manual=collect();const ok=await repSaveManual(d,d.manual);if(!ok){$('#rp_err').textContent='تعذر الحفظ';return false}return true};
   const _sv=$('#rp_save');if(_sv)_sv.onclick=async()=>{const ok=await apply();$('#rp_err').textContent=ok?'تم الحفظ':'';if(ok){const x=await repGather(st.fac,st.y,st.q);d.rep=x.rep}};
-  const _ro=$('#rp_reopen');if(_ro)_ro.onclick=async()=>{if(!confirm('إعادة فتح التقرير الربع سنوي المعتمد؟\n\nسيصبح التقرير قابلاً للتعديل مرة أخرى، وسيُسجل اسمك ووقت إعادة الفتح في سجل العمليات.'))return;if(!confirm('تأكيد أخير: هل أنت متأكد من إعادة فتح التقرير؟'))return;_ro.disabled=true;const rr=await sb.rpc('q_report_reopen',{p_id:d.rep.id,p_reason:'إعادة فتح من شاشة التقرير'});_ro.disabled=false;if(rr.error){$('#rp_err').textContent='تعذر إعادة الفتح: '+rr.error.message;return}draw()};
+  const _ro=$('#rp_reopen');if(_ro)_ro.onclick=async()=>{if(!await PSM_UI.ask('إعادة فتح التقرير الربع سنوي المعتمد؟\n\nسيصبح التقرير قابلاً للتعديل مرة أخرى، وسيُسجل اسمك ووقت إعادة الفتح في سجل العمليات.'))return;if(!await PSM_UI.ask('تأكيد أخير: هل أنت متأكد من إعادة فتح التقرير؟'))return;_ro.disabled=true;const rr=await sb.rpc('q_report_reopen',{p_id:d.rep.id,p_reason:'إعادة فتح من شاشة التقرير'});_ro.disabled=false;if(rr.error){$('#rp_err').textContent='تعذر إعادة الفتح: '+rr.error.message;return}draw()};
   $('#rp_print').onclick=async()=>{d.manual=collect();const _h=repHtml(d,logo),_nm='تقرير الربع سنوي - '+facName(st.fac)+' - '+st.y+' Q'+st.q+'.pdf';if(window.htmlToPdf){try{await window.htmlToPdf(_h,_nm)}catch(e){$('#rp_err').textContent='تعذر توليد ملف PDF'}return}const w=window.open('','_blank');if(!w){$('#rp_err').textContent='اسمح بالنوافذ المنبثقة';return}w.document.write(_h);w.document.close()};
   $('#rp_xls').onclick=async()=>{d.manual=collect();await repXls(d)};
  }else if(st.tab==='team'||st.tab==='proj'){
@@ -1700,7 +1700,7 @@ PAGES.rep=async function(){
   $('#rc_add').onclick=()=>form(null);
   if(st.tab==='team'){const lg=location.origin+location.pathname.replace(/[^\/]*$/,'')+'logo.jpg';$('#rt_print').onclick=()=>{const _h=repTeamDoc(st.fac,rows,lg,false);if(window.htmlToPdf){window.htmlToPdf(_h,'تشكيل فريق سلامة المرضى - '+facName(st.fac)+'.pdf').catch(()=>{});return}const w=window.open('','_blank');if(!w)return;w.document.write(_h);w.document.close()};$('#rt_doc').onclick=()=>{const bl=new Blob(['\ufeff'+repTeamDoc(st.fac,rows,lg,true)],{type:'application/msword'});const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='تشكيل فريق سلامة المرضى - '+facName(st.fac)+'.doc';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}}
   body.querySelectorAll('button[data-e]').forEach(b=>b.onclick=()=>form(rows.find(x=>x.id===b.dataset.e)));
-  body.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async()=>{if(!confirm('حذف هذا السجل؟'))return;await sb.from(C.tbl).delete().eq('id',b.dataset.x);draw()});
+  body.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async()=>{if(!await PSM_UI.ask('حذف هذا السجل؟'))return;await sb.from(C.tbl).delete().eq('id',b.dataset.x);draw()});
  }else if(st.tab==='set'){
   const {data}=await sb.from('ps_settings').select('*').eq('facility_id',st.fac).limit(1);const row=data&&data[0];const S=Object.assign({},RSET_DEF,(row&&row.details)||{});
   const fi=(id,l,v,t)=>`<div class="f"><label>${l}</label><input id="${id}" type="${t||'text'}" value="${esc(v||'')}"></div>`;
@@ -1714,7 +1714,7 @@ PAGES.rep=async function(){
   const sv=async()=>{const x=await repGather(st.fac,st.y,st.q);x.manual=Object.assign({},x.manual,{plans:PL.filter(p=>p.plan||p.owner||p.obst||p.done)});return await repSaveManual(x,x.manual)};
   const rd=(msg)=>{pc.innerHTML=`<b>أولًا: الخطط التصحيحية المستكملة - الربع ${QN[st.q-1]} ${st.y} - ${esc(facName(st.fac))}</b><div style="color:#667;font-size:13px;margin:4px 0 8px">تظهر في التقرير الربع سنوي والطباعة والإكسل. اسم المستشفى يُضاف تلقائيًا.</div>`+(PL.length?PL.map((p,i)=>`<div style="border:1px solid #dfe8f7;border-radius:8px;padding:8px;margin:6px 0"><div style="display:flex;gap:6px;flex-wrap:wrap">${[['plan','الخطة التصحيحية مستكملة'],['owner','المسئول عن تنفيذ الخطة'],['obst','المعوقات'],['done','ما تم تنفيذه']].map(f=>`<div class="f" style="margin:0;flex:1;min-width:170px"><label>${f[1]}</label><input class="pl_i" data-i="${i}" data-k="${f[0]}" value="${esc(p[f[0]]||'')}"></div>`).join('')}</div><button class="btn sm ghost pl_del" data-i="${i}" style="margin-top:6px">حذف</button></div>`).join(''):'<div style="color:#889;margin:6px 0">لا توجد خطط مضافة</div>')+`<div class="err" id="pl_err">${msg||''}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="pl_add">+ إضافة خطة</button><button class="btn gold" id="pl_save">حفظ الخطط</button></div>`;
    pc.querySelector('#pl_add').onclick=()=>{sync();PL.push({plan:'',owner:'',obst:'',done:''});rd()};
-   pc.querySelectorAll('.pl_del').forEach(b=>b.onclick=async()=>{sync();if(!confirm('حذف هذه الخطة؟'))return;PL.splice(+b.dataset.i,1);const ok=await sv();rd(ok?'تم الحذف':'تعذر الحفظ')});
+   pc.querySelectorAll('.pl_del').forEach(b=>b.onclick=async()=>{sync();if(!await PSM_UI.ask('حذف هذه الخطة؟'))return;PL.splice(+b.dataset.i,1);const ok=await sv();rd(ok?'تم الحذف':'تعذر الحفظ')});
    pc.querySelector('#pl_save').onclick=async()=>{sync();const ok=await sv();rd(ok?'تم الحفظ':'تعذر الحفظ')}};
   rd()}
   $('#s_ok').onclick=async()=>{const det={risk_name:$('#s_rn').value.trim(),risk_dir:$('#s_rd').value.trim(),risk_dept:$('#s_rp').value.trim(),coord:$('#s_co').value.trim(),director:$('#s_di').value.trim(),target_nur:$('#s_tn').value,target_dr:$('#s_td').value,target_tec:$('#s_tt').value,target_adm:$('#s_ta').value,target_sup:$('#s_ts').value,target_oth:$('#s_to').value,target_fac:$('#s_tf').value,grp:(()=>{const g={};document.querySelectorAll('.s_gn').forEach(i=>{g[i.dataset.k]={name:i.value.trim(),job:''}});document.querySelectorAll('.s_gj').forEach(i=>{g[i.dataset.k].job=i.value.trim()});return g})()};const rr={facility_id:st.fac,title:'settings',status:'active',details:det,updated_at:new Date().toISOString()};const res=row?await sb.from('ps_settings').update(rr).eq('id',row.id):await sb.from('ps_settings').insert(Object.assign({created_by:me&&me.id},rr));$('#s_err').textContent=res.error?saveErr(res.error):'تم الحفظ'};
@@ -1737,7 +1737,7 @@ const ins=[['inc','⚠️','الإبلاغ عن الأحداث العارضة (O
 const at=NAV.findIndex(n=>n[0]==='audit');
 ins.forEach((n,i)=>NAV.splice((at<0?NAV.length:at)+i,0,[n[0],n[1],n[2],()=>true]));
 NAV.splice((NAV.findIndex(n=>n[0]==='audit')+1)||NAV.length,0,['rep','🗂️','التقارير',()=>true]);
-NAV.splice(NAV.findIndex(n=>n[0]==='audit')+1||NAV.length,0,['space','💾','مساحة درايف',()=>!!(me&&((typeof modAllowed==='function')?modAllowed('space'):(me.role==='master_admin')))]);
+NAV.splice(NAV.findIndex(n=>n[0]==='audit')+1||NAV.length,0,['space','💾','مساحة التخزين',()=>!!(me&&((typeof modAllowed==='function')?modAllowed('space'):(me.role==='master_admin')))]);
 if(typeof me!=='undefined'&&me)buildNav();
 /* ---- all-hospitals indicators report: table + charts, PDF + Excel ---- */
 (function(){
@@ -2201,7 +2201,7 @@ document.addEventListener('click',function(ev){
   bd.style.cssText='position:fixed;inset:0;background:rgba(20,10,10,.65);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
   bd.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:400px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:inherit">'
    +'<div style="background:#c0392b;color:#fff;padding:14px 18px;font-weight:800;font-size:17px">⚠ تحذير: '+(del?'حذف / إزالة':'تعديل وتغيير بيانات')+'</div>'
-   +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222">'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
+   +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222"><div style="text-align:center;margin-bottom:6px"><img src="ico-oh.png?v=20261206aj" alt="" style="width:96px;height:96px;object-fit:contain"></div>'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
    +'<div style="display:flex;gap:10px;padding:0 18px 18px"><button type="button" id="psm-w-ok" style="flex:1;padding:12px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:800;font-family:inherit;font-size:15px">'+(del?'نعم، احذف':'نعم، استبدل')+'</button><button type="button" id="psm-w-no" style="flex:1;padding:12px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:800;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
   if(b.id==='t_reset'){const ch=bd.firstChild.children;ch[0].textContent='⚠ تأكيد: تصفير التدوير';ch[1].innerHTML='سيتم تصفير التدوير لهذا القسم وهذه الفئة، فيبدأ السحب القادم من بنك الأسئلة كاملًا.<br>يُمسح فقط سجل الأسئلة المسحوبة سابقًا، ولا تُحذف أي أسئلة ولا اختبارات منشورة.<br>هل تريد المتابعة؟';bd.querySelector('#psm-w-ok').textContent='نعم، صفّر التدوير'}
   document.body.appendChild(bd);
@@ -2731,7 +2731,7 @@ function planTab(){
 function draw(){
  const M=$('#main');if(!M)return;
  M.innerHTML=head()+'<div style="padding:0 12px">'+facBar()+tabsBar()+(S.busy?'<div class="card">'+esc(S.busy)+'</div>':(S.tab==='std'?stdTab():(S.tab==='miss'?missTab():planTab())))+
-  '<div class="card" style="margin-top:6px"><b style="font-size:13px">استيراد ملف التقييم الذاتي</b><div style="font-size:11.5px;color:#6b7a99;margin-top:4px">يقرأ المعايير وأدلة التطابق ودرجاتها من ملف SAT المرفوع. لا ينسخ أي ملف — تبقى المستندات في درايف.</div><div class="f" style="margin-top:8px"><label>أو الصق رقم ملف درايف (Drive file id)</label><input id="ev_fid" placeholder="1gnerV7-..." style="width:100%"></div><button class="btn sm ghost" id="ev_imp" style="margin-top:8px">استيراد من ملف SAT</button> <span id="ev_msg" style="font-size:12px;color:#6b7a99"></span></div>'+
+  '<div class="card" style="margin-top:6px"><b style="font-size:13px">استيراد ملف التقييم الذاتي</b><div style="font-size:11.5px;color:#6b7a99;margin-top:4px">يقرأ المعايير وأدلة التطابق ودرجاتها من ملف SAT المرفوع. لا ينسخ أي ملف — تبقى المستندات كما هي.</div><div class="f" style="margin-top:8px"><label>أو الصق رقم الملف (File id)</label><input id="ev_fid" placeholder="1gnerV7-..." style="width:100%"></div><button class="btn sm ghost" id="ev_imp" style="margin-top:8px">استيراد من ملف SAT</button> <span id="ev_msg" style="font-size:12px;color:#6b7a99"></span></div>'+
   '</div>';
  const ebk=$('#ev_back');if(ebk)ebk.onclick=()=>{if(typeof go==='function')go('aud')};
  const fs=$('#ev_fac');if(fs)fs.onchange=async()=>{S.fac=fs.value;S.code='';S.open='';S.busy='جارٍ التحميل…';draw();await loadAll();S.busy='';draw()};
@@ -2781,7 +2781,7 @@ function draw(){
   else{
    const qf=await sb.from('qfiles').select('id,file_name,drive_file_id,created_at,category,link_table').eq('category','sat_files').eq('facility_id',S.fac).order('created_at',{ascending:false}).limit(10);
    const rows=(qf.data||[]).filter(x=>x.drive_file_id);
-   if(!rows.length){msg.textContent='لا يوجد ملف SAT مرفوع لهذه المنشأة. الصق رقم ملف درايف أو ارفع الملف أولاً.';return}
+   if(!rows.length){msg.textContent='لا يوجد ملف SAT مرفوع لهذه المنشأة. الصق رقم الملف أو ارفع الملف أولاً.';return}
    pick=rows[0];
   }
   msg.textContent='جارٍ استيراد '+pick.file_name+' …';
@@ -3266,4 +3266,46 @@ PAGES.aud=async function(){
  await _a.apply(this,arguments);
  try{setTimeout(decorate,400)}catch(e){}
 };
+})();
+
+
+(function(){
+ if(window.PSM_UI)return;
+ var V='?v=20261206aj';
+ var ICO={oh:'ico-oh.png'+V,no:'ico-no.png'+V,ok:'ico-ok.png'+V};
+ var q=[],cur=null;
+ function build(kind){
+  var o=document.createElement('div');
+  o.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+  o.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:430px;width:100%;padding:20px 20px 16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.28);font-family:inherit">'
+   +'<img src="'+ICO[kind]+'" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:0 auto 8px">'
+   +'<div class="psm-ui-tx" style="font-size:15px;line-height:1.85;color:#1f2937;white-space:pre-line;margin-bottom:16px"></div>'
+   +'<div class="psm-ui-bt" style="display:flex;gap:10px"></div></div>';
+  return o;
+ }
+ function show(kind,text,btns){
+  var o=build(kind);o.querySelector('.psm-ui-tx').textContent=text;
+  var bt=o.querySelector('.psm-ui-bt');
+  return new Promise(function(res){
+   function done(v){try{o.remove()}catch(e){}res(v)}
+   btns.forEach(function(b){
+    var el=document.createElement('button');el.type='button';el.textContent=b.t;
+    el.style.cssText='flex:1;padding:12px;border-radius:10px;font-weight:800;font-family:inherit;font-size:15px;'+(b.p?'border:0;background:#c0392b;color:#fff':'border:1px solid #0f3270;background:#fff;color:#0f3270');
+    el.onclick=function(){done(b.v)};bt.appendChild(el);
+   });
+   o.onclick=function(ev){if(ev.target===o)done(btns.length>1?false:true)};
+   document.body.appendChild(o);
+   var last=bt.lastChild;if(last&&last.focus)last.focus();
+  });
+ }
+ function drain(){var n=q.shift();if(!n){cur=null;return}cur=n;show(n.kind,n.text,[{t:'حسناً',v:true,p:1}]).then(function(){drain()})}
+ function kindOf(m){m=String(m==null?'':m);
+  if(/تعذر|غير مسموح|مش مسموح|ممنوع|لا يمكن|لازم|اختر|انسخ|خطأ|غير محدد|اسمح/.test(m))return 'no';
+  if(/^(تم|اتحفظ|اتحذف|اتنقل|نجح|اترفع|اتنسخ)/.test(m))return 'ok';
+  return 'no';}
+ window.PSM_UI={
+  msg:function(t,kind){q.push({kind:kind||kindOf(t),text:t});if(!cur)drain()},
+  ask:function(t,kind,okT,noT){if(window.__psmOK)return Promise.resolve(true);return show(kind||'oh',t,[{t:noT||'إلغاء',v:false},{t:okT||'متابعة',v:true,p:1}])}
+ };
+ window.alert=function(m){window.PSM_UI.msg(m)};
 })();

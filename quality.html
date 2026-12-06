@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261206ai"></script>
+<script src="gahar_map.js?v=20261206aj"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -788,7 +788,7 @@ async function buildReport(fid,m){
    '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الفصل</th><th style="'+TH+';text-align:center;width:100px">النسبة</th><th style="'+TH+'">المستوى</th></tr></thead><tbody>'+
     SAT_CH.map(c=>{const v=satX.details.chapters?satX.details.chapters[c]:null;return '<tr><td style="'+TD+'">'+c+'</td><td style="'+TD+';text-align:center">'+pdfChip(v===undefined?null:v)+'</td><td style="'+TD+';width:46%"><div style="background:#edf2fb;border-radius:6px;height:13px;width:100%"><div style="width:'+(v||0)+'%;background:'+pdfCol(v===undefined?null:v)+';height:13px;border-radius:6px"></div></div></td></tr>'}).join('')+
    '</tbody></table>'+
-   '<div style="margin-top:10px;font-size:11.5px;color:#6b7a99">المصدر: ملف التقييم الذاتي المعبأ ('+esc(satX.details.file||'Excel')+') — محفوظ في درايف المنشأة قسم SAT. اللون بنفس قاعدة 80/50.</div>'+
+   '<div style="margin-top:10px;font-size:11.5px;color:#6b7a99">المصدر: ملف التقييم الذاتي المعبأ ('+esc(satX.details.file||'Excel')+') — محفوظ في ملفات المنشأة قسم SAT. اللون بنفس قاعدة 80/50.</div>'+
    '</div>'+foot(6,TP)+'</div>'):'';
   st.textContent='جارٍ توليد الـ PDF…';
   const stage=document.createElement('div');
@@ -1973,7 +1973,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261206ai';
+  sc.src='sections.js?v=20261206aj';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1982,7 +1982,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261206ai"></script>
+<script src="ach.js?v=20261206aj"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
@@ -2051,6 +2051,48 @@ window.PSM_SECT=new Promise(function(res){
  });
  window.addEventListener('hashchange',function(){setTimeout(mobify,1000)});
  window.addEventListener('resize',later);
+})();
+</script>
+<script>
+(function(){
+ if(window.PSM_UI)return;
+ var V='?v=20261206aj';
+ var ICO={oh:'ico-oh.png'+V,no:'ico-no.png'+V,ok:'ico-ok.png'+V};
+ var q=[],cur=null;
+ function build(kind){
+  var o=document.createElement('div');
+  o.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+  o.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:430px;width:100%;padding:20px 20px 16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.28);font-family:inherit">'
+   +'<img src="'+ICO[kind]+'" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:0 auto 8px">'
+   +'<div class="psm-ui-tx" style="font-size:15px;line-height:1.85;color:#1f2937;white-space:pre-line;margin-bottom:16px"></div>'
+   +'<div class="psm-ui-bt" style="display:flex;gap:10px"></div></div>';
+  return o;
+ }
+ function show(kind,text,btns){
+  var o=build(kind);o.querySelector('.psm-ui-tx').textContent=text;
+  var bt=o.querySelector('.psm-ui-bt');
+  return new Promise(function(res){
+   function done(v){try{o.remove()}catch(e){}res(v)}
+   btns.forEach(function(b){
+    var el=document.createElement('button');el.type='button';el.textContent=b.t;
+    el.style.cssText='flex:1;padding:12px;border-radius:10px;font-weight:800;font-family:inherit;font-size:15px;'+(b.p?'border:0;background:#c0392b;color:#fff':'border:1px solid #0f3270;background:#fff;color:#0f3270');
+    el.onclick=function(){done(b.v)};bt.appendChild(el);
+   });
+   o.onclick=function(ev){if(ev.target===o)done(btns.length>1?false:true)};
+   document.body.appendChild(o);
+   var last=bt.lastChild;if(last&&last.focus)last.focus();
+  });
+ }
+ function drain(){var n=q.shift();if(!n){cur=null;return}cur=n;show(n.kind,n.text,[{t:'حسناً',v:true,p:1}]).then(function(){drain()})}
+ function kindOf(m){m=String(m==null?'':m);
+  if(/تعذر|غير مسموح|مش مسموح|ممنوع|لا يمكن|لازم|اختر|انسخ|خطأ|غير محدد|اسمح/.test(m))return 'no';
+  if(/^(تم|اتحفظ|اتحذف|اتنقل|نجح|اترفع|اتنسخ)/.test(m))return 'ok';
+  return 'no';}
+ window.PSM_UI={
+  msg:function(t,kind){q.push({kind:kind||kindOf(t),text:t});if(!cur)drain()},
+  ask:function(t,kind,okT,noT){if(window.__psmOK)return Promise.resolve(true);return show(kind||'oh',t,[{t:noT||'إلغاء',v:false},{t:okT||'متابعة',v:true,p:1}])}
+ };
+ window.alert=function(m){window.PSM_UI.msg(m)};
 })();
 </script>
 </body>
