@@ -583,7 +583,29 @@ Object.entries(MODS).forEach(([t,m])=>mk(t,m));
 const MAXB=20*1024*1024;
 const BUCKET='qfiles';
 let FLIST=[];
-async function qfDel(id){if(!confirm('حذف هذا الملف؟'))return false;const r=await sb.from('qfiles').delete().eq('id',id);if(r.error){alert('تعذر الحذف: '+r.error.message);return false}return true}
+function qfAsk(mo,hosp){
+ return new Promise(res=>{
+  const e2=v=>String(v==null?'':v).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف ملف '+e2(mo)+' لمستشفى '+e2(hosp)+'. الحذف نهائي، والموظف هيرجع يرفع الملف من جديد. تأكيد الحذف؟</div><div style="font-size:13px;color:#667;margin-top:8px">الملف هيفضل في درايف.</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
+  document.body.appendChild(d);
+  const done=v=>{try{d.remove()}catch(e){};res(v)};
+  d.querySelector('#qf_ok').onclick=()=>done(true);
+  d.querySelector('#qf_no').onclick=()=>done(false);
+  d.onclick=ev=>{if(ev.target===d)done(false)};
+ });
+}
+async function qfDel(id){
+ const g=await sb.from('qfiles').select('id,facility_id,details,created_at').eq('id',id).maybeSingle();
+ const row=g.data||{};
+ const mo=mLabelOf((row.details&&row.details.month)||(row.created_at?String(row.created_at).slice(0,7):''));
+ const hosp=typeof facName==='function'?facName(row.facility_id):'';
+ if(!await qfAsk(mo,hosp))return false;
+ const r=await sb.from('qfiles').delete().eq('id',id);
+ if(r.error){alert('تعذر الحذف: '+r.error.message);return false}
+ return true
+}
 async function filesFor(table,rec){
  const {data}=await sb.from('qfiles').select('*').eq('link_table',table).eq('link_id',rec.id).order('created_at',{ascending:false});
  FLIST=data||[];
