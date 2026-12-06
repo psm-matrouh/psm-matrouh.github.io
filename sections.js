@@ -621,6 +621,7 @@ async function viewFile(f){
 }
 async function putFile(table,rec,f,msg,cat){
  if(!f){msg('اختر ملفاً');return false}
+ if(table==='committee_scores'){const _cd=await qDupRow('committee_scores',rec.facility_id,null,rec.id);if(_cd){msg(dupMsg(mLabelOf(rec.month)));return false}}
  if(f.size>MAXB){msg('الحد الأقصى 20 ميجا');return false}
  msg('جارٍ الرفع...');
  const mime=f.type||'application/octet-stream';
@@ -635,11 +636,11 @@ async function putFile(table,rec,f,msg,cat){
    const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:session.access_token,facility_id:rec.facility_id,section:(table==='committee_scores'?'اللجان الطبية':table==='kpi_files'?'مؤشرات سلامة المرضى':(MODS[table]&&MODS[table].name)||table),layout:(table==='committee_scores'||table==='kpi_files'||table==='policies')?'section_first':undefined,path:table==='committee_scores'?[rec.month,CNAME[rec.committee]||rec.committee]:table==='kpi_files'?[rec.month]:table==='policies'?[rec.code]:undefined,name:f.name,mime,data:b64})});
    const j=await res.json();
    if(!j.ok){msg('تعذر الرفع');return false}
-   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:table,link_id:rec.id,category:cat||table});
+   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,drive_file_id:j.id,drive_url:j.url,link_table:table,link_id:rec.id,category:cat||table,details:(table==='committee_scores'?{month:rec.month||'',committee:rec.committee||''}:{})});
   }else{
    const up=await sb.storage.from(BUCKET).upload(path,f,{contentType:mime,upsert:false});
    if(up.error){msg('تعذر الرفع: '+(up.error.message||''));return false}
-   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,storage_path:path,link_table:table,link_id:rec.id,category:cat||table});
+   ins=await sb.from('qfiles').insert({facility_id:rec.facility_id,title:f.name,file_name:f.name,mime,size_bytes:f.size,storage_path:path,link_table:table,link_id:rec.id,category:cat||table,details:(table==='committee_scores'?{month:rec.month||'',committee:rec.committee||''}:{})});
    if(ins.error){await sb.storage.from(BUCKET).remove([path]);msg('تعذر تسجيل الملف');return false}
   }
   if(ins&&ins.error){msg('تم الرفع لكن تعذر تسجيله');return false}
@@ -1004,9 +1005,14 @@ try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='space'))
 
 
 /* ---- CAPA plan file + SAT file per hospital: Drive <hospital>/خطط التحسين or <hospital>/SAT/<month> ---- */
-const PLANK={capa_files:{sec:'خطط التحسين',month:false,label:'خطة التحسين'},sat_files:{sec:'SAT',month:true,label:'ملف SAT'}};
+const PLANK={capa_files:{sec:'خطط التحسين',month:false,label:'خطة التحسين'},sat_files:{sec:'SAT',month:true,label:'ملف SAT'},rep_files:{sec:'التقارير',month:true,label:'التقرير المعتمد'}};
+const DUPMSG='تواصل مع إدارة سلامة المرضى بالمديرية لوجود ملف مسبق مرفوع خلال الشهر';
+const dupMsg=l=>l?l+': '+DUPMSG:DUPMSG;
+const mLabelOf=m=>/^[0-9]{4}-Q[1-4]$/.test(String(m||''))?('الربع '+String(m).slice(6)+' '+String(m).slice(0,4)):mTxt(m);
+async function qDupRow(cat,fid,m,linkId){try{let q=sb.from('qfiles').select('id').eq('category',cat).eq('facility_id',fid);if(linkId)q=q.eq('link_id',linkId);else if(m)q=q.eq('details->>month',m);const r=await q.limit(1);return (r.data&&r.data[0])||null}catch(e){return null}}
 const canDlPlan=()=>!!(me&&(me.role==='master_admin'||me.role==='super_admin'));
 async function planUp(kind,fid,month,f){
+ if(PLANK[kind]&&PLANK[kind].month&&month){const _d=await qDupRow(kind,fid,month);if(_d)return {ok:false,e:dupMsg(mLabelOf(month)),dup:true}}
  try{
   const getTok=async force=>{let s=(await sb.auth.getSession()).data.session;if(!s||force||(s.expires_at&&s.expires_at*1000-Date.now()<300000)){try{const r=await sb.auth.refreshSession();if(r&&r.data&&r.data.session)s=r.data.session}catch(e){}}return s?s.access_token:''};
   let tok=await getTok(false);
@@ -1044,8 +1050,9 @@ async function planMount(kind){
   ls.innerHTML='<div style="color:#889">جاري التحميل...</div>';
   const q=await sb.from('qfiles').select('*').eq('link_table',kind).eq('facility_id',fs.value).order('created_at',{ascending:false}).limit(100);
   const rows=q.data||[];
-  ls.innerHTML=rows.length?rows.map(f=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span>${esc(f.file_name||f.title)} <small style="color:#889">${new Date(f.created_at).toLocaleDateString('ar-EG-u-nu-latn')}</small></span>${canDlPlan()?`<button class="dlb" data-f="${f.id}">تحميل</button>`:'<small style="color:#889">التحميل للمستر والسوبر أدمن</small>'}</div>`).join(''):'<div style="color:#889">لا توجد ملفات مرفوعة بعد</div>';
+  ls.innerHTML=rows.length?rows.map(f=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span>${esc(f.file_name||f.title)} <small style="color:#889">${new Date(f.created_at).toLocaleDateString('ar-EG-u-nu-latn')}</small></span>${canDlPlan()?`<button class="dlb" data-f="${f.id}">تحميل</button><button class="dlx" data-x="${f.id}" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>`:'<small style="color:#889">التحميل للمستر والسوبر أدمن</small>'}</div>`).join(''):'<div style="color:#889">لا توجد ملفات مرفوعة بعد</div>';
   ls.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=rows.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
+ ls.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async e=>{e.preventDefault();if(!confirm('حذف هذا الملف؟'))return;const rr=await sb.from('qfiles').delete().eq('id',b.dataset.x);if(rr.error){alert('تعذر الحذف: '+rr.error.message);return}draw()});
  };
  fs.onchange=draw; if(mo)mo.onchange=draw;
  bt.onclick=async()=>{
@@ -1054,7 +1061,7 @@ async function planMount(kind){
   if(k.month&&!mo.value){er.textContent='اختر الشهر';return}
   bt.disabled=true;er.textContent='جاري الرفع...';
   const r=await planUp(kind,fs.value,mo?mo.value:'',f);
-  bt.disabled=false;er.textContent=r.ok?'تم رفع الملف':('تعذر الرفع ('+(r.e||'')+')');
+  bt.disabled=false;er.textContent=r.ok?'تم رفع الملف':(r.dup?r.e:('تعذر الرفع ('+(r.e||'')+')'));
   if(r.ok){fi.value='';draw()}
  };
  await draw();
@@ -1171,7 +1178,7 @@ async function satBoard(){
   bt.disabled=true;er.textContent='جاري الرفع...';
   const r=await planUp('sat_files',pf.value,mo.value,f);
   bt.disabled=false;fi.value='';
-  er.textContent=r.ok?'تم رفع الملف':('تعذر الرفع ('+(r.e||'')+')');
+  er.textContent=r.ok?'تم رفع الملف':(r.dup?r.e:('تعذر الرفع ('+(r.e||'')+')'));
   if(r.ok){st.from=st.from<mo.value?st.from:mo.value;st.to=st.to>mo.value?st.to:mo.value;st.open[mo.value]=true;draw()}
  };
  draw();
@@ -1680,7 +1687,7 @@ PAGES.rep=async function(){
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0;flex:1;min-width:210px"><label>التقرير المعتمد - الربع ${QN[st.q-1]} ${st.y}</label><input type="file" id="rf_file" accept="image/*,application/pdf,.doc,.docx"></div><button class="btn gold" id="rf_up" style="min-height:44px">رفع الملف المعتمد</button></div><div class="err" id="rf_err" style="margin:8px 0"></div>
   <div>${rows.length?rows.map(f=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span>${esc(f.file_name||f.title)} <small style="color:#889">${new Date(f.created_at).toLocaleDateString('ar-EG-u-nu-latn')}</small></span>${canDlPlan()?`<button class="dlb" data-f="${f.id}">تحميل</button>`:'<span style="color:#1e8449">✔ ملف مرفوع</span>'}</div>`).join(''):'<div style="color:#889">لا توجد ملفات معتمدة بعد</div>'}</div>`;
   host.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=rows.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
-  $('#rf_up').onclick=async()=>{const f=$('#rf_file').files[0];const er=$('#rf_err');if(!f){er.textContent='اختر ملفاً';return}if(f.size>20*1024*1024){er.textContent='الحد 20 ميجا';return}$('#rf_up').disabled=true;er.textContent='جاري الرفع...';const nf=new File([f],st.y+'-Q'+st.q+'_'+f.name,{type:f.type});const r=await planUp('rep_files',st.fac,'',nf);$('#rf_up').disabled=false;if(r.ok){const y=await repGather(st.fac,st.y,st.q);if(y.rep&&y.rep.status==='approved'){er.textContent='تم رفع الملف المعتمد (التقرير مقفل ومحتفظ باعتماده)'}else{await repSaveManual(y,y.manual);const z=await repGather(st.fac,st.y,st.q);if(z.rep){const up=await sb.from('ps_reports').update({status:'approved'}).eq('id',z.rep.id);er.textContent=up.error?'تم رفع الملف، لكن تعذر الاعتماد: '+up.error.message:'تم رفع الملف المعتمد'}}draw()}else er.textContent='تعذر الرفع ('+(r.e||'')+')'};
+  $('#rf_up').onclick=async()=>{const f=$('#rf_file').files[0];const er=$('#rf_err');if(!f){er.textContent='اختر ملفاً';return}if(f.size>20*1024*1024){er.textContent='الحد 20 ميجا';return}$('#rf_up').disabled=true;er.textContent='جاري الرفع...';const nf=new File([f],st.y+'-Q'+st.q+'_'+f.name,{type:f.type});const r=await planUp('rep_files',st.fac,st.y+'-Q'+st.q,nf);$('#rf_up').disabled=false;if(r.ok){const y=await repGather(st.fac,st.y,st.q);if(y.rep&&y.rep.status==='approved'){er.textContent='تم رفع الملف المعتمد (التقرير مقفل ومحتفظ باعتماده)'}else{await repSaveManual(y,y.manual);const z=await repGather(st.fac,st.y,st.q);if(z.rep){const up=await sb.from('ps_reports').update({status:'approved'}).eq('id',z.rep.id);er.textContent=up.error?'تم رفع الملف، لكن تعذر الاعتماد: '+up.error.message:'تم رفع الملف المعتمد'}}draw()}else er.textContent=(r.dup?r.e:('تعذر الرفع ('+(r.e||'')+')'))};
  }
 };
 try{const GM2=(0,eval)('MODS');if(Array.isArray(GM2)&&!GM2.some(m=>m[0]==='rep'))GM2.push(['rep','🗂️','التقارير'])}catch(e){}
@@ -1906,6 +1913,7 @@ async function peCommit(){
   let s=(await sb.auth.getSession()).data.session;
   if(!s||(s.expires_at&&s.expires_at*1000-Date.now()<300000)){const rr=await sb.auth.refreshSession();if(rr.data.session)s=rr.data.session}
   if(!s)throw new Error('انتهت الجلسة — سجل الدخول من جديد');
+  const _pd=await qDupRow('pe_files',fid,m);if(_pd){er.textContent=dupMsg(mLabelOf(m));return}
   const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(file)});
   const mime=file.type||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   const send=async t=>(await fetch('https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:t,facility_id:fid,section:'إشراك المرضى',name:m+'_'+file.name,mime:mime,data:b64})})).json();
