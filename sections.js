@@ -2928,9 +2928,10 @@ PAGES.pe=async function(){
    When the uploaded PE workbook is downloaded, the formula cells that come down
    broken (#NAME?) are replaced with the values the app computes from the item
    scores: each standard's percentage (column D), its state (column E), the N
-   helper column and the checklist percentages. Only those <c> elements inside the
-   sheet XML are rewritten, so sheets, layout, styles, merges and logos stay as
-   they are. The file in Drive is never modified. */
+   helper column and the checklist percentages. Percentage cells get a 0.0%
+   number format so they read like the screen (14.3%). Only those <c> elements
+   and the added cell formats are touched, so sheets, layout, merges and logos
+   stay as they are. The file in Drive is never modified. */
 (function(){
 let _zipP=null;
 function loadZip(){
@@ -2940,12 +2941,21 @@ function loadZip(){
 }
 const DSH='الخطة التصحيحية التفصيلية', CSH='قائمة التحقق';
 const xesc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-function setCell(xml,addr,value,isText){
+function setCell(xml,addr,value,isText,sNew){
  const re=new RegExp('<c r="'+addr+'"([^>]*?)(/>|>[\\s\\S]*?</c>)');
  const m=re.exec(xml);if(!m)return null;
- const attrs=m[1].replace(/\s+t="[^"]*"/g,'');
+ let attrs=m[1].replace(/\s+t="[^"]*"/g,'');
+ if(sNew!==null&&sNew!==undefined)attrs=attrs.replace(/\s+s="[^"]*"/g,'')+' s="'+sNew+'"';
  const rep='<c r="'+addr+'"'+attrs+(isText?' t="str"':'')+'><v>'+(isText?xesc(value):value)+'</v></c>';
- return xml.slice(0,m.index)+rep+xml.slice(m.index+m[0].length);
+ return {xml:xml.slice(0,m.index)+rep+xml.slice(m.index+m[0].length),s:(function(){const q=/\bs="(\d+)"/.exec(m[1]);return q?+q[1]:0})()};
+}
+function pctXf(xf,id){
+ let t=xf;
+ if(/\bnumFmtId="[^"]*"/.test(t))t=t.replace(/\bnumFmtId="[^"]*"/,'numFmtId="'+id+'"');
+ else t=t.replace(/^<xf\b/,'<xf numFmtId="'+id+'"');
+ if(/\bapplyNumberFormat="[^"]*"/.test(t))t=t.replace(/\bapplyNumberFormat="[^"]*"/,'applyNumberFormat="1"');
+ else t=t.replace(/^<xf\b/,'<xf applyNumberFormat="1"');
+ return t;
 }
 async function fix(file,u8,name){
  try{
@@ -2994,9 +3004,8 @@ async function fix(file,u8,name){
    if(!m)return;
    const sh=(m[1]||m[2]||'').trim(),ref=m[3];
    if(sh!==DSH)return;
-   if(N[ref]!==undefined)C[k]=N[ref];else if(D[ref]!==undefined)C[k]=D[ref];else if(E[ref]!==undefined)C[k]=E[ref];
+   if(N[ref]!==undefined)C[k]=N[ref];else if(D[ref]!==undefined)C[k]=D[ref];
   });
-  if(!rows.length)return u8;
   const JSZip=await loadZip();
   const zip=await JSZip.loadAsync(u8);
   const wbx=await zip.file('xl/workbook.xml').async('string');
@@ -3005,7 +3014,24 @@ async function fix(file,u8,name){
   relx.replace(/<Relationship\b[^>]*>/g,t=>{const id=/Id="([^"]+)"/.exec(t);const tg=/Target="([^"]+)"/.exec(t);if(id&&tg)rel[id[1]]=tg[1].replace(/^\/?xl\//,'').replace(/^\//,'');return t});
   const paths={};
   wbx.replace(/<sheet\b[^>]*>/g,t=>{const n=/name="([^"]+)"/.exec(t);const ri=/r:id="([^"]+)"/.exec(t);if(n&&ri&&rel[ri[1]])paths[n[1].replace(/&amp;/g,'&')]='xl/'+rel[ri[1]];return t});
-  const jobs=[[DSH,Object.assign({},D,E,N)],[CSH,C]];
+  const stPath='xl/styles.xml';
+  let stx=zip.file(stPath)?await zip.file(stPath).async('string'):null;
+  let pctId=null, xfs=null, smap={};
+  if(stx){
+   const mf=/<numFmt\b[^>]*formatCode="0\.0%"[^>]*>/.exec(stx);
+   if(mf){const id=/numFmtId="(\d+)"/.exec(mf[0]);if(id)pctId=+id[1]}
+   if(pctId===null){
+    let mx=0;stx.replace(/<numFmt\b[^>]*numFmtId="(\d+)"/g,(m,i)=>{mx=Math.max(mx,+i);return m});
+    pctId=Math.max(mx+1,164);
+    const nf='<numFmt numFmtId="'+pctId+'" formatCode="0.0%"/>';
+    if(/<numFmts\b[^>]*\/>/.test(stx))stx=stx.replace(/<numFmts\b[^>]*\/>/,'<numFmts count="1">'+nf+'</numFmts>');
+    else if(/<numFmts\b[^>]*>/.test(stx))stx=stx.replace(/<numFmts\b([^>]*)>/,(m,a)=>{const c=/count="(\d+)"/.exec(a);const n=(c?+c[1]:0)+1;return '<numFmts'+(c?a.replace(/count="\d+"/,'count="'+n+'"'):' count="'+n+'"')+'>'+nf});
+    else stx=stx.replace(/(<styleSheet\b[^>]*>)/,'$1<numFmts count="1">'+nf+'</numFmts>');
+   }
+   const mx=/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stx);
+   if(mx){xfs=mx[1].match(/<xf\b[^>]*\/>|<xf\b[^>]*>[\s\S]*?<\/xf>/g)||[]}
+  }
+  const jobs=[[DSH,Object.assign({},D,E,N),true],[CSH,C,true]];
   let patched=0;
   for(const job of jobs){
    const p=paths[job[0]];if(!p||!zip.file(p))continue;
@@ -3013,15 +3039,28 @@ async function fix(file,u8,name){
    let changed=false;
    Object.keys(job[1]).forEach(ad=>{
     const v=job[1][ad];
-    const nx=setCell(xml,ad,v,typeof v==='string');
-    if(nx&&nx!==xml){xml=nx;changed=true;patched++}
+    const isText=(typeof v==='string');
+    let sNew=null;
+    if(!isText&&xfs&&xfs.length){
+     const probe=setCell(xml,ad,v,false,null);
+     if(probe&&probe.s!==null){
+      const old=probe.s;
+      if(smap[old]===undefined){
+       smap[old]=xfs.length;
+       xfs.push(pctXf(xfs[old]||xfs[0]||'<xf numFmtId="0"/>',pctId));
+      }
+      sNew=smap[old];
+     }
+    }
+    const nx=setCell(xml,ad,v,isText,sNew);
+    if(nx&&nx.xml!==xml){xml=nx.xml;changed=true;patched++}
    });
    if(changed)zip.file(p,xml);
   }
   if(!patched)return u8;
+  if(stx&&xfs)zip.file(stPath,stx.replace(/<cellXfs\b[^>]*>[\s\S]*?<\/cellXfs>/,'<cellXfs count="'+xfs.length+'">'+xfs.join('')+'</cellXfs>'));
   if(zip.file('xl/calcChain.xml'))zip.remove('xl/calcChain.xml');
-  const out=await zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
-  return out;
+  return await zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
  }catch(e){return u8}
 }
 window.PEXL={fix:fix};
