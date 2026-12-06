@@ -3074,23 +3074,29 @@ window.PEXL={fix:fix};
    chapter percentages. Numbers are the ones already stored in the record; the
    percentage rule is untouched. */
 (function(){
+const X=window.PSM_XLSX||{};const tbx=X.tbx,XB=X.XB,dlXlsx=X.dlXlsx,prnRun=X.prnRun;
+const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const mLabel=m=>{const p=String(m||'').split('-');const i=parseInt(p[1],10);return ((MN[i-1]||p[1]||'')+' '+(p[0]||'')).trim()};
 const CHS=[['PCC','PCC الرعاية المتمركزة حول المريض'],['ACT','ACT الوصول والاستمرارية وانتقال الرعاية'],['ICD','ICD تقديم الرعاية المتكاملة'],['CSS','CSS خدمات الرعاية الحرجة والخاصة'],['DAS','DAS'],['SAS','SAS الجراحة والتخدير والتهدئة'],['MMS','MMS إدارة الدواء والسلامة'],['EFS','EFS'],['IPC','IPC الوقاية من العدوى ومكافحتها'],['OGM','OGM الحوكمة وإدارة المنظمة'],['CAI','CAI تقييم المجتمع وإشراكه'],['WFM','WFM'],['IMT','IMT'],['QPI','QPI تحسين الجودة والأداء'],['ATH','ATH']];
 const HEXC=p=>(p===null||p===undefined)?'999999':p>=80?'1a8f4c':p>=50?'c9a100':'c0392b';
 const ST=p=>p===null||p===undefined?'غير قابل للتطبيق':p>=80?'مطابق':p>=50?'مطابق جزئيا':'غير مطابق';
 const nm=v=>{if(v===null||v===undefined||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v));return isNaN(n)?null:n};
+async function facName(fid){
+ try{const f=await sb.from('facilities').select('name_ar').eq('id',fid).single();return (f.data&&f.data.name_ar)||''}catch(e){return ''}
+}
 async function hosp(rec,mode){
- const f=(typeof facs!=='undefined'?facs:[]).find(x=>x.id===rec.facility_id)||{};
  const d=rec.details||{};
  const month=d.month||String(rec.created_at||'').slice(0,7);
+ const name=await facName(rec.facility_id);
  const tot=nm(d.score);
  const rows=[['الإجمالي العام (كما في ملف التقييم الذاتي)',tot,ST(tot)]];
  CHS.forEach(c=>{const v=(d.chapters&&d.chapters[c[0]]!==undefined)?nm(d.chapters[c[0]]):null;rows.push([c[1],v,ST(v)])});
  const crow=CHS.map(c=>{const v=(d.chapters&&d.chapters[c[0]]!==undefined)?nm(d.chapters[c[0]]):null;return [c[0],v]}).filter(x=>x[1]!==null);
  const go=async()=>{
-  const o=Object.assign(await tbx('k','التقييم الذاتي - '+(f.name_ar||'')+' عن شهر '+mTxt(month),rec.facility_id),{pretty:true,headerH:40,signers:['مسئول التقييم الذاتي','مدير إدارة سلامة المرضى','مدير مديرية مطروح'],
+  const o=Object.assign(await tbx('k','التقييم الذاتي - '+name+' عن شهر '+mLabel(month),rec.facility_id),{pretty:true,headerH:40,signers:['مسئول التقييم الذاتي','مدير إدارة سلامة المرضى','مدير مديرية مطروح'],
    sheetName:'الفصول',header:['الفصل','النسبة %','التقييم'],rows:rows,colW:26,
-   chart:{title:'نسبة كل فصل - '+(f.name_ar||''),rows:crow,catCol:'A',valCol:'B',valTitle:'%',colors:crow.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:rows.length+3,height:3600000}});
-  dlXlsx(XB.build(o),'sat-'+(f.name_ar||'')+'-'+month+'.xlsx');
+   chart:{title:'نسبة كل فصل - '+name,rows:crow,catCol:'A',valCol:'B',valTitle:'%',colors:crow.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:rows.length+3,height:3600000}});
+  dlXlsx(XB.build(o),'sat-'+name+'-'+month+'.xlsx');
  };
  return mode==='prn'?prnRun(go):go();
 }
