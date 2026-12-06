@@ -2539,7 +2539,7 @@ function parseBook(wb){
 }
 
 async function importFile(facId,fid,name){
- const U=DRIVE_URL;
+ const U=(window.PSM_DRIVE_URL||'https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec');
  const ses=await sb.auth.getSession();const tok=ses&&ses.data&&ses.data.session&&ses.data.session.access_token;
  if(!tok)throw new Error('auth');
  const r=await fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'get',token:tok,fid:fid})});
