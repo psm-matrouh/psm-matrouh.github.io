@@ -3072,6 +3072,9 @@ async function peBoard(){
  const main=$('#main'); if(!main) return;
  [].slice.call(main.querySelectorAll('.card')).forEach(c=>{ if(c.id!=='pk_pe_files'&&c.textContent.indexOf('ملفات إشراك المرضى المرفوعة')>=0) c.remove(); });
  const old=document.getElementById('pk_pe_files'); if(old) old.remove();
+ const mLabel=m=>{const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];const p=String(m||'').split('-');const i=parseInt(p[1],10);return ((MN[i-1]||p[1]||'')+' '+(p[0]||'')).trim()};
+ const monthsBetween=(a,b)=>{const out=[];let y=+a.slice(0,4),m=+a.slice(5,7);const ty=+b.slice(0,4),tm=+b.slice(5,7);while((y<ty||(y===ty&&m<=tm))&&out.length<240){out.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++}}return out};
+ const canDl=()=>!!(me&&['master_admin','super_admin'].indexOf(me.role)>=0);
  const list=(isHQ()?facs:facs.filter(f=>me&&f.id===me.facility_id)).filter(f=>f.status!=='archived');
  if(!list.length)return;
  const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
@@ -3100,7 +3103,7 @@ async function peBoard(){
   const all=r.data||[];
   const monthOf=f=>((f.details&&f.details.month)||String(f.created_at||'').slice(0,7)||'');
   const bym={};all.forEach(f=>{const m=monthOf(f);if(!m)return;(bym[m]=bym[m]||[]).push(f)});
-  const ms=satMonths(st.from,st.to).reverse();
+  const ms=monthsBetween(st.from,st.to).reverse();
   const fsel=st.fac;
   const hits=f=>!fsel||fsel==='all'||f.facility_id===fsel;
   const facsToShow=fsel==='all'?list:list.filter(f=>f.id===fsel);
@@ -3114,7 +3117,7 @@ async function peBoard(){
    const op=st.open[m]!==false;
    html+=`<div style="border:1px solid #dfe8f7;border-radius:10px;margin-bottom:8px;overflow:hidden">
     <div class="pb_mh" data-m="${m}" style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;background:${m===cur?'linear-gradient(90deg,#0f3270,#1b4fa3)':'#f3f6fc'};color:${m===cur?'#fff':'#0f3270'};cursor:pointer;font-weight:700">
-     <span>${esc(mTxt(m))} ${m===cur?'<small style="font-weight:400">(الشهر الحالي)</small>':''}</span>
+     <span>${esc(mLabel(m))} ${m===cur?'<small style="font-weight:400">(الشهر الحالي)</small>':''}</span>
      <span style="font-size:13px">${got} من ${facsToShow.length} ${op?'▾':'▸'}</span>
     </div>`;
    if(op){
@@ -3126,13 +3129,13 @@ async function peBoard(){
       <span style="min-width:150px;font-weight:600">${esc(f.name_ar)}</span>
       <span style="min-width:90px;text-align:center;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700;${top1?'background:#e8f6ee;color:#1e8449':'background:#fdecea;color:#922b21'}">${top1?'✔ تم الرفع':'✖ لم يُرفع'}</span>
       <span style="flex:1;min-width:170px;color:#445;font-size:13px">${top1?esc(top1.file_name||top1.title)+' <small style="color:#889">'+new Date(top1.created_at).toLocaleDateString('ar-EG-u-nu-latn')+'</small>':'<span style="color:#889">لا يوجد ملف لهذا الشهر</span>'}</span>
-      <span style="display:flex;gap:6px;align-items:center">${top1&&canDlPlan()?`<button class="dlb" data-f="${top1.id}">تحميل</button>`:''}${mine.length>1?`<button class="btn sm ghost pb_more" data-m="${m}" data-f="${f.id}">نسخ أقدم (${mine.length-1})</button>`:''}</span>
+      <span style="display:flex;gap:6px;align-items:center">${top1&&canDl()?`<button class="dlb" data-f="${top1.id}">تحميل</button>`:''}${mine.length>1?`<button class="btn sm ghost pb_more" data-m="${m}" data-f="${f.id}">نسخ أقدم (${mine.length-1})</button>`:''}</span>
      </div>`;
      if(mine.length>1&&st.open['v'+m+f.id]){
       mine.slice(1).forEach(o=>{
        html+=`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:5px 6px 5px 22px;background:#fafcff;border-bottom:1px solid #edf2fb;font-size:12.5px;color:#667">
         <span>↳ ${esc(o.file_name||o.title)} <small>${new Date(o.created_at).toLocaleDateString('ar-EG-u-nu-latn')}</small></span>
-        <span>${canDlPlan()?`<button class="dlb" data-f="${o.id}">تحميل</button>`:''}</span></div>`;
+        <span>${canDl()?`<button class="dlb" data-f="${o.id}">تحميل</button>`:''}</span></div>`;
       });
      }
     });
@@ -3144,7 +3147,7 @@ async function peBoard(){
   if(pages>1)pg.innerHTML=`<button class="btn sm ghost" data-pg="-1" ${st.pg<=0?'disabled':''}>السابق</button><span style="color:#445">${st.pg+1} / ${pages}</span><button class="btn sm ghost" data-pg="1" ${st.pg>=pages-1?'disabled':''}>التالي</button>`;
   bd.querySelectorAll('.pb_mh').forEach(h=>h.onclick=()=>{const m=h.dataset.m;st.open[m]=st.open[m]===false;draw()});
   bd.querySelectorAll('.pb_more').forEach(b=>b.onclick=e=>{e.preventDefault();const key='v'+b.dataset.m+b.dataset.f;st.open[key]=!st.open[key];draw()});
-  bd.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=all.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
+  bd.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=all.find(x=>x.id===b.dataset.f);if(f&&typeof dl==='function')await dl(f)});
   pg.querySelectorAll('button[data-pg]').forEach(b=>b.onclick=()=>{st.pg=Math.max(0,Math.min(pages-1,st.pg+ +b.dataset.pg));draw()});
  };
  fs.onchange=()=>{st.fac=fs.value;st.pg=0;draw()};
@@ -3153,7 +3156,7 @@ async function peBoard(){
  await draw();
 }
 const _peBoardBase=PAGES.pe;
-PAGES.pe=async function(){await _peBoardBase.apply(this,arguments);try{await peBoard()}catch(e){}};
+PAGES.pe=async function(){await _peBoardBase.apply(this,arguments);try{await peBoard()}catch(e){const h=document.getElementById('pk_pe_files');if(h)h.insertAdjacentHTML('beforeend','<div style="color:#b00;padding:8px">'+String(e&&e.message||e)+'</div>')}};
 
 })();
 /* ---- تقرير التقييم الذاتي لكل مستشفى (individual SAT report) ----
