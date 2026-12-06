@@ -2666,7 +2666,7 @@ function planTab(){
 function draw(){
  const M=$('#main');if(!M)return;
  M.innerHTML=head()+'<div style="padding:0 12px">'+facBar()+tabsBar()+(S.busy?'<div class="card">'+esc(S.busy)+'</div>':(S.tab==='std'?stdTab():(S.tab==='miss'?missTab():planTab())))+
-  '<div class="card" style="margin-top:6px"><b style="font-size:13px">استيراد ملف التقييم الذاتي</b><div style="font-size:11.5px;color:#6b7a99;margin-top:4px">يقرأ المعايير وأدلة التطابق ودرجاتها من ملف SAT المرفوع. لا ينسخ أي ملف — تبقى المستندات في درايف.</div><button class="btn sm ghost" id="ev_imp" style="margin-top:8px">استيراد من ملف SAT</button> <span id="ev_msg" style="font-size:12px;color:#6b7a99"></span></div>'+
+  '<div class="card" style="margin-top:6px"><b style="font-size:13px">استيراد ملف التقييم الذاتي</b><div style="font-size:11.5px;color:#6b7a99;margin-top:4px">يقرأ المعايير وأدلة التطابق ودرجاتها من ملف SAT المرفوع. لا ينسخ أي ملف — تبقى المستندات في درايف.</div><div class="f" style="margin-top:8px"><label>أو الصق رقم ملف درايف (Drive file id)</label><input id="ev_fid" placeholder="1gnerV7-..." style="width:100%"></div><button class="btn sm ghost" id="ev_imp" style="margin-top:8px">استيراد من ملف SAT</button> <span id="ev_msg" style="font-size:12px;color:#6b7a99"></span></div>'+
   '</div>';
  $('#ev_back').onclick=()=>{if(typeof go==='function')go('aud')};
  const fs=$('#ev_fac');if(fs)fs.onchange=async()=>{S.fac=fs.value;S.code='';S.open='';S.busy='جارٍ التحميل…';draw();await loadAll();S.busy='';draw()};
@@ -2702,10 +2702,15 @@ function draw(){
  };
  const ib=$('#ev_imp');if(ib)ib.onclick=async()=>{
   const msg=$('#ev_msg');msg.textContent='';
-  const qf=await sb.from('qfiles').select('id,file_name,drive_file_id,created_at,category,link_table').eq('category','sat_files').eq('facility_id',S.fac).order('created_at',{ascending:false}).limit(10);
-  const rows=(qf.data||[]).filter(x=>x.drive_file_id);
-  if(!rows.length){msg.textContent='لا يوجد ملف SAT مرفوع لهذه المنشأة.';return}
-  const pick=rows[0];
+  const typed=($('#ev_fid')&&$('#ev_fid').value.trim())||'';
+  let pick=null;
+  if(typed){pick={drive_file_id:typed,file_name:'SAT ('+typed.slice(0,8)+')'}}
+  else{
+   const qf=await sb.from('qfiles').select('id,file_name,drive_file_id,created_at,category,link_table').eq('category','sat_files').eq('facility_id',S.fac).order('created_at',{ascending:false}).limit(10);
+   const rows=(qf.data||[]).filter(x=>x.drive_file_id);
+   if(!rows.length){msg.textContent='لا يوجد ملف SAT مرفوع لهذه المنشأة. الصق رقم ملف درايف أو ارفع الملف أولاً.';return}
+   pick=rows[0];
+  }
   msg.textContent='جارٍ استيراد '+pick.file_name+' …';
   try{const r=await importFile(S.fac,pick.drive_file_id,pick.file_name);msg.textContent='تم استيراد '+r.std+' معيار و'+r.ev+' دليل ✓';await loadAll();draw()}
   catch(e){msg.textContent='تعذر الاستيراد ('+(e.message||e)+')'}
