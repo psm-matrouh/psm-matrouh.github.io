@@ -2513,7 +2513,245 @@ document.addEventListener('click',function(ev){
 (function(){
 const CHS=[['PCC','الرعاية المتمركزة حول المريض'],['ACT','الوصول إلى الرعاية واستمراريتها'],['ICD','تقديم الرعاية المتكاملة'],['CSS','خدمات الرعاية الحرجة والتخصصية'],['DAS','الخدمات التشخيصية والمساعدة'],['SAS','الجراحة والتخدير والتهدئة'],['MMS','إدارة وسلامة الدواء'],['EFS','سلامة البيئة والمنشأة'],['IPC','مكافحة ومنع انتشار العدوى'],['OGM','الإدارة والحوكمة المؤسسية'],['CAI','تقييم ومشاركة المجتمع'],['WFM','إدارة الموارد البشرية'],['IMT','إدارة وتكنولوجيا المعلومات'],['QPI','الجودة وتحسين الأداء'],['ATH','المستشفيات الجامعية والتعليمية']];
 const CHN={};CHS.forEach(c=>CHN[c[0]]=c[1]);
-const S={fac:'',tab:'std',code:'',q:'',own:'',ch:'',open:'',stds:[],ev:[],plans:{},busy:''};
+const S={users:[],fac:'',tab:'std',code:'',q:'',own:'',ch:'',open:'',stds:[],ev:[],plans:{},busy:''};
+const cl=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
+const fmtPct=p=>p==null?'—':(Math.round(p*1000)/10)+'%';
+
+function parseBook(wb){
+ const out=[];
+ CHS.forEach(([ch])=>{
+  const ws=wb.Sheets[ch];if(!ws||!ws['!ref'])return;
+  const rg=XLSX.utils.decode_range(ws['!ref']);
+  let cur=null;
+  for(let r=3;r<=rg.e.r;r++){
+   const g=c=>{const cell=ws[XLSX.utils.encode_cell({r:r,c:c})];return cell?cell.v:null};
+   const cCode=cl(g(2)),txt=g(3),deg=g(4),cat=g(1),pctv=g(8),conf=g(9);
+   if(/^[A-Z]{2,3}\.\d+$/.test(cCode)){
+    cur={chapter:ch,code:cCode,title:cl(txt),category:cl(cat),pct:(typeof pctv==='number'?pctv:null),conformity:cl(conf),lines:[]};
+    out.push(cur);
+   }else if(cur&&/^\d+$/.test(cCode)){
+    let d=null;if(deg===0||deg===1||deg===2)d=deg;else if(typeof deg==='string'&&/^[012]$/.test(deg.trim()))d=+deg.trim();
+    cur.lines.push({ord:+cCode,text:cl(txt),degree:d});
+   }
+  }
+ });
+ return out;
+}
+
+async function importFile(facId,fid,name){
+ const U=(window.PSM_DRIVE_URL||'https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec');
+ const ses=await sb.auth.getSession();const tok=ses&&ses.data&&ses.data.session&&ses.data.session.access_token;
+ if(!tok)throw new Error('auth');
+ const r=await fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'get',token:tok,fid:fid})});
+ const j=await r.json();if(!j||!j.ok)throw new Error(j&&j.e?j.e:'get');
+ await loadXlsx();
+ const bin=atob(j.data);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+ const wb=XLSX.read(u8,{type:'array'});
+ const stds=parseBook(wb);
+ if(!stds.length)throw new Error('empty');
+ const rows=stds.map(s=>({facility_id:facId,chapter:s.chapter,code:s.code,title:s.title,category:s.category,pct:s.pct,conformity:s.conformity,src_file:name||''}));
+ const up=await sb.from('sat_standards').upsert(rows,{onConflict:'facility_id,code'}).select('id,code');
+ if(up.error)throw new Error(up.error.message);
+ const map={};(up.data||[]).forEach(x=>map[x.code]=x.id);
+ let evs=[],cnt={};
+ stds.forEach(s=>{const sid=map[s.code];if(!sid)return;s.lines.forEach(l=>{cnt[sid]=(cnt[sid]||0)+1;evs.push({standard_id:sid,ord:cnt[sid],text:l.text,degree:l.degree})})});
+ const seen={};evs=evs.filter(x=>{const k=x.standard_id+'|'+x.ord;if(seen[k])return false;seen[k]=1;return true});
+ for(let i=0;i<evs.length;i+=300){
+  const ch=evs.slice(i,i+300);
+  const rr=await sb.from('sat_evidence').upsert(ch,{onConflict:'standard_id,ord'});
+  if(rr.error)throw new Error(rr.error.message);
+ }
+ return {std:rows.length,ev:evs.length};
+}
+
+async function loadAll(){
+ if(!S.users||!S.users.length){const uu=await sb.from('profiles').select('id,full_name,role,status,facility_id').order('full_name');if(!uu.error)S.users=uu.data||[]}
+ const q=await sb.from('sat_standards').select('id,chapter,code,title,category,pct,conformity,src_file').eq('facility_id',S.fac).order('code');
+ if(q.error)throw new Error(q.error.message);
+ S.stds=q.data||[];
+ S.ev=[];S.plans={};
+ if(!S.stds.length)return;
+ const ids=S.stds.map(x=>x.id);
+ for(let i=0;i<ids.length;i+=150){
+  const part=ids.slice(i,i+150);
+  const e=await sb.from('sat_evidence').select('id,standard_id,ord,text,degree,link,owner,owner_id,due_date').in('standard_id',part).order('ord');
+  if(!e.error)S.ev=S.ev.concat(e.data||[]);
+  const p=await sb.from('sat_plans').select('*').in('standard_id',part);
+  if(!p.error)(p.data||[]).forEach(x=>S.plans[x.standard_id]=x);
+ }
+}
+const evOf=code=>{const s=S.stds.find(x=>x.code===code);if(!s)return [];return S.ev.filter(e=>e.standard_id===s.id)};
+const countsOf=code=>{const l=evOf(code);let ok=0,no=0,un=0;l.forEach(e=>{if(e.degree===0)no++;else if(e.degree===1||e.degree===2)ok++;else un++});return {ok,no,un,n:l.length}};
+const uName=id=>{const x=(S.users||[]).find(u=>u.id===id);return x?x.full_name:''};
+const ownLabel=e=>e.owner_id?(uName(e.owner_id)||e.owner||'—'):(e.owner||'—');
+const missTotal=()=>{const c={};S.ev.forEach(e=>{if(e.degree===0){const s=S.stds.find(x=>x.id===e.standard_id);if(s)c[s.chapter]=(c[s.chapter]||0)+1}});return c};
+const chOf=id=>{const s=S.stds.find(x=>x.id===id);return s?s.chapter:''};
+
+function head(extra){
+ return '<div class="top"><h2>📋 أدلة المعايير</h2>'+(extra||'')+'</div>';
+}
+function facBar(){
+ const fl=(typeof facs!=='undefined'?facs:[]).filter(f=>f.status!=='archived');
+ if(!(typeof isHQ==='function'&&isHQ()))return '';
+ return '<div class="card" style="margin-bottom:10px"><div class="f" style="margin:0"><label>المنشأة</label><select id="ev_fac">'+fl.map(f=>'<option value="'+f.id+'"'+(f.id===S.fac?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select></div></div>';
+}
+function tabsBar(){
+ const t=(k,l)=>'<button class="btn sm '+(S.tab===k?'gold':'ghost')+'" data-t="'+k+'">'+l+'</button>';
+ return '<div style="display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap">'+t('std','معيار')+t('miss','الأدلة الناقصة')+t('plan','الخطة التصحيحية')+'</div>';
+}
+function stdTab(){
+ if(!S.stds.length)return '<div class="card">لا توجد معايير محمّلة لهذه المنشأة. استخدم زر الاستيراد.</div>';
+ const cur=S.code||S.stds[0].code;S.code=cur;
+ const st=S.stds.find(x=>x.code===cur)||S.stds[0];
+ const c=countsOf(cur);
+ const pill=(n,l,col)=>'<div style="flex:1;background:#fff;border-radius:14px;box-shadow:0 2px 10px #0f32700f;padding:10px 6px;text-align:center"><div style="font-size:20px;font-weight:800;color:'+col+'">'+n+'</div><div style="font-size:11px;color:#6b7a99">'+l+'</div></div>';
+ const rows=evOf(cur).map(e=>{
+  const dg=[0,1,2].map(d=>'<button class="btn sm '+(e.degree===d?(d===0?'':'gold'):'ghost')+'" data-deg="'+e.id+'|'+d+'" style="min-width:30px;padding:2px 6px;font-size:11px'+(e.degree===d&&d===0?';background:#c0392b;color:#fff;border-color:#c0392b':'')+'">'+d+'</button>').join('');
+  return '<div class="card" style="margin-bottom:8px;border-right:4px solid '+(e.degree===0?'#e0a9a1':'#cfd8e6')+'">'+
+   '<div style="font-size:13px;line-height:1.6"><b style="color:#0f3270">'+e.ord+'.</b> '+esc(e.text)+'</div>'+
+   '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">'+
+    '<span style="font-size:11px;color:#6b7a99">الدرجة</span>'+dg+
+    '<input data-link="'+e.id+'" value="'+esc(e.link||'')+'" placeholder="🔗 رابط الملف" style="flex:1;min-width:130px;font-size:11.5px;direction:ltr;border:1px dashed #b9c8e0;border-radius:8px;padding:4px 8px">'+
+    '<select data-ownsel="'+e.id+'" style="width:132px;font-size:11.5px;border:1px solid #e6ecf6;border-radius:8px;padding:4px 6px"><option value=""'+((e.owner_id||e.owner)?'':' selected')+'>👤 المسؤول</option>'+S.users.map(u=>'<option value="'+u.id+'"'+(e.owner_id===u.id?' selected':'')+'>'+esc(u.full_name)+'</option>').join('')+'<option value="free"'+((!e.owner_id&&e.owner)?' selected':'')+'>✍️ اسم غير مسجل</option></select>'+
+    '<input data-own="'+e.id+'" value="'+esc(e.owner||'')+'" placeholder="اكتب الاسم" style="'+((!e.owner_id&&e.owner)?'':'display:none;')+'width:105px;font-size:11.5px;border:1px solid #e6ecf6;border-radius:8px;padding:4px 8px">'+
+    '<input data-due="'+e.id+'" type="date" value="'+(e.due_date||'')+'" style="width:120px;font-size:11.5px;border:1px solid #e6ecf6;border-radius:8px;padding:4px 8px">'+
+   '</div></div>';
+ }).join('');
+ return '<div class="card" style="margin-bottom:10px"><span style="font-size:11.5px;font-weight:700;color:#8a6d00;background:#fdf3d6;border:1px solid #f0dca0;border-radius:8px;padding:3px 8px;direction:ltr">'+esc(st.code)+'</span>'+
+  '<div style="font-size:18px;font-weight:700;margin:8px 0 6px">'+esc(st.title)+'</div>'+
+  '<div style="font-size:11.5px;color:#6b7a99">الفئة '+esc(st.category||'—')+' · <span style="background:#fff4e0;color:#8a6d00;border-radius:999px;padding:2px 9px;font-weight:700">'+esc(st.conformity||'—')+' '+fmtPct(st.pct)+'</span></div>'+
+  '<div style="margin-top:8px"><select id="ev_std" style="width:100%;font-size:12.5px;padding:7px;border:1px solid #e2e9f4;border-radius:10px">'+S.stds.map(x=>'<option value="'+x.code+'"'+(x.code===cur?' selected':'')+'>'+esc(x.code)+' — '+esc(x.title.slice(0,60))+'</option>').join('')+'</select></div></div>'+
+  '<div style="display:flex;gap:6px;margin-bottom:10px">'+pill(c.ok,'موجود','#1a8f4c')+pill(c.no,'ناقص','#c0392b')+pill(c.un,'غير محدد','#6b7a99')+'</div>'+
+  (rows||'<div class="card">لا توجد أدلة لهذا المعيار.</div>');
+}
+function missTab(){
+ const miss=missTotal();
+ const tot=Object.values(miss).reduce((a,b)=>a+b,0);
+ const fl=(k,v,l)=>'<div style="flex:1;min-width:0;background:#fff;border:1px solid #e2e9f4;border-radius:11px;padding:8px 9px"><div style="font-size:10px;color:#8fa0bd">'+l+'</div><b style="font-size:11.5px">'+esc(v||'الكل')+'</b></div>';
+ const ownList=[...new Set(S.ev.map(e=>ownLabel(e)).filter(x=>x&&x!=='—'))];
+ const q=S.q.trim().toLowerCase();
+ const match=e=>{const st=S.stds.find(x=>x.id===e.standard_id);if(!st)return false;if(S.ch&&st.chapter!==S.ch)return false;if(S.own&&ownLabel(e)!==S.own)return false;if(q&&!(st.code.toLowerCase().includes(q)||String(e.text).toLowerCase().includes(q)||String(st.title).toLowerCase().includes(q)))return false;return true};
+ const groups=CHS.filter(c=>miss[c[0]]).map(([ch])=>{
+  const rows=S.ev.filter(e=>e.degree===0&&chOf(e.standard_id)===ch&&match(e));
+  const open=S.open===ch;
+  const body=open?('<div style="padding:2px 10px 8px">'+(rows.slice(0,40).map(e=>{
+    const st=S.stds.find(x=>x.id===e.standard_id)||{code:'—'};
+    return '<div style="display:flex;gap:8px;padding:9px 2px;border-bottom:1px solid #f1f5fb;align-items:flex-start">'+
+     '<span style="font-size:10.5px;font-weight:800;color:#8a6d00;background:#fdf3d6;border:1px solid #f0dca0;border-radius:7px;padding:2px 6px;direction:ltr">'+esc(st.code)+'</span>'+
+     '<div style="flex:1;min-width:0"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(e.text)+'</div>'+
+     '<div style="display:flex;gap:6px;margin-top:5px;font-size:10.5px;color:#6b7a99"><span style="background:#c0392b;color:#fff;font-weight:800;border-radius:6px;padding:1px 7px">0</span>'+
+     '<span style="border:1px solid #e6ecf6;border-radius:6px;padding:1px 7px">مسؤول: '+esc(ownLabel(e))+'</span>'+
+     '<span style="border:1px solid #e6ecf6;border-radius:6px;padding:1px 7px">تاريخ: '+(e.due_date||'—')+'</span>'+
+     '<span data-openstd="'+esc(st.code)+'" style="border:1px dashed #b9c8e0;border-radius:6px;padding:1px 7px;color:#3b5c92;cursor:pointer">📎 ملف</span></div></div></div>'}).join('')||'<div style="font-size:12px;color:#8fa0bd;padding:8px 2px">لا نتائج مطابقة للفلتر.</div>')+
+   (rows.length>40?'<div style="font-size:11px;color:#8fa0bd;padding:6px 2px">أول 40 من '+rows.length+'</div>':'')+'</div>'):'';
+  return '<div class="card" style="margin-bottom:7px;padding:0;overflow:hidden"><div data-ch="'+ch+'" style="display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer'+(open?';border-bottom:1px solid #eef2f8':'')+'">'+
+   '<span style="font-size:10.5px;font-weight:800;color:#8a6d00;background:#fdf3d6;border:1px solid #f0dca0;border-radius:7px;padding:2px 6px;direction:ltr">'+ch+'</span>'+
+   '<span style="flex:1;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(CHN[ch])+'</span>'+
+   '<span style="background:#fdecea;color:#c0392b;font-weight:800;font-size:11.5px;border-radius:999px;padding:3px 9px">'+rows.length+'</span>'+
+   '<span style="color:#9fb0c9;font-size:12px">'+(open?'▴':'▾')+'</span></div>'+body+'</div>';
+ }).join('');
+ const none=CHS.filter(c=>!miss[c[0]]).map(c=>c[0]);
+ return '<div class="card" style="margin-bottom:10px;display:flex;gap:6px;align-items:center"><b style="font-size:13px">كل الأدلة الناقصة</b><span style="background:#d9a521;color:#1b2b45;font-weight:800;border-radius:999px;padding:3px 11px;font-size:12px;margin-inline-start:auto">'+tot+'</span></div>'+
+  '<div style="display:flex;gap:6px;margin-bottom:8px">'+fl('own',S.own,'المسؤول')+fl('ch',S.ch?CHN[S.ch]:'','الباب')+'</div>'+
+  '<div class="card" style="margin-bottom:10px;padding:9px 11px"><input id="ev_q" value="'+esc(S.q)+'" placeholder="ابحث برقم المعيار أو كلمة…" style="width:100%;border:0;outline:0;font-size:12.5px;font-family:inherit"></div>'+
+  (groups||'<div class="card">لا توجد أدلة ناقصة مطابقة.</div>')+
+  (none.length?'<div style="font-size:10.5px;color:#8fa0bd;text-align:center;margin-top:8px">أبواب بدون أدلة ناقصة: '+none.join(' · ')+'</div>':'');
+}
+function planTab(){
+ if(!S.stds.length)return '<div class="card">لا توجد معايير محمّلة.</div>';
+ const cur=S.code||S.stds[0].code;S.code=cur;
+ const st=S.stds.find(x=>x.code===cur)||S.stds[0];
+ const p=S.plans[st.id]||{};
+ const f=(id,l,v,ph)=>'<div class="f"><label>'+l+'</label><input id="'+id+'" value="'+esc(v||'')+'" placeholder="'+(ph||'')+'" style="width:100%"></div>';
+ return '<div class="card" style="margin-bottom:10px"><div style="font-size:12px;color:#6b7a99;margin-bottom:6px">اختر المعيار</div><select id="ev_std" style="width:100%;font-size:12.5px;padding:7px;border:1px solid #e2e9f4;border-radius:10px">'+S.stds.map(x=>'<option value="'+x.code+'"'+(x.code===cur?' selected':'')+'>'+esc(x.code)+' — '+esc(x.title.slice(0,60))+'</option>').join('')+'</select>'+
+  '<div style="font-size:16px;font-weight:700;margin-top:8px">'+esc(st.code)+' — '+esc(st.title)+'</div></div>'+
+  '<div class="card">'+f('pl_a','الإجراء التصحيحي',p.action)+f('pl_e','المسؤول عن التنفيذ',p.owner_exec)+f('pl_f','المسؤول عن المتابعة',p.owner_follow)+f('pl_t','الإطار الزمني',p.timeframe,'مثال: 2026-03-31')+
+  '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn gold" id="pl_save">حفظ الخطة</button><span id="pl_m" style="font-size:12.5px;color:#1a8f4c"></span></div></div>';
+}
+function draw(){
+ const M=$('#main');if(!M)return;
+ M.innerHTML=head()+'<div style="padding:0 12px">'+facBar()+tabsBar()+(S.busy?'<div class="card">'+esc(S.busy)+'</div>':(S.tab==='std'?stdTab():(S.tab==='miss'?missTab():planTab())))+
+  '<div class="card" style="margin-top:6px"><b style="font-size:13px">استيراد ملف التقييم الذاتي</b><div style="font-size:11.5px;color:#6b7a99;margin-top:4px">يقرأ المعايير وأدلة التطابق ودرجاتها من ملف SAT المرفوع. لا ينسخ أي ملف — تبقى المستندات في درايف.</div><div class="f" style="margin-top:8px"><label>أو الصق رقم ملف درايف (Drive file id)</label><input id="ev_fid" placeholder="1gnerV7-..." style="width:100%"></div><button class="btn sm ghost" id="ev_imp" style="margin-top:8px">استيراد من ملف SAT</button> <span id="ev_msg" style="font-size:12px;color:#6b7a99"></span></div>'+
+  '</div>';
+ const ebk=$('#ev_back');if(ebk)ebk.onclick=()=>{if(typeof go==='function')go('aud')};
+ const fs=$('#ev_fac');if(fs)fs.onchange=async()=>{S.fac=fs.value;S.code='';S.open='';S.busy='جارٍ التحميل…';draw();await loadAll();S.busy='';draw()};
+ M.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;draw()});
+ const ss=$('#ev_std');if(ss)ss.onchange=()=>{S.code=ss.value;draw()};
+ const q=$('#ev_q');if(q)q.oninput=()=>{S.q=q.value;clearTimeout(window.__evT);window.__evT=setTimeout(()=>{const v=q.value;draw();const n=$('#ev_q');if(n){n.focus();n.value=v}},350)};
+ M.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{S.open=S.open===b.dataset.ch?'':b.dataset.ch;draw()});
+ M.querySelectorAll('[data-openstd]').forEach(b=>b.onclick=()=>{S.code=b.dataset.openstd;S.tab='std';draw()});
+ M.querySelectorAll('[data-deg]').forEach(b=>b.onclick=async()=>{
+  const [id,d]=b.dataset.deg.split('|');
+  const e=S.ev.find(x=>x.id===id);if(!e)return;
+  const nd=(e.degree===+d)?null:+d;
+  const r=await sb.from('sat_evidence').update({degree:nd,updated_at:new Date().toISOString()}).eq('id',id);
+  if(!r.error){e.degree=nd;draw()}
+ });
+ const saveField=async(el,col,cast)=>{
+  const id=el.dataset[col==='link'?'link':(col==='owner'?'own':'due')];
+  const e=S.ev.find(x=>x.id===id);if(!e)return;
+  const val=el.value.trim()===''?null:el.value.trim();
+  const upd={};upd[col==='owner'?'owner':(col==='due'?'due_date':col)]=val;
+  const r=await sb.from('sat_evidence').update(upd).eq('id',id);
+  if(!r.error){e[col==='owner'?'owner':(col==='due'?'due_date':col)]=val;const m=$('#ev_msg');if(m)m.textContent='تم الحفظ ✓'}
+ };
+ M.querySelectorAll('[data-link]').forEach(el=>el.onchange=()=>saveField(el,'link'));
+ M.querySelectorAll('[data-own]').forEach(el=>el.onchange=()=>saveField(el,'owner'));
+ M.querySelectorAll('[data-ownsel]').forEach(el=>el.onchange=async()=>{
+  const id=el.dataset.ownsel;const e=S.ev.find(x=>x.id===id);if(!e)return;
+  const inp=M.querySelector('[data-own="'+id+'"]');const v=el.value;
+  const done=r=>{if(!r.error){const m=$('#ev_msg');if(m)m.textContent='تم الحفظ ✓'}};
+  if(v==='free'){if(inp){inp.style.display='';inp.focus()}e.owner_id=null;done(await sb.from('sat_evidence').update({owner_id:null}).eq('id',id));return}
+  if(v===''){if(inp){inp.style.display='none';inp.value=''}e.owner=null;e.owner_id=null;done(await sb.from('sat_evidence').update({owner:null,owner_id:null}).eq('id',id));return}
+  if(inp){inp.style.display='none';inp.value=''}e.owner=null;e.owner_id=v;done(await sb.from('sat_evidence').update({owner_id:v,owner:null}).eq('id',id));
+ });
+ M.querySelectorAll('[data-due]').forEach(el=>el.onchange=()=>saveField(el,'due'));
+ const ps=$('#pl_save');if(ps)ps.onclick=async()=>{
+  const st=S.stds.find(x=>x.code===S.code)||S.stds[0];
+  const body={standard_id:st.id,action:$('#pl_a').value.trim()||null,owner_exec:$('#pl_e').value.trim()||null,owner_follow:$('#pl_f').value.trim()||null,timeframe:$('#pl_t').value.trim()||null,updated_at:new Date().toISOString()};
+  const r=await sb.from('sat_plans').upsert(body,{onConflict:'standard_id'});
+  $('#pl_m').textContent=r.error?('تعذر الحفظ: '+r.error.message):'تم الحفظ ✓';
+  if(!r.error)S.plans[st.id]=body;
+ };
+ const ib=$('#ev_imp');if(ib)ib.onclick=async()=>{
+  const msg=$('#ev_msg');msg.textContent='';
+  const typed=($('#ev_fid')&&$('#ev_fid').value.trim())||'';
+  let pick=null;
+  if(typed){pick={drive_file_id:typed,file_name:'SAT ('+typed.slice(0,8)+')'}}
+  else{
+   const qf=await sb.from('qfiles').select('id,file_name,drive_file_id,created_at,category,link_table').eq('category','sat_files').eq('facility_id',S.fac).order('created_at',{ascending:false}).limit(10);
+   const rows=(qf.data||[]).filter(x=>x.drive_file_id);
+   if(!rows.length){msg.textContent='لا يوجد ملف SAT مرفوع لهذه المنشأة. الصق رقم ملف درايف أو ارفع الملف أولاً.';return}
+   pick=rows[0];
+  }
+  msg.textContent='جارٍ استيراد '+pick.file_name+' …';
+  try{const r=await importFile(S.fac,pick.drive_file_id,pick.file_name);msg.textContent='تم استيراد '+r.std+' معيار و'+r.ev+' دليل ✓';await loadAll();draw()}
+  catch(e){msg.textContent='تعذر الاستيراد ('+(e.message||e)+')'}
+ };
+}
+async function open(){
+ if(typeof modAllowed==='function'&&!modAllowed('aud')){if(typeof go==='function')go('home');return}
+ const M=$('#main');if(M)M.innerHTML='<div class="card">جارٍ التحميل…</div>';
+ if(!S.fac)S.fac=(typeof me!=='undefined'&&me&&me.facility_id)?me.facility_id:((typeof facs!=='undefined'&&facs[0])?facs[0].id:'');
+ try{await loadAll()}catch(e){}
+ S.busy='';draw();
+}
+window.SATEV={open:open,_S:S};
+const _aud=PAGES.aud;
+PAGES.aud=async function(){
+ await _aud.apply(this,arguments);
+ try{
+  if(typeof modAllowed==='function'&&!modAllowed('aud'))return;
+  const main=$('#main');if(!main||document.getElementById('ev_bar'))return;
+  const bar=document.createElement('div');bar.className='card';bar.id='ev_bar';bar.style.marginBottom='10px';
+  bar.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn gold" id="ev_open" style="min-height:44px">📋 أدلة المعايير</button><span style="font-size:12px;color:#6b7a99">درجة ومستند ومسؤول وتاريخ لكل دليل، وقائمة بكل الناقص</span></div>';
+  const top=main.querySelector('.top');
+  if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(bar,top.nextSibling);else main.insertBefore(bar,main.firstChild);
+  document.getElementById('ev_open').onclick=open;
+ }catch(e){}
+};
+})();
+fac:'',tab:'std',code:'',q:'',own:'',ch:'',open:'',stds:[],ev:[],plans:{},busy:''};
 const cl=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
 const fmtPct=p=>p==null?'—':(Math.round(p*1000)/10)+'%';
 
