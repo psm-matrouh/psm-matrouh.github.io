@@ -2585,7 +2585,7 @@ const missTotal=()=>{const c={};S.ev.forEach(e=>{if(e.degree===0){const s=S.stds
 const chOf=id=>{const s=S.stds.find(x=>x.id===id);return s?s.chapter:''};
 
 function head(extra){
- return '<div class="top"><button type="button" class="btn sm ghost" id="ev_back" style="margin-inline-end:8px;min-height:40px">→ رجوع</button><h2>📋 أدلة المعايير</h2>'+(extra||'')+'</div>';
+ return '<div class="top"><h2>📋 أدلة المعايير</h2>'+(extra||'')+'</div>';
 }
 function facBar(){
  const fl=(typeof facs!=='undefined'?facs:[]).filter(f=>f.status!=='archived');
@@ -2669,7 +2669,7 @@ function draw(){
  M.innerHTML=head()+'<div style="padding:0 12px">'+facBar()+tabsBar()+(S.busy?'<div class="card">'+esc(S.busy)+'</div>':(S.tab==='std'?stdTab():(S.tab==='miss'?missTab():planTab())))+
   '<div class="card" style="margin-top:6px"><b style="font-size:13px">استيراد ملف التقييم الذاتي</b><div style="font-size:11.5px;color:#6b7a99;margin-top:4px">يقرأ المعايير وأدلة التطابق ودرجاتها من ملف SAT المرفوع. لا ينسخ أي ملف — تبقى المستندات في درايف.</div><div class="f" style="margin-top:8px"><label>أو الصق رقم ملف درايف (Drive file id)</label><input id="ev_fid" placeholder="1gnerV7-..." style="width:100%"></div><button class="btn sm ghost" id="ev_imp" style="margin-top:8px">استيراد من ملف SAT</button> <span id="ev_msg" style="font-size:12px;color:#6b7a99"></span></div>'+
   '</div>';
- $('#ev_back').onclick=()=>{if(typeof go==='function')go('aud')};
+ const ebk=$('#ev_back');if(ebk)ebk.onclick=()=>{if(typeof go==='function')go('aud')};
  const fs=$('#ev_fac');if(fs)fs.onchange=async()=>{S.fac=fs.value;S.code='';S.open='';S.busy='جارٍ التحميل…';draw();await loadAll();S.busy='';draw()};
  M.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;draw()});
  const ss=$('#ev_std');if(ss)ss.onchange=()=>{S.code=ss.value;draw()};
