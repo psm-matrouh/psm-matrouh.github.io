@@ -1763,20 +1763,23 @@ async function build(m1,m2){
  const ctv=(a,c)=>{const k=a&&a.details?(a.details.cats||a.details.categories):null;return k&&k[c]!==undefined?k[c]:null};
  const sum=fl.map((f,i)=>{const a=A[i];let lo=null,lc=null;CH.forEach(c=>{const v=chv(a,c[0]);if(v!==null&&(lo===null||v<lo)){lo=v;lc=c[0]}});return [f.name_ar,tot[i],...CT.map(c=>ctv(a,c)),lc||'-',lo]});
  const mat=CH.map(c=>{const col=fl.map((f,i)=>chv(A[i],c[0]));return [c[1],...col,avgArr(col,1)]});
+ const haveI=fl.map((f,i)=>i).filter(i=>tot[i]!==null);
+ const meanOf=arr=>{const v=arr.filter(x=>x!==null&&x!==undefined);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null};
+ const sumT=['متوسط المستشفيات ('+haveI.length+' من '+fl.length+' مستشفى)',meanOf(haveI.map(i=>tot[i])),...CT.map(c=>meanOf(haveI.map(i=>ctv(A[i],c)))),'-',null];
  const label=range?('عن الفترة من '+mTxt(ms[0])+' إلى '+mTxt(ms[ms.length-1])):('عن شهر '+mTxt(ms[0]));
  const charts=[
-  {title:'النتيجة الإجمالية للتقييم الذاتي بكل مستشفى',catCol:'A',valCol:'B',valTitle:'الإجمالي %',colors:sum.map(x=>HEXC(x[1]))},
-  {title:'مقارنة المستشفيات حسب المحاور الأربعة',kind:'multi',series:CT.map((c,i)=>({name:c,col:CN(2+i),color:CTC[i]}))},
-  {title:'متوسط كل فصل على مستوى المستشفيات',rows:mat.map(x=>[x[0],x[x.length-1]]),catCol:'A',valCol:'B',valTitle:'المتوسط %',colors:mat.map(x=>HEXC(x[x.length-1])),rh:24}
+  {title:'النتيجة الإجمالية للتقييم الذاتي بكل مستشفى',catCol:'A',valCol:'B',valTitle:'الإجمالي %',nrows:sum.length,colors:sum.map(x=>HEXC(x[1]))},
+  {title:'مقارنة المستشفيات حسب المحاور الأربعة',kind:'multi',nrows:sum.length,series:CT.map((c,i)=>({name:c,col:CN(2+i),color:CTC[i]}))},
+  {title:'متوسط كل فصل على مستوى المستشفيات',rows:mat.map(x=>[x[0],x[x.length-1]]),catCol:'A',valCol:'B',valTitle:'المتوسط %',nrows:mat.length,colors:mat.map(x=>HEXC(x[x.length-1])),rh:24}
  ];
  if(range){
   const tr=ms.map(mm=>[mTxt(mm),...fl.map(f=>{const a=pick(f.id,[mm]);const v=a&&a.details?parseFloat(String(a.details.score)):null;return isNaN(v)?null:v})]);
-  charts.push({title:'تطور النتيجة الإجمالية لكل مستشفى خلال الفترة',kind:'multi',rows:tr,series:fl.map((f,i)=>({name:f.name_ar,col:CN(i+1),color:PAL[i%PAL.length]}))});
+  charts.push({title:'تطور النتيجة الإجمالية لكل مستشفى خلال الفترة',kind:'multi',rows:tr,nrows:tr.length,series:fl.map((f,i)=>({name:f.name_ar,col:CN(i+1),color:PAL[i%PAL.length]}))});
  }
  const o=Object.assign(await tbx('k','التقييم الذاتي بالمستشفيات '+label,'all'),{pretty:true,headerH:40,signers:['مسئول التقييم الذاتي','مدير إدارة سلامة المرضى','مدير مديرية مطروح'],
-  sheetName:'ملخص المستشفيات',header:['المستشفى','الإجمالي %','GSR %','EQR %','MS %','PSFH %','أقل فصل','نسبة أقل فصل %'],rows:sum,
+  sheetName:'ملخص المستشفيات',header:['المستشفى','الإجمالي %','GSR %','EQR %','MS %','PSFH %','أقل فصل','نسبة أقل فصل %'],rows:sum.concat([sumT]),
   detail:{sheetName:'الفصول حسب المستشفى',header:['الفصل',...fl.map(f=>f.name_ar),'متوسط المستشفيات %'],rows:mat},
-  chart:{title:'النتيجة الإجمالية للتقييم الذاتي بكل مستشفى',catCol:'A',valCol:'B',valTitle:'الإجمالي %',colors:sum.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:sum.length+3,height:3600000},
+  chart:{title:'النتيجة الإجمالية للتقييم الذاتي بكل مستشفى',catCol:'A',valCol:'B',valTitle:'الإجمالي %',colors:sum.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:sum.length+4,height:3600000},
   charts:charts});
  return {o:o,name:'sat-all-'+ms[0]+(range?'_'+ms[ms.length-1]:'')+'.xlsx'};
 }
@@ -3064,4 +3067,54 @@ async function fix(file,u8,name){
  }catch(e){return u8}
 }
 window.PEXL={fix:fix};
+})();
+/* ---- تقرير التقييم الذاتي لكل مستشفى (individual SAT report) ----
+   Adds an Excel/PDF button on every SAT record in the audits table. The report
+   shows the hospital's total first, then its 15 chapters, plus a chart of the
+   chapter percentages. Numbers are the ones already stored in the record; the
+   percentage rule is untouched. */
+(function(){
+const CHS=[['PCC','PCC الرعاية المتمركزة حول المريض'],['ACT','ACT الوصول والاستمرارية وانتقال الرعاية'],['ICD','ICD تقديم الرعاية المتكاملة'],['CSS','CSS خدمات الرعاية الحرجة والخاصة'],['DAS','DAS'],['SAS','SAS الجراحة والتخدير والتهدئة'],['MMS','MMS إدارة الدواء والسلامة'],['EFS','EFS'],['IPC','IPC الوقاية من العدوى ومكافحتها'],['OGM','OGM الحوكمة وإدارة المنظمة'],['CAI','CAI تقييم المجتمع وإشراكه'],['WFM','WFM'],['IMT','IMT'],['QPI','QPI تحسين الجودة والأداء'],['ATH','ATH']];
+const HEXC=p=>(p===null||p===undefined)?'999999':p>=80?'1a8f4c':p>=50?'c9a100':'c0392b';
+const ST=p=>p===null||p===undefined?'غير قابل للتطبيق':p>=80?'مطابق':p>=50?'مطابق جزئيا':'غير مطابق';
+const nm=v=>{if(v===null||v===undefined||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v));return isNaN(n)?null:n};
+async function hosp(rec,mode){
+ const f=(typeof facs!=='undefined'?facs:[]).find(x=>x.id===rec.facility_id)||{};
+ const d=rec.details||{};
+ const month=d.month||String(rec.created_at||'').slice(0,7);
+ const tot=nm(d.score);
+ const rows=[['الإجمالي العام (كما في ملف التقييم الذاتي)',tot,ST(tot)]];
+ CHS.forEach(c=>{const v=(d.chapters&&d.chapters[c[0]]!==undefined)?nm(d.chapters[c[0]]):null;rows.push([c[1],v,ST(v)])});
+ const crow=CHS.map(c=>{const v=(d.chapters&&d.chapters[c[0]]!==undefined)?nm(d.chapters[c[0]]):null;return [c[0],v]}).filter(x=>x[1]!==null);
+ const go=async()=>{
+  const o=Object.assign(await tbx('k','التقييم الذاتي - '+(f.name_ar||'')+' عن شهر '+mTxt(month),rec.facility_id),{pretty:true,headerH:40,signers:['مسئول التقييم الذاتي','مدير إدارة سلامة المرضى','مدير مديرية مطروح'],
+   sheetName:'الفصول',header:['الفصل','النسبة %','التقييم'],rows:rows,colW:26,
+   chart:{title:'نسبة كل فصل - '+(f.name_ar||''),rows:crow,catCol:'A',valCol:'B',valTitle:'%',colors:crow.map(x=>HEXC(x[1])),anchorCol:0,anchorRow:rows.length+3,height:3600000}});
+  dlXlsx(XB.build(o),'sat-'+(f.name_ar||'')+'-'+month+'.xlsx');
+ };
+ return mode==='prn'?prnRun(go):go();
+}
+async function decorate(){
+ if(typeof route!=='undefined'&&route!=='aud')return;
+ const main=document.getElementById('main');if(!main)return;
+ const tbl=main.querySelector('table.t');if(!tbl||tbl.dataset.satx)return;
+ tbl.dataset.satx='1';
+ const r=await sb.from('audits').select('id,facility_id,title,details,created_at').order('created_at',{ascending:false}).limit(300);
+ const recs={};(r.data||[]).forEach(x=>{if(x.details&&x.details.source==='excel')recs[x.id]=x});
+ if(!Object.keys(recs).length)return;
+ const hr=tbl.querySelector('thead tr');if(hr){const t=document.createElement('th');t.textContent='تقرير';hr.appendChild(t)}
+ tbl.querySelectorAll('tbody tr[data-id]').forEach(tr=>{
+  const rec=recs[tr.dataset.id];
+  const td=document.createElement('td');
+  if(rec){td.innerHTML='<button class="btn sm ghost" data-satrep="xl" style="margin:0 2px">Excel</button><button class="btn sm ghost" data-satrep="prn" style="margin:0 2px">PDF</button>'}
+  tr.appendChild(td);
+  td.querySelectorAll('[data-satrep]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();ev.preventDefault();hosp(rec,b.dataset.satrep)}});
+ });
+}
+window.SATREP={hosp:hosp};
+const _a=PAGES.aud;
+PAGES.aud=async function(){
+ await _a.apply(this,arguments);
+ try{setTimeout(decorate,400)}catch(e){}
+};
 })();
