@@ -588,7 +588,7 @@ function qfAsk(mo,hosp){
   const e2=v=>String(v==null?'':v).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
   const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="text-align:center;margin-bottom:8px"><img src="ico-oh.png?v=20261206al" alt="" style="width:104px;height:104px;display:inline-block;object-fit:contain"></div><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف الملف نهائيًا. متأكد؟</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
+  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="text-align:center;margin-bottom:8px"><img src="ico-oh.png?v=20261206am" alt="" style="width:104px;height:104px;display:inline-block;object-fit:contain"></div><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف الملف نهائيًا. متأكد؟</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
   document.body.appendChild(d);
   const done=v=>{try{d.remove()}catch(e){};res(v)};
   d.querySelector('#qf_ok').onclick=()=>done(true);
@@ -2201,7 +2201,7 @@ document.addEventListener('click',function(ev){
   bd.style.cssText='position:fixed;inset:0;background:rgba(20,10,10,.65);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
   bd.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:400px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:inherit">'
    +'<div style="background:#c0392b;color:#fff;padding:14px 18px;font-weight:800;font-size:17px">⚠ تحذير: '+(del?'حذف / إزالة':'تعديل وتغيير بيانات')+'</div>'
-   +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222"><div style="text-align:center;margin-bottom:6px"><img src="ico-oh.png?v=20261206al" alt="" style="width:96px;height:96px;object-fit:contain"></div>'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
+   +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222"><div style="text-align:center;margin-bottom:6px"><img src="ico-oh.png?v=20261206am" alt="" style="width:96px;height:96px;object-fit:contain"></div>'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
    +'<div style="display:flex;gap:10px;padding:0 18px 18px"><button type="button" id="psm-w-ok" style="flex:1;padding:12px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:800;font-family:inherit;font-size:15px">'+(del?'نعم، احذف':'نعم، استبدل')+'</button><button type="button" id="psm-w-no" style="flex:1;padding:12px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:800;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
   if(b.id==='t_reset'){const ch=bd.firstChild.children;ch[0].textContent='⚠ تأكيد: تصفير التدوير';ch[1].innerHTML='سيتم تصفير التدوير لهذا القسم وهذه الفئة، فيبدأ السحب القادم من بنك الأسئلة كاملًا.<br>يُمسح فقط سجل الأسئلة المسحوبة سابقًا، ولا تُحذف أي أسئلة ولا اختبارات منشورة.<br>هل تريد المتابعة؟';bd.querySelector('#psm-w-ok').textContent='نعم، صفّر التدوير'}
   document.body.appendChild(bd);
@@ -3271,7 +3271,7 @@ PAGES.aud=async function(){
 
 (function(){
  if(window.PSM_UI)return;
- var V='?v=20261206al';
+ var V='?v=20261206am';
  var ICO={oh:'ico-oh.png'+V,no:'ico-no.png'+V,ok:'ico-ok.png'+V};
  var q=[],cur=null;
  function build(kind){
@@ -3324,7 +3324,7 @@ PAGES.aud=async function(){
   if(shown||(PAGES._pe&&PAGES._pe.picked&&PAGES._pe.keep)){return base.apply(this,arguments)}
   var mn=document.getElementById('main');if(!mn)return base.apply(this,arguments);
   var t=document.createElement('div');
-  mn.innerHTML='<div class="card"><div class="f" style="margin:0"><label>الشهر</label><select id="pe_m0">'+opts()+'</select></div></div>';
+  mn.innerHTML='<div class="card"><div class="f" style="margin:0"><label>الشهر</label><select id="pe_m0">'+opts()+'</select></div><div style="margin-top:12px;font-size:13px;color:#6b7a99">اختار الشهر علشان تظهر البيانات</div></div>';
   var s=document.getElementById('pe_m0'),self=this,args=arguments;
   s.onchange=function(){if(!s.value)return;PAGES._pe={month:s.value,picked:true};base.apply(self,args)};
  };
