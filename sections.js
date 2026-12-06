@@ -1147,7 +1147,7 @@ async function satBoard(){
       <span style="min-width:150px;font-weight:600">${esc(f.name_ar)}</span>
       <span style="min-width:90px;text-align:center;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700;${top1?'background:#e8f6ee;color:#1e8449':'background:#fdecea;color:#922b21'}">${top1?'✔ تم الرفع':'✖ لم يُرفع'}</span>
       <span style="flex:1;min-width:170px;color:#445;font-size:13px">${top1?esc(top1.file_name||top1.title)+' <small style="color:#889">'+new Date(top1.created_at).toLocaleDateString('ar-EG-u-nu-latn')+'</small>':'<span style="color:#889">لا يوجد ملف لهذا الشهر</span>'}</span>
-      <span style="display:flex;gap:6px;align-items:center">${top1&&canDlPlan()?`<button class="dlb" data-f="${top1.id}">تحميل</button>`:''}${mine.length>1?`<button class="btn sm ghost sb_more" data-m="${m}" data-f="${f.id}">نسخ أقدم (${mine.length-1})</button>`:''}</span>
+      <span style="display:flex;gap:6px;align-items:center">${top1&&canDlPlan()?`<button class="dlb" data-f="${top1.id}">تحميل</button><button class="dlx" data-x="${top1.id}" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>`:''}${mine.length>1?`<button class="btn sm ghost sb_more" data-m="${m}" data-f="${f.id}">نسخ أقدم (${mine.length-1})</button>`:''}</span>
      </div>`;
      if(mine.length>1&&st.open['v'+m+f.id]){
       mine.slice(1).forEach(old=>{
@@ -1166,6 +1166,7 @@ async function satBoard(){
   bd.querySelectorAll('.sb_mh').forEach(h=>h.onclick=()=>{const m=h.dataset.m;st.open[m]=st.open[m]===false;draw()});
   bd.querySelectorAll('.sb_more').forEach(b=>b.onclick=()=>{const k2='v'+b.dataset.m+b.dataset.f;st.open[k2]=!st.open[k2];draw()});
   bd.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=all.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
+  bd.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async e=>{e.preventDefault();if(await qfDel(b.dataset.x))draw()});
   const pv=pg.querySelector('.sb_prev'),nx=pg.querySelector('.sb_next');
   if(pv)pv.onclick=()=>{if(st.pg>0){st.pg--;draw()}};
   if(nx)nx.onclick=()=>{if(st.pg<pages-1){st.pg++;draw()}};
@@ -3140,7 +3141,7 @@ async function peBoard(){
       <span style="min-width:150px;font-weight:600">${esc(f.name_ar)}</span>
       <span style="min-width:90px;text-align:center;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700;${top1?'background:#e8f6ee;color:#1e8449':'background:#fdecea;color:#922b21'}">${top1?'✔ تم الرفع':'✖ لم يُرفع'}</span>
       <span style="flex:1;min-width:170px;color:#445;font-size:13px">${top1?esc(top1.file_name||top1.title)+' <small style="color:#889">'+new Date(top1.created_at).toLocaleDateString('ar-EG-u-nu-latn')+'</small>':'<span style="color:#889">لا يوجد ملف لهذا الشهر</span>'}</span>
-      <span style="display:flex;gap:6px;align-items:center">${top1&&canDl()?`<button class="dlb" data-f="${top1.id}">تحميل</button>`:''}${mine.length>1?`<button class="btn sm ghost pb_more" data-m="${m}" data-f="${f.id}">نسخ أقدم (${mine.length-1})</button>`:''}</span>
+      <span style="display:flex;gap:6px;align-items:center">${top1&&canDl()?`<button class="dlb" data-f="${top1.id}">تحميل</button>`:''}${top1&&typeof canDlPlan==='function'&&canDlPlan()?`<button class="dlx" data-x="${top1.id}" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>`:''}${mine.length>1?`<button class="btn sm ghost pb_more" data-m="${m}" data-f="${f.id}">نسخ أقدم (${mine.length-1})</button>`:''}</span>
      </div>`;
      if(mine.length>1&&st.open['v'+m+f.id]){
       mine.slice(1).forEach(o=>{
@@ -3159,6 +3160,7 @@ async function peBoard(){
   bd.querySelectorAll('.pb_mh').forEach(h=>h.onclick=()=>{const m=h.dataset.m;st.open[m]=st.open[m]===false;draw()});
   bd.querySelectorAll('.pb_more').forEach(b=>b.onclick=e=>{e.preventDefault();const key='v'+b.dataset.m+b.dataset.f;st.open[key]=!st.open[key];draw()});
   bd.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=all.find(x=>x.id===b.dataset.f);if(f&&typeof dl==='function')await dl(f)});
+  bd.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async e=>{e.preventDefault();if(await qfDel(b.dataset.x))draw()});
   pg.querySelectorAll('button[data-pg]').forEach(b=>b.onclick=()=>{st.pg=Math.max(0,Math.min(pages-1,st.pg+ +b.dataset.pg));draw()});
  };
  fs.onchange=()=>{st.fac=fs.value;st.pg=0;draw()};
