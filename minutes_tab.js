@@ -257,13 +257,45 @@
     setTimeout(function(){decorate()},30);
   }
 
+
+  /* علامة على سطر اللجنة في صفحة التقييم: فيه طلب استبدال بانتظار الموافقة */
+  async function rowBadges(){
+    try{
+      var m=document.getElementById('main');if(!m)return;
+      var mm=m.querySelector('#cs_m');if(!mm)return;
+      var month=mm.value||'';if(!month)return;
+      if(!MFAC)return;
+      var q=await sb.from('qfiles').select('id,details,status').eq('facility_id',MFAC).eq('category','minutes').eq('status','pending');
+      var rows=q&&q.data?q.data:[];
+      var tables=m.querySelectorAll('table.t');
+      for(var i=0;i<tables.length;i++){
+        var tb=tables[i].querySelector('tbody');if(!tb)continue;
+        var trs=tb.querySelectorAll('tr');
+        if(trs.length!==COMMS.length)continue;
+        var head=tables[i].querySelector('thead');
+        if(!head||head.textContent.indexOf('المحضر')<0)continue;
+        Array.prototype.forEach.call(trs,function(tr,idx){
+          var old=tr.querySelector('.rqbadge');if(old)old.remove();
+          var hit=rows.filter(function(r){var d=r.details||{};return d.month===month&&d.committee===COMMS[idx][0]});
+          if(!hit.length)return;
+          var cell=tr.lastElementChild;if(!cell)return;
+          var b=document.createElement('span');
+          b.className='rqbadge';
+          b.textContent='طلب استبدال بانتظار الموافقة';
+          b.style.cssText='display:inline-block;margin-inline-start:6px;background:#fdf3e3;color:#8a6100;border:1px solid #f0d58c;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800';
+          cell.appendChild(b);
+        });
+      }
+    }catch(e){}
+  }
+
   var t=null;
   function schedule(){
     if(ALLOW!==true||BUSY)return;
     clearTimeout(t);
     t=setTimeout(function(){
       BUSY=true;
-      try{decorate();addRowButtons();loadPending().then(pendingBadge)}catch(e){}
+      try{decorate();addRowButtons();loadPending().then(pendingBadge);rowBadges()}catch(e){}
       BUSY=false;
     },80);
   }
