@@ -114,7 +114,7 @@
     schedule();
   }
   var tries=0;
-  function retry(){ if(tries<8) setTimeout(gate,1200); else ALLOW=false; }
+  function retry(){ if(tries<40) setTimeout(gate,1500); else ALLOW=false; }
   function gate(){
     tries++;
     try{
