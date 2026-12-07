@@ -4,7 +4,7 @@
 (function(){
   var COMMS=[['patient_safety','لجنة سلامة المرضى'],['drug','لجنة مجلس الدواء'],['mortality','لجنة المراضة والوفيات'],['records','لجنة السجلات الطبية'],['infection','لجنة مكافحة العدوى'],['ohs','لجنة السلامة والصحة المهنية'],['pcc','لجنة الرعاية المتمركزة للمريض']];
   var CNAME={};COMMS.forEach(function(c){CNAME[c[0]]=c[1]});
-  var TAB='eval',COM='patient_safety',MFAC=null,BUSY=false,ALLOW=null;
+  var TAB='eval',COM='patient_safety',MFAC=null,MPICK=false,BUSY=false,ALLOW=null;
   function esc(v){return String(v==null?'':v).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]})}
 
   function isCS(m){return !!(m.querySelector('#cs_prn')||m.querySelector('#cs_exp')||m.querySelector('#cs_m'))}
@@ -24,9 +24,10 @@
     }
     var fsel=m.querySelector('#cs_f');
     var hq=!!fsel;
-    if(fsel&&fsel.value&&fsel.value!=='all')MFAC=fsel.value;
-    if(!MFAC){
-      if(fsel){var o=fsel.querySelector('option[value]:not([value=""])');MFAC=o?o.value:null}
+    if(fsel&&!fsel.getAttribute('data-mfollow')){fsel.setAttribute('data-mfollow','1');fsel.addEventListener('change',function(){MPICK=false;setTimeout(decorate,60)})}
+    if(!MPICK&&fsel&&fsel.value&&fsel.value!=='all')MFAC=fsel.value;
+    if(!MFAC||MFAC==='all'){
+      if(fsel){var o=fsel.querySelector('option[value]:not([value=""]):not([value="all"])');MFAC=o?o.value:null}
     }
     var btnE=bar.querySelector('[data-mtab="eval"]'),btnM=bar.querySelector('[data-mtab="mins"]');
     var ON='background:linear-gradient(180deg,#2f6fd6,#1b4fa3);color:#fff;box-shadow:0 3px 0 #0f3270,0 6px 14px #0f32703a;border:0';
@@ -69,7 +70,7 @@
         '</div>'+
         (MFAC?'<iframe id="minsf" src="'+esc(src)+'" style="width:100%;height:calc(100vh - 300px);min-height:660px;border:0;display:block" title="محاضر الاجتماعات"></iframe>'
              :'<div style="padding:18px;font-weight:700;color:#a52525">اختر المستشفى أولاً لعرض محاضر لجانه.</div>');
-      var mf=wrap.querySelector('#cs_mfac');if(mf)mf.onchange=function(e){MFAC=e.target.value;decorate()};
+      var mf=wrap.querySelector('#cs_mfac');if(mf)mf.onchange=function(e){MFAC=e.target.value;MPICK=true;decorate()};
       var mc=wrap.querySelector('#cs_mcom');if(mc)mc.onchange=function(e){COM=e.target.value;decorate()};
     }
   }
