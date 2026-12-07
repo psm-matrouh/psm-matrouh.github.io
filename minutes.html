@@ -109,6 +109,9 @@ body{min-width:0}
 .toast{position:fixed;bottom:18px;left:18px;background:#0f3270;color:#fff;padding:11px 16px;border-radius:12px;font-weight:700;font-size:13px;box-shadow:0 10px 24px #0f327055;z-index:9999}
 .toast.err{background:#a52525}
 #app{min-height:100vh}
+body.embed{min-width:0}
+body.embed .main{padding:14px 16px 40px}
+body.embed .top h2{font-size:19px}
 </style>
 </head>
 <body>
@@ -127,6 +130,9 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const ST={view:'list',committee:'patient_safety',id:null,rows:[],files:{},roster:[],data:null};
 let me=null,isAdmin=false,fid=null,fac=null,facs=[];
+const QS=new URLSearchParams(location.search);
+const EMBED=QS.get('embed')==='1';
+if(EMBED)document.body.classList.add('embed');
 
 function toast(m,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
 function dayAr(s){if(!s)return '';const d=new Date(s+'T00:00:00');return isNaN(d)?'':DAYS[d.getDay()]}
@@ -148,10 +154,20 @@ async function boot(){
   me=p||{};isAdmin=['master_admin','super_admin'].includes(me.role);
   const {data:fs}=await sb.from('facilities').select('*').order('name_ar');
   facs=fs||[];
-  fid=isAdmin?(sessionStorage.getItem('mins_fac')||(facs[0]&&facs[0].id)):me.facility_id;
+  const qfac=QS.get('fac');
+  fid=isAdmin?((qfac||sessionStorage.getItem('mins_fac')||(facs[0]&&facs[0].id))):me.facility_id;
+  if(!isAdmin&&qfac&&qfac!==me.facility_id)fid=me.facility_id;
   fac=facs.find(f=>f.id===fid)||null;
+  const qcom=QS.get('committee');
+  if(EMBED&&qcom&&CNAME[qcom])ST.committee=qcom;
+  if(isAdmin&&!EMBED&&fid)sessionStorage.setItem('mins_fac',fid);
   if(!fid){$('#app').innerHTML='<div class="empty" style="margin:40px auto;max-width:560px">حسابك غير مرتبط بمستشفى. راجع إدارة النظام.</div>';return}
   shell();loadList();
+  window.addEventListener('message',async e=>{const d=e.data||{};if(!d||d.type!=='mins-sel')return;
+    if(d.fac&&d.fac!==fid){fid=d.fac;fac=facs.find(x=>x.id===fid)||null}
+    if(d.committee&&CNAME[d.committee])ST.committee=d.committee;
+    await loadList();
+  });
 }
 
 
@@ -201,6 +217,7 @@ async function loadSiteNav(){
 }
 
 function shell(){
+  if(EMBED){$('#app').innerHTML='<main class="main" id="main"></main>';return}
   $('#app').innerHTML=`<div class="app">
   <aside class="side">
     <div class="brand"><img src="${esc(fac&&fac.logo_url||'logo.jpg')}" alt=""><b>إدارة سلامة المرضى<span>${esc(fac?fac.name_ar:'')}</span></b></div>
@@ -214,7 +231,9 @@ function shell(){
 /* ---------- list ---------- */
 async function loadList(){
   ST.view='list';
-  const {data,error}=await sb.from('committee_meetings').select('*').eq('facility_id',fid).order('meeting_date',{ascending:false});
+  let q=sb.from('committee_meetings').select('*').eq('facility_id',fid);
+  if(EMBED)q=q.eq('committee',ST.committee);
+  const {data,error}=await q.order('meeting_date',{ascending:false});
   if(error){$('#main').innerHTML='<div class="empty">تعذر التحميل: '+esc(error.message)+'</div>';return}
   ST.rows=data||[];
   const ids=ST.rows.map(r=>r.id);ST.files={};
@@ -223,14 +242,14 @@ async function loadList(){
 }
 
 function renderList(){
-  const admSel=isAdmin?`<div class="f" style="min-width:260px"><label>المستشفى</label><select class="mini2" id="facsel">${facs.map(f=>`<option value="${f.id}" ${f.id===fid?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:'';
+  const admSel=(isAdmin&&!EMBED)?`<div class="f" style="min-width:260px"><label>المستشفى</label><select class="mini2" id="facsel">${facs.map(f=>`<option value="${f.id}" ${f.id===fid?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:'';
   const groups=COMMS.map(([k,n])=>{
     const rows=ST.rows.filter(r=>r.committee===k).sort((a,b)=>(b.meeting_date||'').localeCompare(a.meeting_date||'')||(b.meeting_no||0)-(a.meeting_no||0));
     if(!rows.length)return '';
     return `<div class="grp"><div class="gh"><b>${esc(n)}</b><span class="c">${rows.length} محضر</span></div>${rows.map(mrow).join('')}</div>`;
   }).filter(Boolean).join('');
   const empty=ST.rows.length?'':`<div class="empty">لا يوجد محضر مسجل بعد لهذا المستشفى.<br><span style="font-size:12px">ابدأ بمحضر جديد من الزر فوق.</span></div>`;
-  $('#main').innerHTML=`<div class="top"><h2>تسجيل محاضر الاجتماع<small>المحاضر مرتبة باللجنة، والأحدث أولاً داخل كل لجنة</small></h2>
+  $('#main').innerHTML=`<div class="top"><h2>تسجيل محاضر الاجتماع<small>${EMBED?esc(CNAME[ST.committee]||''):'المحاضر مرتبة باللجنة، والأحدث أولاً داخل كل لجنة'}</small></h2>
     <button class="btn ghost" id="quickbtn">⬆ رفع محضر جاهز</button>
     <button class="btn" id="newbtn">＋ محضر جديد</button></div>
    <div class="notebar"><span class="lock">قاعدة</span><div>المحضر سجل واحد لكل لجنة لكل اجتماع. رفع المحضر الموقع من هنا هو ما يُكمل تسجيل اللجنة، والتنزيل متاح هنا وفي صفحة تقييم اللجان.</div></div>
@@ -350,7 +369,7 @@ function renderEntry(){
   <div class="card"><h3><span class="num">١</span> بيانات الاجتماع</h3>
     <div class="sub">المستشفى جاي من حسابك — وباقي الحقول بنفس ترتيب المحضر المطبوع.</div>
     <div class="picker">
-      <div class="f"><label>اللجنة</label><select class="mini2" id="f_committee">${COMMS.map(([k,n])=>`<option value="${k}" ${k===ST.committee?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="f"><label>اللجنة</label>${EMBED?`<div class="inp locked" id="f_committee_ro">${esc(CNAME[ST.committee])}</div>`:`<select class="mini2" id="f_committee">${COMMS.map(([k,n])=>`<option value="${k}" ${k===ST.committee?'selected':''}>${esc(n)}</option>`).join('')}</select>`}</div>
       <div class="f"><label>المستشفى <span class="hint">(من حسابك — يظهر في الهيدر بشعاره)</span></label><div class="inp locked">🔒 ${esc(fac?fac.name_ar:'')}</div></div>
       <div class="f"><label>الشهر</label><div class="inp locked" id="f_month">${esc(monthAr(d.meeting_date))}</div></div>
     </div><div class="divider"></div>
