@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تسجيل محاضر الاجتماع</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1b4fa3;--blue2:#2f6fd6;--navy:#0f3270;--gold:#d9a521;--gold2:#f3cf6a;--bg:#f3f7fd;--ink:#16294d;--mut:#6b7a99;--ok:#1f9d63;--warn:#e0a100;--bad:#d64545}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+body{font-family:'Cairo',system-ui,Tahoma,sans-serif;color:var(--ink);font-size:14.5px;min-width:1400px}
+.app{display:flex;min-height:100%}
+.side{width:250px;flex:0 0 250px;padding-bottom:26px;background:linear-gradient(180deg,var(--navy),var(--blue));color:#fff;display:flex;flex-direction:column;padding-bottom:14px}
+.side .brand{display:flex;align-items:center;gap:10px;padding:16px 14px;border-bottom:1px solid #ffffff22}
+.side .brand img{width:62px;height:62px;border-radius:50%;border:3px solid var(--gold2);background:#fff;object-fit:contain;padding:2px}
+.side .brand b{font-size:14px;line-height:1.35;font-weight:700}
+.side .brand span{display:block;font-size:11.5px;color:#cfe0ff;font-weight:600;margin-top:2px}
+.side nav{flex:1;padding:10px}
+.side nav a{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:12px;color:#e6efff;font-weight:600;font-size:13.5px;margin-bottom:2px}
+.side nav a i{font-style:normal;width:20px;text-align:center;font-size:14px}
+.side nav a.on{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#3a2a00;box-shadow:0 4px 12px #0003}
+.side .who{padding:12px 14px;border-top:1px solid #ffffff22;font-size:12px;color:#dbe8ff;line-height:1.5}
+.side .who b{color:#fff;font-size:13px}
+.main{flex:1;padding:18px 22px 90px;position:relative}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top h2{font-size:22px;font-weight:800;color:var(--navy);flex:1;line-height:1.3}
+.top h2 small{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-top:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:10px 16px;font-weight:700;font-size:13.5px;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;box-shadow:0 4px 0 var(--navy),0 8px 16px #0f32703a}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3a2a00;box-shadow:0 4px 0 #a97c0c,0 8px 16px #a97c0c33}
+.btn.ghost{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 2px #d5e0f2}
+.strip{display:flex;align-items:center;gap:10px;background:#fff8e4;border:1px solid #f0dca4;color:#6b4d00;border-radius:14px;padding:10px 14px;font-size:12.5px;font-weight:600;margin-bottom:16px}
+.strip .lock{background:#fff;border:1px solid #e6cf90;border-radius:8px;padding:2px 8px;font-size:11px;color:#8a6a12}
+.card{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 6px 22px #0f327014,0 0 0 1px #e4ecf8;margin-bottom:16px}
+.card h3{font-size:16px;font-weight:800;color:var(--navy);display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.card h3 .num{width:24px;height:24px;border-radius:8px;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;font-size:12.5px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.card .sub{font-size:12px;color:var(--mut);font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{background:#eaf2ff;color:#1b4fa3;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:700}
+.tag.auto{background:#e9f7ef;color:#12734a}
+.tag.lock{background:#f1f3f8;color:#5a6b8c}
+.tag.warn{background:#fdf3e3;color:#8a5a00}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 14px}
+.f label{display:block;font-size:12px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.f label .hint{font-weight:600;color:var(--mut);font-size:11px}
+.inp{width:100%;padding:9px 12px;border:2px solid #d5e0f2;border-radius:11px;background:#fff;font-weight:600;font-size:13.5px;color:var(--ink);display:flex;align-items:center;gap:8px;min-height:40px}
+.inp.sel::after{content:'▾';margin-inline-start:auto;color:var(--mut)}
+.inp.locked{background:#f6f8fc;color:#4a5a78;border-style:dashed}
+.inp.auto{background:#f4fbf7;border-color:#cfe9db}
+.inp .v{color:var(--mut);font-weight:600}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+th{background:#eef3fb;color:var(--navy);font-weight:700;font-size:12px;padding:8px 10px;text-align:right;border-bottom:2px solid #dbe6f7}
+td{padding:6px 10px;border-bottom:1px solid #edf1f8;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.c,th.c{text-align:center}
+.chk{width:22px;height:22px;border-radius:7px;border:2px solid #c9d6ea;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800;background:#fff}
+.chk.on{background:linear-gradient(180deg,#35b57f,#1f9d63);border-color:#1f9d63;box-shadow:0 2px 6px #1f9d6340}
+.pill{border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;display:inline-block}
+.pill.ok{background:#e9f7ef;color:#12734a}
+.pill.no{background:#fdeeee;color:#a52525}
+.pill.gold{background:#fff6df;color:#8a5a00}
+.seg{display:inline-flex;border:2px solid #d5e0f2;border-radius:10px;overflow:hidden;background:#fff}
+.seg span{padding:5px 14px;font-size:12px;font-weight:700;color:#7b8aa6}
+.seg span.on-yes{background:linear-gradient(180deg,#35b57f,#1f9d63);color:#fff}
+.seg span.on-no{background:linear-gradient(180deg,#e46464,#d64545);color:#fff}
+.statusbox{background:#fdf8ec;border:1px solid #f0e0b8;border-radius:12px;padding:14px}
+.stxt{font-size:12px;color:#7a6320;font-weight:600;margin-top:8px;line-height:1.6}
+.upload{flex:1;border:2px dashed #b9cfee;background:#f7faff;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center}
+.upload .up-ic{width:38px;height:38px;border-radius:50%;background:#e8f0fe;color:#1b4fa3;display:flex;align-items:center;justify-content:center;font-size:18px}
+.upload b{font-size:13.5px;color:var(--navy)}
+.upload span{font-size:11.5px;color:var(--mut);font-weight:600}
+.btn.sm{padding:7px 14px;font-size:12.5px;box-shadow:none}
+.stat{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 14px #0f327012,0 0 0 1px #e6eefa;flex:1}
+.stat b{display:block;font-size:20px;font-weight:800;color:var(--navy);line-height:1.2}
+.stat span{font-size:11.5px;font-weight:700;color:var(--mut)}
+.stat.g b{color:#12734a}
+.stat.b b{color:#1b4fa3}
+.stat.y b{color:#8a5a00}
+.stat.r b{color:#a52525}
+.picker{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px;background:#f7faff;border:1px solid #e2ebfa;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.divider{height:1px;background:#e8eef8;margin:0 0 14px}
+.mini{width:100%;padding:7px 10px;border:2px solid #e3eaf6;border-radius:9px;font-size:12.5px;font-weight:600;color:#3c4d6b;background:#fff}
+.mini.off{background:#f7f8fb;color:#98a4bb;border-color:#eef1f7}
+.rowx{display:flex;align-items:center;gap:8px}
+.addrow{display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:var(--blue);font-weight:700;font-size:12.5px;background:#eef4ff;border:1px dashed #b9cfee;border-radius:10px;padding:7px 12px}
+.counter{display:flex;align-items:center;gap:10px;background:#f5faf7;border:1px solid #d8ecdf;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:700;color:#14664a;margin-bottom:12px}
+.bar{position:absolute;left:0;right:0;bottom:0;background:#fffffff2;border-top:1px solid #e2eaf7;padding:12px 22px;display:flex;align-items:center;gap:12px;backdrop-filter:blur(6px)}
+.bar .note{font-size:12px;color:var(--mut);font-weight:600;margin-inline-start:auto}
+.badge-demo{background:#fff3d6;color:#7a5300;border:1px solid #edd9a3;border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700}
+</style>
+<style>
+body{min-width:0}
+@media(max-width:1200px){.grid{grid-template-columns:repeat(2,1fr)}.picker{grid-template-columns:1fr}}
+.side nav a{cursor:pointer}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #edf1f8;font-size:13px;flex-wrap:wrap}
+.mrow:last-child{border-bottom:0}
+.mrow .d{font-weight:700;color:var(--navy);min-width:96px}
+.mrow .g{flex:1;color:#3c4d6b;font-weight:600}
+.mrow .acts{display:flex;gap:6px;flex-wrap:wrap}
+.grp{background:#fff;border-radius:16px;box-shadow:0 6px 22px #0f327014,0 0 0 1px #e4ecf8;margin-bottom:14px;overflow:hidden}
+.grp .gh{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(90deg,#f4f8ff,#fff);border-bottom:1px solid #e8eef8}
+.grp .gh b{font-size:15px;color:var(--navy);font-weight:800}
+.grp .gh .c{margin-inline-start:auto;font-size:11.5px;font-weight:700;color:var(--mut)}
+.empty{background:#fff;border-radius:16px;padding:26px;text-align:center;color:var(--mut);font-weight:600;box-shadow:0 6px 22px #0f327014,0 0 0 1px #e4ecf8}
+.notebar{display:flex;gap:10px;align-items:flex-start;background:#fdf8ec;border:1px solid #f0e0b8;border-radius:14px;padding:11px 14px;font-size:12.5px;font-weight:600;color:#6b4d00;margin-bottom:14px;line-height:1.6}
+.mini2{width:100%;padding:6px 9px;border:2px solid #e3eaf6;border-radius:9px;font-size:12.5px;font-weight:600;color:#3c4d6b;background:#fff}
+.mini2:focus{outline:none;border-color:#b9cfee;background:#f9fbff}
+.del{color:#a52525;background:#fdeeee;border:0;border-radius:8px;padding:4px 8px;font-weight:700;font-size:11.5px;cursor:pointer}
+.chk{cursor:pointer;user-select:none}
+.toast{position:fixed;bottom:18px;left:18px;background:#0f3270;color:#fff;padding:11px 16px;border-radius:12px;font-weight:700;font-size:13px;box-shadow:0 10px 24px #0f327055;z-index:9999}
+.toast.err{background:#a52525}
+#app{min-height:100vh}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============ تسجيل محاضر الاجتماع — GAHAR quality system ============ */
+const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
+const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true}});
+const DRIVE_URL='https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec';
+const COMMS=[['patient_safety','لجنة سلامة المرضى'],['drug','لجنة مجلس الدواء'],['mortality','لجنة المراضة والوفيات'],['records','لجنة السجلات الطبية'],['infection','لجنة مكافحة العدوى'],['ohs','لجنة السلامة والصحة المهنية'],['pcc','لجنة الرعاية المتمركزة للمريض']];
+const CNAME=Object.fromEntries(COMMS);
+const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const ST={view:'list',committee:'patient_safety',id:null,rows:[],files:{},roster:[],data:null};
+let me=null,isAdmin=false,fid=null,fac=null,facs=[];
+
+function toast(m,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+function dayAr(s){if(!s)return '';const d=new Date(s+'T00:00:00');return isNaN(d)?'':DAYS[d.getDay()]}
+function fmtDate(s){if(!s)return '';const p=String(s).slice(0,10).split('-');return p.length===3?p[2]+' / '+p[1]+' / '+p[0]:s}
+function today(){const d=new Date();return d.toISOString().slice(0,10)}
+function hhmm(v){return v?String(v).slice(0,5):''}
+function statusPill(s){return s==='approved'?'<span class="pill ok">معتمد ✓</span>':s==='registered'?'<span class="pill gold">متسجل — غير معتمد</span>':'<span class="pill" style="background:#f1f3f8;color:#5a6b8c">مسودة</span>'}
+
+/* ---------- boot ---------- */
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){$('#app').innerHTML='<div class="empty" style="margin:40px auto;max-width:520px">انتهت الجلسة. <a href="quality.html">ادخل من جديد</a></div>';return}
+  const {data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+  me=p||{};isAdmin=['master_admin','super_admin'].includes(me.role);
+  const {data:fs}=await sb.from('facilities').select('*').order('name_ar');
+  facs=fs||[];
+  fid=isAdmin?(sessionStorage.getItem('mins_fac')||(facs[0]&&facs[0].id)):me.facility_id;
+  fac=facs.find(f=>f.id===fid)||null;
+  if(!fid){$('#app').innerHTML='<div class="empty" style="margin:40px auto;max-width:560px">حسابك غير مرتبط بمستشفى. راجع إدارة النظام.</div>';return}
+  shell();loadList();
+}
+
+function shell(){
+  $('#app').innerHTML=`<div class="app">
+  <aside class="side">
+    <div class="brand"><img src="${esc(fac&&fac.logo_url||'logo.jpg')}" alt=""><b>إدارة سلامة المرضى<span>${esc(fac?fac.name_ar:'')}</span></b></div>
+    <nav>
+      <a href="quality.html"><i>🏠</i> الرئيسية</a>
+      <a href="quality.html"><i>🗂️</i> اللجان</a>
+      <a class="on"><i>📝</i> تسجيل محاضر الاجتماع</a>
+    </nav>
+    <div class="who"><b>${esc(me.full_name||'')}</b><br>${esc(me.role==='patient_safety_officer'?'مسئول سلامة المرضى':me.role==='super_admin'?'مدير عام':me.role==='master_admin'?'مدير النظام':'')}${fac?' — '+esc(fac.name_ar):''}</div>
+  </aside>
+  <main class="main" id="main"></main></div>`;
+}
+
+/* ---------- list ---------- */
+async function loadList(){
+  ST.view='list';
+  const {data,error}=await sb.from('committee_meetings').select('*').eq('facility_id',fid).order('meeting_date',{ascending:false});
+  if(error){$('#main').innerHTML='<div class="empty">تعذر التحميل: '+esc(error.message)+'</div>';return}
+  ST.rows=data||[];
+  const ids=ST.rows.map(r=>r.id);ST.files={};
+  if(ids.length){const {data:fq}=await sb.from('qfiles').select('*').eq('link_table','committee_meetings').in('link_id',ids).order('created_at',{ascending:false});(fq||[]).forEach(x=>{(ST.files[x.link_id]=ST.files[x.link_id]||[]).push(x)})}
+  renderList();
+}
+
+function renderList(){
+  const admSel=isAdmin?`<div class="f" style="min-width:260px"><label>المستشفى</label><select class="mini2" id="facsel">${facs.map(f=>`<option value="${f.id}" ${f.id===fid?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:'';
+  const groups=COMMS.map(([k,n])=>{
+    const rows=ST.rows.filter(r=>r.committee===k).sort((a,b)=>(b.meeting_date||'').localeCompare(a.meeting_date||'')||(b.meeting_no||0)-(a.meeting_no||0));
+    if(!rows.length)return '';
+    return `<div class="grp"><div class="gh"><b>${esc(n)}</b><span class="c">${rows.length} محضر</span></div>${rows.map(mrow).join('')}</div>`;
+  }).filter(Boolean).join('');
+  const empty=ST.rows.length?'':`<div class="empty">لا يوجد محضر مسجل بعد لهذا المستشفى.<br><span style="font-size:12px">ابدأ بمحضر جديد من الزر فوق.</span></div>`;
+  $('#main').innerHTML=`<div class="top"><h2>تسجيل محاضر الاجتماع<small>المحاضر مرتبة باللجنة، والأحدث أولاً داخل كل لجنة</small></h2>
+    <button class="btn ghost" id="quickbtn">⬆ رفع محضر جاهز</button>
+    <button class="btn" id="newbtn">＋ محضر جديد</button></div>
+   <div class="notebar"><span class="lock">قاعدة</span><div>المحضر سجل واحد لكل لجنة لكل اجتماع. رفع المحضر الموقع من هنا هو ما يُكمل تسجيل اللجنة، والتنزيل متاح هنا وفي صفحة تقييم اللجان.</div></div>
+   ${admSel?`<div class="card" style="display:flex;gap:14px;align-items:end;flex-wrap:wrap">${admSel}</div>`:''}
+   ${groups||empty}`;
+  const b=$('#newbtn');if(b)b.onclick=()=>openNew();
+  const q=$('#quickbtn');if(q)q.onclick=openQuick;
+  const fs=$('#facsel');if(fs)fs.onchange=()=>{fid=fs.value;sessionStorage.setItem('mins_fac',fid);fac=facs.find(f=>f.id===fid)||null;shell();loadList()};
+}
+
+function mrow(m){
+  const f=ST.files[m.id]||[];
+  const scan=f.length?`<button class="btn sm ghost" data-scan="${m.id}">تحميل النسخة الموقعة</button>`:'';
+  return `<div class="mrow"><span class="d">${fmtDate(m.meeting_date)}</span>
+    <span class="g">اجتماع رقم ${esc(m.meeting_no)}${m.place?' — '+esc(m.place):''}${m.start_time?' — '+esc(hhmm(m.start_time)):''}</span>
+    ${statusPill(m.status)}
+    <span class="acts">
+      <button class="btn sm ghost" data-open="${m.id}">فتح</button>
+      <button class="btn sm ghost" data-pdf="${m.id}">PDF</button>
+      <button class="btn sm ghost" data-word="${m.id}">Word</button>
+      ${m.status!=='approved'?`<button class="btn sm gold" data-up="${m.id}">رفع المحضر الموقع</button>`:(isAdmin?scan:'<span class="pill ok">✔ تم رفع المحضر</span>')}
+    </span></div>`;
+}
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.open)return openMeeting(t.dataset.open);
+  if(t.dataset.up)return openMeeting(t.dataset.up,true);
+  if(t.dataset.pdf)return printMeeting(t.dataset.pdf);
+  if(t.dataset.word)return wordMeeting(t.dataset.word);
+  if(t.dataset.scan)return downloadScan(t.dataset.scan);
+});
+
+/* ---------- entry ---------- */
+async function openNew(committee){
+  ST.committee=committee||ST.committee;ST.id=null;ST.view='entry';
+  const {data}=await sb.from('committee_meetings').select('meeting_no,meeting_date').eq('facility_id',fid).eq('committee',ST.committee).order('meeting_no',{ascending:false}).limit(1);
+  const last=data&&data[0];
+  ST.data={facility_id:fid,committee:ST.committee,meeting_no:last?(last.meeting_no||0)+1:1,meeting_date:today(),start_time:'',end_time:'',place:'قاعة الاجتماعات',coordinator:(me&&me.full_name)||'',approval:'',status:'draft',next_meeting_no:(last?(last.meeting_no||0)+1:1)+1,next_meeting_place:'قاعة الاجتماعات',next_meeting_date:'',next_meeting_time:''};
+  await deps(true);renderEntry();
+}
+async function openMeeting(id,up){
+  const {data:m,error}=await sb.from('committee_meetings').select('*').eq('id',id).maybeSingle();
+  if(error||!m)return toast('تعذر فتح المحضر',1);
+  ST.id=id;ST.data=m;ST.committee=m.committee;ST.view='entry';
+  await deps(false);renderEntry();
+  if(up){const el=$('#upfile');if(el)el.click()}
+}
+async function deps(isNew){
+  const c=ST.committee;
+  const {data:ro}=await sb.from('committee_members').select('*').eq('facility_id',fid).eq('committee',c).eq('is_active',true).order('member_order');
+  ST.roster=ro||[];
+  if(isNew){
+    const {data:prev}=await sb.from('committee_meetings').select('*').eq('facility_id',fid).eq('committee',c).order('meeting_no',{ascending:false}).limit(1);
+    const pm=prev&&prev[0];
+    ST.prev=pm||null;
+    if(pm){
+      const {data:recs}=await sb.from('meeting_recommendations').select('*').eq('meeting_id',pm.id).order('sort_order');
+      ST.fol=(recs||[]).map(r=>({topic:r.topic,owner:r.owner,done:null,obstacles:''}));
+      ST.prevDate=pm.meeting_date;ST.prevNo=pm.meeting_no;
+    }else{ST.fol=[];ST.prev=null}
+    ST.att=ST.roster.map(r=>({member_id:r.id,full_name:r.full_name,job_title:r.job_title,present:true}));
+    ST.ag=[1,2,3,4,5].map(()=>({topic:'',item_time:'',owner:''}));
+    ST.rec=[1,2,3,4,5].map(()=>({topic:'',action:'',owner:'',duration:''}));
+    if(ST.data.next_meeting_date===''){const d=new Date();d.setMonth(d.getMonth()+1);ST.data.next_meeting_date=d.toISOString().slice(0,10)}
+  }else{
+    const [a,f,g,r]=await Promise.all([
+      sb.from('meeting_attendees').select('*').eq('meeting_id',ST.id).order('sort_order'),
+      sb.from('meeting_followups').select('*').eq('meeting_id',ST.id).order('sort_order'),
+      sb.from('meeting_agenda').select('*').eq('meeting_id',ST.id).order('sort_order'),
+      sb.from('meeting_recommendations').select('*').eq('meeting_id',ST.id).order('sort_order')]);
+    ST.att=(a.data&&a.data.length)?a.data.map(x=>({member_id:x.member_id,full_name:x.full_name,job_title:x.job_title,present:x.present})):ST.roster.map(x=>({member_id:x.id,full_name:x.full_name,job_title:x.job_title,present:true}));
+    ST.fol=(f.data||[]).map(x=>({topic:x.topic,owner:x.owner,done:x.done,obstacles:x.obstacles}));
+    ST.ag=(g.data&&g.data.length)?g.data.map(x=>({topic:x.topic,item_time:x.item_time,owner:x.owner})):[1,2,3,4,5].map(()=>({topic:'',item_time:'',owner:''}));
+    ST.rec=(r.data&&r.data.length)?r.data.map(x=>({topic:x.topic,action:x.action,owner:x.owner,duration:x.duration})):[1,2,3,4,5].map(()=>({topic:'',action:'',owner:'',duration:''}));
+  }
+}
+function pct(){
+  const tot=ST.att.length,pr=ST.att.filter(a=>a.present).length;
+  return {tot,pr,p:tot?Math.round(pr/tot*100):0};
+}
+function renderEntry(){
+  const d=ST.data,{tot,pr,p}=pct();
+  const rosterNote=ST.roster.length?`<span class="tag auto">${ST.roster.length} عضو في قائمة اللجنة</span>`:`<span class="tag warn">لا توجد قائمة أعضاء لهذه اللجنة بعد</span>`;
+  const folSub=ST.prev?`مُعبأة تلقائياً من توصيات <b>اجتماع رقم ${esc(ST.prevNo)} — ${fmtDate(ST.prevDate)}</b>`:'لا يوجد اجتماع سابق مسجل لهذه اللجنة — أضف البنود يدوياً إن لزم';
+  const attRows=ST.att.map((a,i)=>`<tr data-i="${i}"><td class="c"><span class="chk ${a.present?'on':''}" data-att="${i}">${a.present?'✓':''}</span></td>
+     <td style="${a.present?'':'color:#7b8aa6'}">${esc(a.full_name)}</td><td style="${a.present?'':'color:#7b8aa6'}">${esc(a.job_title||'')}</td>
+     <td class="c"><span class="pill ${a.present?'ok':'no'}">${a.present?'حاضر':'غائب'}</span></td>
+     <td class="c"><button class="del" data-rmatt="${i}">حذف</button></td></tr>`).join('');
+  const folRows=ST.fol.map((f,i)=>`<tr data-fi="${i}"><td class="c">${i+1}</td>
+     <td><input class="mini2" data-fk="topic" value="${esc(f.topic||'')}"></td>
+     <td><input class="mini2" data-fk="owner" value="${esc(f.owner||'')}"></td>
+     <td class="c"><span class="seg" data-fseg="${i}"><span data-fd="1" class="${f.done===true?'on-yes':''}">تم</span><span data-fd="0" class="${f.done===false?'on-no':''}">لم يتم</span></span></td>
+     <td><input class="mini2" data-fk="obstacles" value="${esc(f.obstacles||'')}"></td></tr>`).join('');
+  const agRows=ST.ag.map((g,i)=>`<tr data-gi="${i}"><td class="c">${i+1}</td>
+     <td><input class="mini2" data-gk="topic" value="${esc(g.topic||'')}"></td>
+     <td><input class="mini2" data-gk="item_time" value="${esc(g.item_time||'')}" placeholder="10:15 ص"></td>
+     <td><input class="mini2" data-gk="owner" value="${esc(g.owner||'')}"></td>
+     <td class="c"><button class="del" data-rmg="${i}">حذف</button></td></tr>`).join('');
+  const recRows=ST.rec.map((r,i)=>`<tr data-ri="${i}"><td class="c">${i+1}</td>
+     <td><input class="mini2" data-rk="topic" value="${esc(r.topic||'')}"></td>
+     <td><input class="mini2" data-rk="action" value="${esc(r.action||'')}"></td>
+     <td><input class="mini2" data-rk="owner" value="${esc(r.owner||'')}"></td>
+     <td><input class="mini2" data-rk="duration" value="${esc(r.duration||'')}"></td>
+     <td class="c"><button class="del" data-rmr="${i}">حذف</button></td></tr>`).join('');
+  const files=ST.files[ST.id]||[];
+  $('#main').innerHTML=`<div class="top"><h2>${ST.id?'محضر اجتماع لجنة':'محضر اجتماع لجنة'}
+      <small>تسجيل محاضر الاجتماع › ${esc(CNAME[ST.committee])} — اجتماع رقم ${esc(d.meeting_no)}</small></h2>
+    <button class="btn ghost" id="backbtn">→ القائمة</button>
+    <button class="btn ghost" id="draftbtn">حفظ كمسودة</button>
+    <button class="btn" id="savebtn">💾 حفظ المحضر</button>
+    <button class="btn gold" id="pdfbtn">📄 PDF</button>
+    <button class="btn ghost" id="wordbtn">📝 Word</button></div>
+  <div class="strip"><span class="lock">القالب ثابت</span>التنسيق المعتمد للمحضر محفوظ في النظام — يتغيّر تلقائياً شعار المستشفى وبياناته فقط.<span class="tag">PDF + Word</span>
+    <span style="margin-inline-start:auto">${statusPill(d.status)}</span></div>
+
+  <div class="card"><h3><span class="num">١</span> بيانات الاجتماع</h3>
+    <div class="sub">المستشفى جاي من حسابك — وباقي الحقول بنفس ترتيب المحضر المطبوع.</div>
+    <div class="picker">
+      <div class="f"><label>اللجنة</label><select class="mini2" id="f_committee">${COMMS.map(([k,n])=>`<option value="${k}" ${k===ST.committee?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="f"><label>المستشفى <span class="hint">(من حسابك — يظهر في الهيدر بشعاره)</span></label><div class="inp locked">🔒 ${esc(fac?fac.name_ar:'')}</div></div>
+      <div class="f"><label>الشهر</label><div class="inp locked">${esc((d.meeting_date||'').slice(0,7))}</div></div>
+    </div><div class="divider"></div>
+    <div class="grid">
+      <div class="f"><label>اسم اللجنة</label><div class="inp auto" id="f_cname">${esc(CNAME[ST.committee])} <span class="v">— تلقائي</span></div></div>
+      <div class="f"><label>اجتماع رقم</label><input class="mini2" id="f_no" type="number" min="1" value="${esc(d.meeting_no)}"></div>
+      <div class="f"><label>اليوم</label><div class="inp auto" id="f_day">${dayAr(d.meeting_date)||'—'} <span class="v">— تلقائي</span></div></div>
+      <div class="f"><label>التاريخ</label><input class="mini2" id="f_date" type="date" value="${esc((d.meeting_date||'').slice(0,10))}"></div>
+      <div class="f"><label>وقت البدء</label><input class="mini2" id="f_st" type="time" value="${esc(hhmm(d.start_time))}"></div>
+      <div class="f"><label>وقت الإنتهاء</label><input class="mini2" id="f_en" type="time" value="${esc(hhmm(d.end_time))}"></div>
+      <div class="f" style="grid-column:span 2"><label>المكان</label><input class="mini2" id="f_place" value="${esc(d.place||'')}"></div>
+      <div class="f" style="grid-column:span 2"><label>منسق الإجتماع</label><input class="mini2" id="f_coord" value="${esc(d.coordinator||'')}"></div>
+      <div class="f" style="grid-column:span 2"><label>اعتماد</label><input class="mini2" id="f_appr" value="${esc(d.approval||'')}"></div>
+    </div></div>
+
+  <div class="card"><h3><span class="num">٢</span> الحضور</h3>
+    <div class="sub">مُعبأ تلقائياً من قائمة أعضاء ${esc(CNAME[ST.committee])} بمستشفى ${esc(fac?fac.name_ar:'')} ${rosterNote}
+      <span class="tag warn">غير المعلّم ينتقل لجدول الغياب تلقائياً</span></div>
+    <div class="counter" id="attcount">✅ الحاضرون ${pr} من ${tot} — نسبة الحضور ${p}% <span class="pill ${p>=75?'ok':'no'}">${p>=75?'أعلى من 75% المطلوبة':'أقل من 75% المطلوبة'}</span></div>
+    <table><tr><th class="c" style="width:52px">حضر</th><th>الإسم</th><th>الوظيفة</th><th class="c" style="width:110px">الحالة</th><th class="c" style="width:64px"></th></tr>${attRows}</table>
+    <div class="addrow" id="addatt">＋ إضافة عضو غير مسجل بالقائمة</div></div>
+
+  <div class="card"><h3><span class="num">٣</span> متابعة توصيات الاجتماع السابق</h3>
+    <div class="sub">${folSub} <span class="tag lock">تظهر في المحضر كما هي</span></div>
+    <table><tr><th class="c" style="width:40px">م</th><th>الموضوع</th><th style="width:200px">المسئول عن التنفيذ</th><th class="c" style="width:150px">تم / لم يتم</th><th style="width:240px">المعوقات</th></tr>${folRows||'<tr><td colspan="5" style="text-align:center;color:#7b8aa6">لا يوجد</td></tr>'}</table>
+    <div class="addrow" id="addfol">＋ إضافة بند متابعة</div></div>
+
+  <div class="card"><h3><span class="num">٤</span> جدول الأعمال (أجندة الاجتماع)</h3>
+    <div class="sub">بنود الاجتماع بالترتيب الذي ستُطبع به.</div>
+    <table><tr><th class="c" style="width:44px">م</th><th>الموضوع</th><th style="width:120px">الوقت</th><th style="width:220px">المسئول عن التنفيذ</th><th class="c" style="width:64px"></th></tr>${agRows}</table>
+    <div class="addrow" id="addag">＋ إضافة بند</div></div>
+
+  <div class="card"><h3><span class="num">٥</span> توصيات الاجتماع الحالي</h3>
+    <div class="sub">هذه التوصيات هي التي ستظهر تلقائياً في محضر الاجتماع القادم.</div>
+    <table><tr><th class="c" style="width:44px">م</th><th>الموضوع</th><th>الإجراء</th><th style="width:180px">المسئول عن التنفيذ</th><th style="width:130px">المدة الزمنية للتنفيذ</th><th class="c" style="width:64px"></th></tr>${recRows}</table>
+    <div class="addrow" id="addrec">＋ إضافة توصية</div></div>
+
+  <div class="card"><h3><span class="num">٦</span> الاجتماع القادم</h3>
+    <div class="sub">مقترح تلقائياً: نفس اليوم من الشهر القادم. <span class="tag auto">قابل للتعديل</span></div>
+    <div class="grid">
+      <div class="f"><label>رقم</label><input class="mini2" id="f_nno" type="number" min="1" value="${esc(d.next_meeting_no||'')}"></div>
+      <div class="f"><label>المكان</label><input class="mini2" id="f_nplace" value="${esc(d.next_meeting_place||'')}"></div>
+      <div class="f"><label>اليوم</label><div class="inp auto" id="f_nday">${dayAr(d.next_meeting_date)||'—'} <span class="v">— تلقائي</span></div></div>
+      <div class="f"><label>التاريخ</label><input class="mini2" id="f_ndate" type="date" value="${esc((d.next_meeting_date||'').slice(0,10))}"></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="f"><label>الوقت</label><input class="mini2" id="f_ntime" value="${esc(d.next_meeting_time||'')}" placeholder="10:00 ص"></div>
+      <div class="f" style="grid-column:span 3;align-self:end"><div class="inp locked" style="justify-content:center">🔒 نص ثابت في المحضر: يتم انعقاد هذه اللجنه شهريا بحضور 75% من الأعضاء و لما لها من مهام و مسئوليات</div></div>
+    </div></div>
+
+  <div class="card"><h3><span class="num">٧</span> اعتماد المحضر</h3>
+    <div class="sub">المحضر يُعتبر <b>معتمد</b> فقط بعد رفع صورة أو سكان النسخة الموقعة والمختومة.</div>
+    <div class="rowx" style="gap:14px;align-items:stretch">
+      <div style="flex:0 0 270px"><div class="statusbox"><div>${statusPill(d.status)}</div>
+        <div class="stxt">${d.status==='approved'?'النسخة الموقعة مرفوعة — المحضر معتمد.':'المحضر محفوظ في النظام، والنسخة الموقعة لم تُرفع بعد.'}</div></div></div>
+      <div class="upload"><div class="up-ic">⬆</div><b>ارفع صورة أو سكان المحضر بعد التوقيع والختم</b>
+        <span>JPG أو PNG أو PDF — حتى 20 ميجا</span>
+        <input type="file" id="upfile" accept="image/*,application/pdf" style="display:none">
+        <button class="btn sm" id="upbtn">اختيار ملف</button></div>
+    </div>
+    ${files.length?`<div class="sub" style="margin:12px 0 0">النسخة الموقعة: ${files.map(f=>`<span class="tag">${esc(f.file_name||f.title)}</span>`).join(' ')}</div>`:''}
+  </div>`;
+
+  wireEntry();
+}
+
+/* ---------- wiring ---------- */
+function gather(){
+  const d=ST.data;
+  const g=id=>{const el=$('#'+id);return el?el.value:''};
+  if($('#f_no')){
+    d.meeting_no=+g('f_no')||1;d.meeting_date=g('f_date')||d.meeting_date;
+    d.start_time=g('f_st')||null;d.end_time=g('f_en')||null;d.place=g('f_place');d.coordinator=g('f_coord');d.approval=g('f_appr');
+    d.next_meeting_no=+g('f_nno')||null;d.next_meeting_place=g('f_nplace');d.next_meeting_date=g('f_ndate')||null;d.next_meeting_time=g('f_ntime');
+  }
+  document.querySelectorAll('[data-fi]').forEach(tr=>{const i=+tr.dataset.fi;if(!ST.fol[i])return;tr.querySelectorAll('[data-fk]').forEach(inp=>{ST.fol[i][inp.dataset.fk]=inp.value})});
+  document.querySelectorAll('[data-gi]').forEach(tr=>{const i=+tr.dataset.gi;if(!ST.ag[i])return;tr.querySelectorAll('[data-gk]').forEach(inp=>{ST.ag[i][inp.dataset.gk]=inp.value})});
+  document.querySelectorAll('[data-ri]').forEach(tr=>{const i=+tr.dataset.ri;if(!ST.rec[i])return;tr.querySelectorAll('[data-rk]').forEach(inp=>{ST.rec[i][inp.dataset.rk]=inp.value})});
+}
+function updAtt(){
+  const {tot,pr,p}=pct();
+  const c=$('#attcount');
+  if(c)c.innerHTML=`✅ الحاضرون ${pr} من ${tot} — نسبة الحضور ${p}% <span class="pill ${p>=75?'ok':'no'}">${p>=75?'أعلى من 75% المطلوبة':'أقل من 75% المطلوبة'}</span>`;
+}
+function wireEntry(){
+  $('#backbtn').onclick=()=>loadList();
+  $('#savebtn').onclick=()=>save('registered');
+  $('#draftbtn').onclick=()=>save('draft');
+  $('#pdfbtn').onclick=async()=>{const ok=await save('registered',true);if(ok)printMeeting(ST.id)};
+  $('#wordbtn').onclick=async()=>{const ok=await save('registered',true);if(ok)wordMeeting(ST.id)};
+  const fdate=$('#f_date');if(fdate)fdate.onchange=()=>{$('#f_day').innerHTML=(dayAr(fdate.value)||'—')+' <span class="v">— تلقائي</span>'};
+  const fnd=$('#f_ndate');if(fnd)fnd.onchange=()=>{$('#f_nday').innerHTML=(dayAr(fnd.value)||'—')+' <span class="v">— تلقائي</span>'};
+  const fc=$('#f_committee');if(fc)fc.onchange=()=>{gather();ST.committee=fc.value;ST.id=null;openNew(fc.value)};
+  document.querySelectorAll('[data-att]').forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.att;ST.att[i].present=!ST.att[i].present;
+    el.classList.toggle('on',ST.att[i].present);el.textContent=ST.att[i].present?'✓':'';
+    const tr=el.closest('tr');const pill=tr.querySelector('.pill');
+    pill.className='pill '+(ST.att[i].present?'ok':'no');pill.textContent=ST.att[i].present?'حاضر':'غائب';
+    tr.children[1].style.color=ST.att[i].present?'':'#7b8aa6';tr.children[2].style.color=ST.att[i].present?'':'#7b8aa6';
+    updAtt();
+  });
+  document.querySelectorAll('[data-fseg]').forEach(s=>s.querySelectorAll('[data-fd]').forEach(x=>x.onclick=()=>{
+    const i=+s.dataset.fseg;ST.fol[i].done=x.dataset.fd==='1';
+    s.querySelectorAll('[data-fd]').forEach(y=>y.className='');
+    x.className=ST.fol[i].done?'on-yes':'on-no';
+  }));
+  document.querySelectorAll('[data-rmatt]').forEach(b=>b.onclick=()=>{gather();ST.att.splice(+b.dataset.rmatt,1);renderEntry()});
+  document.querySelectorAll('[data-rmg]').forEach(b=>b.onclick=()=>{gather();ST.ag.splice(+b.dataset.rmg,1);renderEntry()});
+  document.querySelectorAll('[data-rmr]').forEach(b=>b.onclick=()=>{gather();ST.rec.splice(+b.dataset.rmr,1);renderEntry()});
+  const aa=$('#addag');if(aa)aa.onclick=()=>{gather();ST.ag.push({topic:'',item_time:'',owner:''});renderEntry()};
+  const ar=$('#addrec');if(ar)ar.onclick=()=>{gather();ST.rec.push({topic:'',action:'',owner:'',duration:''});renderEntry()};
+  const af=$('#addfol');if(af)af.onclick=()=>{gather();ST.fol.push({topic:'',owner:'',done:null,obstacles:''});renderEntry()};
+  const at=$('#addatt');if(at)at.onclick=addAttendee;
+  const ub=$('#upbtn');if(ub)ub.onclick=()=>$('#upfile').click();
+  const uf=$('#upfile');if(uf)uf.onchange=()=>{if(uf.files&&uf.files[0])uploadScan(uf.files[0])};
+}
+async function addAttendee(){
+  gather();
+  const name=prompt('اسم العضو:','');if(!name)return;
+  const job=prompt('الوظيفة:','')||'';
+  ST.att.push({member_id:null,full_name:name.trim(),job_title:job.trim(),present:true});
+  // يُحفظ في قائمة أعضاء اللجنة ليظهر في المرات القادمة
+  const {error}=await sb.from('committee_members').insert({facility_id:fid,committee:ST.committee,full_name:name.trim(),job_title:job.trim(),member_order:ST.roster.length+1});
+  if(!error)ST.roster.push({id:null,full_name:name.trim(),job_title:job.trim()});
+  renderEntry();
+}
+
+/* ---------- save ---------- */
+async function save(status,quiet){
+  gather();const d=ST.data;
+  if(!d.meeting_date){toast('التاريخ مطلوب',1);return false}
+  if(!d.meeting_no){toast('رقم الاجتماع مطلوب',1);return false}
+  const payload={facility_id:fid,committee:ST.committee,meeting_no:+d.meeting_no,meeting_date:d.meeting_date,
+    start_time:d.start_time||null,end_time:d.end_time||null,place:d.place||null,coordinator:d.coordinator||null,
+    approval:d.approval||null,
+    status:status==='draft'?'draft':(d.status==='approved'?'approved':'registered'),
+    next_meeting_no:d.next_meeting_no||null,next_meeting_place:d.next_meeting_place||null,
+    next_meeting_date:d.next_meeting_date||null,next_meeting_time:d.next_meeting_time||null};
+  let id=ST.id;
+  if(id){const {error}=await sb.from('committee_meetings').update(payload).eq('id',id);if(error){toast('تعذر الحفظ: '+error.message,1);return false}}
+  else{
+    payload.created_by=me.id||null;
+    const {data,error}=await sb.from('committee_meetings').insert(payload).select('id').single();
+    if(error){toast('تعذر الحفظ: '+error.message,1);return false}
+    id=data.id;ST.id=id;d.status=payload.status;
+  }
+  const mid=id;
+  await sb.from('meeting_attendees').delete().eq('meeting_id',mid);
+  await sb.from('meeting_followups').delete().eq('meeting_id',mid);
+  await sb.from('meeting_agenda').delete().eq('meeting_id',mid);
+  await sb.from('meeting_recommendations').delete().eq('meeting_id',mid);
+  const att=ST.att.filter(a=>a.full_name).map((a,i)=>({meeting_id:mid,facility_id:fid,member_id:a.member_id||null,full_name:a.full_name,job_title:a.job_title||null,present:!!a.present,sort_order:i}));
+  if(att.length)await sb.from('meeting_attendees').insert(att);
+  const fol=ST.fol.filter(f=>f.topic||f.owner).map((f,i)=>({meeting_id:mid,facility_id:fid,topic:f.topic||null,owner:f.owner||null,done:f.done,obstacles:f.obstacles||null,sort_order:i}));
+  if(fol.length)await sb.from('meeting_followups').insert(fol);
+  const ag=ST.ag.filter(g=>g.topic).map((g,i)=>({meeting_id:mid,facility_id:fid,topic:g.topic||null,item_time:g.item_time||null,owner:g.owner||null,sort_order:i}));
+  if(ag.length)await sb.from('meeting_agenda').insert(ag);
+  const rec=ST.rec.filter(r=>r.topic||r.action).map((r,i)=>({meeting_id:mid,facility_id:fid,topic:r.topic||null,action:r.action||null,owner:r.owner||null,duration:r.duration||null,sort_order:i}));
+  if(rec.length)await sb.from('meeting_recommendations').insert(rec);
+  const {data:m2}=await sb.from('committee_meetings').select('*').eq('id',mid).maybeSingle();
+  if(m2)ST.data=m2;
+  if(!quiet)toast('تم حفظ المحضر');
+  return true;
+}
+
+/* ---------- upload signed scan ---------- */
+async function uploadScan(file,opt){
+  opt=opt||{};
+  if(!ST.id){const ok=await save('registered',true);if(!ok)return false}
+  if(file.size>20*1024*1024){toast('الحد الأقصى 20 ميجا',1);return false}
+  const mime=file.type||'application/octet-stream';
+  const safe=file.name.replace(/[^\w.\-\u0600-\u06FF]+/g,'_').slice(-80);
+  const uid=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
+  const path=fid+'/committee_meetings/'+uid+'_'+safe;
+  toast('جارٍ الرفع...');
+  try{
+    let ins;
+    if(DRIVE_URL){
+      const {data:{session}}=await sb.auth.getSession();
+      const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(file)});
+      const res=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({token:session.access_token,facility_id:fid,section:'اللجان الطبية',layout:'section_first',
+          path:[(ST.data.meeting_date||'').slice(0,7),CNAME[ST.committee]||ST.committee,'محاضر'],name:file.name,mime,data:b64})});
+      const j=await res.json();
+      if(!j.ok){toast('تعذر الرفع',1);return false}
+      ins=await sb.from('qfiles').insert({facility_id:fid,title:file.name,file_name:file.name,mime,size_bytes:file.size,drive_file_id:j.id,drive_url:j.url,link_table:'committee_meetings',link_id:ST.id,category:'minutes',details:{committee:ST.committee,meeting_no:ST.data.meeting_no,date:ST.data.meeting_date}});
+    }else{
+      const up=await sb.storage.from('qfiles').upload(path,file,{contentType:mime,upsert:false});
+      if(up.error){toast('تعذر الرفع: '+up.error.message,1);return false}
+      ins=await sb.from('qfiles').insert({facility_id:fid,title:file.name,file_name:file.name,mime,size_bytes:file.size,storage_path:path,link_table:'committee_meetings',link_id:ST.id,category:'minutes',details:{committee:ST.committee,meeting_no:ST.data.meeting_no,date:ST.data.meeting_date}});
+    }
+    if(ins&&ins.error){toast('تعذر تسجيل الملف: '+ins.error.message,1);return false}
+    const {error}=await sb.from('committee_meetings').update({status:'approved',signed_file_path:path,signed_file_name:file.name,approved_at:new Date().toISOString(),approved_by:(me&&me.id)||null}).eq('id',ST.id);
+    if(error){toast('رُفع الملف لكن تعذر تحديث الحالة: '+error.message,1);return false}
+    const {data:fq}=await sb.from('qfiles').select('*').eq('link_table','committee_meetings').eq('link_id',ST.id).order('created_at',{ascending:false});
+    ST.files[ST.id]=fq||[];
+    ST.data.status='approved';
+    if(!opt.quiet)toast('تم رفع النسخة الموقعة — المحضر معتمد');
+    if(!opt.quiet)renderEntry();
+    return true;
+  }catch(e){toast('تعذر الرفع',1);return false}
+}
+async function downloadScan(id){
+  const {data:fq}=await sb.from('qfiles').select('*').eq('link_table','committee_meetings').eq('link_id',id).order('created_at',{ascending:false}).limit(1);
+  const f=fq&&fq[0];
+  if(!f)return toast('لا يوجد ملف',1);
+  if(f.drive_url){window.open(f.drive_url,'_blank');return}
+  const {data,error}=await sb.storage.from('qfiles').createSignedUrl(f.storage_path,600);
+  if(error||!data)return toast('تعذر التنزيل',1);
+  window.open(data.signedUrl,'_blank');
+}
+
+
+/* ---------- path 2: رفع محضر جاهز بدون تعبئة النموذج ---------- */
+function openQuick(){
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML=`<div style="background:#fff;border-radius:16px;max-width:520px;width:100%;padding:20px;box-shadow:0 18px 40px #0f327055">
+    <h3 style="font-size:17px;color:#0f3270;margin:0 0 4px">رفع محضر جاهز</h3>
+    <div style="font-size:12.5px;color:#6b7a99;font-weight:600;margin-bottom:14px">لمن عمل المحضر خارج البرنامج. يكفي اختيار اللجنة والتاريخ ورفع الملف — ويصبح المحضر معتمداً في السجل.</div>
+    <div class="f" style="margin-bottom:10px"><label>اللجنة</label><select class="mini2" id="q_com">${COMMS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+      <div class="f"><label>تاريخ الاجتماع</label><input class="mini2" type="date" id="q_date" value="${today()}"></div>
+      <div class="f"><label>رقم الاجتماع <span class="hint">(اتركه فارغاً = الرقم التالي)</span></label><input class="mini2" type="number" min="1" id="q_no" placeholder="تلقائي"></div>
+    </div>
+    <div class="f" style="margin-bottom:14px"><label>ملف المحضر <span class="hint">(صورة أو سكان أو PDF — حتى 20 ميجا)</span></label><input class="mini2" type="file" id="q_file" accept="image/*,application/pdf"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn ghost" id="q_cancel">إلغاء</button>
+      <button class="btn gold" id="q_go">رفع واعتماد</button>
+    </div>
+    <div class="err" id="q_err" style="color:#a52525;font-weight:700;font-size:12.5px;margin-top:8px"></div>
+  </div>`;
+  document.body.appendChild(d);
+  d.querySelector('#q_cancel').onclick=()=>d.remove();
+  d.querySelector('#q_go').onclick=async()=>{
+    const com=d.querySelector('#q_com').value, date=d.querySelector('#q_date').value, noRaw=d.querySelector('#q_no').value, file=d.querySelector('#q_file').files[0];
+    const err=d.querySelector('#q_err');
+    if(!date)return err.textContent='التاريخ مطلوب';
+    if(!file)return err.textContent='اختر ملف المحضر';
+    err.textContent='جارٍ الرفع...';
+    const {data:mx}=await sb.from('committee_meetings').select('meeting_no').eq('facility_id',fid).eq('committee',com).order('meeting_no',{ascending:false}).limit(1);
+    const no=+noRaw||((mx&&mx[0]&&mx[0].meeting_no)||0)+1;
+    const {data:ins,error}=await sb.from('committee_meetings').insert({facility_id:fid,committee:com,meeting_no:no,meeting_date:date,status:'registered',created_by:me.id||null}).select('id').single();
+    if(error)return err.textContent='تعذر إنشاء السجل: '+error.message;
+    ST.id=ins.id;ST.committee=com;
+    const {data:m2}=await sb.from('committee_meetings').select('*').eq('id',ins.id).maybeSingle();
+    ST.data=m2||{meeting_date:date,meeting_no:no};
+    const ok=await uploadScan(file,{quiet:true});
+    if(!ok)return err.textContent='تعذر رفع الملف';
+    d.remove();toast('تم رفع المحضر — معتمد');loadList();
+  };
+}
+
+/* ---------- document (print + word) ---------- */
+const ABS=location.origin+location.pathname.replace(/[^\/]*$/,'');
+const DEPT_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAMAAAAL34HQAAAAkFBMVEX///////7/8+/+/v79/f76+vr08vL14tr11cT0zrvn5OTR3eLZysmxxNBWveBDveY6veS7qLB4orzTWmlqdo9Br+M0casnUZATTaQGVqgGTqgFTK4GTKMGSrABSq4DSqoHS6HyQFL2PFPsQlOqPkcVSJsLSKYSRJoZOHgDSbEASbAASa8FR7MDSa0ESaYFRqfusd6ZAAAhZ0lEQVR42r1cCXubyBLE4ZAMwg4IA+K2HS6F4///u1fVgyR0JJtsso9vN1FkWRTdPdXVM9Ojaf/60g1cP/6xYei69v++9AWRaTuu6/t+wCvkH/iH69jW8qn/JzQYgn/arh+EUdd1rVxVkzdN3bZN3LZRFACcKdD+P8gUJguQIuABjKpK8qEfyzRJ8jQ7VM0Qx3VMbGHgO8b5V/5b5+EP2w3Crq3rKsbdq2oah2Ho+z6DvcpDljRVFMVDWTX4aRT6jiXI/kNM9Iflwkx13TRNksBfUR1XJWGN/RTHcz4Medy6bjscJ7zMM3wiEpv9VyaTGHF8YmrjJsnLKW3CwHVDGGnI53LM89DvmmFuIstphx5g++MI2wFZ4NoyAP4b7zlBBN8xnrJ5TtOmdfGmHzfzWE7lOMSu5kYxfGg59dAnw/D9+zhjHDT4JExGX/5lYABlivfipq19t62SkePONVw/rJJ0HPMxByxdw48OkQknpoBV9GMqfs1zAAsc9UV/cfRpmhsAjxPGiCfXjKpDPjdzUgdR1FVJUmIsAqZvaIbfCqw+qcYjrpIDou+HfqrajsD+nsEMuq+r2xpOauO89TW/hbXyvqzqwIkY/rMYpMV9rTAGrC7NqqnogagY+f84JxXopAvsvwUMoGw/apsmzwPdjpoBIW0jhNK+SKs20II2jnFLkkUbd0BeR5rbJVWVlWQOmqzvEWP5PIMyIt/+G55EqD+5CPSkhH0ixwzigfcGFtxoqiNX89qmqiPfjTBA4ya09UBgJVOagCOGsUjBaUPeMMbwaG3kPv2xwcAKNoIKj55MZVP78OLQ1IHpRC28FgMVDFgRKKzUgO/hYTcy3C4GginBZ5q06I+AxTfiCq6PJcT0P3SgWAGoknLKyEhwn5grRkQBJkaD39WBZRhWlIDh48ixfMPBkAW3VRi2dYNx2vdNHUZInBkoroWNjT9xpKFZPm+QZBxPWZYy2rs4jwPYZshT8BZ538fjG4YZAfsBw/XJ1myQf1xXSQyWi8H1ZZmFtuMFbQVX4t3ON/+1IxFWJIQqKVMJXjB7E1oOYOWRbYZDn1a+ZTk2P2vjs1GVpjGiTLccHRwX+DXMCqXTNO2UVAE/BVPnyOkg/n/tSHFgOwxTisGf90ewepPAPn4bT7Wn+SDMCqkYLGmaLkCEVQZqijwTFIffRoIOOl8LHLtt2iatIt+zkQOSuUw4ZBH5/wqXoel+h7gCJ2FkE1bDL4ssy/OjGl5EHmzArXUdhWHLNDkmbehCYzlR54rUsmykBnBYDB+CsqIIX5fnJWzl++Aw/18wBcIKIzAMOeoRvc0IFkfUdhEziBNFrttgwI95ekhIpo2MfxCIjWQOGguhUQGN6IK26ZMYIDgO5mGY4zrQQcsYkebv4tKJKg5NG48YBCBy+HFuHdt3aHgzPMRkCA6xvof8G5MDfR3j0+C4MY/rNuoCSGlXHJdWNA1H79wPyI6OFuIL6zawfg8XbBWCFkJTC/CrpCQMbCUYNNd33Tg91C0Ys6ScSecxn6AG03mGYatK1HPFVy3lc101B4zgAOHY5OBgGsuJGtLeb+IyyKE5IhqGcsQ6Cb6QnGTYPnV7IvEPXNPEpAT/JWU5JdMMu0GkIhxHcGia9sTbgNlt09uZwTwDbU3WgzuRjDBu7V/HBVRhPfMb4ygwrGCnCawRCY3jMCYicGQJJPhMNZV5MWVJMVVZmpZZloF8S2ItoQTzEi8beTgXWYrPRE6GQJrh+9+xF1EhcCZSH5ggCEBSDGxEAzILfJLnVZX2opSBAsCyw9UFZAlGaRNzHJRjP8QYoi6GQszkGeDZMBjjloGB5/5Fe3EM1k2fzxlw1a6F33NqiZi8dXS/gp3mtJlL4CrKBCjC8I3X19fXt+UK8S7sF1fzPKVpUeQwU9cynMAstg1WRf7BCB0GDJJfs5eum/B8k8w5aa9zLEvDG/M4M0INhu1IjTIxsJIDEb2q6+vr6hJosFo2IeiSLEVgxhmyROsbpuYjJTngC0RD5FpRYP5zKakbTz4otKkyRITrekgtph/RnxIHeFBI4BFWyipiOgP6+pX/n68TsgNwpcmhBOtJjuw8HZIDZOgaUB4t9UaHP4x/dqHbyvCZ5lr4AC7tarBgHiJsMUApUJTv3l7XSNb/WCyG/2gz5tQpkpJJ1KkPboOCheIQqkCUuf+Eixk3JgmBpphnkDtQPDcoIRLfQW2fQKzkU7YY6to8J2d+FdO9KQsCWAY6QTWEojfwLNQkPkdiZNgxMr6BMBZ+Nf4h3JHkMbhKwAo1D0/nk+LHacoqPG0O1VBVylALKN7/5fq6/GwBVmUNI4AM6HedRxVOQUkXts1UxQ3oS/9ZYOkILCgZkncTms7OpHTK8+/QgBl+fegPQPW2mOSrAsQ5GtdxHNuybfzlwB7EdvKrAJuAC6OH5ZNoB8YGOTGKyTH44c/kFwKrQ1gxn4JKUY1qpg1GbgaomkIGoDLVYopXQuKskXnzNZxeEmjLJ18AjEqDkykssn3HRiXcOSDnKjkeRxZ5PzaXjsACQyXQfA0iMQYHBq4OGhyOfVGgWsirLHxT93qlpXzXNi/zE6dLW2a+iOzkzVd4kukS5XiO+ERGj8HNDvLuoT9iYCOv/QiXMBaolzkjdkORUh2sFcV9X9Ct86RM9fpVYTpNYN1+oa7mKzTLcV9eTrjeQGOHjF+SFgPYPsaICktk+3QsSqjaH7KXjhCHw4YjauRI92NVS1hh3eAXy3ROssObcqCAsk7TJT+ZStFtV1kMvyFjEooSBSaqnyhwUYCTO3ilKJ68x+YSF8YpMh2kU2RDVPIRkATjGbxTolo/LKBwDwXqV3IZgJFwhWAPGR8PsFof8YhiRYGCukcV9QM36ga4MkOFfkRdRc0u6Qpc3ORFkuFXl1h/Ayj754a6spjh+OJKwYUqeIakCC1NtzjERYdQE6V5Gzz6Sh0FRQPJlBQj8z9+0aESBWGMKCaQ3M6ofMSU/hs6lzOar4rh3pgoIQV9Sxhy+F4Uyl5l0efdA7LXdejRhCRS9BM4HmYW9gPd9UMPbbegUv7Tf0+AazAY+UQFflZCF0JRI46LE6yiOMJc91EvlDUeIewgkYAEVYLruEyBnEgoD0tcvbBy+O25Y1QGMiYB7Q2Un6CIaqWuVbCKEVYrxvjeXDpd3RTfRxaqI8AnlDXgrjmZoB6mU7S/XFWdZKlHywLy/po4dM1w1YgEgSEgIPZjSu1iuUCLBSsr6+a7DJBDmwD7+P37Uf5LSyjgEiTTT9mk8s3XV99ZmWr1FetpUX01q3z+CB15xnVIWA/3UCLfl2scj8c0a2/NxfoL5KBgLZ8sFaeA/5YsiLhajWG5o2VvNhuVfIwLAIwym5d1PVsKXG+CC1E/opbL0zOsvj8e+6S95VRGFkQt7Xn6pMTiSHJHuCu9coUKmHbefrm8nSUI+KXmzdv6+TEclcDfqA3HEbEyXsFK4xtzMe20KgLPsBCFY4HEgHoiVB58WXtQs+Tmn+oiBEssZu32l/fxYmeucKlcJLhKatz0CpYUjvqt+GtyBl5/QVUUkA1pLoEFznlxz6jw1+4M6YIAgX379ufeu0gp4npdwn4q4cezDYjqyHKhc/RVZJI15x5Qjv0lCkdVCiYchKT21YPoHu7+LtenvFAI4L5P9fr94+PjfcG7uRjZUJnojeE1gxlWNuh5x3it63WkmAyOLsC1Z1gL+5ZTqOLKNS8uN4hqgXUGJxb7FDTvRKVevOPd7dmPmuUrXAeoOnz59c2IK7LOxjU4oV2S2R7AUoz14lsrX+wWTxEQbv/+eTHZx4cylbrkvf3evuByBBZGY7K21gILgXwJeh2FIMhBbHk8rpwIKZNlodQNq0Goa5v9GdTKkQT0qaz1cY3r07vEPcILISHmavLjOpA52nLK51XAN+dBcf4kV0+qg8S7hPvZh6YE1tqHn2K1jwXdx/vixJMrP/e7CyzTV1GfNc2Y3960n+NztUHSasZ7WHMzi7HI7uaNC9/fr2PrBOeCT7y52HK/t9ZuVCSB6OqPtzctOaduLKM9aO9hYRjO1ZKh1zyqKWO936ASNKdXysXqn+LHi7k07ckVXIiucryDlXKWQl8maKImvnNiOrIIC8XirrGiuM1+//n+CBbektH38a4GpThahdfeW2V4S5KjcGpxZy2UH2qqhOV9M99ZKycsMZbIhgus3f7Gf4v3gGYhBQlyc3+2FnGtBrJ+MtdUHh/AWsYiuTSf7z6hYHE0g7JWskHzfgBrsRjGIVBskAcusfVOL15yuSWiENE13VurSBSjCj0gkB7BehBZhubt74L9dPsFFlCYhm7tH8PivCDdCC8mN/c8CizJi6T4vE8fwJoVLA7DJ+3KWu8fN4F1lXA+PhBKUDXe58mA7x+fV7BsSgkGfXEirAUWKqyERC8E16IGmx5YKwlFObhXenSB9QCamO1DYO30Hf77VIgY+J/eWhOZixdPmeSchIqpnBhcy4TWA1hQaTIOv77Y+i0sdb+761PMBXzINp53TlE0JGCtlYH78kYvTsUtrLEomtaTzwSEdedEqOZlHFo36np/8tg5wVz4fIl4i7AQXCAKT0mda1gIeo7F5BYWBM6xQcxT/IfxI1jFmKC2Fx/ewBJCOqO4FlfyQ0S8tt+b+l7o3eJzXIc8vShMfwcLNf3MWl5nGblO5qfoG1M1D/JyXYODt4TAH6LaaIa3mIaAPGotTVntCpbSg4RF1XIFq+/nStIi8jSkYnHnw1QKi9eX64k66gcRCZ/nyNmfXnqaKRg+6UAg2u09g0OSOtpaf8uSGBHzN7C4iFTGMmcJjs/K4i60immBZd0UgdZeqSjvfO086npElG6KjxWsrbbd8wWg7bydfv1sKl+Ht7BKqNEykylet02mR7CWiL9djcRQfFcOW18mMiVct7Nl/O00+eeGRCEa/77KfhExOEl1dQmhssI7lcDyK1QSdz78niaEdVZa5xJZgguwnjeXi4Wi6W104oBG3NviN9PyyKnU+LfVsqa7jK03To6zYijOxSmISwl6v8rXddgZ1kTWQmXB+Ubr6kn3i3BfXTtDcYfQwp7hxD8tw9zLR6+m1HTLktrs5Y0TS/ktrISwNC6XHO/0GFiesF5lKsvabUzTvKTa3SNqgMG+0EQcf6YYaaMbSl/vV3LLskxzs7U0mfN9CKts2hCqLGgGVo93uASW79j4muetZe1Os7dirnXyWXBtNgoL/GdoajzqMgCEx06otviq7Xajm5bjA9aU5v0a1jRx4R+wjKDpH8Dqe4HlOjvL3ALWZruzr2Xzx+cqtyzl2BLtoC2+YZnPyt8nY+lnWIZl2wKrHNewkBORipsYsMKmP97DOuYlZPyb62w3sNYzDL+1r6PrrE8veeeTKdnc8//PRaKyULwUPpoYHrC0zdZ5BIsDM00IK4jz433IH1NW04C12Rj4LtO6wDoViuss/X62maRDe38y5rsqq7UVLFjf1jabH8DCRVg6a8TxAayMK1w+YGmWwHrerObdPVV83VQ+eA/BZe8I++PjPBpWw1A94bOlrPXyY1gI+ZF64g4Wq3zA2m7NL8+IBQTFFdUrFfG+duXHkg8NhP0ll+/NO1hb09xuTyHPoVisZz7SNObuhKYvxgepukLIvwDWs2Vsb2GpylqVXhclr7zIiTZv0fEqHaw4a6MgIS42DnnrDlZRAJeCxUWKOy+eYTE+N/wu6yp9nEXeqsA4DTtFuKow213lLsDCE2607XbrPoBVlMRVxlSBTfoIVp8JLBdfYJn2HSx9kYOrcuM0c2QtPyJMorrAegIshOqGfgSs1wXWOrbG4zEflbXS8hEsRafu7hnfZNtCzVcqwBRR/3Fbx4og/TxVQN7NrmGBZeHLnjcCCynxGlZx7PM5ZPKpykew8kQlH+eZ4bC5gyVV//tpFutmputM/degaC1LM2msZ9t/k8WWB7CacFEQ96hgrQNh+c6OjGXjq6xVXXaejVjD+lzBUnFlXD+JgmUgIJ4xEDHQszsnAlYjCsJ9LGzUEgGDC15EfsVwvIFlaCrur+aTTuNTRfvdKgwGjyRGhJYPZSO7Xu5hKRmI2LqXEOMJ1o64TFCC9WARWY3HtbWWiSSl7C+RuDwRJRIja2u7L1CnlcxMXpwF+/SjguVEeZrkwx2sMlMyEMwlo9A0zwl3tXtQppavyV5giXq/XxvilwAVffhCdQrFUKyVcT8Wi5ZHrZ8keX+vTskQwvP4ls35wa/Wy3HjzWmqZO1NSc/rwtCwzrb+gu973rkS8T+AxarGDJtHsMY0O3ACw3chIGD0k6k2m5ty1vSUUPhciQnq95VR6bcT2X+hsZ7hQ8Iqb2EVrHwCPrkeANZ4b60UwSVzzA5hbc1z0AqvPq1WWTbLHNvZgZ5947oNc8UJIL7uWfkwu4VVFEOf1P6Tmv3OsgewJgXrjWNR3Chr4jKMNsZVhKnC+XPJ1ooX9NWKFTQkH0vaXRSqrZSvoWLMYj2RNAzTeWqkytIHJca0TI1AoUp4XdKaALsENEBuvPMyj3ezOktTYSjjvSeGwLMyFsUcV9SvYZXTMDSdsyzoV1l5D6tMqoMsTkPPb1V4XW7zrCJstVy4WxbFVhvin06fXmxFUz8rY/mvirVuYXHDSqiC1wq5tX2Zs1+Vr8vU6VefHMHw2qg7MXXwX5ZxAaYvS2a76yV/9QjP2y/qI18WVGrpOqwkGd/CatRUMzREneZjcTMzB7mRLF6ERFURsTFP5QtxbdWg1M8tJBaLI/1c6xrWAoqouES82aqvIZV+FflQfL/Sn8cyOw7Lbi4p90dO2hTrlM3yLZOgf32BFxd7WXIDCyLzWZwjJtNX664XQ9niPuKwFss9K1vtlLHepnm+1Z7llOf1CZYTpefF7GtrVWp2xNXtxfxLrNM5gbc9BZlJHwbWk6wd6prtBbsvm9OTBIH4VfhKxagrsA7z3RoFYTXLGhmnmtUS5xUs0foSXW8vvq1vF1zPW5VUzO03T3hWMRKSRWdrncxigdF3O05N4Fe+BZugE7pSn1UE//JCH85zfl/L57F/XvPx23uWl7XELJPF8xfXMDcnYBvuwLftjefBXM/8Y8fhd4FFawGy/PxbB1jGMh7xxjNLC1ndCqcHsLhz9rRyJytk+T0shFpShcqNDsyzBKzHbYdBF3Rdh9t03zYeXu30EyyofP5kEyx/7vAfHuEZPu++4RGcZQH2wNX5B8Y6r3OC51jCLtcVLOEIIQlL4hwXbvfNIqztDpCeu+DLt+4LHHWB1QU7AOqCjUD2gm7DV/gg/txZKHiWqa30vmju89NKlPJind7DEi8eDmoLBOeTrN03PDJu+m33rYOPeBt5DftYu5MTzS7wlv++bfFX0PGTMCn+/GKZknbEWP09LNllrq/XObOCXULHI6OeW19GMllSVZWaBX9xZGfJbvON91uuYLM9vcTbsKENa23OP/62O7+UT3TBsq4inLUuA7nsC+1Qpsl6TyW3blVp3+djfxxHZEzUasKvMFe1zM6/wOcOTIVY8banSVPcN9jhxTPnc5SosGUcyE8xbvkRmVzFR0i23NEi6yolt2dcYLFFKS+npPKv1peQruFGGPaIj0p3FTRHkpRFn1SrpX319EJYQlrfGNbq9cZ4ErJRCWD5+eWlmlmxTwv7WTpy48+ZsNilQKa82rCrsyEtSYupJCyiyseJG6XLYpiXRcXXN+oN29l5u4WucZEEFjrbqkSk0tTdRdjnFTtZ15f+wHM9M/Sc3OVe17X6YNBnKRJ639PNI5tSuBszm8Y5y057t5Ynsbarm11eK139EJYiYa5dcBaI5eFEWMMKlkzmNvX1liQq+jqRCqiAbs2bRvUAZ/BkRvL6umxIkhbvzUJhxPW8uOpZiReDry6ol7+U3DKFsSTeZRswm4eWSzrgkioOb/bO01yxTK5iQKIkqkPXjeoqUZdMOnNDiyy0PBlfVBZGbJHNlS+VrAYssogy0bclCDfmsvx02viTnjaJnGAhyRzTpq5vt6gbshN+gCUZWBVgsZsnznNuKldT9F/VLg3lexPkihuDIvbftvtv3/aiLihTQWXBVoKNP6X40U/b8F5Fj4RVorZPlidrFRhrR3a/3e8EV4kRn+3ZlVl3pCG3bdI8JYWlh2V3Lsfjkkm/WF9s3FhZi0mJ97d3Amsrb3WBaZ0kDydwxVZANXMj3cRNnYjlkt2eqcT7g/38Yq5U2sXaKPAc27UNUzrkxrHHOFFhD3v59mW/MAgdeecZCekZJGprSDTdDrCEUZF/PCWdT1spBVXWNAysMWGfC76eeyTTvqgqNszd7/CkuZo8T+OWPSGuyxZtkD/bUzhxKKW/8JdqeFf76wJPYyZWsCybaUZgMR95Wufppr5sPFW7wV+XHVJJ+p1dEHUbD3nKFpiinOOHzQ9cWGzzsYLl7aCLuOkYqaJhm+iUQIOcNlN+PW/S5XYTDwzrbYX4mRYdwPKYpAONTUZccr2Y6o37yfBVM3IHhnsT+X7YDkNxJK4hj+/2UV622iApOVoQ8Tniznd8wioz4eTTlmbZfCri2Vj0zZLxbG35h2fyxY6wOD/jvkhY0YNlOc9jmibTeKTew+hsm4QdnvlAznq815qdNHFomlEd5+PcVNLelw9pJg0xTXUIT9vfTxvAIUNlz6Szw2Vq5i4I8C+TSpASzFpAvS1xBaUOCClnANNYsYHfsoWomfM4+EF/gcHWG8iwp6CdIROnqWmjsK4aNv3ykIc4uXQWvHAT8ToSPC8wzSAIdmq+N5CWOM1S/ntVWqYSZs/TEsOKPXmu7rpWVHErV/yTNhF210pndBfnQAEz26YLTi2LPG5Dv64OzENvX8+705fTHgzDNGAvU6d6Nrgd1vY8U/UXqP6VV9kOOLFFvAcZ5DG7KNkFEcBcKK6bWDoFf9JeEAUkhtYPWk7ocGN6lspuryewa6K6Vs4WW3U9XAr/ZcKJqxRLj4igOqSUS4isKWOHrDTJ1YHut3i3aX/WGkXyiqDx7RACI4g6V1aywSutNMTH3JZ31XYkbQZsElnZ37Tk/JFzh8ir6qmpJsjRqZrSqcKj70A++GZuy4/TQ1P/vKOGo5Gd5Q5sprkeD1Jg12bVhqbbtYjYJiuzi8GUyaR/BQ4FGNeBkaSf5kWxnDLVgfNrE/ctQ9GlLfurLGkRDbhJP63izv2n/iMYBcwQdmRz9upjONZR57AtaUSST3icyMqTakMjsrjPfhDfdQjpDPtNmSo7MLVOPGUDMQ8T7UynY6O673c1qp1/7CKTbcQkrRqW9tm0Ddb3O0ZmPPdFVjV9CV1RnVx56o4Sq70pSLf9bdNUIdOyQ4EsCBp1nAAsHDUzuyhj6Zn7py34unSQDwPGYUdtU7eB4bJhBFjTNKvmIQflp+c2sjUISQFvV6DgPgg+HgmB34VyiZsMtGnbVuA4TV6xL/TXOk1lf/MwNFkTB0gb5B/HQRIOojZDuLL3bgb7ochLz52AV413i2dhJxiqnKS1eWDjJMYdDwWJbIMh7Pp5Dpoeq/qfGtvOYQ8qSOE+1exl29K4TbQxk+PIA1m4MTvPi6WVc9UviVh/e1ENnVVFHsZH2cbZ+gwFZJuIDIXQiuIJmQj1auf+UpepLsMxaYAs8j0/IGNYXuDIIQLzjLAHDbJxtZnnhPt4iS18O19hKP2vU5lPQt8I1JQzC1YXOa7DoPL9gL3C0FtT3/wiKsEFBGCVnEcMVQ0Hir6zTT8I6wZVWu2aDmfqgLFMuEMgqzJO7qTslplYWsJKlCtNlcUBQLQ8EsEOIknjWtiA4sGieYLy59dRLbjalt9b8YgayQym51lmUCV5UoM73JYFJ8uVFEquShDRSYGBOqUoFQ5pXE2C6hBqO18LeJYHuS3qAtsI5fgNP86nRLrBfv0ABjYCMO5n6Q+eeQqN0so+YOK7Ip9igJvceSDDAMroD6iSClAmynKqFFTDA7dEt64ZgPNqNvdCvnHTTT3U0piYo6bo3N/qzllwkacaFEI8V8LlVt2gymdkAaRX1EOsc4UgUYTMVd1WSfGd+7MxWMOwzfJmTjHMDEgL9qO1jrMzLMqAIUQQIDgb5pPfaxli3EcNImdmv3IOem07z3ZrUJ/Lbke2fx95Pg2EGVIdpCU4LivTWZRw7EIiwdh5VnfsF6eqan3DssgQcR4h8cRzRlS/fYQGj86AxEJJNkqpyc7ZGnZgzceAb2KeC5Aj3lM2zCGVhyHMEwYu9YcZ4rPsgwZN2Z2rh5BXjolU0VaHQwtTjVn7a3z18DwB8BNLYJbjaYrcMfMMB+YBKRBQsIEiSgpG3wgct0pqRhCwsG1Ijhthj7gXWU4HHoWlkmYGocXlwF7Yf3cMisG+XlACOKD8jlo7zedEDgmxu44H11DyV+VYsKcWUYwM1R5avn0AEe+6SDzG7mSDai/GSxAJ0gdg8egg898ezqJOG2kq2SqHihNqC5EdWYbnudTEXlRzVgxiHKUlRpzTHdimGSUx/skUIce6BGyQdFGs5DF4v+ExMmzZ/4Ozf9jJFLa1nM0ycf0KVFnVy2EVEMg8+ApjrItClHEYCy3oPDJ8+suGdgkCt+a2fHUswjBMzcz+7FhM/idHvuk8yQa+ykDbcGbC4x9gCp8zvPaTOnUELGYDgh14VpTWkQcLw8Ziq50ZYYzaml83qZwPkZcT6qnIt/70mCRxJI/d4llMDU95QLCiPPSgiz3DsBzXt56QzV078M1IBJ0NKdT5OteBXQYXMk3coNIcMKbLRh0V88eHN3GJx2fsVtOUouzPs5BHCnRR3UWylPdkegG43PYDEIcck+GhzIpMTYkOtgAHyBVgXp4A0tJUf+XMPnX8Fmdvck6uZBGKfTAQx7572pln7swgMgALadzWTRvyhUfHsBUeNBpBBiK5YrzIaT9/6cQyXQ4rqzlz0qcpk0YI1q7Y50iR4klV5nYR1IrUfrblQlbxTJaqIjv5oFYUwEgUnNf4i+e78flcWAyEA8XStAk0XsUjX4RUSVEck35EBuCUjwXVUMV5OVc8rgHZta8E1NMfnnD18HQ+MGUrioIymKlFchJPBeLxeDGEcZbIITv0Xx2PrHLqjqeG5WUFUObfPwpPPPnEcInlwJWhWcqrnIc+ElGKei1JoP/yFmkGg5aTeE3MA1owOnwKkP/kRENpaOQhi3KUDYQ9V8BRJU8lBSH7kFkLfueJWPxLzjvkAZAo7dybNti/DIzITEYLhV1bQYQiMU1FzwmPgm2Ws5xPiX9wYpPe7bpgOcjwPz0uU+1es73l/E7JKdCkacI6hmSbE5b4j6dxnc7w/O8PF136pu3laNEm5rRZxWIEKZsVCTUjzxwKfNdWT/J/OotVV3fSbZfYcF2W5/ivMPA911GzOP83TDfN5k+cOHI4W8PLQR1vmacd///lKac/RfaDG/MHfxLj/wMHmyOyElqjngAAAABJRU5ErkJggg==';
+async function loadDoc(id){
+  const {data:m}=await sb.from('committee_meetings').select('*').eq('id',id).maybeSingle();
+  if(!m)return null;
+  const [a,f,g,r]=await Promise.all([
+    sb.from('meeting_attendees').select('*').eq('meeting_id',id).order('sort_order'),
+    sb.from('meeting_followups').select('*').eq('meeting_id',id).order('sort_order'),
+    sb.from('meeting_agenda').select('*').eq('meeting_id',id).order('sort_order'),
+    sb.from('meeting_recommendations').select('*').eq('meeting_id',id).order('sort_order')]);
+  return {m,att:a.data||[],fol:f.data||[],ag:g.data||[],rec:r.data||[]};
+}
+function docHtml(o){
+  const {m,att,fol,ag,rec}=o;
+  const pres=att.filter(x=>x.present),abs=att.filter(x=>!x.present);
+  const logo=fac&&fac.logo_url?`<img src="${esc(fac.logo_url)}" style="height:64px">`:'';
+  const pad=(arr,n)=>{const a=arr.slice();while(a.length<n)a.push(null);return a};
+  const P=Math.max(pres.length,1),A=Math.max(abs.length,1);
+  const attRows=pad(pres,Math.max(P,1)).map((x,i)=>`<tr><td class="c w40">${x?i+1:''}</td><td>${x?esc(x.full_name):''}</td><td>${x?esc(x.job_title||''):''}</td><td></td></tr>`).join('');
+  const absRows=pad(abs,Math.max(A,1)).map((x,i)=>`<tr><td class="c w40">${x?i+1:''}</td><td>${x?esc(x.full_name):''}</td><td>${x?esc(x.job_title||''):''}</td></tr>`).join('');
+  const folRows=fol.length?fol.map((x,i)=>`<tr><td class="c w40">${i+1}</td><td>${esc(x.topic||'')}</td><td>${esc(x.owner||'')}</td><td class="c">${x.done===true?'تم':x.done===false?'لم يتم':''}</td><td>${esc(x.obstacles||'')}</td></tr>`).join(''):`<tr><td class="c w40">1</td><td></td><td></td><td></td><td></td></tr>`;
+  const agRows=pad(ag,Math.max(ag.length,1)).map((x,i)=>`<tr><td class="c w40">${x?i+1:''}</td><td>${x?esc(x.topic||''):''}</td><td>${x?esc(x.item_time||''):''}</td><td>${x?esc(x.owner||''):''}</td></tr>`).join('');
+  const recRows=pad(rec,Math.max(rec.length,1)).map((x,i)=>`<tr><td class="c w40">${x?i+1:''}</td><td>${x?esc(x.topic||''):''}</td><td>${x?esc(x.action||''):''}</td><td>${x?esc(x.owner||''):''}</td><td>${x?esc(x.duration||''):''}</td></tr>`).join('');
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محضر ${esc(CNAME[m.committee]||'')} — ${esc(m.meeting_no)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:1.6cm 1.5cm}
+body{font-family:'Cairo',Tahoma,sans-serif;font-size:10.5pt;color:#000;margin:0}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+td,th{border:1px solid #000;padding:2px 4px;font-size:10pt;vertical-align:middle;word-wrap:break-word}
+.c{text-align:center}.w40{width:38px}
+.hd td{border:0;padding:0 6px;vertical-align:middle}
+.hd .t{text-align:center;font-weight:700;line-height:1.5}
+.hd .t div:first-child{font-size:12pt}
+.hd .t div:last-child{font-size:11pt}
+.hdr{background:#0f3270;color:#fff;font-weight:700;text-align:center;font-size:11pt}
+.hdr.red{background:#c0392b}
+.sub{background:#e8e8e8;font-weight:700;text-align:center}
+.title{text-align:center;font-size:16pt;font-weight:800;margin:10px 0 8px;text-decoration:underline}
+.sp{height:8px}
+.static{text-align:center;font-weight:700;font-size:9.5pt;margin:6px 0}
+.sign td{border:0;height:34px;text-align:center;font-weight:700}
+.sign .l{border-top:1px solid #000;padding-top:3px}
+.keep{page-break-inside:avoid}
+</style></head><body>
+<table class="hd"><tr>
+ <td style="width:18%;text-align:center">${logo}</td>
+ <td class="t" style="width:64%"><div>محافظة مطروح</div><div>مديرية الشئون الصحية</div><div style="font-size:12pt">${esc(fac?fac.name_ar:'')}</div><div>فريق سلامة المرضى وجودة الرعاية الصحية</div></td>
+ <td style="width:18%;text-align:center"><img src="${DEPT_LOGO}" style="height:64px"></td>
+</tr></table>
+<div style="border-top:2px solid #000;margin:6px 0 0"></div>
+<div class="title">محضر اجتماع</div>
+<table class="keep" style="margin-bottom:8px">
+ <tr><td class="sub" style="width:32%">اسم اللجنة</td><td class="c">${esc(CNAME[m.committee]||'')}</td></tr>
+ <tr><td class="sub">اجتماع رقم</td><td class="c">${esc(m.meeting_no)}</td></tr>
+</table>
+<table class="keep" style="margin-bottom:8px">
+ <tr><td class="sub" style="width:18%">اليوم</td><td class="c" style="width:32%">${dayAr(m.meeting_date)}</td><td class="sub" style="width:18%">التاريخ</td><td class="c">${fmtDate(m.meeting_date)}</td></tr>
+ <tr><td class="sub">وقت البدء</td><td class="c">${esc(hhmm(m.start_time))}</td><td class="sub">وقت الإنتهاء</td><td class="c">${esc(hhmm(m.end_time))}</td></tr>
+ <tr><td class="sub">المكان</td><td class="c" colspan="3">${esc(m.place||'')}</td></tr>
+ <tr><td class="sub">منسق الإجتماع</td><td class="c">${esc(m.coordinator||'')}</td><td class="sub">اعتماد</td><td class="c">${esc(m.approval||'')}</td></tr>
+</table>
+<table class="keep" style="margin-bottom:8px">
+ <tr><td class="hdr" colspan="4">الحضور</td></tr>
+ <tr><td class="sub w40">م</td><td class="sub">الإسم</td><td class="sub">الوظيفة</td><td class="sub" style="width:22%">التوقيع</td></tr>
+ ${attRows}
+</table>
+<table class="keep" style="margin-bottom:8px">
+ <tr><td class="hdr red" colspan="3">الغياب</td></tr>
+ <tr><td class="sub w40">م</td><td class="sub">الإسم</td><td class="sub">الوظيفة</td></tr>
+ ${absRows}
+</table>
+<table class="keep" style="margin-bottom:8px">
+ <tr><td class="hdr red" colspan="5">متابعة توصيات الإجتماع السابق</td></tr>
+ <tr><td class="sub w40">م</td><td class="sub">الموضوع</td><td class="sub" style="width:20%">المسئول عن التنفيذ</td><td class="sub" style="width:13%">تم / لم يتم</td><td class="sub" style="width:24%">المعوقات</td></tr>
+ ${folRows}
+</table>
+<table class="keep" style="margin-bottom:8px">
+ <tr><td class="hdr" colspan="4">جدول الأعمال (أجندة الاجتماع)</td></tr>
+ <tr><td class="sub w40"></td><td class="sub">الموضوع</td><td class="sub" style="width:15%">الوقت</td><td class="sub" style="width:22%">المسئول عن التنفيذ</td></tr>
+ ${agRows}
+</table>
+<table class="keep" style="margin-bottom:8px">
+ <tr><td class="hdr" colspan="5">توصيات الاجتماع الحالي</td></tr>
+ <tr><td class="sub w40">م</td><td class="sub">الموضوع</td><td class="sub">الإجراء</td><td class="sub" style="width:18%">المسئول عن التنفيذ</td><td class="sub" style="width:15%">المدة الزمنية للتنفيذ</td></tr>
+ ${recRows}
+</table>
+<div class="static">يتم انعقاد هذه اللجنه شهريا بحضور 75% من الأعضاء و لما لها من مهام و مسئوليات</div>
+<table class="keep">
+ <tr><td class="hdr" colspan="5">الإجتماع القادم</td></tr>
+ <tr><td class="sub">رقم</td><td class="sub">المكان</td><td class="sub">اليوم</td><td class="sub">التاريخ</td><td class="sub">الوقت</td></tr>
+ <tr><td class="c">${esc(m.next_meeting_no||'')}</td><td class="c">${esc(m.next_meeting_place||'')}</td><td class="c">${dayAr(m.next_meeting_date)}</td><td class="c">${fmtDate(m.next_meeting_date)}</td><td class="c">${esc(m.next_meeting_time||'')}</td></tr>
+</table>
+<table class="sign" style="margin-top:10px"><tr>
+ <td style="width:50%"><div class="l">توقيع منسق اللجنة</div></td>
+ <td style="width:50%"><div class="l">اعتماد مدير المستشفى ،،،،،</div></td>
+</tr></table>
+</body></html>`;
+}
+async function printMeeting(id){
+  const o=await loadDoc(id);if(!o)return toast('تعذر تحميل المحضر',1);
+  const w=window.open('','_blank');
+  if(!w)return toast('اسمح بالنوافذ المنبثقة',1);
+  w.document.write(docHtml(o));w.document.close();
+  w.onload=()=>setTimeout(()=>{try{w.focus();w.print()}catch(e){}},600);
+}
+async function wordMeeting(id){
+  const o=await loadDoc(id);if(!o)return toast('تعذر تحميل المحضر',1);
+  const html=docHtml(o).replace('<head>','<head><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->');
+  const blob=new Blob(['\ufeff'+html],{type:'application/msword;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='محضر '+(CNAME[o.m.committee]||'')+' - اجتماع '+(o.m.meeting_no||'')+' - '+(fac?fac.name_ar:'')+'.doc';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+boot();
+</script></body></html>
