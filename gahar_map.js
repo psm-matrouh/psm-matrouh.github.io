@@ -14,11 +14,21 @@ window.GMAP={
 };
 })();
 
+/* ================= إدارة إصدارات الملفات =================
+   لكل ملف بيتحمّل من هنا رقم إصدار خاص بيه، بيتغيّر لما الملف نفسه يتغيّر فقط:
+     minutes_tab.js  ->  MIN_V  (تحت)
+   ولو اتعدّل gahar_map.js نفسه لازم يتغيّر رقمه في quality.html:
+     <script src="gahar_map.js?v=...">
+   لأن المتصفح بيخزّن gahar_map.js، ولو رقمه ما اتغيّرش هيفضل القديم شغال
+   ويحمّل نسخة قديمة من minutes_tab.js من غير ما حد ياخد باله.
+   إصدار هذا الملف الآن: 20261207r  (نفس رقم ?v= في quality.html)
+   ========================================================= */
 /* --- تبويب محاضر الاجتماعات داخل صفحة تقييم أداء اللجان (ملف منفصل) --- */
 (function(){
+  var MIN_V='20261207q';
   if(document.getElementById('mins-tab-js'))return;
   var s=document.createElement('script');
-  s.id='mins-tab-js';s.async=true;s.src='minutes_tab.js?v=20261207q';
+  s.id='mins-tab-js';s.async=true;s.src='minutes_tab.js?v='+MIN_V;
   document.head.appendChild(s);
 })();
 
