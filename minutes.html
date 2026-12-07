@@ -576,6 +576,7 @@ async function downloadScan(id){
   if(!f){
     const {data:mm}=await sb.from('committee_meetings').select('signed_file_path').eq('id',id).maybeSingle();
     if(mm&&mm.signed_file_path){
+      if(/^https?:\/\//i.test(mm.signed_file_path)){window.open(mm.signed_file_path,'_blank');return}
       const {data:sd,error:se}=await sb.storage.from('qfiles').createSignedUrl(mm.signed_file_path,600);
       if(se||!sd)return toast('تعذر التنزيل',1);
       window.open(sd.signedUrl,'_blank');return;
