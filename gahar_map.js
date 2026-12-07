@@ -48,7 +48,7 @@ window.GMAP={
     try{
       var u8=u8of(b.data);
       var uid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
-      var path=(b.facility_id||'files')+'/system/'+uid+'_'+safe(b.name);
+      var path=(b.facility_id||'files')+'/committee_scores/'+uid+'_'+safe(b.name);
       var up=await sb.storage.from(BUCKET).upload(path,u8,{contentType:b.mime||'application/octet-stream',upsert:false});
       if(up.error)return json({ok:false,e:'storage'});
       pend[k(b.name,u8.length)]=path;pend[k(b.name)]=path;
