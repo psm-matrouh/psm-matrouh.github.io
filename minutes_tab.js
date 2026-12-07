@@ -177,7 +177,7 @@
   async function loadPending(){
     try{
       if(!MFAC){PEND=0;return}
-      var q=await sb.from('qfiles').select('id').eq('facility_id',MFAC).eq('category','minutes').eq('status','pending');
+      var q=await sb.from('qfiles').select('id').eq('facility_id',MFAC).eq('status','pending');
       PEND=(q&&q.data)?q.data.length:0;
     }catch(e){PEND=0}
   }
@@ -192,7 +192,7 @@
   }
   function closeRv(){var d=document.getElementById('rvbox');if(d)d.remove()}
   async function openReview(){
-    var q=await sb.from('qfiles').select('*').eq('category','minutes').eq('status','pending').order('created_at',{ascending:false});
+    var q=await sb.from('qfiles').select('*').eq('status','pending').order('created_at',{ascending:false});
     var rows=q.data||[];
     var body=rows.length?rows.map(function(r){
       var d=r.details||{};
@@ -265,7 +265,7 @@
       var mm=m.querySelector('#cs_m');if(!mm)return;
       var month=mm.value||'';if(!month)return;
       if(!MFAC)return;
-      var q=await sb.from('qfiles').select('id,details,status').eq('facility_id',MFAC).eq('category','minutes').eq('status','pending');
+      var q=await sb.from('qfiles').select('id,details,status').eq('facility_id',MFAC).eq('status','pending');
       var rows=q&&q.data?q.data:[];
       var tables=m.querySelectorAll('table.t');
       for(var i=0;i<tables.length;i++){
