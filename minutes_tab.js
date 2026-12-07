@@ -4,7 +4,7 @@
 (function(){
   var COMMS=[['patient_safety','لجنة سلامة المرضى'],['drug','لجنة مجلس الدواء'],['mortality','لجنة المراضة والوفيات'],['records','لجنة السجلات الطبية'],['infection','لجنة مكافحة العدوى'],['ohs','لجنة السلامة والصحة المهنية'],['pcc','لجنة الرعاية المتمركزة للمريض']];
   var CNAME={};COMMS.forEach(function(c){CNAME[c[0]]=c[1]});
-  var TAB='eval',COM='patient_safety',MFAC=null,MPICK=false,BUSY=false,ALLOW=null;
+  var TAB='eval',COM='patient_safety',MFAC=null,MPICK=false,BUSY=false,ALLOW=null,ROLE=null,UID=null,PEND=0;
   function esc(v){return String(v==null?'':v).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]})}
 
   function isCS(m){return !!(m.querySelector('#cs_prn')||m.querySelector('#cs_exp')||m.querySelector('#cs_m'))}
@@ -79,10 +79,11 @@
           '<div class="f" style="margin:0"><label>اللجنة</label><select id="cs_mcom" style="min-width:220px">'+
             COMMS.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===COM?' selected':'')+'>'+esc(c[1])+'</option>'}).join('')+
           '</select></div>'+
-          '<div style="font-size:12px;color:#667;font-weight:600;margin-inline-start:auto;padding-bottom:6px">المحاضر تُسجّل على اللجنة المختارة، وهي نفس سجل تقييم اللجان.</div>'+
+          '<button class="btn sm ghost" id="cs_rv" style="margin-inline-start:auto">طلبات الاستبدال</button>'+
         '</div>'+
         (MFAC?'<iframe id="minsf" src="'+esc(src)+'" style="width:100%;height:calc(100vh - 300px);min-height:660px;border:0;display:block" title="محاضر الاجتماعات"></iframe>'
              :'<div style="padding:18px;font-weight:700;color:#a52525">اختر المستشفى أولاً لعرض محاضر لجانه.</div>');
+      var rv=wrap.querySelector('#cs_rv');if(rv)rv.onclick=function(){openReview()};
       var mf=wrap.querySelector('#cs_mfac');if(mf)mf.onchange=function(e){MFAC=e.target.value;MPICK=true;decorate()};
       var mc=wrap.querySelector('#cs_mcom');if(mc)mc.onchange=function(e){COM=e.target.value;decorate()};
     }
@@ -126,6 +127,14 @@
   async function syncMeeting(r){
     try{
       var d=r.details||{};if(!d.month||!d.committee)return;
+      // لو فيه ملف رسمي معتمد بالفعل لنفس المستشفى واللجنة والشهر: الملف الجديد طلب استبدال، ولا يعتمد الاجتماع
+      var prev=await sb.from('qfiles').select('id,file_name').eq('facility_id',r.facility_id).eq('category',r.category||'minutes')
+        .filter('details->>month','eq',String(d.month)).not('status','in','("pending","rejected","superseded")').limit(1);
+      if(prev&&prev.data&&prev.data.length){
+        try{toast('الملف اتحفظ كطلب استبدال — الملف القديم يفضل المعتمد لحد ما السوبر أو الماستر يوافقوا')}catch(e){}
+        try{loadPending().then(pendingBadge)}catch(e){}
+        return;
+      }
       var y=+String(d.month).slice(0,4),mo=+String(d.month).slice(5,7);
       var m0=String(d.month).slice(0,7)+'-01';
       var m1=(mo===12?(y+1)+'-01':y+'-'+String(mo+1).padStart(2,'0'))+'-01';
@@ -155,13 +164,106 @@
     }catch(e){}
   }
 
+
+  /* ---------- طلبات استبدال المحضر ---------- */
+  function toast(msg,bad){
+    try{
+      var d=document.getElementById('cs_toast');
+      if(!d){d=document.createElement('div');d.id='cs_toast';d.style.cssText='position:fixed;inset-inline-start:50%;transform:translateX(-50%);bottom:24px;z-index:99999;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;box-shadow:0 10px 24px #0f327055';document.body.appendChild(d)}
+      d.style.background=bad?'#a52525':'#0f3270';d.style.color='#fff';d.textContent=msg;d.style.display='block';
+      clearTimeout(d._t);d._t=setTimeout(function(){d.style.display='none'},4200);
+    }catch(e){}
+  }
+  async function loadPending(){
+    try{
+      if(!MFAC){PEND=0;return}
+      var q=await sb.from('qfiles').select('id').eq('facility_id',MFAC).eq('category','minutes').eq('status','pending');
+      PEND=(q&&q.data)?q.data.length:0;
+    }catch(e){PEND=0}
+  }
+  function pendingBadge(){
+    var m=document.getElementById('main');if(!m)return;
+    var bar=m.querySelector('#cs_tabs');if(!bar)return;
+    var btn=bar.querySelector('[data-mtab="mins"]');if(!btn)return;
+    var base='محاضر الاجتماعات';
+    if(!PEND){btn.textContent=base;return}
+    btn.textContent=base+' ('+PEND+')';
+    if(!btn.querySelector('.pdot')){var s=document.createElement('span');s.className='pdot';s.style.cssText='display:inline-block;width:9px;height:9px;border-radius:50%;background:#c62828;margin-inline-start:6px';btn.appendChild(s)}
+  }
+  function closeRv(){var d=document.getElementById('rvbox');if(d)d.remove()}
+  async function openReview(){
+    var q=await sb.from('qfiles').select('*').eq('category','minutes').eq('status','pending').order('created_at',{ascending:false});
+    var rows=q.data||[];
+    var body=rows.length?rows.map(function(r){
+      var d=r.details||{};
+      var own=(r.created_by===UID);
+      return '<div style="border:1px solid #e3ebf7;border-radius:12px;padding:10px 12px;margin-bottom:8px">'+
+        '<div style="font-weight:800;color:#0f3270">'+esc(d.committee||'-')+' — '+esc(d.month||'-')+'</div>'+
+        '<div style="font-size:12.5px;color:#556;margin:3px 0 8px">الملف الجديد: '+esc(r.file_name||r.title||'-')+' · '+(r.size_bytes?Math.round(r.size_bytes/1024)+' ك.ب':'')+
+        (r.replaces_id?' · يستبدل ملفاً معتمداً':'')+'</div>'+
+        (own?'<div style="font-size:12.5px;font-weight:800;color:#a52525;margin-bottom:6px">رفعته أنت — لا يمكنك الموافقة عليه</div>':'')+
+        '<button class="btn sm" data-rvok="'+r.id+'"'+(own?' disabled style="opacity:.45"':'')+'>موافقة</button> '+
+        '<button class="btn sm ghost" data-rvno="'+r.id+'">رفض</button>'+
+        '</div>';
+    }).join(''):'<div style="color:#667;font-weight:700;padding:8px">لا توجد طلبات استبدال معلقة.</div>';
+    var d=document.createElement('div');
+    d.id='rvbox';
+    d.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:640px;width:100%;padding:18px;box-shadow:0 18px 40px #0f327055;max-height:84vh;overflow:auto">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'+
+      '<h3 style="font-size:17px;color:#0f3270;margin:0">طلبات استبدال المحاضر ('+rows.length+')</h3>'+
+      '<button class="btn sm ghost" id="rvx">إغلاق</button></div>'+body+'</div>';
+    document.body.appendChild(d);
+    d.querySelector('#rvx').onclick=closeRv;
+    d.querySelectorAll('[data-rvok]').forEach(function(b){b.onclick=function(){approveReq(b.getAttribute('data-rvok'))}});
+    d.querySelectorAll('[data-rvno]').forEach(function(b){b.onclick=function(){rejectReq(b.getAttribute('data-rvno'))}});
+  }
+  async function approveReq(id){
+    if(ROLE!=='master_admin'&&ROLE!=='super_admin'){toast('الموافقة للسوبر أو الماستر فقط',1);return}
+    var g=await sb.from('qfiles').select('*').eq('id',id).maybeSingle();
+    var r=g&&g.data;if(!r){toast('الطلب غير موجود',1);return}
+    if(r.created_by===UID){toast('لا يمكنك الموافقة على طلب رفعته أنت',1);return}
+    var now=new Date().toISOString();
+    var u1=await sb.from('qfiles').update({status:'official',decided_by:UID,decided_at:now}).eq('id',id);
+    if(u1&&u1.error){toast('تعذر الاعتماد: '+u1.error.message,1);return}
+    if(r.replaces_id){await sb.from('qfiles').update({status:'superseded'}).eq('id',r.replaces_id)}
+    var d=r.details||{};
+    if(d.month&&d.committee){
+      var y=+String(d.month).slice(0,4),mo=+String(d.month).slice(5,7);
+      var m0=String(d.month).slice(0,7)+'-01';
+      var m1=(mo===12?(y+1)+'-01':y+'-'+String(mo+1).padStart(2,'0'))+'-01';
+      var q=await sb.from('committee_meetings').select('id').eq('facility_id',r.facility_id).eq('committee',d.committee)
+        .gte('meeting_date',m0).lt('meeting_date',m1).order('meeting_date',{ascending:false}).limit(1);
+      var hit=q&&q.data&&q.data[0];
+      if(hit)await sb.from('committee_meetings').update({status:'approved',signed_file_path:r.storage_path||r.drive_url||null,
+        signed_file_name:r.file_name||r.title||null,approved_at:now,approved_by:UID}).eq('id',hit.id);
+    }
+    toast('تم اعتماد الملف الجديد — الملف القديم محفوظ في السجل');
+    closeRv();await loadPending();pendingBadge();reloadFrame();
+  }
+  async function rejectReq(id){
+    if(ROLE!=='master_admin'&&ROLE!=='super_admin'){toast('الرفض للسوبر أو الماستر فقط',1);return}
+    var why=window.prompt('سبب الرفض (يظهر لمن رفع الطلب):','');
+    if(why===null)return;
+    var now=new Date().toISOString();
+    var u=await sb.from('qfiles').update({status:'rejected',decision_reason:(why||'').slice(0,300),decided_by:UID,decided_at:now}).eq('id',id);
+    if(u&&u.error){toast('تعذر الرفض: '+u.error.message,1);return}
+    toast('تم رفض الطلب — الملف المعتمد لم يتغير');
+    closeRv();await loadPending();pendingBadge();reloadFrame();
+  }
+  function reloadFrame(){
+    var wrap=document.getElementById('cs_mins');if(!wrap)return;
+    var src=wrap.getAttribute('data-src');wrap.setAttribute('data-src','');
+    setTimeout(function(){decorate()},30);
+  }
+
   var t=null;
   function schedule(){
     if(ALLOW!==true||BUSY)return;
     clearTimeout(t);
     t=setTimeout(function(){
       BUSY=true;
-      try{decorate();addRowButtons()}catch(e){}
+      try{decorate();addRowButtons();loadPending().then(pendingBadge)}catch(e){}
       BUSY=false;
     },80);
   }
@@ -181,7 +283,9 @@
       c.auth.getSession().then(function(r){
         var ss=r&&r.data&&r.data.session;
         if(!ss){retry();return null}
+        UID=ss.user.id;
         return c.from('profiles').select('role').eq('id',ss.user.id).maybeSingle().then(function(p){
+          ROLE=(p&&p.data&&p.data.role)||null;
           var ok=!!(p&&p.data&&(p.data.role==='master_admin'||p.data.role==='super_admin'));
           if(ok){ALLOW=true;hookUploads();start();return}
           retry();
