@@ -117,6 +117,7 @@ body.embed .top h2{font-size:19px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="minutes_docx.js?v=20261207b"></script>
 <script>
 /* ============ تسجيل محاضر الاجتماع — GAHAR quality system ============ */
 const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
@@ -782,11 +783,16 @@ async function printMeeting(id){
 }
 async function wordMeeting(id){
   const o=await loadDoc(id);if(!o)return toast('تعذر تحميل المحضر',1);
-  const html=docHtml(o).replace('<head>','<head><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->');
-  const blob=new Blob(['\ufeff'+html],{type:'application/msword;charset=utf-8'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='محضر '+(CNAME[o.m.committee]||'')+' - اجتماع '+(o.m.meeting_no||'')+' - '+(fac?fac.name_ar:'')+'.doc';
-  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  try{
+    let deptLogo=null,facLogo=null;
+    try{const r=await fetch(DEPT_LOGO);deptLogo={bytes:new Uint8Array(await r.arrayBuffer()),ext:'png'}}catch(e){}
+    if(fac&&fac.logo_url){try{const r=await fetch(fac.logo_url);facLogo={bytes:new Uint8Array(await r.arrayBuffer()),ext:(r.headers.get('content-type')||'').indexOf('png')>=0?'png':'jpeg'}}catch(e){}}
+    const bytes=buildMinutesDocx({m:o.m,att:o.att,fol:o.fol,ag:o.ag,rec:o.rec,fac:fac,cname:CNAME[o.m.committee]||'',deptLogo:deptLogo,facLogo:facLogo});
+    const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='محضر '+(CNAME[o.m.committee]||'')+' - اجتماع '+(o.m.meeting_no||'')+' - '+(fac?fac.name_ar:'')+'.docx';
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  }catch(e){toast('تعذر إنشاء ملف Word',1)}
 }
 boot();
 </script></body></html>
