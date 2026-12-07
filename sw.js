@@ -2,7 +2,7 @@
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
    v33: true stale-while-revalidate - serve cache instantly, refresh in the
    background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117713';
+const CACHE = 'psm-shell-v117714';
 const SHELL = [
   'quality.html',
   'sections.js',
@@ -98,11 +98,21 @@ self.addEventListener('fetch', e => {
   // Page navigations: instant from cache when present, refreshed in background;
   // offline fallback page when there is no network and no cache.
   if (e.request.mode === 'navigate') {
-    // Only a real quality.html navigation may fill the app-shell cache key.
-    // Writing every navigation's HTML there let a game or exam page become the app
-    // entry point (QA 2026-12-04: quality.html opened on the GSR game screen).
+    // The page HTML must come from the same deploy as the scripts it loads, so
+    // navigations go to the network first and only fall back to the cached copy
+    // when offline. Only a real quality.html navigation may fill the app-shell key
+    // (QA 2026-12-04: quality.html opened on the GSR game screen).
     const isAppShell = url.pathname.endsWith('/quality.html');
-    e.respondWith(swr(e, {ignoreSearch: true}, isAppShell ? 'quality.html' : null));
+    e.respondWith(
+      fetch(e.request, {cache: 'no-cache'}).then(res => {
+        if (res && res.ok && isAppShell) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put('quality.html', copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(e.request, {ignoreSearch: true})
+        .then(hit => hit || caches.match('quality.html') || caches.match('offline.html')))
+    );
     return;
   }
 
