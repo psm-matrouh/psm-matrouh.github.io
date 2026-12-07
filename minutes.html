@@ -497,6 +497,19 @@ async function addAttendee(){
 }
 
 /* ---------- save ---------- */
+async function attachEvalScan(mid){
+  try{
+    if(!mid)return;
+    const {data:m}=await sb.from('committee_meetings').select('id,status,facility_id,committee,meeting_date').eq('id',mid).maybeSingle();
+    if(!m||m.status==='approved'||!m.meeting_date)return;
+    const month=String(m.meeting_date).slice(0,7);
+    const {data:cs}=await sb.from('committee_scores').select('id').eq('facility_id',m.facility_id).eq('committee',m.committee).eq('month',month).maybeSingle();
+    if(!cs)return;
+    const {data:fq}=await sb.from('qfiles').select('*').eq('link_table','committee_scores').eq('link_id',cs.id).order('created_at',{ascending:false}).limit(1);
+    const f=fq&&fq[0];if(!f)return;
+    await sb.from('committee_meetings').update({status:'approved',signed_file_path:f.storage_path||f.drive_url||null,signed_file_name:f.file_name||f.title||null,approved_at:new Date().toISOString()}).eq('id',mid);
+  }catch(e){}
+}
 async function save(status,quiet){
   gather();const d=ST.data;
   if(!d.meeting_date){toast('التاريخ مطلوب',1);return false}
@@ -528,6 +541,7 @@ async function save(status,quiet){
   if(ag.length)await sb.from('meeting_agenda').insert(ag);
   const rec=ST.rec.filter(r=>r.topic||r.action).map((r,i)=>({meeting_id:mid,facility_id:fid,topic:r.topic||null,action:r.action||null,owner:r.owner||null,duration:r.duration||null,sort_order:i}));
   if(rec.length)await sb.from('meeting_recommendations').insert(rec);
+  await attachEvalScan(mid);
   const {data:m2}=await sb.from('committee_meetings').select('*').eq('id',mid).maybeSingle();
   if(m2)ST.data=m2;
   if(!quiet){toast('تم حفظ المحضر');renderEntry()}
