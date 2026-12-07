@@ -264,7 +264,7 @@ function renderList(){
 
 function mrow(m){
   const f=ST.files[m.id]||[];
-  const scan=f.length?`<button class="btn sm ghost" data-scan="${m.id}">تحميل النسخة الموقعة</button>`:'';
+  const scan=(f.length||m.signed_file_path)?`<button class="btn sm ghost" data-scan="${m.id}">تحميل النسخة الموقعة</button>`:'';
   return `<div class="mrow"><span class="d">${dateBidi(m.meeting_date)}</span>
     <span class="g">اجتماع رقم ${esc(m.meeting_no)}${m.place?' — '+esc(m.place):''}${m.start_time?' — '+esc(hhmm(m.start_time)):''}</span>
     ${statusPill(m.status)}
@@ -573,7 +573,15 @@ async function uploadScan(file,opt){
 async function downloadScan(id){
   const {data:fq}=await sb.from('qfiles').select('*').eq('link_table','committee_meetings').eq('link_id',id).order('created_at',{ascending:false}).limit(1);
   const f=fq&&fq[0];
-  if(!f)return toast('لا يوجد ملف',1);
+  if(!f){
+    const {data:mm}=await sb.from('committee_meetings').select('signed_file_path').eq('id',id).maybeSingle();
+    if(mm&&mm.signed_file_path){
+      const {data:sd,error:se}=await sb.storage.from('qfiles').createSignedUrl(mm.signed_file_path,600);
+      if(se||!sd)return toast('تعذر التنزيل',1);
+      window.open(sd.signedUrl,'_blank');return;
+    }
+    return toast('لا يوجد ملف',1);
+  }
   if(f.drive_url){window.open(f.drive_url,'_blank');return}
   const {data,error}=await sb.storage.from('qfiles').createSignedUrl(f.storage_path,600);
   if(error||!data)return toast('تعذر التنزيل',1);
