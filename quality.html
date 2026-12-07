@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261206ao"></script>
+<script src="gahar_map.js?v=20261206ap"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -296,7 +296,7 @@ try{['sb-xqmkrqonnjvspljbupbs-auth-token'].forEach(k=>localStorage.removeItem(k)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
-const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى'],['games','🎮','الألعاب'],['tests','📝','الاختبارات'],['sys','🩺','حالة النظام']];
+const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى'],['games','🎮','الألعاب'],['tests','📝','الاختبارات'],['sys','🩺','حالة النظام'],['kfu','📊','متابعة الأقسام']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
 let me=null, facs=[], route='home';
@@ -884,7 +884,7 @@ async home(){
   ${isMaster()?`<div style="margin:0 0 12px"><button class="btn gold" id="bkbtn" onclick="backupNow()">⬇ نسخة احتياطية الآن</button> <span id="bks" style="font-size:13px;color:var(--mut)"></span></div>`:''}
   ${me.role!=='patient_safety_officer'?'<div style="margin:0 0 14px"><button class="btn gold" onclick="reportModal()">📄 التقرير الشهري PDF</button></div>':''}
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
-  <div class="mods">${tiles}${isSuper()?"<div class='mod' onclick=\"go('kfu')\"><i>📊</i>متابعة الأقسام</div>":""}</div>`;
+  <div class="mods">${tiles}</div>`;
 },
 async fac(){
   await loadFacs();
@@ -1112,7 +1112,7 @@ async games(){
    Rows: hospitals. Columns: the 8 monthly sections. One light query per section (8 total),
    facility_id only, client-side counting. Rules: psikpi 24/24, committees 7/7, others >=1 record in the month. */
 PAGES.kfu=async function(){
- if(!isSuper()){go('home');return}
+ if(!modAllowed('kfu')){go('home');return}
  await loadFacs();
  const st=PAGES._kfu=PAGES._kfu||{month:new Date().toISOString().slice(0,7)};
  const m=st.month;
@@ -1973,7 +1973,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261206ao';
+  sc.src='sections.js?v=20261206ap';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1982,7 +1982,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261206ao"></script>
+<script src="ach.js?v=20261206ap"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
@@ -2056,7 +2056,7 @@ window.PSM_SECT=new Promise(function(res){
 <script>
 (function(){
  if(window.PSM_UI)return;
- var V='?v=20261206ao';
+ var V='?v=20261206ap';
  var ICO={oh:'ico-oh.png'+V,no:'ico-no.png'+V,ok:'ico-ok.png'+V};
  var q=[],cur=null;
  function build(kind){
