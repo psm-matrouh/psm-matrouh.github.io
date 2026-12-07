@@ -132,6 +132,11 @@ function toast(m,err){const d=document.createElement('div');d.className='toast'+
 function dayAr(s){if(!s)return '';const d=new Date(s+'T00:00:00');return isNaN(d)?'':DAYS[d.getDay()]}
 function fmtDate(s){if(!s)return '';const p=String(s).slice(0,10).split('-');return p.length===3?p[2]+' / '+p[1]+' / '+p[0]:s}
 function today(){const d=new Date();return d.toISOString().slice(0,10)}
+const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function arDigits(v){return String(v==null?'':v).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d])}
+function monthAr(iso){if(!iso)return '';const p=String(iso).slice(0,10).split('-');if(p.length!==3)return '';return MONTHS_AR[(+p[1])-1]+' '+arDigits(p[0])}
+function dmy(iso){if(!iso)return '';const p=String(iso).slice(0,10).split('-');return p.length===3?p[2]+' / '+p[1]+' / '+p[0]:''}
+function parseDmy(v){if(!v)return '';const m=String(v).replace(/[^0-9]/g,' ').trim().split(/\s+/);if(m.length<3)return '';const d=+m[0],mo=+m[1],y=+m[2];if(!d||!mo||!y||mo>12||d>31)return '';return String(y).padStart(4,'0')+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function hhmm(v){return v?String(v).slice(0,5):''}
 function statusPill(s){return s==='approved'?'<span class="pill ok">معتمد ✓</span>':s==='registered'?'<span class="pill gold">متسجل — غير معتمد</span>':'<span class="pill" style="background:#f1f3f8;color:#5a6b8c">مسودة</span>'}
 
@@ -149,18 +154,60 @@ async function boot(){
   shell();loadList();
 }
 
+
+/* ---------- نفس قائمة الموقع: تُنسخ من صفحة النظام بنفس صلاحيات المستخدم ---------- */
+const NAV_FALLBACK=[['home','🏠','الرئيسية'],['gahar','📚','مكتبة معايير GAHAR'],['cs','📋','تقييم أداء الأقسام'],['trn','🎓','التدريب'],['rep','📄','التقارير'],['me','👤','الملف الشخصي']];
+function paintNav(items){
+  const nav=document.getElementById('nav'); if(!nav)return;
+  const cur='<a class="on" href="minutes.html"><i>📝</i>تسجيل محاضر الاجتماع</a>';
+  let html='',placed=false;
+  items.forEach(it=>{
+    html+=it;
+    if(!placed&&/data-r="cs"/.test(it)){html+=cur;placed=true}
+  });
+  if(!placed)html+=cur;
+  nav.innerHTML=html;
+  nav.querySelectorAll('a[data-r]').forEach(a=>{a.href='quality.html#'+a.dataset.r});
+}
+async function loadSiteNav(){
+  const nav=document.getElementById('nav'); if(!nav)return;
+  paintNav(NAV_FALLBACK.map(x=>`<a data-r="${x[0]}"><i>${x[1]}</i>${x[2]}</a>`));
+  try{
+    const html=await new Promise(res=>{
+      const f=document.createElement('iframe');
+      f.setAttribute('aria-hidden','true');
+      f.style.cssText='position:absolute;left:-9999px;top:0;width:320px;height:600px;border:0;opacity:0;pointer-events:none';
+      f.src='quality.html';
+      let done=false,n=0;
+      const finish=v=>{if(done)return;done=true;try{f.remove()}catch(e){};res(v)};
+      f.onload=()=>{
+        const t=setInterval(()=>{
+          n++;
+          try{
+            const d=f.contentDocument, nn=d&&d.getElementById('nav');
+            if(nn&&nn.children.length){clearInterval(t);finish(nn.innerHTML)}
+          }catch(e){clearInterval(t);finish('')}
+          if(n>40){clearInterval(t);finish('')}
+        },150);
+      };
+      document.body.appendChild(f);
+    });
+    if(html&&html.indexOf('data-r')>-1){
+      const parts=html.split(/(?=<a )/).filter(x=>x.trim());
+      paintNav(parts);
+    }
+  }catch(e){}
+}
+
 function shell(){
   $('#app').innerHTML=`<div class="app">
   <aside class="side">
     <div class="brand"><img src="${esc(fac&&fac.logo_url||'logo.jpg')}" alt=""><b>إدارة سلامة المرضى<span>${esc(fac?fac.name_ar:'')}</span></b></div>
-    <nav>
-      <a href="quality.html"><i>🏠</i> الرئيسية</a>
-      <a href="quality.html"><i>🗂️</i> اللجان</a>
-      <a class="on"><i>📝</i> تسجيل محاضر الاجتماع</a>
-    </nav>
+    <nav id="nav"></nav>
     <div class="who"><b>${esc(me.full_name||'')}</b><br>${esc(me.role==='patient_safety_officer'?'مسئول سلامة المرضى':me.role==='super_admin'?'مدير عام':me.role==='master_admin'?'مدير النظام':'')}${fac?' — '+esc(fac.name_ar):''}</div>
   </aside>
   <main class="main" id="main"></main></div>`;
+  loadSiteNav();
 }
 
 /* ---------- list ---------- */
@@ -304,13 +351,13 @@ function renderEntry(){
     <div class="picker">
       <div class="f"><label>اللجنة</label><select class="mini2" id="f_committee">${COMMS.map(([k,n])=>`<option value="${k}" ${k===ST.committee?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
       <div class="f"><label>المستشفى <span class="hint">(من حسابك — يظهر في الهيدر بشعاره)</span></label><div class="inp locked">🔒 ${esc(fac?fac.name_ar:'')}</div></div>
-      <div class="f"><label>الشهر</label><div class="inp locked">${esc((d.meeting_date||'').slice(0,7))}</div></div>
+      <div class="f"><label>الشهر</label><div class="inp locked" id="f_month">${esc(monthAr(d.meeting_date))}</div></div>
     </div><div class="divider"></div>
     <div class="grid">
       <div class="f"><label>اسم اللجنة</label><div class="inp auto" id="f_cname">${esc(CNAME[ST.committee])} <span class="v">— تلقائي</span></div></div>
       <div class="f"><label>اجتماع رقم</label><input class="mini2" id="f_no" type="number" min="1" value="${esc(d.meeting_no)}"></div>
       <div class="f"><label>اليوم</label><div class="inp auto" id="f_day">${dayAr(d.meeting_date)||'—'} <span class="v">— تلقائي</span></div></div>
-      <div class="f"><label>التاريخ</label><input class="mini2" id="f_date" type="date" value="${esc((d.meeting_date||'').slice(0,10))}"></div>
+      <div class="f"><label>التاريخ <span class="hint">(يوم / شهر / سنة)</span></label><input class="mini2" id="f_date" value="${esc(dmy(d.meeting_date))}" placeholder="07 / 12 / 2026"></div>
       <div class="f"><label>وقت البدء</label><input class="mini2" id="f_st" type="time" value="${esc(hhmm(d.start_time))}"></div>
       <div class="f"><label>وقت الإنتهاء</label><input class="mini2" id="f_en" type="time" value="${esc(hhmm(d.end_time))}"></div>
       <div class="f" style="grid-column:span 2"><label>المكان</label><input class="mini2" id="f_place" value="${esc(d.place||'')}"></div>
@@ -346,7 +393,7 @@ function renderEntry(){
       <div class="f"><label>رقم</label><input class="mini2" id="f_nno" type="number" min="1" value="${esc(d.next_meeting_no||'')}"></div>
       <div class="f"><label>المكان</label><input class="mini2" id="f_nplace" value="${esc(d.next_meeting_place||'')}"></div>
       <div class="f"><label>اليوم</label><div class="inp auto" id="f_nday">${dayAr(d.next_meeting_date)||'—'} <span class="v">— تلقائي</span></div></div>
-      <div class="f"><label>التاريخ</label><input class="mini2" id="f_ndate" type="date" value="${esc((d.next_meeting_date||'').slice(0,10))}"></div>
+      <div class="f"><label>التاريخ <span class="hint">(يوم / شهر / سنة)</span></label><input class="mini2" id="f_ndate" value="${esc(dmy(d.next_meeting_date))}" placeholder="03 / 01 / 2027"></div>
     </div>
     <div class="grid" style="margin-top:12px">
       <div class="f"><label>الوقت</label><input class="mini2" id="f_ntime" value="${esc(d.next_meeting_time||'')}" placeholder="10:00 ص"></div>
@@ -374,9 +421,9 @@ function gather(){
   const d=ST.data;
   const g=id=>{const el=$('#'+id);return el?el.value:''};
   if($('#f_no')){
-    d.meeting_no=+g('f_no')||1;d.meeting_date=g('f_date')||d.meeting_date;
+    d.meeting_no=+g('f_no')||1;const _pd=parseDmy(g('f_date'));if(_pd)d.meeting_date=_pd;
     d.start_time=g('f_st')||null;d.end_time=g('f_en')||null;d.place=g('f_place');d.coordinator=g('f_coord');d.approval=g('f_appr');
-    d.next_meeting_no=+g('f_nno')||null;d.next_meeting_place=g('f_nplace');d.next_meeting_date=g('f_ndate')||null;d.next_meeting_time=g('f_ntime');
+    d.next_meeting_no=+g('f_nno')||null;d.next_meeting_place=g('f_nplace');d.next_meeting_date=parseDmy(g('f_ndate'))||null;d.next_meeting_time=g('f_ntime');
   }
   document.querySelectorAll('[data-fi]').forEach(tr=>{const i=+tr.dataset.fi;if(!ST.fol[i])return;tr.querySelectorAll('[data-fk]').forEach(inp=>{ST.fol[i][inp.dataset.fk]=inp.value})});
   document.querySelectorAll('[data-gi]').forEach(tr=>{const i=+tr.dataset.gi;if(!ST.ag[i])return;tr.querySelectorAll('[data-gk]').forEach(inp=>{ST.ag[i][inp.dataset.gk]=inp.value})});
@@ -393,8 +440,8 @@ function wireEntry(){
   $('#draftbtn').onclick=()=>save('draft');
   $('#pdfbtn').onclick=async()=>{const ok=await save('registered',true);if(ok)printMeeting(ST.id)};
   $('#wordbtn').onclick=async()=>{const ok=await save('registered',true);if(ok)wordMeeting(ST.id)};
-  const fdate=$('#f_date');if(fdate)fdate.onchange=()=>{$('#f_day').innerHTML=(dayAr(fdate.value)||'—')+' <span class="v">— تلقائي</span>'};
-  const fnd=$('#f_ndate');if(fnd)fnd.onchange=()=>{$('#f_nday').innerHTML=(dayAr(fnd.value)||'—')+' <span class="v">— تلقائي</span>'};
+  const fdate=$('#f_date');if(fdate)fdate.oninput=()=>{const iso=parseDmy(fdate.value);$('#f_day').innerHTML=(dayAr(iso)||'—')+' <span class="v">— تلقائي</span>';const mo=document.querySelector('#f_month');if(mo)mo.textContent=monthAr(iso)||'—'};
+  const fnd=$('#f_ndate');if(fnd)fnd.oninput=()=>{$('#f_nday').innerHTML=(dayAr(parseDmy(fnd.value))||'—')+' <span class="v">— تلقائي</span>'};
   const fc=$('#f_committee');if(fc)fc.onchange=()=>{gather();ST.committee=fc.value;ST.id=null;openNew(fc.value)};
   document.querySelectorAll('[data-att]').forEach(el=>el.onclick=()=>{
     const i=+el.dataset.att;ST.att[i].present=!ST.att[i].present;
@@ -465,7 +512,7 @@ async function save(status,quiet){
   if(rec.length)await sb.from('meeting_recommendations').insert(rec);
   const {data:m2}=await sb.from('committee_meetings').select('*').eq('id',mid).maybeSingle();
   if(m2)ST.data=m2;
-  if(!quiet)toast('تم حفظ المحضر');
+  if(!quiet){toast('تم حفظ المحضر');renderEntry()}
   return true;
 }
 
@@ -567,7 +614,7 @@ function openQuick(){
     <div style="font-size:12.5px;color:#6b7a99;font-weight:600;margin-bottom:14px">لمن عمل المحضر خارج البرنامج. يكفي اختيار اللجنة والتاريخ ورفع الملف — ويصبح المحضر معتمداً في السجل.</div>
     <div class="f" style="margin-bottom:10px"><label>اللجنة</label><select class="mini2" id="q_com">${COMMS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-      <div class="f"><label>تاريخ الاجتماع</label><input class="mini2" type="date" id="q_date" value="${today()}"></div>
+      <div class="f"><label>تاريخ الاجتماع <span class="hint">(يوم / شهر / سنة)</span></label><input class="mini2" id="q_date" value="${dmy(today())}" placeholder="07 / 12 / 2026"></div>
       <div class="f"><label>رقم الاجتماع <span class="hint">(اتركه فارغاً = الرقم التالي)</span></label><input class="mini2" type="number" min="1" id="q_no" placeholder="تلقائي"></div>
     </div>
     <div class="f" style="margin-bottom:14px"><label>ملف المحضر <span class="hint">(صورة أو سكان أو PDF — حتى 20 ميجا)</span></label><input class="mini2" type="file" id="q_file" accept="image/*,application/pdf"></div>
@@ -580,7 +627,7 @@ function openQuick(){
   document.body.appendChild(d);
   d.querySelector('#q_cancel').onclick=()=>d.remove();
   d.querySelector('#q_go').onclick=async()=>{
-    const com=d.querySelector('#q_com').value, date=d.querySelector('#q_date').value, noRaw=d.querySelector('#q_no').value, file=d.querySelector('#q_file').files[0];
+    const com=d.querySelector('#q_com').value, date=parseDmy(d.querySelector('#q_date').value), noRaw=d.querySelector('#q_no').value, file=d.querySelector('#q_file').files[0];
     const err=d.querySelector('#q_err');
     if(!date)return err.textContent='التاريخ مطلوب';
     if(!file)return err.textContent='اختر ملف المحضر';
