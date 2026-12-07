@@ -161,6 +161,7 @@ function paintNav(items){
   const nav=document.getElementById('nav'); if(!nav)return;
   const cur='<a class="on" href="minutes.html"><i>📝</i>تسجيل محاضر الاجتماع</a>';
   let html='',placed=false;
+  items=items.map(x=>String(x).replace(/\s*class="on"/g,''));
   items.forEach(it=>{
     html+=it;
     if(!placed&&/data-r="cs"/.test(it)){html+=cur;placed=true}
