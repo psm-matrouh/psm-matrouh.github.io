@@ -320,9 +320,9 @@ function renderEntry(){
 
   <div class="card"><h3><span class="num">٢</span> الحضور</h3>
     <div class="sub">مُعبأ تلقائياً من قائمة أعضاء ${esc(CNAME[ST.committee])} بمستشفى ${esc(fac?fac.name_ar:'')} ${rosterNote}
-      <span class="tag warn">غير المعلّم ينتقل لجدول الغياب تلقائياً</span></div>
+      <span class="tag warn">غير المعلّم ينتقل لجدول الغياب تلقائياً</span><span class="tag" id="managemem" style="cursor:pointer">إدارة قائمة الأعضاء</span></div>
     <div class="counter" id="attcount">✅ الحاضرون ${pr} من ${tot} — نسبة الحضور ${p}% <span class="pill ${p>=75?'ok':'no'}">${p>=75?'أعلى من 75% المطلوبة':'أقل من 75% المطلوبة'}</span></div>
-    <table><tr><th class="c" style="width:52px">حضر</th><th>الإسم</th><th>الوظيفة</th><th class="c" style="width:110px">الحالة</th><th class="c" style="width:64px"></th></tr>${attRows}</table>
+    <table><tr><th class="c" style="width:52px">حضر</th><th>الإسم</th><th>الوظيفة</th><th class="c" style="width:110px">الحالة</th><th class="c" style="width:64px"></th></tr>${attRows||'<tr><td colspan="5" style="text-align:center;color:#7b8aa6">قائمة الأعضاء فارغة — أضف أعضاء اللجنة بالأسماء والوظائف، أو أضف الحاضرين مباشرة بالزر تحت</td></tr>'}</table>
     <div class="addrow" id="addatt">＋ إضافة عضو غير مسجل بالقائمة</div></div>
 
   <div class="card"><h3><span class="num">٣</span> متابعة توصيات الاجتماع السابق</h3>
@@ -416,6 +416,7 @@ function wireEntry(){
   const ar=$('#addrec');if(ar)ar.onclick=()=>{gather();ST.rec.push({topic:'',action:'',owner:'',duration:''});renderEntry()};
   const af=$('#addfol');if(af)af.onclick=()=>{gather();ST.fol.push({topic:'',owner:'',done:null,obstacles:''});renderEntry()};
   const at=$('#addatt');if(at)at.onclick=addAttendee;
+  const mm=$('#managemem');if(mm)mm.onclick=manageMembers;
   const ub=$('#upbtn');if(ub)ub.onclick=()=>$('#upfile').click();
   const uf=$('#upfile');if(uf)uf.onchange=()=>{if(uf.files&&uf.files[0])uploadScan(uf.files[0])};
 }
@@ -515,6 +516,47 @@ async function downloadScan(id){
   window.open(data.signedUrl,'_blank');
 }
 
+
+
+/* ---------- قائمة أعضاء اللجنة: إضافة وحذف يدوي، والحذف لا يمس المحاضر السابقة ---------- */
+function manageMembers(){
+  const rows=ST.roster.map(m=>`<tr><td>${esc(m.full_name)}</td><td>${esc(m.job_title||'')}</td>
+    <td class="c"><button class="del" data-rmem="${m.id}">حذف من القائمة</button></td></tr>`).join('');
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML=`<div style="background:#fff;border-radius:16px;max-width:620px;width:100%;padding:20px;box-shadow:0 18px 40px #0f327055;max-height:86vh;overflow:auto">
+    <h3 style="font-size:17px;color:#0f3270;margin:0 0 4px">أعضاء ${esc(CNAME[ST.committee])}</h3>
+    <div style="font-size:12.5px;color:#6b7a99;font-weight:600;margin-bottom:14px">الأسماء تُدخل وتُحذف يدوياً. الحذف لا يمس المحاضر السابقة: العضو يظل في كل محضر ظهر فيه بحضوره أو غيابه، ويتوقف فقط عن الظهور في الاجتماعات القادمة.</div>
+    <table><tr><th>الإسم</th><th>الوظيفة</th><th class="c" style="width:130px"></th></tr>${rows||'<tr><td colspan="3" style="text-align:center;color:#7b8aa6">القائمة فارغة</td></tr>'}</table>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+      <div class="f"><label>الإسم</label><input class="mini2" id="nm_name" placeholder="د. ..."></div>
+      <div class="f"><label>الوظيفة</label><input class="mini2" id="nm_job" placeholder="مسئول ..."></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+      <button class="btn ghost" id="nm_close">إغلاق</button>
+      <button class="btn" id="nm_add">＋ إضافة عضو</button>
+    </div>
+    <div class="err" id="nm_err" style="color:#a52525;font-weight:700;font-size:12.5px;margin-top:8px"></div>
+  </div>`;
+  document.body.appendChild(d);
+  d.querySelector('#nm_close').onclick=()=>d.remove();
+  d.querySelectorAll('[data-rmem]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.rmem;
+    const {error}=await sb.from('committee_members').update({is_active:false}).eq('id',id);
+    if(error)return d.querySelector('#nm_err').textContent='تعذر الحذف: '+error.message;
+    ST.roster=ST.roster.filter(m=>m.id!==id);
+    ST.att=ST.att.filter(a=>a.member_id!==id);
+    d.remove();renderEntry();toast('أُزيل من قائمة اللجنة — محاضره السابقة كما هي');
+  });
+  d.querySelector('#nm_add').onclick=async()=>{
+    const name=d.querySelector('#nm_name').value.trim(),job=d.querySelector('#nm_job').value.trim();
+    if(!name)return d.querySelector('#nm_err').textContent='اكتب الإسم';
+    const {data,error}=await sb.from('committee_members').insert({facility_id:fid,committee:ST.committee,full_name:name,job_title:job||null,member_order:ST.roster.length+1}).select('*').single();
+    if(error)return d.querySelector('#nm_err').textContent='تعذر الإضافة: '+error.message;
+    ST.roster.push(data);ST.att.push({member_id:data.id,full_name:data.full_name,job_title:data.job_title,present:true});
+    d.remove();renderEntry();toast('أُضيف للقائمة');
+  };
+}
 
 /* ---------- path 2: رفع محضر جاهز بدون تعبئة النموذج ---------- */
 function openQuick(){
