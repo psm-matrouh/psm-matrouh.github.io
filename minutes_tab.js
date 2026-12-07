@@ -299,14 +299,34 @@
       BUSY=false;
     },80);
   }
-  function start(){
+  var OBS=null,OBSTGT=null;
+  function attach(){
     var m=document.getElementById('main');
-    if(!m){setTimeout(start,300);return}
-    try{new MutationObserver(schedule).observe(m,{childList:true,subtree:true})}catch(e){}
+    if(!m)return false;
+    if(m!==OBSTGT){
+      try{if(OBS)OBS.disconnect()}catch(e){}
+      try{OBS=new MutationObserver(schedule);OBS.observe(m,{childList:true,subtree:true});OBSTGT=m}catch(e){return false}
+    }
+    return true;
+  }
+  function start(){
+    if(!attach()){setTimeout(start,300);return}
     schedule();
   }
+  // إصلاح ذاتي: لو الصفحة أعادت بناء #main أو اختفى التبويب، نرجّعه
+  setInterval(function(){
+    try{
+      if(BUSY)return;
+      var m=document.getElementById('main');if(!m)return;
+      if(!isCS(m))return;
+      attach();
+      if(!m.querySelector('#cs_tabs'))schedule();
+      else if(TAB==='mins'&&!document.getElementById('cs_mins'))schedule();
+    }catch(e){}
+  },2500);
+  try{window.addEventListener('hashchange',function(){setTimeout(schedule,80)})}catch(e){}
   var tries=0;
-  function retry(){ if(tries<40) setTimeout(gate,1500); else ALLOW=false; }
+  function retry(){ if(tries<600) setTimeout(gate,1500); else ALLOW=false; }
   function gate(){
     tries++;
     try{
