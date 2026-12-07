@@ -693,8 +693,8 @@ function docHtml(o){
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محضر ${esc(CNAME[m.committee]||'')} — ${esc(m.meeting_no)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-@page{size:A4;margin:1.6cm 1.5cm}
-body{font-family:'Cairo',Tahoma,sans-serif;font-size:10.5pt;color:#000;margin:0}
+@page{size:A4;margin:1.55cm 1.45cm}
+body{font-family:'Cairo',Tahoma,sans-serif;font-size:10.5pt;color:#000;margin:0;padding:0.14cm 0.16cm}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 td,th{border:1px solid #000;padding:2px 4px;font-size:10pt;vertical-align:middle;word-wrap:break-word}
 .c{text-align:center}.w40{width:38px}
@@ -711,7 +711,9 @@ td,th{border:1px solid #000;padding:2px 4px;font-size:10pt;vertical-align:middle
 .sign td{border:0;height:34px;text-align:center;font-weight:700}
 .sign .l{border-top:1px solid #000;padding-top:3px}
 .keep{page-break-inside:avoid}
+.fr{position:fixed;top:0;left:0;right:0;bottom:0;border:3pt double #000;pointer-events:none;z-index:1}
 </style></head><body>
+<div class="fr"></div>
 <table class="hd"><tr>
  <td style="width:18%;text-align:center">${logo}</td>
  <td class="t" style="width:64%"><div>محافظة مطروح</div><div>مديرية الشئون الصحية</div><div style="font-size:12pt">${esc(fac?fac.name_ar:'')}</div><div>فريق سلامة المرضى وجودة الرعاية الصحية</div></td>
