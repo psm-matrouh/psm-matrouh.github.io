@@ -265,6 +265,7 @@ function renderList(){
 function mrow(m){
   const f=ST.files[m.id]||[];
   const scan=(f.length||m.signed_file_path)?`<button class="btn sm ghost" data-scan="${m.id}">تحميل النسخة الموقعة</button>`:'';
+  const storeTag=m.signed_file_path?(/^https?:/i.test(m.signed_file_path)?'<span class="tag">Drive</span>':'<span class="tag">تخزين النظام</span>'):'';
   return `<div class="mrow"><span class="d">${dateBidi(m.meeting_date)}</span>
     <span class="g">اجتماع رقم ${esc(m.meeting_no)}${m.place?' — '+esc(m.place):''}${m.start_time?' — '+esc(hhmm(m.start_time)):''}</span>
     ${statusPill(m.status)}
@@ -272,7 +273,7 @@ function mrow(m){
       <button class="btn sm ghost" data-open="${m.id}">فتح</button>
       <button class="btn sm ghost" data-pdf="${m.id}">PDF</button>
       <button class="btn sm ghost" data-word="${m.id}">Word</button>
-      ${m.status==='approved'?(isAdmin&&scan?scan:'<span class="pill ok">✔ تم رفع المحضر</span>'):'<span class="pill" style="background:#fdf3e3;color:#8a6100">بانتظار الرفع من صفحة التقييم</span>'}
+      ${m.status==='approved'?(isAdmin&&scan?scan+storeTag:'<span class="pill ok">✔ تم رفع المحضر</span>'):'<span class="pill" style="background:#fdf3e3;color:#8a6100">بانتظار الرفع من صفحة التقييم</span>'}
     </span></div>`;
 }
 
