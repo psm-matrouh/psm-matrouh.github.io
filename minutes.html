@@ -155,8 +155,11 @@ async function boot(){
   me=p||{};isAdmin=['master_admin','super_admin'].includes(me.role);
   const {data:fs}=await sb.from('facilities').select('*').order('name_ar');
   facs=fs||[];
-  const qfac=QS.get('fac');
-  fid=isAdmin?((qfac||sessionStorage.getItem('mins_fac')||(facs[0]&&facs[0].id))):me.facility_id;
+  const isUuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||''));
+  const qfac0=QS.get('fac');const qfac=isUuid(qfac0)?qfac0:null;
+  const ssf0=sessionStorage.getItem('mins_fac');const ssf=isUuid(ssf0)?ssf0:null;
+  fid=isAdmin?((qfac||ssf||(facs[0]&&facs[0].id))):me.facility_id;
+  if(!isUuid(fid))fid=(facs[0]&&facs[0].id)||null;
   if(!isAdmin&&qfac&&qfac!==me.facility_id)fid=me.facility_id;
   fac=facs.find(f=>f.id===fid)||null;
   const qcom=QS.get('committee');
@@ -165,7 +168,7 @@ async function boot(){
   if(!fid){$('#app').innerHTML='<div class="empty" style="margin:40px auto;max-width:560px">حسابك غير مرتبط بمستشفى. راجع إدارة النظام.</div>';return}
   shell();loadList();
   window.addEventListener('message',async e=>{const d=e.data||{};if(!d||d.type!=='mins-sel')return;
-    if(d.fac&&d.fac!==fid){fid=d.fac;fac=facs.find(x=>x.id===fid)||null}
+    if(d.fac&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.fac)&&d.fac!==fid){fid=d.fac;fac=facs.find(x=>x.id===fid)||null}
     if(d.committee&&CNAME[d.committee])ST.committee=d.committee;
     await loadList();
   });
