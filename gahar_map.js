@@ -13,3 +13,39 @@ window.GMAP={
  label:function(a,req){var h=this.handbook(a,req);return h?h+' ('+req+')':req}
 };
 })();
+
+/* --- تسجيل محاضر الاجتماع: رابط التبويب (مدير النظام / مدير عام فقط) --- */
+(function(){
+  var ROLE=null,CHECKED=false;
+  function getRole(){
+    if(CHECKED)return Promise.resolve(ROLE);
+    CHECKED=true;
+    return sb.auth.getSession().then(function(s){
+      var session=s&&s.data&&s.data.session;
+      if(!session){ROLE=null;return null}
+      return sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle().then(function(r){
+        ROLE=(r&&r.data)?r.data.role:null;return ROLE;
+      });
+    }).catch(function(){ROLE=null;return null});
+  }
+  function inject(){
+    var nav=document.getElementById('nav');
+    if(!nav||!nav.children.length)return;
+    if(nav.querySelector('a[data-mins]'))return;
+    getRole().then(function(role){
+      if(role!=='master_admin'&&role!=='super_admin')return;
+      var nav2=document.getElementById('nav');
+      if(!nav2||nav2.querySelector('a[data-mins]'))return;
+      var a=document.createElement('a');
+      a.setAttribute('data-mins','1');a.href='minutes.html';
+      a.innerHTML='<i>📝</i>تسجيل محاضر الاجتماع';
+      nav2.appendChild(a);
+    });
+  }
+  function start(){
+    var nav=document.getElementById('nav');
+    if(nav){try{new MutationObserver(inject).observe(nav,{childList:true})}catch(e){}}
+    inject();setTimeout(inject,1200);setTimeout(inject,3500);
+  }
+  if(document.readyState!=='loading')start();else document.addEventListener('DOMContentLoaded',start);
+})();
