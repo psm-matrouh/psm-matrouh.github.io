@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261206aq"></script>
+<script src="gahar_map.js?v=20261206ar"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -631,7 +631,7 @@ const pdfPct=(n,d)=>(n===null||n===undefined||n===''||d===null||d===undefined||d
 const pdfCol=p=>p===null?'#999999':p>=80?'#1a8f4c':p>=50?'#c9a100':'#c0392b';
 const PDF_AM=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const pdfMTxt=m=>PDF_AM[+m.slice(5,7)-1]+' '+m.slice(0,4);
-const pdfChip=(p,extra)=>'<span style="display:inline-block;padding:2px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;background:'+pdfCol(p)+';'+(extra||'')+'">'+(p===null?'لم يُسجل':p+'%')+'</span>';
+const pdfChip=(p,extra)=>'<span style="display:inline-block;padding:2px 12px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;color:#fff;background:'+pdfCol(p)+';'+(extra||'')+'">'+(p===null?'لم يُسجل':p+'%')+'</span>';
 const PDF_LIBS=[
  'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
  'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];
@@ -867,8 +867,8 @@ function crBand(t,sub,logoD){const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a'
   (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover;background:#fff">':'')+
   '<div style="flex:1"><div style="font-size:19px;font-weight:800">'+t+'</div><div style="font-size:13px;color:#cfe0ff">'+sub+'</div></div></div>'}
 function crFoot(i,n){return '<div style="position:absolute;bottom:0;left:0;right:0;padding:9px 26px;font-size:11px;color:#6b7a99;border-top:1px solid #edf2fb;display:flex;justify-content:space-between"><span>إدارة سلامة المرضى — محافظة مطروح</span><span>صفحة '+i+' من '+n+'</span></div>'}
-function crStat(l,v,c){return '<div style="flex:1;min-width:120px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:11px;text-align:center"><div style="font-size:23px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:11.5px;color:#6b7a99;margin-top:2px">'+l+'</div></div>'}
-function crSecH(t){return '<div style="margin:13px 0 8px;padding:6px 12px;background:#eef3fc;border-right:4px solid #d9a521;color:#0f3270;font-weight:800;font-size:14.5px;border-radius:8px">'+t+'</div>'}
+function crStat(l,v,c){return '<div style="flex:1;min-width:120px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:8px 10px;text-align:center"><div style="font-size:20px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:11.5px;color:#6b7a99;margin-top:2px">'+l+'</div></div>'}
+function crSecH(t){return '<div style="margin:10px 0 6px;padding:5px 12px;background:#eef3fc;border-right:4px solid #d9a521;color:#0f3270;font-weight:800;font-size:14.5px;border-radius:8px">'+t+'</div>'}
 function crPages(D,logoD,logoS){
  const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
  const TH='padding:7px 8px;background:'+NAVY+';color:#fff;font-size:12px;font-weight:700;text-align:right';
@@ -1399,7 +1399,7 @@ async function satParse(file){
  return {chapters:chapters,cats:cats,total:tot,mismatch:mismatch};
 }
 function satPreview(r){
- const chip=p=>'<span style="display:inline-block;padding:2px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;background:'+pdfCol(p)+'">'+(p===null?'—':p+'%')+'</span>';
+ const chip=p=>'<span style="display:inline-block;padding:2px 12px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;color:#fff;background:'+pdfCol(p)+'">'+(p===null?'—':p+'%')+'</span>';
  const row=c=>'<tr><td style="padding:5px 8px;border-bottom:1px solid #edf2fb;font-size:13px">'+c+'</td><td style="padding:5px 8px;border-bottom:1px solid #edf2fb;text-align:center">'+chip(r.chapters[c])+'</td></tr>';
  return '<div style="text-align:center;margin:10px 0"><span style="font-size:13px;color:var(--mut)">النتيجة الإجمالية</span><br><span style="display:inline-block;margin-top:4px;padding:6px 22px;border-radius:999px;font-size:20px;font-weight:800;color:#fff;background:'+pdfCol(r.total)+'">'+(r.total===null?'—':r.total+'%')+'</span></div>'+
  '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;font-size:12px">'+['GSR','EQR','MS','PSFH'].map(k=>'<span style="background:#eef3fc;border-radius:8px;padding:3px 10px">'+k+': <b style="color:'+pdfCol(r.cats[k])+'">'+(r.cats[k]===null?'—':r.cats[k]+'%')+'</b></span>').join('')+'</div>'+
@@ -1652,7 +1652,7 @@ async function trnPage(){
  const pgRows=mSessions.slice(st.pg*PS,st.pg*PS+PS);
  const pgFooter=mSessions.length>PS?'<div style="display:flex;gap:10px;justify-content:center;align-items:center;margin:10px 0"><button class="btn sm ghost" id="trn_prev" '+(st.pg<=0?'disabled':'')+'>السابق</button><span style="font-size:13px;color:#445">صفحة '+(st.pg+1)+' من '+pgTotal+' · '+mSessions.length+' جلسة</span><button class="btn sm ghost" id="trn_next" '+((st.pg+1)>=pgTotal?'disabled':'')+'>التالي</button></div>':'';
  const pieCard=facCounts.length?'<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><div style="font-weight:800;color:#0f3270;font-size:17px">جلسات التدريب لكل مستشفى · '+pdfMTxt(m)+'</div><div style="color:#6b7a99;font-size:13px">الإجمالي: <b style="color:#0f3270">'+mSessions.length+'</b> جلسة · '+facCounts.length+' مستشفى</div></div><div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;justify-content:center"><div style="width:280px;max-width:100%">'+trnPie(facCounts,280)+'</div><div style="flex:1;min-width:240px">'+trnLegend(facCounts)+'</div></div><div style="text-align:center;color:#6b7a99;font-size:12.5px;margin-top:8px">استخدم السهمين حول اسم المنشأة لعرض مستشفى واحد في الجدول · ٥٠ جلسة في الصفحة</div></div>':'';
- const chip=(l,v,c)=>'<div style="flex:1;min-width:110px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:10px;text-align:center"><div style="font-size:23px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:12px;color:#6b7a99;margin-top:2px">'+l+'</div></div>';
+ const chip=(l,v,c)=>'<div style="flex:1;min-width:110px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:12px;color:#6b7a99;margin-top:2px">'+l+'</div></div>';
  const TH2='padding:7px 8px;background:#0f3270;color:#fff;font-size:12.5px;font-weight:700;text-align:right';
  const TD2='padding:7px 8px;border-bottom:1px solid #edf2fb;font-size:13px;text-align:right';
  const tabs='<div class="trnt" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">'+TRN_TABS.map(t=>'<button class="btn '+(st.tab===t[0]?'gold':'')+'" data-tab="'+t[0]+'" style="min-height:40px">'+t[1]+'</button>').join('')+'</div>';
@@ -2184,7 +2184,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261206aq';
+  sc.src='sections.js?v=20261206ar';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -2193,7 +2193,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261206aq"></script>
+<script src="ach.js?v=20261206ar"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
@@ -2267,7 +2267,7 @@ window.PSM_SECT=new Promise(function(res){
 <script>
 (function(){
  if(window.PSM_UI)return;
- var V='?v=20261206aq';
+ var V='?v=20261206ar';
  var ICO={oh:'ico-oh.png'+V,no:'ico-no.png'+V,ok:'ico-ok.png'+V};
  var q=[],cur=null;
  function build(kind){
