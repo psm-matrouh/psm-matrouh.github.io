@@ -242,6 +242,9 @@ async function loadList(){
   ST.rows=data||[];
   const ids=ST.rows.map(r=>r.id);ST.files={};
   if(ids.length){const {data:fq}=await sb.from('qfiles').select('*').eq('link_table','committee_meetings').in('link_id',ids).order('created_at',{ascending:false});(fq||[]).forEach(x=>{(ST.files[x.link_id]=ST.files[x.link_id]||[]).push(x)})}
+  ST.reqs={};
+  try{const {data:rq}=await sb.from('qfiles').select('id,file_name,status,decision_reason,created_at,details').eq('facility_id',fid).eq('category','minutes').in('status',['pending','rejected']).order('created_at',{ascending:false});
+    (rq||[]).forEach(x=>{const mo=((x.details||{}).month)||'';if(mo&&!ST.reqs[mo])ST.reqs[mo]=x})}catch(e){}
   renderList();
 }
 
@@ -266,9 +269,14 @@ function mrow(m){
   const f=ST.files[m.id]||[];
   const scan=(f.length||m.signed_file_path)?`<button class="btn sm ghost" data-scan="${m.id}">تحميل النسخة الموقعة</button>`:'';
   const storeTag=m.signed_file_path?(/^https?:/i.test(m.signed_file_path)?'<span class="tag">Drive</span>':'<span class="tag">تخزين النظام</span>'):'';
+  const moR=String(m.meeting_date||'').slice(0,7);
+  const rqR=(ST.reqs||{})[moR];
+  const reqTag=!rqR?'':(rqR.status==='pending'
+    ?'<span class="pill" style="background:#fdf3e3;color:#8a6100">طلب استبدال بانتظار الموافقة</span>'
+    :'<span class="pill" style="background:#fdeaea;color:#a52525">طلب الاستبدال مرفوض'+(rqR.decision_reason?': '+esc(rqR.decision_reason):'')+'</span>');
   return `<div class="mrow"><span class="d">${dateBidi(m.meeting_date)}</span>
     <span class="g">اجتماع رقم ${esc(m.meeting_no)}${m.place?' — '+esc(m.place):''}${m.start_time?' — '+esc(hhmm(m.start_time)):''}</span>
-    ${statusPill(m.status)}
+    ${statusPill(m.status)}${reqTag}
     <span class="acts">
       <button class="btn sm ghost" data-open="${m.id}">فتح</button>
       <button class="btn sm ghost" data-pdf="${m.id}">PDF</button>
