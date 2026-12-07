@@ -45,6 +45,18 @@
       el.style.display=(TAB==='mins')?'none':'';
     });
 
+    // ملاحظة مكان الرفع — تظهر في تبويب تقييم اللجان فقط
+    var note=m.querySelector('#cs_upnote');
+    if(!note){
+      note=document.createElement('div');
+      note.id='cs_upnote';
+      note.style.cssText='background:#fff8e6;border:1px solid #f0d58c;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-weight:700;color:#7a5b00;font-size:13.5px;line-height:1.7';
+      note.innerHTML='<span style="background:#0f3270;color:#fff;border-radius:8px;padding:2px 8px;margin-inline-end:8px">رفع المحضر</span>'+
+        'المكان الوحيد لرفع المحضر هو هنا: اضغط <b>«إدخال / تعديل»</b> في سطر اللجنة، ثم ارفع <b>«محضر الاجتماع»</b> في النافذة. '+
+        'من غير رفع المحضر الموقّع يظل الاجتماع غير معتمد ولا يُحتسب في التقييم. صفحة «محاضر الاجتماعات» للعرض والتنزيل فقط ولا ترفع.';
+      bar.parentNode.insertBefore(note,bar.nextSibling);
+    }
+    note.style.display=(TAB==='mins')?'none':'';
     if(TAB!=='mins'){if(wrap)wrap.remove();return}
 
     var facOpts=fsel?Array.prototype.slice.call(fsel.querySelectorAll('option')).map(function(o){return {v:o.value,n:o.textContent}}):[];
@@ -96,6 +108,18 @@
       });
     }
   }
+
+  // ملاحظة قصيرة جوه نافذة الإدخال/التعديل عند خانة محضر الاجتماع
+  function modalNote(){
+    var f=document.getElementById('cs_file');if(!f)return;
+    var box=f.closest('.f')||f.parentNode;if(!box||box.querySelector('.cs-upnote'))return;
+    var d=document.createElement('div');
+    d.className='cs-upnote';
+    d.style.cssText='margin-top:6px;font-size:12.5px;font-weight:700;color:#7a5b00;background:#fff8e6;border:1px solid #f0d58c;border-radius:8px;padding:6px 10px';
+    d.textContent='هذا هو المكان الوحيد لرفع المحضر. ارفع صورة أو PDF للمحضر بعد التوقيع والختم — الرفع هو ما يعتمد الاجتماع ويحتسبه في التقييم.';
+    box.appendChild(d);
+  }
+  try{new MutationObserver(function(){modalNote()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 
   var t=null;
   function schedule(){
