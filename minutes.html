@@ -578,8 +578,12 @@ async function downloadScan(id){
     const {data:mm}=await sb.from('committee_meetings').select('signed_file_path').eq('id',id).maybeSingle();
     if(mm&&mm.signed_file_path){
       if(/^https?:\/\//i.test(mm.signed_file_path)){window.open(mm.signed_file_path,'_blank');return}
-      const {data:sd,error:se}=await sb.storage.from('qfiles').createSignedUrl(mm.signed_file_path,600);
-      if(se||!sd)return toast('تعذر التنزيل',1);
+      let sd=null;
+      for(const bk of ['qfiles','minutes-files']){
+        const r2=await sb.storage.from(bk).createSignedUrl(mm.signed_file_path,600);
+        if(!r2.error&&r2.data){sd=r2.data;break}
+      }
+      if(!sd)return toast('تعذر التنزيل',1);
       window.open(sd.signedUrl,'_blank');return;
     }
     return toast('لا يوجد ملف',1);
