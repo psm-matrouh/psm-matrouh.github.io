@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261206as"></script>
+<script src="gahar_map.js?v=20261206at"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -532,7 +532,7 @@ const NAV=[
  ['gahar','📚','مكتبة معايير GAHAR',()=>true],
  ['me','👤','الملف الشخصي',()=>true]
 ];
-const MOBILE=['home','gahar','fac'];
+const MOBILE=['home','gahar','games'];
 async function backupNow(){
   const b=$('#bkbtn'),s=$('#bks');if(!b||b.disabled)return;
   b.disabled=true;s.textContent='جاري إنشاء النسخة… قد تستغرق دقيقة';
@@ -2189,7 +2189,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261206as';
+  sc.src='sections.js?v=20261206at';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -2198,7 +2198,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261206as"></script>
+<script src="ach.js?v=20261206at"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
@@ -2272,7 +2272,7 @@ window.PSM_SECT=new Promise(function(res){
 <script>
 (function(){
  if(window.PSM_UI)return;
- var V='?v=20261206as';
+ var V='?v=20261206at';
  var ICO={oh:'ico-oh.png'+V,no:'ico-no.png'+V,ok:'ico-ok.png'+V};
  var q=[],cur=null;
  function build(kind){
