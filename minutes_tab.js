@@ -131,7 +131,7 @@
       var q=await sb.from('committee_meetings').select('id').eq('facility_id',r.facility_id).eq('committee',d.committee)
         .gte('meeting_date',m0).lt('meeting_date',m1).order('meeting_date',{ascending:false}).limit(1);
       var hit=q&&q.data&&q.data[0];if(!hit)return;
-      await sb.from('committee_meetings').update({status:'approved',signed_file_path:r.storage_path||null,
+      await sb.from('committee_meetings').update({status:'approved',signed_file_path:r.storage_path||r.drive_url||null,
         signed_file_name:r.file_name||r.title||null,approved_at:new Date().toISOString()}).eq('id',hit.id);
     }catch(e){}
   }
