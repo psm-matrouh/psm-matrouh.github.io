@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261206ap"></script>
+<script src="gahar_map.js?v=20261206aq"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -647,11 +647,11 @@ function reportModal(){
  const m=new Date().toISOString().slice(0,7);
  openModal('<h3>📄 التقرير الشهري PDF</h3>'+
   '<div class="f"><label>الشهر</label><input type="month" id="rp_m" value="'+m+'"></div>'+
-  (sup?'<div class="f"><label>المنشأة</label><select id="rp_f">'+fl.map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>'
+  (sup?'<div class="f"><label>المنشأة</label><select id="rp_f"><option value="ALL">كل المستشفيات</option>'+fl.map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>'
       :'<div class="f"><label>المنشأة</label><div style="padding:8px 0"><b>'+esc(facName(me.facility_id))+'</b></div></div>')+
   '<div class="err" id="rp_e"></div>'+
   '<button class="btn gold" id="rp_go">توليد التقرير</button> <span id="rp_s" style="font-size:13px;color:var(--mut)"></span>');
- $('#rp_go').onclick=()=>{const mv=$('#rp_m').value;const fid=sup?$('#rp_f').value:me.facility_id;buildReport(fid,mv)};
+ $('#rp_go').onclick=()=>{const mv=$('#rp_m').value;const fid=sup?$('#rp_f').value:me.facility_id;if(fid==='ALL'){buildCombined(mv);return}buildReport(fid,mv)};
 }
 async function _pdfImg(url){
  try{const b=await (await fetch(url,{mode:'cors'})).blob();
@@ -673,12 +673,13 @@ async function buildReport(fid,m){
   const off=(mo)=>((mo>=4&&mo<=10)?'+03:00':'+02:00'); /* Cairo: UTC+3 Apr-Oct, else +2 */
   const ny=mm===12?y+1:y,nm=mm===12?1:mm+1;
   const rs=m+'-01T00:00:00'+off(mm), re=ny+'-'+String(nm).padStart(2,'0')+'-01T00:00:00'+off(nm);
+  const nx=ny+'-'+String(nm).padStart(2,'0')+'-01';
   const [kpiR,csR,capaR,audR,ovrR,trnR]=await Promise.all([ /* 6 queries total per report */
    sb.from('psikpi_values').select('month,kpi,num,den').eq('facility_id',fid).in('month',[m,pm]),
    sb.from('committee_scores').select('committee,details').eq('facility_id',fid).eq('month',m),
    sb.from('capa').select('status,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re),
    sb.from('audits').select('title,details,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re).order('created_at'),
-   sb.from('incidents').select('id',{count:'exact',head:true}).eq('facility_id',fid).gte('created_at',rs).lt('created_at',re),
+   sb.from('incidents').select('id',{count:'exact',head:true}).eq('facility_id',fid).gte('details->>occurred',m+'-01').lt('details->>occurred',nx),
    sb.from('trainings').select('title,status,details,created_at').eq('facility_id',fid).gte('created_at',rs).lt('created_at',re).order('created_at')]);
   for(const r of [kpiR,csR,capaR,audR,ovrR,trnR])if(r.error)throw new Error('تعذر جلب البيانات: '+(r.error.message||''));
   const kv={};(kpiR.data||[]).forEach(r=>kv[r.month+'|'+r.kpi]=r);
@@ -769,7 +770,7 @@ async function buildReport(fid,m){
    ((audR.data||[]).length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+';width:100px">التاريخ</th><th style="'+TH+'">النطاق / العنوان</th><th style="'+TH+';text-align:center">النتيجة</th></tr></thead><tbody>'+audRows+'</tbody></table>':'<div style="font-size:13px;color:#6b7a99;padding:4px 2px">لا توجد تقييمات مسجلة هذا الشهر.</div>')+
    secH('⚠️ الأحداث العارضة (OVR)')+
    '<div style="display:flex;gap:10px">'+statChip('عدد الأحداث المبلغ عنها',ovrN,ovrN?'#c0392b':'#1a8f4c')+'</div>'+
-   '<div style="font-size:11.5px;color:#6b7a99;margin-top:4px">العدد فقط — التفاصيل متاحة في النظام.</div>'+
+   '<div style="font-size:11.5px;color:#6b7a99;margin-top:4px">العدد بتاريخ وقوع الحدث من نموذج الإبلاغ، لا بتاريخ إدخاله — التفاصيل متاحة في النظام.</div>'+
    secH('🎓 التدريب')+
    '<div style="display:flex;gap:10px;margin-bottom:8px">'+statChip('جلسات التدريب',trnSess.length,'#1b4fa3')+statChip('إجمالي الحضور',trnAtt+(trnNoNum?'+':''),'#1b4fa3')+statChip('تنفيذ الخطة التدريبية',trnPlanPct===null?'—':trnPlanPct+'%',trnPlanPct===null?'#6b7a99':pdfCol(trnPlanPct))+'</div>'+
    (TRN_PROF.some(p=>trnProf[p[0]])?'<div style="font-size:12.5px;color:#16294d;margin:-2px 0 8px"><b>الحضور حسب الفئة:</b> '+TRN_PROF.filter(p=>trnProf[p[0]]).map(p=>p[1]+' <b style="color:#1b4fa3">'+trnProf[p[0]]+'</b>').join(' · ')+'</div>':'')+
@@ -815,6 +816,216 @@ async function buildReport(fid,m){
     }
    }
    doc.save('تقرير سلامة المرضى - '+fname+' - '+pdfMTxt(m)+'.pdf');
+   st.textContent='تم ✔ تم تنزيل التقرير';
+  }finally{stage.remove()}
+ }catch(e){er.textContent=e.message||'حدث خطأ أثناء توليد التقرير';st.textContent=''}
+ finally{btn.disabled=false}
+}
+
+/* ================= Combined monthly report (all hospitals) ================= */
+function crPrevM(m){const p=m.split('-').map(Number);return (p[1]===1?(p[0]-1):p[0])+'-'+String(p[1]===1?12:p[1]-1).padStart(2,'0')}
+function crRange(m){const p=m.split('-').map(Number),y=p[0],mm=p[1];const off=mo=>((mo>=4&&mo<=10)?'+03:00':'+02:00');
+ const ny=mm===12?y+1:y,nm=String(mm===12?1:mm+1).padStart(2,'0');
+ return {rs:m+'-01T00:00:00'+off(mm),re:ny+'-'+nm+'-01T00:00:00'+off(mm===12?1:mm+1),first:m+'-01',next:ny+'-'+nm+'-01'}}
+function crActiveFacs(){return (typeof facs!=='undefined'&&facs?facs:[]).filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'))}
+async function crData(m){
+ const R=crRange(m),pm=crPrevM(m);
+ const q=async(t,s)=>{const r=await s;if(r.error)throw new Error('تعذر جلب البيانات: '+(r.error.message||''));return r.data||[]};
+ const kpi=await q('psikpi_values',sb.from('psikpi_values').select('facility_id,month,kpi,num,den').in('month',[m,pm]));
+ const cs=await q('committee_scores',sb.from('committee_scores').select('facility_id,committee,details').eq('month',m));
+ const capa=await q('capa',sb.from('capa').select('facility_id,status').gte('created_at',R.rs).lt('created_at',R.re));
+ const aud=await q('audits',sb.from('audits').select('facility_id,title,details,created_at').gte('created_at',R.rs).lt('created_at',R.re));
+ const inc=await q('incidents',sb.from('incidents').select('facility_id').gte('details->>occurred',R.first).lt('details->>occurred',R.next));
+ const trn=await q('trainings',sb.from('trainings').select('facility_id,status,details').gte('created_at',R.rs).lt('created_at',R.re));
+ const pe=await q('ps_reports',sb.from('ps_reports').select('facility_id,title,details').like('title','PE-%'));
+ const list=crActiveFacs().map(f=>{
+  const rows=PDF_KPIS.map(k=>{const r=kpi.find(x=>x.facility_id===f.id&&x.month===m&&x.kpi===k[0]);return r?{k:k[0],name:k[1],num:r.num,den:r.den,pct:pdfPct(r.num,r.den)}:null}).filter(Boolean);
+  const rec=rows.filter(r=>r.pct!==null);
+  const kpiAvg=rec.length?Math.round(rec.reduce((a,b)=>a+b.pct,0)/rec.length*10)/10:null;
+  const prevRows=PDF_KPIS.map(k=>{const r=kpi.find(x=>x.facility_id===f.id&&x.month===pm&&x.kpi===k[0]);return r?pdfPct(r.num,r.den):null}).filter(v=>v!==null);
+  const prevAvg=prevRows.length?Math.round(prevRows.reduce((a,b)=>a+b,0)/prevRows.length*10)/10:null;
+  const comm={};PDF_COMMS.forEach(c=>{const r=cs.find(x=>x.facility_id===f.id&&x.committee===c[0]);if(r){const s=(r.details||{}).scores;if(Array.isArray(s)&&s.length)comm[c[0]]=Math.round(s.reduce((a,b)=>a+(+b||0),0)/14*100)}});
+  const cv=Object.values(comm);const commAvg=cv.length?Math.round(cv.reduce((a,b)=>a+b,0)/cv.length):null;
+  const satR=aud.find(r=>r.facility_id===f.id&&(r.details||{}).source==='excel');
+  const sat=satR?parseFloat(String((satR.details||{}).score||'').replace('%','')):null;
+  const peR=pe.find(r=>r.facility_id===f.id&&String((r.details||{}).month||'')===m);
+  let pePct=null;
+  if(peR){const st=((peR.details||{}).stds||[]);const pv=st.filter(s=>s&&s.p!==null&&s.p!==undefined).map(s=>+s.p);pePct=pv.length?Math.round(pv.reduce((a,b)=>a+b,0)/pv.length*10)/10:null}
+  const ovr=inc.filter(x=>x.facility_id===f.id).length;
+  const capaOpen=capa.filter(x=>x.facility_id===f.id&&x.status!=='closed').length;
+  const capaClosed=capa.filter(x=>x.facility_id===f.id&&x.status==='closed').length;
+  const sess=trn.filter(x=>x.facility_id===f.id&&(((x.details||{}).kind||'session')==='session'));
+  let att=0;sess.forEach(x=>{const mt=String((x.details||{}).attendees||'').match(/\d+/);if(mt)att+=+mt[0]});
+  const plans=trn.filter(x=>x.facility_id===f.id&&((x.details||{}).kind)==='plan');
+  const planPct=plans.length?Math.round(plans.filter(x=>x.status==='closed').length/plans.length*100):null;
+  return {id:f.id,name:f.name_ar,logo:f.logo_url||null,rows,kpiAvg,kpiN:rec.length,prevAvg,comm,commN:cv.length,commAvg,sat,pe:pePct,ovr,capaOpen,capaClosed,sess:sess.length,att,planPct};
+ });
+ return {m,pm,list};
+}
+function crBand(t,sub,logoD){const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
+ return '<div style="background:linear-gradient(135deg,#0f3270,#1b4fa3);color:#fff;padding:16px 26px;display:flex;align-items:center;gap:13px;border-bottom:4px solid '+GOLD+'">'+
+  (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover;background:#fff">':'')+
+  '<div style="flex:1"><div style="font-size:19px;font-weight:800">'+t+'</div><div style="font-size:13px;color:#cfe0ff">'+sub+'</div></div></div>'}
+function crFoot(i,n){return '<div style="position:absolute;bottom:0;left:0;right:0;padding:9px 26px;font-size:11px;color:#6b7a99;border-top:1px solid #edf2fb;display:flex;justify-content:space-between"><span>إدارة سلامة المرضى — محافظة مطروح</span><span>صفحة '+i+' من '+n+'</span></div>'}
+function crStat(l,v,c){return '<div style="flex:1;min-width:120px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:11px;text-align:center"><div style="font-size:23px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:11.5px;color:#6b7a99;margin-top:2px">'+l+'</div></div>'}
+function crSecH(t){return '<div style="margin:13px 0 8px;padding:6px 12px;background:#eef3fc;border-right:4px solid #d9a521;color:#0f3270;font-weight:800;font-size:14.5px;border-radius:8px">'+t+'</div>'}
+function crPages(D,logoD,logoS){
+ const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
+ const TH='padding:7px 8px;background:'+NAVY+';color:#fff;font-size:12px;font-weight:700;text-align:right';
+ const TD='padding:6px 8px;border-bottom:1px solid #edf2fb;font-size:12px;text-align:right';
+ const n=4+D.list.length+1;
+ const mT=pdfMTxt(D.m),pmT=pdfMTxt(D.pm);
+ const totOvr=D.list.reduce((a,b)=>a+b.ovr,0);
+ const withKpi=D.list.filter(x=>x.kpiN>0).length,withSat=D.list.filter(x=>x.sat!==null).length,withPe=D.list.filter(x=>x.pe!==null).length,withComm=D.list.filter(x=>x.commN>0).length;
+ const pages=[];
+ /* 1 cover */
+ const chips=[['المستشفيات',String(D.list.length)],['أحداث OVR',String(totOvr)],['مستشفيات سجّلت مؤشرات',withKpi+'/'+D.list.length],['تقييم ذاتي',String(withSat)],['إشراك المرضى',String(withPe)]];
+ pages.push('<div class="pdfpage" style="background:linear-gradient(160deg,#0f3270 0%,#1b4fa3 70%,#2f6fd6 100%)">'+
+  '<div style="position:absolute;top:26px;bottom:26px;left:26px;right:26px;border:3px solid '+GOLD+';border-radius:26px;display:flex;flex-direction:column;align-items:center;padding:44px 40px;box-sizing:border-box;text-align:center;color:#fff">'+
+  (logoD?'<img src="'+logoD+'" style="width:130px;height:130px;border-radius:50%;border:4px solid '+GOLD2+';object-fit:cover;background:#fff">':'')+
+  '<div style="font-size:16px;margin-top:16px">محافظة مطروح — مديرية الشؤون الصحية</div>'+
+  '<div style="font-size:14px;color:'+GOLD2+';font-weight:700">إدارة سلامة المرضى</div>'+
+  '<div style="font-size:30px;font-weight:800;margin:20px 0 4px">التقرير الشهري المجمّع لسلامة المرضى</div>'+
+  '<div style="font-size:19px;color:'+GOLD2+';font-weight:800">جميع مستشفيات المحافظة — '+D.list.length+' مستشفيات</div>'+
+  '<div style="font-size:16px;margin-top:6px">عن شهر '+mT+'</div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px">'+
+   chips.map(c=>'<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:6px 15px;font-size:12.5px">'+c[0]+': <b>'+c[1]+'</b></span>').join('')+'</div>'+
+  '<div style="margin-top:auto;font-size:12px;color:#cfe0ff">صدر بتاريخ '+new Date().toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'})+' — إعداد إدارة سلامة المرضى بمحافظة مطروح</div></div></div>');
+ /* 2 comparison */
+ let rows='';
+ D.list.forEach(h=>{rows+='<tr><td style="'+TD+';font-weight:700">'+esc(h.name)+'</td>'+
+  '<td style="'+TD+';text-align:center">'+pdfChip(h.kpiAvg)+'</td>'+
+  '<td style="'+TD+';text-align:center">'+h.kpiN+'/'+PDF_KPIS.length+'</td>'+
+  '<td style="'+TD+';text-align:center">'+pdfChip(h.commAvg)+'</td>'+
+  '<td style="'+TD+';text-align:center">'+h.commN+'/'+PDF_COMMS.length+'</td>'+
+  '<td style="'+TD+';text-align:center">'+pdfChip(h.sat)+'</td>'+
+  '<td style="'+TD+';text-align:center">'+pdfChip(h.pe)+'</td>'+
+  '<td style="'+TD+';text-align:center;font-weight:800">'+h.ovr+'</td>'+
+  '<td style="'+TD+';text-align:center">'+h.capaOpen+'</td>'+
+  '<td style="'+TD+';text-align:center">'+h.sess+'</td>'+
+  '<td style="'+TD+';text-align:center">'+(h.att||'—')+'</td></tr>'});
+ const mx=Math.max(1,...D.list.map(x=>x.ovr));
+ const bars=D.list.slice().sort((a,b)=>b.ovr-a.ovr).map(h=>'<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px">'+
+  '<div style="width:140px;font-size:11.5px">'+esc(h.name)+'</div>'+
+  '<div style="flex:1;background:#edf2fb;border-radius:6px;height:13px;position:relative"><div style="position:absolute;right:0;top:0;height:13px;border-radius:6px;width:'+(h.ovr/mx*100)+'%;background:'+(h.ovr?'#1b4fa3':'#dfe6f3')+'"></div></div>'+
+  '<div style="width:34px;text-align:center;font-size:12px;font-weight:800">'+h.ovr+'</div></div>').join('');
+ pages.push('<div class="pdfpage">'+crBand('مقارنة المستشفيات — جنبًا إلى جنب','شهر '+mT+' · '+D.list.length+' مستشفيات · عمود لكل مؤشر')+
+  '<div style="padding:16px 26px 60px"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">المستشفى</th>'+
+  '<th style="'+TH+';text-align:center">متوسط المؤشرات</th><th style="'+TH+';text-align:center">مسجلة</th><th style="'+TH+';text-align:center">متوسط اللجان</th>'+
+  '<th style="'+TH+';text-align:center">مسجلة</th><th style="'+TH+';text-align:center">التقييم الذاتي</th><th style="'+TH+';text-align:center">إشراك المرضى</th>'+
+  '<th style="'+TH+';text-align:center">OVR</th><th style="'+TH+';text-align:center">CAPA</th><th style="'+TH+';text-align:center">جلسات</th><th style="'+TH+';text-align:center">حضور</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+  crSecH('أحداث OVR المبلّغ عنها — '+mT)+bars+
+  '<div style="margin-top:10px;font-size:11px;color:#6b7a99">أحداث OVR محسوبة بتاريخ وقوع الحدث كما هو مسجّل في نموذج الإبلاغ، لا بتاريخ إدخاله للنظام.<br>الألوان: أخضر ≥ 80% · أصفر 50–79% · أحمر أقل من 50% · «—» لا توجد بيانات مسجلة.</div>'+
+  '</div>'+crFoot(2,n)+'</div>');
+ /* 3 KPI matrix */
+ const mh=D.list.map(h=>'<th style="'+TH+';text-align:center;font-size:11px">'+esc(h.name.replace('مستشفى ','').replace(' المركزي','').replace(' العام',''))+'</th>').join('');
+ let mrows='';
+ PDF_KPIS.forEach((k,i)=>{let cells='';D.list.forEach(h=>{const r=h.rows.find(x=>x.k===k[0]);const v=r?r.pct:null;
+  cells+='<td style="padding:5px 4px;text-align:center;font-size:11.5px;border-bottom:1px solid #edf2fb;font-weight:800;color:'+(v===null?'#b9c2d4':'#fff')+';background:'+(v===null?'#ffffff':pdfCol(v))+'">'+(v===null?'—':v+'%')+'</td>'});
+  mrows+='<tr><td style="'+TD+';font-size:11.5px">'+(i+1)+'. '+esc(k[1])+'</td>'+cells+'</tr>'});
+ pages.push('<div class="pdfpage">'+crBand('مصفوفة المؤشرات — '+PDF_KPIS.length+' مؤشرًا × '+D.list.length+' مستشفيات','نسبة كل مؤشر في كل منشأة لشهر '+mT+' · التلوين على قاعدة 80/50')+
+  '<div style="padding:14px 26px 60px"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">المؤشر</th>'+mh+'</tr></thead><tbody>'+mrows+'</tbody></table>'+
+  '<div style="margin-top:10px;font-size:11px;color:#6b7a99">«—» تعني أن المنشأة لم تُدخل المؤشر لهذا الشهر، وليست صفرًا.</div></div>'+crFoot(3,n)+'</div>');
+ /* 4 committees + SAT/PE/OVR */
+ const ch=D.list.map(h=>'<th style="'+TH+';text-align:center;font-size:11px">'+esc(h.name.replace('مستشفى ','').replace(' المركزي','').replace(' العام',''))+'</th>').join('');
+ let crows='';
+ PDF_COMMS.forEach(c=>{let cells='';D.list.forEach(h=>{const v=(h.comm[c[0]]===undefined)?null:h.comm[c[0]];
+  cells+='<td style="padding:5px 4px;text-align:center;font-size:11.5px;border-bottom:1px solid #edf2fb;font-weight:800;color:'+(v===null?'#b9c2d4':'#fff')+';background:'+(v===null?'#ffffff':pdfCol(v))+'">'+(v===null?'—':v+'%')+'</td>'});
+  crows+='<tr><td style="'+TD+'">'+esc(c[1])+'</td>'+cells+'</tr>'});
+ let srows='';
+ D.list.forEach(h=>{srows+='<tr><td style="'+TD+';font-weight:700">'+esc(h.name)+'</td><td style="'+TD+';text-align:center">'+pdfChip(h.sat)+'</td><td style="'+TD+';text-align:center">'+pdfChip(h.pe)+'</td><td style="'+TD+';text-align:center;font-weight:800">'+h.ovr+'</td></tr>'});
+ pages.push('<div class="pdfpage">'+crBand('اللجان والتقييم الذاتي وإشراك المرضى','شهر '+mT+' · كل لجنة في صف وكل مستشفى في عمود')+
+  '<div style="padding:14px 26px 60px"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">اللجنة</th>'+ch+'</tr></thead><tbody>'+crows+'</tbody></table>'+
+  '<div style="margin-top:8px;font-size:11px;color:#6b7a99">تقييم اللجان من 7 معايير بدرجة 0–2، والنسبة = مجموع الدرجات ÷ 14.</div>'+
+  crSecH('التقييم الذاتي وإشراك المرضى وأحداث OVR')+
+  '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">المستشفى</th><th style="'+TH+';text-align:center">التقييم الذاتي (SAT)</th><th style="'+TH+';text-align:center">إشراك المرضى</th><th style="'+TH+';text-align:center">أحداث OVR</th></tr></thead><tbody>'+srows+'</tbody></table>'+
+  '</div>'+crFoot(4,n)+'</div>');
+ /* per hospital */
+ D.list.forEach((h,ix)=>{
+  const pg=5+ix;
+  const krowsH=h.rows.length?h.rows.map(r=>'<tr><td style="'+TD+'">'+esc(r.name)+'</td><td style="'+TD+';text-align:center">'+(r.num===null?'—':r.num)+'</td><td style="'+TD+';text-align:center">'+(r.den===null?'—':r.den)+'</td><td style="'+TD+';text-align:center">'+pdfChip(r.pct)+'</td></tr>').join(''):'<tr><td colspan="4" style="'+TD+';color:#6b7a99">لا توجد مؤشرات مسجلة لهذا الشهر.</td></tr>';
+  const comrows=PDF_COMMS.map(c=>{const v=(h.comm[c[0]]===undefined)?null:h.comm[c[0]];
+   return '<tr><td style="'+TD+'">'+esc(c[1])+'</td><td style="'+TD+';text-align:center;width:90px">'+pdfChip(v)+'</td><td style="'+TD+';width:45%"><div style="background:#edf2fb;border-radius:6px;height:12px;width:100%"><div style="width:'+(v||0)+'%;background:'+pdfCol(v)+';height:12px;border-radius:6px;margin-left:auto"></div></div></td></tr>'}).join('');
+  pages.push('<div class="pdfpage">'+crBand('قسم المستشفى — '+h.name,'شهر '+mT+' · أرقام هذه الصفحة من بيانات المنشأة في النظام',logoS[h.id]||null)+
+   '<div style="padding:16px 26px 60px">'+
+   '<div style="display:flex;gap:9px;margin-bottom:12px">'+
+    crStat('متوسط المؤشرات ('+h.kpiN+'/'+PDF_KPIS.length+')',h.kpiAvg===null?'—':h.kpiAvg+'%',h.kpiAvg===null?'#6b7a99':pdfCol(h.kpiAvg))+
+    crStat('متوسط اللجان ('+h.commN+'/'+PDF_COMMS.length+')',h.commAvg===null?'—':h.commAvg+'%',h.commAvg===null?'#6b7a99':pdfCol(h.commAvg))+
+    crStat('التقييم الذاتي',h.sat===null?'—':h.sat+'%',h.sat===null?'#6b7a99':pdfCol(h.sat))+
+    crStat('إشراك المرضى',h.pe===null?'—':h.pe+'%',h.pe===null?'#6b7a99':pdfCol(h.pe))+
+    crStat('أحداث OVR',String(h.ovr),h.ovr?'#c0392b':'#1a8f4c')+
+    crStat('حضور التدريب',String(h.att),'#1b4fa3')+'</div>'+
+   crSecH('مؤشرات سلامة المرضى المسجلة')+
+   '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">المؤشر</th><th style="'+TH+';text-align:center;width:70px">البسط</th><th style="'+TH+';text-align:center;width:70px">المقام</th><th style="'+TH+';text-align:center;width:90px">النسبة</th></tr></thead><tbody>'+krowsH+'</tbody></table>'+
+   crSecH('تقييم أداء اللجان')+
+   '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">اللجنة</th><th style="'+TH+';text-align:center">النسبة</th><th style="'+TH+'">المستوى</th></tr></thead><tbody>'+comrows+'</tbody></table>'+
+   crSecH('الخطط والتدريب')+
+   '<div style="display:flex;gap:9px">'+
+    crStat('خطط مفتوحة',String(h.capaOpen),h.capaOpen?'#c9a100':'#1a8f4c')+
+    crStat('خطط مغلقة',String(h.capaClosed),'#1a8f4c')+
+    crStat('جلسات تدريب',String(h.sess),'#1b4fa3')+
+    crStat('تنفيذ الخطة التدريبية',h.planPct===null?'—':h.planPct+'%',h.planPct===null?'#6b7a99':pdfCol(h.planPct))+'</div>'+
+   '<div style="margin-top:16px;display:flex;justify-content:space-between;font-size:12px;color:#4a5a7a"><span>مسؤول سلامة المرضى بالمنشأة</span><span>مدير إدارة سلامة المرضى</span><span>مدير مديرية الشؤون الصحية</span></div>'+
+   '</div>'+crFoot(pg,n)+'</div>');
+ });
+ /* methodology */
+ const srcs=[['المؤشرات','psikpi_values','month, kpi, num, den','سجّلت '+withKpi+' من '+D.list.length+' مستشفيات'],
+  ['تقييم اللجان','committee_scores','details.scores (7 درجات ÷ 14)','سجّلت '+withComm+' من '+D.list.length+' مستشفيات'],
+  ['التقييم الذاتي','audits','details.score من ملف SAT','سجّل '+withSat+' من '+D.list.length+' مستشفيات'],
+  ['إشراك المرضى','ps_reports (PE-*)','details.stds','سجّل '+withPe+' من '+D.list.length+' مستشفيات'],
+  ['أحداث OVR','incidents','عدد الأحداث بتاريخ الوقوع details.occurred',''+totOvr+' حدثًا في '+mT],
+  ['خطط التحسين','capa','مفتوحة / مغلقة',''+(D.list.reduce((a,b)=>a+b.capaOpen+b.capaClosed,0))+' خطة'],
+  ['التدريب','trainings','details.kind=session، attendees',''+(D.list.reduce((a,b)=>a+b.sess,0))+' جلسة']];
+ const srows2=srcs.map(r=>'<tr><td style="'+TD+';font-weight:700">'+r[0]+'</td><td style="'+TD+';direction:ltr;text-align:left;font-size:11px">'+r[1]+'</td><td style="'+TD+';font-size:11px">'+r[2]+'</td><td style="'+TD+'">'+r[3]+'</td></tr>').join('');
+ const gaps=[];
+ if(withKpi<D.list.length)gaps.push('المؤشرات: '+(D.list.length-withKpi)+' مستشفيات بلا أي مؤشر هذا الشهر، وتظهر «—» ولا تُحسب صفرًا.');
+ if(withComm<D.list.length)gaps.push('اللجان: '+(D.list.length-withComm)+' مستشفيات بلا تقييم لجان.');
+ if(withSat<D.list.length)gaps.push('التقييم الذاتي: '+(D.list.length-withSat)+' مستشفيات بلا ملف SAT.');
+ if(withPe<D.list.length)gaps.push('إشراك المرضى: '+(D.list.length-withPe)+' مستشفيات بلا ملف إشراك مرضى.');
+ if(!D.list.some(x=>x.capaOpen+x.capaClosed))gaps.push('خطط التحسين: لا توجد أي خطة مسجلة هذا الشهر.');
+ if(!D.list.some(x=>x.sess))gaps.push('التدريب: لا توجد جلسات مسجلة.');
+ gaps.push('نسبة تغطية التدريب غير متاحة لعدم تسجيل إجمالي عدد العاملين بكل منشأة.');
+ pages.push('<div class="pdfpage">'+crBand('منهجية التقرير — من أين تأتي كل خانة','ما يقرأه التقرير من النظام فعليًا، وما ينقصه ليكون شهرًا كاملًا')+
+  '<div style="padding:16px 26px 60px"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">القسم</th><th style="'+TH+'">الجدول</th><th style="'+TH+'">الحقول</th><th style="'+TH+'">الحالة</th></tr></thead><tbody>'+srows2+'</tbody></table>'+
+  crSecH('ما ينقص لشهر كامل')+'<ul style="font-size:12px;line-height:1.8;padding-right:18px">'+gaps.map(g=>'<li>'+g+'</li>').join('')+'</ul>'+
+  '<div style="margin-top:10px;font-size:11.5px;color:#6b7a99">التقرير لا يخترع رقمًا: أي خانة بلا بيانات تُطبع «—» مع عدد المنشآت المسجّلة.</div></div>'+crFoot(n,n)+'</div>');
+ return pages;
+}
+async function buildCombined(m){
+ const btn=$('#rp_go'),st=$('#rp_s'),er=$('#rp_e');er.textContent='';
+ if(!isSuper()){er.textContent='هذا التقرير متاح لمدير النظام فقط';return}
+ if(!/^\d{4}-\d{2}$/.test(m)){er.textContent='اختر الشهر';return}
+ btn.disabled=true;
+ try{
+  st.textContent='جارٍ تحميل مكتبة PDF (أول مرة فقط)…';await loadPdfLibs();
+  st.textContent='جارٍ جلب بيانات كل المستشفيات…';const D=await crData(m);
+  st.textContent='جارٍ تجهيز الصفحات…';
+  const logoD=await _pdfImg('logo.jpg');
+  const logoS={};for(const h of D.list){if(h.logo)logoS[h.id]=await _pdfImg(h.logo)}
+  const pages=crPages(D,logoD,logoS);
+  st.textContent='جارٍ توليد الـ PDF ('+pages.length+' صفحة)…';
+  const stage=document.createElement('div');
+  stage.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;direction:rtl;z-index:-1';
+  stage.innerHTML='<style>.pdfpage{width:794px;height:1122px;box-sizing:border-box;background:#fff;overflow:hidden;position:relative;font-family:\'Cairo\',system-ui,sans-serif;color:#16294d}</style>'+pages.join('');
+  document.body.appendChild(stage);
+  try{
+   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+   let first=true,k=0;
+   for(const pg of stage.querySelectorAll('.pdfpage')){
+    k++;st.textContent='جارٍ توليد الـ PDF — صفحة '+k+' من '+pages.length+'…';
+    const canvas=await html2canvas(pg,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false});
+    const sliceH=Math.ceil(canvas.width*297/210);
+    let yy=0;
+    while(yy<canvas.height){
+     const hh=Math.min(sliceH,canvas.height-yy);
+     const t=document.createElement('canvas');t.width=canvas.width;t.height=hh;
+     t.getContext('2d').drawImage(canvas,0,yy,canvas.width,hh,0,0,canvas.width,hh);
+     if(!first)doc.addPage();first=false;
+     doc.addImage(t.toDataURL('image/jpeg',0.93),'JPEG',0,0,210,hh*210/canvas.width);
+     yy+=sliceH;
+    }
+   }
+   doc.save('تقرير سلامة المرضى المجمع - كل المستشفيات - '+pdfMTxt(m)+'.pdf');
    st.textContent='تم ✔ تم تنزيل التقرير';
   }finally{stage.remove()}
  }catch(e){er.textContent=e.message||'حدث خطأ أثناء توليد التقرير';st.textContent=''}
@@ -1973,7 +2184,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261206ap';
+  sc.src='sections.js?v=20261206aq';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -1982,7 +2193,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(ld,120)});
 });
 </script>
-<script src="ach.js?v=20261206ap"></script>
+<script src="ach.js?v=20261206aq"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
@@ -2056,7 +2267,7 @@ window.PSM_SECT=new Promise(function(res){
 <script>
 (function(){
  if(window.PSM_UI)return;
- var V='?v=20261206ap';
+ var V='?v=20261206aq';
  var ICO={oh:'ico-oh.png'+V,no:'ico-no.png'+V,ok:'ico-ok.png'+V};
  var q=[],cur=null;
  function build(kind){
