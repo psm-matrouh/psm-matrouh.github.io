@@ -18,6 +18,6 @@ window.GMAP={
 (function(){
   if(document.getElementById('mins-tab-js'))return;
   var s=document.createElement('script');
-  s.id='mins-tab-js';s.async=true;s.src='minutes_tab.js?v=20261207a';
+  s.id='mins-tab-js';s.async=true;s.src='minutes_tab.js?v=20261207d';
   document.head.appendChild(s);
 })();
