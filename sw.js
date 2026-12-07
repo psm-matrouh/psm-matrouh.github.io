@@ -2,7 +2,7 @@
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
    v33: true stale-while-revalidate - serve cache instantly, refresh in the
    background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117712';
+const CACHE = 'psm-shell-v117713';
 const SHELL = [
   'quality.html',
   'sections.js',
@@ -64,7 +64,7 @@ self.addEventListener('activate', e => {
 // on the very next load, not one load later. Falls back to cache when offline.
 const NETFIRST = ['gahar_map.js','minutes_tab.js','minutes.html','minutes_docx.js','sections.js','ach.js'];
 function netFirst(e) {
-  return fetch(e.request).then(res => {
+  return fetch(e.request, {cache: 'no-cache'}).then(res => {
     if (res && res.ok) {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
@@ -77,7 +77,7 @@ function netFirst(e) {
 // page open stays instant, and ALWAYS revalidate in the background; waitUntil
 // keeps the worker alive until the cache refresh completes.
 function swr(e, matchOpts, extraPut) {
-  const net = fetch(e.request).then(res => {
+  const net = fetch(e.request, {cache: 'no-cache'}).then(res => {
     if (res && res.ok) {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
