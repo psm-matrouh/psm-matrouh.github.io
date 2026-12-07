@@ -53,7 +53,8 @@
       note.style.cssText='background:#fff8e6;border:1px solid #f0d58c;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-weight:700;color:#7a5b00;font-size:13.5px;line-height:1.7';
       note.innerHTML='<span style="background:#0f3270;color:#fff;border-radius:8px;padding:2px 8px;margin-inline-end:8px">رفع المحضر</span>'+
         'المكان الوحيد لرفع المحضر هو هنا: اضغط <b>«إدخال / تعديل»</b> في سطر اللجنة، ثم ارفع <b>«محضر الاجتماع»</b> في النافذة. '+
-        'من غير رفع المحضر الموقّع يظل الاجتماع غير معتمد ولا يُحتسب في التقييم. صفحة «محاضر الاجتماعات» للعرض والتنزيل فقط ولا ترفع.';
+        'من غير رفع المحضر الموقّع يظل الاجتماع غير معتمد ولا يُحتسب في التقييم. صفحة «محاضر الاجتماعات» للعرض والتنزيل فقط ولا ترفع. '+
+        'ولو الاجتماع لسه مش متسجل في «محاضر الاجتماعات»، الملف بيتحفظ عادي وبيتربط بالاجتماع أول ما تسجله في نفس الشهر.';
       bar.parentNode.insertBefore(note,bar.nextSibling);
     }
     note.style.display=(TAB==='mins')?'none':'';
