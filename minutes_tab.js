@@ -121,6 +121,39 @@
   }
   try{new MutationObserver(function(){modalNote()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 
+  /* ربط رفع المحضر من صفحة التقييم بسجل الاجتماعات: نفس المنشأة واللجنة والشهر */
+  async function syncMeeting(r){
+    try{
+      var d=r.details||{};if(!d.month||!d.committee)return;
+      var y=+String(d.month).slice(0,4),mo=+String(d.month).slice(5,7);
+      var m0=String(d.month).slice(0,7)+'-01';
+      var m1=(mo===12?(y+1)+'-01':y+'-'+String(mo+1).padStart(2,'0'))+'-01';
+      var q=await sb.from('committee_meetings').select('id').eq('facility_id',r.facility_id).eq('committee',d.committee)
+        .gte('meeting_date',m0).lt('meeting_date',m1).order('meeting_date',{ascending:false}).limit(1);
+      var hit=q&&q.data&&q.data[0];if(!hit)return;
+      await sb.from('committee_meetings').update({status:'approved',signed_file_path:r.storage_path||null,
+        signed_file_name:r.file_name||r.title||null,approved_at:new Date().toISOString()}).eq('id',hit.id);
+    }catch(e){}
+  }
+  function hookUploads(){
+    try{
+      var c=(typeof sb!=='undefined')?sb:null;if(!c||c.__minsHook)return;
+      var of=c.from.bind(c);
+      c.from=function(t){
+        var q=of(t);
+        if(t!=='qfiles')return q;
+        var oi=q.insert.bind(q);
+        q.insert=function(rows,opts){
+          var arr=Array.isArray(rows)?rows:[rows];
+          arr.forEach(function(r){try{if(r&&r.link_table==='committee_scores')syncMeeting(r)}catch(e){}});
+          return oi(rows,opts);
+        };
+        return q;
+      };
+      c.__minsHook=1;
+    }catch(e){}
+  }
+
   var t=null;
   function schedule(){
     if(ALLOW!==true||BUSY)return;
@@ -149,7 +182,7 @@
         if(!ss){retry();return null}
         return c.from('profiles').select('role').eq('id',ss.user.id).maybeSingle().then(function(p){
           var ok=!!(p&&p.data&&(p.data.role==='master_admin'||p.data.role==='super_admin'));
-          if(ok){ALLOW=true;start();return}
+          if(ok){ALLOW=true;hookUploads();start();return}
           retry();
         });
       }).catch(function(){retry()});
