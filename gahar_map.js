@@ -48,8 +48,8 @@ window.GMAP={
     try{
       var u8=u8of(b.data);
       var uid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
-      var path=(b.facility_id||'files')+'/committee_scores/'+uid+'_'+safe(b.name);
-      var up=await sb.storage.from(BUCKET).upload(path,u8,{contentType:b.mime||'application/octet-stream',upsert:false});
+      var path=(b.facility_id||'files')+'/'+uid+'_'+safe(b.name);
+      var up=await sb.storage.from('minutes-files').upload(path,u8,{contentType:b.mime||'application/octet-stream',upsert:false});
       if(up.error)return json({ok:false,e:'storage'});
       pend[k(b.name,u8.length)]=path;pend[k(b.name)]=path;
       return json({ok:true,id:null,url:null,storage:'system'});
@@ -70,7 +70,7 @@ window.GMAP={
             if(!r)return;
             r.details=r.details||{};
             var p=pend[k(r.file_name,r.size_bytes)]||pend[k(r.file_name)];
-            if(p){r.storage_path=p;r.drive_url=null;r.drive_file_id=null;r.details.storage='system';delete pend[k(r.file_name,r.size_bytes)];delete pend[k(r.file_name)]}
+            if(p){r.storage_path=p;r.drive_url=null;r.drive_file_id=null;r.details.storage='system';r.details.bucket='minutes-files';delete pend[k(r.file_name,r.size_bytes)];delete pend[k(r.file_name)]}
             else if(r.drive_url){r.details.storage='drive'}
           });
           return oi(rows,opts);
@@ -80,6 +80,22 @@ window.GMAP={
       sb.__qHook=1;
     }catch(e){}
   }
-  hookQ();
-  var n=0,iv=setInterval(function(){hookQ();if(++n>120||(typeof sb!=='undefined'&&sb&&sb.__qHook))clearInterval(iv)},500);
+  function hookDl(){
+    try{
+      if(typeof window.dl!=='function'||window.dl.__mf)return;
+      var od=window.dl;
+      var w=async function(f){
+        try{
+          if(f&&f.storage_path&&f.details&&f.details.bucket==='minutes-files'){
+            var s2=await sb.storage.from('minutes-files').createSignedUrl(f.storage_path,300);
+            if(!s2.error&&s2.data){var a=document.createElement('a');a.href=s2.data.signedUrl;a.download=f.file_name||'file';a.target='_blank';a.rel='noopener';a.click();return}
+          }
+        }catch(e){}
+        return od.apply(this,arguments);
+      };
+      w.__mf=1;window.dl=w;
+    }catch(e){}
+  }
+  hookQ();hookDl();
+  var n=0,iv=setInterval(function(){hookQ();hookDl();if(++n>240)clearInterval(iv)},500);
 })();
