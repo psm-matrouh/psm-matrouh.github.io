@@ -263,7 +263,7 @@ function renderList(){
 function mrow(m){
   const f=ST.files[m.id]||[];
   const scan=f.length?`<button class="btn sm ghost" data-scan="${m.id}">تحميل النسخة الموقعة</button>`:'';
-  return `<div class="mrow"><span class="d">${fmtDate(m.meeting_date)}</span>
+  return `<div class="mrow"><span class="d">${dateBidi(m.meeting_date)}</span>
     <span class="g">اجتماع رقم ${esc(m.meeting_no)}${m.place?' — '+esc(m.place):''}${m.start_time?' — '+esc(hhmm(m.start_time)):''}</span>
     ${statusPill(m.status)}
     <span class="acts">
@@ -678,6 +678,7 @@ async function loadDoc(id){
     sb.from('meeting_recommendations').select('*').eq('meeting_id',id).order('sort_order')]);
   return {m,att:a.data||[],fol:f.data||[],ag:g.data||[],rec:r.data||[]};
 }
+function dateBidi(s){const v=fmtDate(s);return v?'<span dir="ltr" style="unicode-bidi:isolate">'+v+'</span>':''}
 function docHtml(o){
   const {m,att,fol,ag,rec}=o;
   const pres=att.filter(x=>x.present),abs=att.filter(x=>!x.present);
@@ -723,7 +724,7 @@ td,th{border:1px solid #000;padding:2px 4px;font-size:10pt;vertical-align:middle
  <tr><td class="sub">اجتماع رقم</td><td class="c">${esc(m.meeting_no)}</td></tr>
 </table>
 <table class="keep" style="margin-bottom:8px">
- <tr><td class="sub" style="width:18%">اليوم</td><td class="c" style="width:32%">${dayAr(m.meeting_date)}</td><td class="sub" style="width:18%">التاريخ</td><td class="c">${fmtDate(m.meeting_date)}</td></tr>
+ <tr><td class="sub" style="width:18%">اليوم</td><td class="c" style="width:32%">${dayAr(m.meeting_date)}</td><td class="sub" style="width:18%">التاريخ</td><td class="c">${dateBidi(m.meeting_date)}</td></tr>
  <tr><td class="sub">وقت البدء</td><td class="c">${esc(hhmm(m.start_time))}</td><td class="sub">وقت الإنتهاء</td><td class="c">${esc(hhmm(m.end_time))}</td></tr>
  <tr><td class="sub">المكان</td><td class="c" colspan="3">${esc(m.place||'')}</td></tr>
  <tr><td class="sub">منسق الإجتماع</td><td class="c">${esc(m.coordinator||'')}</td><td class="sub">اعتماد</td><td class="c">${esc(m.approval||'')}</td></tr>
@@ -757,7 +758,7 @@ td,th{border:1px solid #000;padding:2px 4px;font-size:10pt;vertical-align:middle
 <table class="keep">
  <tr><td class="hdr" colspan="5">الإجتماع القادم</td></tr>
  <tr><td class="sub">رقم</td><td class="sub">المكان</td><td class="sub">اليوم</td><td class="sub">التاريخ</td><td class="sub">الوقت</td></tr>
- <tr><td class="c">${esc(m.next_meeting_no||'')}</td><td class="c">${esc(m.next_meeting_place||'')}</td><td class="c">${dayAr(m.next_meeting_date)}</td><td class="c">${fmtDate(m.next_meeting_date)}</td><td class="c">${esc(m.next_meeting_time||'')}</td></tr>
+ <tr><td class="c">${esc(m.next_meeting_no||'')}</td><td class="c">${esc(m.next_meeting_place||'')}</td><td class="c">${dayAr(m.next_meeting_date)}</td><td class="c">${dateBidi(m.next_meeting_date)}</td><td class="c">${esc(m.next_meeting_time||'')}</td></tr>
 </table>
 <table class="sign" style="margin-top:10px"><tr>
  <td style="width:50%"><div class="l">توقيع منسق اللجنة</div></td>
