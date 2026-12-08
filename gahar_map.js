@@ -111,10 +111,11 @@ window.GMAP={
 })();
 
 
-/*__GAHAR_QUIZ v24 bootstrap*/
+
+/*__GAHAR_QUIZ v25 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v24 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v25 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
@@ -149,7 +150,9 @@ if(ok||++n>900){clearInterval(iv);if(ok){
   var lastK="";
   document.addEventListener("click",function(e){
    var b=e.target&&e.target.closest?e.target.closest("#gx_tabs button[data-gx]"):null;
-   if(b){lastK=b.getAttribute("data-gx")||"";setTimeout(fix,500);setTimeout(fix,1600);setTimeout(function(){cleanTabs();fix()},3000)}
+   if(b){lastK=b.getAttribute("data-gx")||"";
+    try{var lb=document.getElementById("gx_lib");if(lb&&lastK!=="lib")lb.style.display="none";}catch(_){}
+    setTimeout(fix,500);setTimeout(fix,1600);setTimeout(function(){cleanTabs();fix()},3000)}
   },true);
   function cur(){
    var on=document.querySelector("#gx_tabs button.on");
