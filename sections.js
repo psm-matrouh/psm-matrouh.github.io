@@ -4134,3 +4134,53 @@ try{
  var n=0,t=setInterval(function(){n++;try{if(typeof (0,eval)('buildNav')==='function')(0,eval)('buildNav')}catch(e){};if(n>15)clearInterval(t)},500);
 }catch(e){try{console.error('GAHAR_NAME',e)}catch(_){}}
 })();
+
+/*__GAHAR_FINAL v13 : جهار في جيبك umbrella (same nav slot) + projects inside خطط التحسين*/
+(function(){
+try{
+ var NAV=(0,eval)('NAV'),MODS=(0,eval)('MODS'),PAGES=(0,eval)('PAGES');
+ var EXT='https://math6-lessons-eg.github.io/gahar/';
+ var SB='allow-scripts allow-same-origin allow-popups allow-forms';
+ var gi=-1,i;
+ for(i=0;i<NAV.length;i++){if(NAV[i][0]==='gahar'){gi=i;break}}
+ if(gi>=0){NAV[gi][2]='جهار في جيبك';
+  if(gi===0){var it=NAV.splice(0,1)[0],pi=-1;
+   for(i=0;i<NAV.length;i++){if(NAV[i][0]==='perm'){pi=i;break}}
+   NAV.splice(pi+1,0,it);
+  }
+ }
+ for(i=0;i<MODS.length;i++){if(MODS[i][0]==='gahar'){MODS[i][2]='جهار في جيبك'}}
+ for(i=NAV.length-1;i>=0;i--){if(NAV[i][0]==='ip')NAV.splice(i,1)}
+ for(i=MODS.length-1;i>=0;i--){if(MODS[i][0]==='ip')MODS.splice(i,1)}
+ function frame(label,hash,back){
+  var m=document.getElementById('main');if(!m)return;
+  var head='';try{head=title(label)}catch(e){head='<div class="h1" style="margin:10px 0;font-weight:700">'+label+'</div>'}
+  m.innerHTML=head
+   +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px">'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+   +(back?'<button type="button" id="gx_back2" class="btn sm ghost" style="cursor:pointer">→ خطط التحسين</button>':'')
+   +'<a class="btn sm ghost" target="_blank" rel="noopener noreferrer" style="text-decoration:none" href="'+EXT+'#'+hash+'">فتح في تاب جديد ↗</a>'
+   +'</div><div style="font-size:13px;color:var(--mut,#6b7a99)">يحتاج حوالي ٧ ثوانٍ للتحميل</div></div>'
+   +'<iframe src="'+EXT+'#'+hash+'" sandbox="'+SB+'" referrerpolicy="no-referrer" title="'+label+'" '
+   +'style="width:100%;height:calc(100vh - 235px);min-height:420px;border:1px solid #e3ebf8;border-radius:var(--r,18px);background:#fff"></iframe>';
+  var b=document.getElementById('gx_back2');
+  if(b)b.onclick=function(){PAGES.capa()};
+ }
+ PAGES.ip=function(){frame('المشاريع','/ip',true)};
+ PAGES.frm=function(){frame('مكتبة النماذج','/frm',false)};
+ var origC=PAGES.capa;
+ PAGES.capa=async function(){
+  await origC.apply(this,arguments);
+  var m=document.getElementById('main');
+  if(!m||m.querySelector('#cp_tabs'))return;
+  var bar=document.createElement('div');bar.id='cp_tabs';
+  bar.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px;padding:6px;background:var(--bg,#f3f7fd);border:1px solid #e3ebf8;border-radius:var(--r,18px)';
+  var b1=document.createElement('button');b1.type='button';b1.className='btn sm';b1.textContent='خطط التحسين';b1.style.fontSize='13px';
+  var b2=document.createElement('button');b2.type='button';b2.className='btn sm ghost';b2.textContent='المشاريع';b2.style.fontSize='13px';
+  b2.onclick=function(){PAGES.ip()};
+  bar.appendChild(b1);bar.appendChild(b2);
+  m.insertBefore(bar,m.firstChild);
+ };
+ var n=0,t=setInterval(function(){n++;try{if(typeof (0,eval)('buildNav')==='function')(0,eval)('buildNav')}catch(e){};if(n>20)clearInterval(t)},500);
+}catch(e){try{console.error('GAHAR_FINAL',e)}catch(_){}}
+})();
