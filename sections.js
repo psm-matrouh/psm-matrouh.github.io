@@ -3970,3 +3970,27 @@ try{
  styleNow();
 }catch(e){try{console.error('GAHAR_TOKENS',e)}catch(_){}}
 })();
+
+/*__GAHAR_FIX v7 : fix heading on frm/ip pages (title(null) printed "null")*/
+(function(){
+try{
+ var PAGES=(0,eval)('PAGES');
+ var EXT='https://math6-lessons-eg.github.io/gahar/';
+ var SB='allow-scripts allow-same-origin allow-popups allow-forms';
+ function page(label,hash){
+  return function(){
+   var m=document.getElementById('main');if(!m)return;
+   var head='';
+   try{head=title(label)}catch(e){head='<div class="h1" style="margin:10px 0;font-weight:700">'+label+'</div>'}
+   m.innerHTML=head
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px">'
+    +'<div style="font-size:13px;color:var(--mut,#6b7a99)">من برنامج جهار في جيبك — يحتاج حوالي ٧ ثوانٍ للتحميل</div>'
+    +'<a class="btn sm ghost" target="_blank" rel="noopener noreferrer" style="text-decoration:none" href="'+EXT+'#'+hash+'">فتح في تاب جديد ↗</a></div>'
+    +'<iframe src="'+EXT+'#'+hash+'" sandbox="'+SB+'" referrerpolicy="no-referrer" title="'+label+'" '
+    +'style="width:100%;height:calc(100vh - 235px);min-height:420px;border:1px solid #e3ebf8;border-radius:var(--r,18px);background:#fff"></iframe>';
+  };
+ }
+ PAGES.frm=page('مكتبة النماذج','/frm');
+ PAGES.ip=page('المشاريع وخطط التحسين','/ip');
+}catch(e){try{console.error('GAHAR_FIX',e)}catch(_){}}
+})();
