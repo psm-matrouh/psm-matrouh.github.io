@@ -4124,3 +4124,13 @@ try{
  clean(document);
 }catch(e){try{console.error('GAHAR_CLEAN',e)}catch(_){}}
 })();
+
+/*__GAHAR_NAME v10 : rename the umbrella nav entry to جهار في جيبك*/
+(function(){
+try{
+ var NAV=(0,eval)('NAV'),MODS=(0,eval)('MODS');
+ for(var i=0;i<NAV.length;i++){if(NAV[i][0]==='gahar'){NAV[i][2]='جهار في جيبك'}}
+ for(var j=0;j<MODS.length;j++){if(MODS[j][0]==='gahar'){MODS[j][2]='جهار في جيبك'}}
+ var n=0,t=setInterval(function(){n++;try{if(typeof (0,eval)('buildNav')==='function')(0,eval)('buildNav')}catch(e){};if(n>15)clearInterval(t)},500);
+}catch(e){try{console.error('GAHAR_NAME',e)}catch(_){}}
+})();
