@@ -141,6 +141,7 @@ const APP = document.getElementById('app');
 const QS = new URLSearchParams(location.search);
 const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
 const PLAY = BASE + 'quiz-play.html';
+const PV = Date.now().toString(36); // cache-buster: every host screen render gets a fresh player URL
 const S = { code:'', token:'', phase:'lobby', qindex:0, qtotal:20, qsecs:20, current:null, q:null,
             players:[], counts:{}, answered:0, left:20, rt:false };
 let tickT=null, pollT=null, ch=null, busy=false;
@@ -281,7 +282,7 @@ const QR_LOGO = 'logo.jpg';
 let qrLogo = null, qrLogoOk = false, qrTries = 0;
 (function(){
   const im = new Image();
-  im.onload = () => { qrLogoOk = true; const h = document.getElementById('qrHost'); if (h && S.code) renderQR(PLAY + '?c=' + S.code); };
+  im.onload = () => { qrLogoOk = true; const h = document.getElementById('qrHost'); if (h && S.code) renderQR(PLAY + '?c=' + S.code + '&v=' + PV); };
   im.onerror = () => { qrLogoOk = false; };
   im.src = QR_LOGO; qrLogo = im;
 })();
@@ -336,7 +337,7 @@ function chipsHtml(){
 }
 
 function paintLobby(){
-  const link = PLAY + '?c=' + S.code;
+  const link = PLAY + '?c=' + S.code + '&v=' + PV;
   const codeTxt = S.code.replace(/^(\d{3})(\d{3})$/, '$1 $2');
   APP.innerHTML = `
   <div class="lobby">
