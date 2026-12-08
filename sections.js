@@ -4184,3 +4184,85 @@ try{
  var n=0,t=setInterval(function(){n++;try{if(typeof (0,eval)('buildNav')==='function')(0,eval)('buildNav')}catch(e){};if(n>20)clearInterval(t)},500);
 }catch(e){try{console.error('GAHAR_FINAL',e)}catch(_){}}
 })();
+
+/*__GAHAR_FORMS v14 : native forms library (25 forms) rendered in our own design*/
+(function(){
+try{
+ var PAGES=(0,eval)('PAGES');
+ var F=[{"c":"ACT-03-01","ar":"قائمة مراجعة الالتزام بالتعريف بالمريض","std":"ACT.03","pg":58,"keep":"إدارة الجودة","ret":"3 سنوات","f":"GAHAR-FRM-ACT-03-01-Patient-Identification-Audit.docx","x":"شرح-FRM-ACT-03-01.docx"},{"c":"ACT-08-01","ar":"سجل التسليم والتسلم بين الورديات (SBAR)","std":"ACT.08","pg":62,"keep":"القسم / مكتب الوردية","ret":"سنة واحدة (لا يُدرج في الملف الطبي)","f":"GAHAR-FRM-ACT-08-01-Handover-Log.docx","x":"شرح-FRM-ACT-08-01.docx"},{"c":"ACT-09-01","ar":"نموذج طلب رأي طبي ثانٍ","std":"ACT.09","pg":63,"keep":"السجل الطبي","ret":"مدة حفظ الملف الطبي","f":"GAHAR-FRM-ACT-09-01-Second-Opinion-Request.docx","x":"شرح-FRM-ACT-09-01.docx"},{"c":"ACT-10-01","ar":"نموذج طلب استشارة طبية","std":"ACT.10","pg":64,"keep":"السجل الطبي","ret":"مدة حفظ الملف الطبي","f":"GAHAR-FRM-ACT-10-01-Consultation-Request.docx","x":"شرح-FRM-ACT-10-01.docx"},{"c":"ACT-11-01","ar":"سجل الرأي متعدد التخصصات ومحضر الاجتماع","std":"ACT.11","pg":65,"keep":"السجل الطبي للمريض + سجل اللجنة الطبية","ret":"مدة حفظ الملف الطبي وفق سياسة المستشفى","f":"GAHAR-FRM-ACT-11-01-MDT-Meeting-Minutes.docx","x":"شرح-FRM-ACT-11-01.docx"},{"c":"ACT-12-01","ar":"سجل النقل الداخلي للمرضى وإصابات المناولة","std":"ACT.12","pg":66,"keep":"سجل القسم + إدارة السلامة والصحة المهنية","ret":"3 سنوات من تاريخ النقل، وإصابات المناولة 5 سنوات أو حسب سياسة المستشفى","f":"GAHAR-FRM-ACT-12-01-Internal-Transport-Handling-Log.docx","x":"شرح-FRM-ACT-12-01.docx"},{"c":"ACT-12-02","ar":"نموذج تقييم ملاءمة النقل الداخلي","std":"ACT.12","pg":66,"keep":"السجل الطبي للمريض + سجل القسم","ret":"مدة حفظ الملف الطبي وفق سياسة المستشفى","f":"GAHAR-FRM-ACT-12-02-Transport-Appropriateness-Assessment.docx","x":"شرح-FRM-ACT-12-02.docx"},{"c":"ACT-13-01","ar":"سجل قبول وخروج المرضى في وحدات الرعاية الحرجة والمتخصصة","std":"ACT.13","pg":67,"keep":"السجل الطبي للمريض + سجل الوحدة","ret":"مدة حفظ الملف الطبي وفق سياسة المستشفى","f":"GAHAR-FRM-ACT-13-01-Critical-Care-Admission-Discharge.docx","x":"شرح-FRM-ACT-13-01.docx"},{"c":"ACT-14-01","ar":"نموذج التحويل والإحالة بين المستشفيات","std":"ACT.14","pg":68,"keep":"السجل الطبي للمريض + نسخة تُسلَّم للجهة المستقبِلة مع المريض","ret":"مدة حفظ الملف الطبي وفق سياسة المستشفى","f":"GAHAR-FRM-ACT-14-01-Inter-Hospital-Transfer.docx","x":"شرح-FRM-ACT-14-01.docx"},{"c":"ACT-15-01","ar":"نموذج ملخص الخروج","std":"ACT.15","pg":69,"keep":"السجل الطبي + نسخة للمريض","ret":"مدة حفظ الملف الطبي","f":"GAHAR-FRM-ACT-15-01-Discharge-Summary.docx","x":"شرح-FRM-ACT-15-01.docx"},{"c":"ACT-16-01","ar":"سجل لقاءات التطبيب عن بُعد","std":"ACT.16","pg":70,"keep":"السجل الطبي للمريض + سجل برنامج التطبيب عن بُعد","ret":"مدة حفظ الملف الطبي وفق سياسة المستشفى","f":"GAHAR-FRM-ACT-16-01-Telemedicine-Encounter-Log.docx","x":"شرح-FRM-ACT-16-01.docx"},{"c":"ICD-18-01","ar":"نموذج الأوامر الشفهية والتليفونية","std":"ICD.18","pg":96,"keep":"السجل الطبي","ret":"مدة حفظ الملف الطبي","f":"GAHAR-FRM-ICD-18-01-Verbal-Order.docx","x":"شرح-FRM-ICD-18-01.docx"},{"c":"ICD-19-01","ar":"نموذج إبلاغ النتائج الحرجة","std":"ICD.19","pg":97,"keep":"السجل الطبي + سجل النتائج الحرجة","ret":"مدة حفظ الملف الطبي","f":"GAHAR-FRM-ICD-19-01-Critical-Result.docx","x":"شرح-FRM-ICD-19-01.docx"},{"c":"MMS-10-01","ar":"نموذج مراجعة الأدوية (المطابقة عند الانتقال)","std":"MMS.10","pg":205,"keep":"السجل الطبي + نسخة للمريض","ret":"مدة حفظ الملف الطبي","f":"GAHAR-FRM-MMS-10-01-Medication-Reconciliation.docx","x":"شرح-FRM-MMS-10-01.docx"},{"c":"PCC-01-01","ar":"سجل المعوقات الثقافية وإجراءات إزالتها","std":"PCC.01","pg":37,"keep":"لجنة الثقافة المحيطة بالمريض / إدارة الجودة","ret":"3 سنوات من تاريخ الاجتماع، أو دورة اعتماد كاملة أيهما أطول، حسب سياسة المستشفى","f":"GAHAR-FRM-PCC-01-01-Patient-Centered-Obstacles-Log.docx","x":"شرح-FRM-PCC-01-01.docx"},{"c":"PCC-02-01","ar":"إقرار استلام وشرح حقوق ومسؤوليات المريض","std":"PCC.02","pg":38,"keep":"السجل الطبي للمريض","ret":"مدة حفظ الملف الطبي وفق سياسة المستشفى (لا تقل عن 3 سنوات)","f":"GAHAR-FRM-PCC-02-01-Rights-Acknowledgement.docx","x":"شرح-FRM-PCC-02-01.docx"},{"c":"PCC-04-01","ar":"نموذج موافقة المريض على الدخول","std":"PCC.04","pg":40,"keep":"السجل الطبي","ret":"مدة حفظ الملف الطبي","f":"GAHAR-FRM-PCC-04-01-Admission-Consent.docx","x":"شرح-FRM-PCC-04-01.docx"},{"c":"PCC-08-01","ar":"نموذج الموافقة المستنيرة على إجراء","std":"PCC.08","pg":43,"keep":"السجل الطبي + ملف الإجراء","ret":"مدة حفظ الملف الطبي","f":"GAHAR-FRM-PCC-08-01-Informed-Consent.docx","x":"شرح-FRM-PCC-08-01.docx"},{"c":"PCC-10-01","ar":"نموذج الرفض الواعي للعلاج أو الإجراء","std":"PCC.10","pg":45,"keep":"السجل الطبي","ret":"مدة حفظ الملف الطبي","f":"GAHAR-FRM-PCC-10-01-Informed-Refusal.docx","x":"شرح-FRM-PCC-10-01.docx"},{"c":"PCC-11-01","ar":"سجل الجولات الأسبوعية على راحة الإقامة وقياس الضوضاء","std":"PCC.11","pg":46,"keep":"إدارة الجودة + إدارة الصيانة والخدمات المساندة","ret":"3 سنوات من تاريخ الجولة، حسب سياسة المستشفى","f":"GAHAR-FRM-PCC-11-01-Comfort-Rounds-Noise-Log.docx","x":"شرح-FRM-PCC-11-01.docx"},{"c":"PCC-13-01","ar":"سجل الوصول إلى السجل الطبي","std":"PCC.13","pg":47,"keep":"إدارة المعلومات الطبية","ret":"3 سنوات على الأقل","f":"GAHAR-FRM-PCC-13-01-Medical-Record-Access-Log.docx","x":"شرح-FRM-PCC-13-01.docx"},{"c":"PCC-14-01","ar":"سجل ممتلكات المريض المسلَّمة للمستشفى","std":"PCC.14","pg":48,"keep":"قسم التمريض + نسخة في السجل الطبي","ret":"3 سنوات من تاريخ الخروج","f":"GAHAR-FRM-PCC-14-01-Patient-Belongings-Record.docx","x":"شرح-FRM-PCC-14-01.docx"},{"c":"PCC-15-01","ar":"سجل وقياس رضا المرضى والأسرة (داخلي / عيادات / طوارئ)","std":"PCC.15","pg":50,"keep":"إدارة الجودة + مكتب خدمة المرضى","ret":"3 سنوات من تاريخ تحليل نتائج الدورة، حسب سياسة المستشفى","f":"GAHAR-FRM-PCC-15-01-Patient-Feedback-Survey.docx","x":"شرح-FRM-PCC-15-01.docx"},{"c":"PCC-16-01","ar":"نموذج تقديم شكوى أو مقترح","std":"PCC.16","pg":51,"keep":"مكتب خدمة المرضى / إدارة الجودة","ret":"3 سنوات من تاريخ إغلاق الشكوى","f":"GAHAR-FRM-PCC-16-01-Complaint-Form.docx","x":"شرح-FRM-PCC-16-01.docx"},{"c":"QPI-10-01","ar":"سجل الإبلاغ عن حوادث ووقائع سلامة المرضى","std":"QPI.10","pg":358,"keep":"إدارة الجودة وسلامة المرضى (السجل المركزي) + نسخة في الملف الطبي لو الحادث يخص مريضًا","ret":"5 سنوات من تاريخ إغلاق الحادث، أو مدة حفظ الملف الطبي أيهما أطول، حسب سياسة المستشفى","f":"GAHAR-FRM-QPI-10-01-Incident-Reporting-Record.docx","x":"شرح-FRM-QPI-10-01.docx"}];
+ var EXT='https://math6-lessons-eg.github.io/gahar/';
+ var SB='allow-scripts allow-same-origin allow-popups allow-forms';
+ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function fileUrl(n){return EXT+'forms/'+encodeURIComponent(n)}
+ function prevUrl(n){return EXT+'forms/preview/'+encodeURIComponent(String(n).replace(/\.docx$/i,'.html'))}
+ function V(n){var v=getComputedStyle(document.documentElement).getPropertyValue(n);return (v||'').trim()}
+ function page(){
+  var m=document.getElementById('main');if(!m)return;
+  var blue=V('--blue')||'#1b4fa3',mut=V('--mut')||'#6b7a99',ink=V('--ink')||'#16294d',r=V('--r')||'18px';
+  m.innerHTML='<div class="h1" style="margin:10px 0 4px;font-weight:700">مكتبة النماذج</div>'
+   +'<div style="color:'+mut+';font-size:13px;margin:0 0 12px">'+F.length+' نموذج استرشادي، ولكل نموذج ملف شرحه. الملفات بصيغة Word قابلة للتعديل.</div>'
+   +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px">'
+   +'<input id="gf_q" type="search" placeholder="ابحث بالكود أو اسم النموذج أو المعيار…" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+ink+';background:#fff">'
+   +'<span id="gf_n" style="color:'+mut+';font-size:13px"></span></div>'
+   +'<div id="gf_list" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>'
+   +'<div style="color:'+mut+';font-size:12px;margin-top:14px;line-height:1.8">النماذج استرشادية، ولكل مستشفى الحق في اختيار نموذج خاص به بما لا يخالف المعايير. أي تعديل على نموذج يُصدر بإصدار جديد ويُسحب القديم من التداول.</div>';
+  var list=m.querySelector('#gf_list'),q=m.querySelector('#gf_q'),n=m.querySelector('#gf_n');
+  function card(f){
+   return '<div style="background:#fff;border:1px solid #e3ebf8;border-radius:'+r+';padding:12px;display:flex;flex-direction:column;gap:8px">'
+    +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
+    +'<b style="color:'+blue+';font-size:13px">'+esc(f.c)+'</b>'
+    +'<span style="color:'+mut+';font-size:12px">صفحة '+esc(f.pg)+'</span></div>'
+    +'<div style="color:'+ink+';font-size:14px;font-weight:700;line-height:1.5">'+esc(f.ar)+'</div>'
+    +'<div style="color:'+mut+';font-size:12px;line-height:1.7">المعيار <b style="color:'+ink+'">'+esc(f.std)+'</b> · جهة الحفظ: '+esc(f.keep)+' · مدة الحفظ: '+esc(f.ret)+'</div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">'
+    +'<button type="button" class="btn sm" data-prev="'+esc(f.c)+'">عرض النموذج</button>'
+    +'<a class="btn sm ghost" style="text-decoration:none" href="'+fileUrl(f.f)+'" download>تحميل Word</a>'
+    +'<button type="button" class="btn sm ghost" data-prevx="'+esc(f.c)+'">عرض الشرح</button>'
+    +'<a class="btn sm ghost" style="text-decoration:none" href="'+fileUrl(f.x)+'" download>تحميل الشرح</a>'
+    +'</div></div>';
+  }
+  function draw(term){
+   var t=(term||'').trim().toLowerCase();
+   var rows=F.filter(function(f){if(!t)return true;
+     return (f.c+' '+f.ar+' '+f.std+' '+f.keep+' '+f.ret).toLowerCase().indexOf(t)>=0;});
+   n.textContent=rows.length+' نموذج';
+   list.innerHTML=rows.map(card).join('')||'<div style="color:'+mut+'">لا نتائج</div>';
+  }
+  function preview(code,isX){
+   var f=null,i;for(i=0;i<F.length;i++){if(F[i].c===code){f=F[i];break}}
+   if(!f)return;
+   var doc=isX?f.x:f.f,ttl=(isX?'شرح ':'')+f.ar;
+   m.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 10px">'
+    +'<button type="button" id="gf_back" class="btn sm ghost" style="cursor:pointer">→ رجوع إلى النماذج</button>'
+    +'<div style="color:'+ink+';font-size:14px;font-weight:700">'+esc(f.c)+' · '+esc(ttl)+'</div>'
+    +'<a class="btn sm" style="text-decoration:none" href="'+fileUrl(doc)+'" download>تحميل Word</a></div>'
+    +'<iframe src="'+prevUrl(doc)+'" sandbox="'+SB+'" referrerpolicy="no-referrer" title="'+esc(ttl)+'" style="width:100%;height:calc(100vh - 250px);min-height:420px;border:1px solid #e3ebf8;border-radius:'+r+';background:#fff"></iframe>';
+   m.querySelector('#gf_back').onclick=function(){page()};
+  }
+  list.addEventListener('click',function(e){
+   var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
+   if(b.getAttribute('data-prev')){preview(b.getAttribute('data-prev'),false)}
+   else if(b.getAttribute('data-prevx')){preview(b.getAttribute('data-prevx'),true)}
+  });
+  q.oninput=function(){draw(q.value)};
+  draw('');
+ }
+ PAGES.frm=function(){try{page()}catch(e){try{console.error('GAHAR_FORMS',e)}catch(_){}}};
+}catch(e){try{console.error('GAHAR_FORMS',e)}catch(_){}}
+})();
+
+/*__GAHAR_TABFIX v15 : put the plans/projects switch below the page toolbar so the fixed header stops covering it*/
+(function(){
+try{
+ var PAGES=(0,eval)('PAGES');
+ var orig=PAGES.capa;
+ PAGES.capa=async function(){
+  await orig.apply(this,arguments);
+  var m=document.getElementById('main');if(!m)return;
+  var bar=m.querySelector('#cp_tabs');if(!bar)return;
+  var top=m.querySelector('.top');
+  if(top&&top.parentNode===m&&top.nextSibling!==bar){m.insertBefore(bar,top.nextSibling)}
+  bar.style.margin='10px 0 10px';
+ };
+}catch(e){try{console.error('GAHAR_TABFIX',e)}catch(_){}}
+})();
