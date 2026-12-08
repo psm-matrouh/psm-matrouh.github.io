@@ -3640,7 +3640,7 @@ PAGES.aud=async function(){
    var nt=[];
    (d.days||[]).forEach(function(x){var m=meta.find(function(y){return +y.n===+x.n})||{};(x.notes||[]).forEach(function(s){nt.push([fmtD(m.date)||('اليوم '+x.n),m.topic||'',s])})});
    if(nt.length){var sh=[['ملاحظات أيام الدورة'],['(بدون أسماء)'],['اليوم','موضوع المحاضرة','الملاحظة']].concat(nt);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sh),'ملاحظات الأيام')}
-   XLSX.writeFile(wb,'استبيان-الدورة-'+String(d.title||'').replace(/[\\/:*?"<>|]/g,'-').slice(0,40)+'.xlsx');
+   var _t=String(d.title||'').replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim();if(_t.length>55){_t=_t.slice(0,55);var _k=_t.lastIndexOf(' ');if(_k>25)_t=_t.slice(0,_k);}XLSX.writeFile(wb,('استبيان-الدورة-'+_t).replace(/[-\s]+$/,'')+'.xlsx');
   }catch(e){alert('تعذر تصدير ملف Excel: '+(e&&e.message?e.message:e))}
  }
  PAGES.svy=async function(){
