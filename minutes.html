@@ -243,8 +243,9 @@ async function loadList(){
   const ids=ST.rows.map(r=>r.id);ST.files={};
   if(ids.length){const {data:fq}=await sb.from('qfiles').select('*').eq('link_table','committee_meetings').in('link_id',ids).order('created_at',{ascending:false});(fq||[]).forEach(x=>{(ST.files[x.link_id]=ST.files[x.link_id]||[]).push(x)})}
   ST.reqs={};
-  try{const {data:rq}=await sb.from('qfiles').select('id,file_name,status,decision_reason,created_at,details').eq('facility_id',fid).eq('category','minutes').in('status',['pending','rejected']).order('created_at',{ascending:false});
-    (rq||[]).forEach(x=>{const mo=((x.details||{}).month)||'';if(mo&&!ST.reqs[mo])ST.reqs[mo]=x})}catch(e){}
+  try{const {data:rq,error:rqe}=await sb.from('qfiles').select('id,file_name,status,decision_reason,created_at,details').eq('facility_id',fid).in('category',['minutes','committee_scores']).in('status',['pending','rejected']).order('created_at',{ascending:false});
+    if(rqe)throw rqe;
+    (rq||[]).forEach(x=>{const mo=((x.details||{}).month)||'';if(mo&&!ST.reqs[mo])ST.reqs[mo]=x})}catch(e){ST.reqErr=(e&&e.message)||String(e);console.error('[minutes] تعذر تحميل طلبات الاستبدال',e)}
   renderList();
 }
 
@@ -260,7 +261,8 @@ function renderList(){
     <button class="btn" id="newbtn">＋ محضر جديد</button></div>
    <div class="notebar"><span class="lock">قاعدة</span><div>المحضر سجل واحد لكل لجنة لكل اجتماع. هذه الصفحة للسجل والعرض والتنزيل فقط. <b>رفع المحضر الموقّع من صفحة تقييم أداء اللجان</b> (زر إدخال/تعديل في سطر اللجنة) — لا يوجد رفع هنا.</div></div>
    ${admSel?`<div class="card" style="display:flex;gap:14px;align-items:end;flex-wrap:wrap">${admSel}</div>`:''}
-   ${groups||empty}`;
+   ${groups||empty}
+   ${ST.reqErr?'<div class="err" style="margin-top:10px">تعذر تحميل طلبات الاستبدال: '+esc(ST.reqErr)+'</div>':''}`;
   const b=$('#newbtn');if(b)b.onclick=()=>openNew();
   const fs=$('#facsel');if(fs)fs.onchange=()=>{fid=fs.value;sessionStorage.setItem('mins_fac',fid);fac=facs.find(f=>f.id===fid)||null;shell();loadList()};
 }
