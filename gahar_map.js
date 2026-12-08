@@ -25,7 +25,7 @@ window.GMAP={
    ========================================================= */
 /* --- تبويب محاضر الاجتماعات داخل صفحة تقييم أداء اللجان (ملف منفصل) --- */
 (function(){
-  var MIN_V='20261207q';
+  var MIN_V='20261207s';
   if(document.getElementById('mins-tab-js'))return;
   var s=document.createElement('script');
   s.id='mins-tab-js';s.async=true;s.src='minutes_tab.js?v='+MIN_V;
