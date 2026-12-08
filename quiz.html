@@ -35,6 +35,10 @@ border:2px dashed rgba(247,200,90,.5);border-radius:18px;padding:10px 6px 6px;ba
 .qrbox{flex:none;width:clamp(150px,20vw,300px);background:#fff;border-radius:16px;padding:7px;box-shadow:0 12px 28px rgba(0,0,0,.45)}
 .qrbox canvas,.qrbox img{display:block;width:100%;height:auto;border-radius:9px}
 .qrnote{color:var(--mut);font-size:12.5px;text-align:center;margin:0 0 12px}
+.topicrow{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.topicrow label{color:var(--mut);font-size:12.5px;font-weight:700;white-space:nowrap}
+.topicrow select{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:9px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.topicrow select option{background:#0a1a2d;color:#eef4ff}
 .hint{text-align:center;color:var(--mut);font-size:13px;margin:10px 0 12px}
 .linkrow{display:flex;gap:8px;margin-bottom:14px}
 .linkrow input{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font-family:inherit;font-size:12.5px;direction:ltr;text-align:left}
@@ -160,10 +164,11 @@ function hl(t){
   if (saved && saved.code && saved.token){
     try {
       const st = await rpc('quiz_host_state', { p_code: saved.code, p_token: saved.token });
-      if (st && st.room && st.room.phase !== 'end'){ S.code = saved.code; S.token = saved.token; adopt(st); start(); return; }
+      if (st && st.room && st.room.phase !== 'end'){ S.code = saved.code; S.token = saved.token; adopt(st); start(); loadTopics(); return; }
     } catch(e){}
   }
   try {
+    loadTopics();
     const r = await rpc('quiz_new_room', { p_total: 20, p_secs: 20 });
     localStorage.setItem('quizHost', JSON.stringify({ code:r.code, token:r.token }));
     S.code = r.code; S.token = r.token;
@@ -180,6 +185,7 @@ function adopt(st){
   S.qindex = r.qindex || 0;
   S.qtotal = r.qtotal || 20;
   S.qsecs = r.qsecs || 20;
+  S.topic = r.topic || null;
   S.current = r.current || null;
   S.q = st.question || null;
   S.players = st.players || [];
@@ -238,6 +244,36 @@ function timerStart(){
     if (box) box.classList.toggle('hot', S.left <= 5);
     if (S.left <= 0 && S.phase === 'question'){ clearInterval(tickT); hostSet('reveal'); }
   }, 200);
+}
+
+/* ---------- موضوع الجولة ---------- */
+let TOPICS = null;
+function topicOptions(){
+  const cur = S.topic || '';
+  let h = '<option value=""' + (cur === '' ? ' selected' : '') + '>كل المواضيع (عشوائي)</option>';
+  if (TOPICS){
+    for (const t of TOPICS){
+      h += '<option value="' + esc(t.topic) + '"' + (cur === t.topic ? ' selected' : '') + '>' + esc(t.topic) + ' (' + t.n + ' سؤال)</option>';
+    }
+  }
+  return h;
+}
+async function loadTopics(){
+  try {
+    TOPICS = await rpc('quiz_topics', {});
+    if (S.phase === 'lobby' && document.getElementById('topicSel')) paintLobby();
+  } catch(e){}
+}
+async function hostTopic(t){
+  if (busy) return; busy = true;
+  try {
+    const r = await rpc('quiz_host_topic', { p_code: S.code, p_token: S.token, p_topic: t });
+    if (r && r.ok === false){
+      alert(r.reason === 'started' ? 'الموضوع يتغير قبل بدء اللعبة بس.' : 'مفيش أسئلة في الموضوع ده.');
+    }
+    await refresh(); paint();
+  } catch(e){ alert('مش قادر أغيّر الموضوع دلوقتي.'); }
+  busy = false;
 }
 
 /* ---------- QR للغرفة ---------- */
@@ -316,6 +352,10 @@ function paintLobby(){
       </div>
       <p class="qrnote">صوّر الكود بكاميرا موبايلك وهيفتح معاك اللينك على طول</p>
       <p class="hint">أو افتح لينك اللعبة واكتب الكود بإيدك</p>
+      <div class="topicrow">
+        <label for="topicSel">موضوع الجولة</label>
+        <select id="topicSel">${topicOptions()}</select>
+      </div>
       <div class="linkrow">
         <input id="lnk" readonly value="${esc(link)}">
         <button class="ghost" id="cp">نسخ اللينك</button>
@@ -333,6 +373,8 @@ function paintLobby(){
     catch(e){ document.getElementById('lnk').select(); }
   };
   document.getElementById('newRoom').onclick = () => { localStorage.removeItem('quizHost'); location.href = location.pathname + '?new=1'; };
+  const ts = document.getElementById('topicSel');
+  if (ts) ts.onchange = () => hostTopic(ts.value || null);
   renderQR(link);
 }
 
