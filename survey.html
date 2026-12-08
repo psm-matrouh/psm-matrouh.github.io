@@ -1,0 +1,169 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>استبيان تقييم الدورة التدريبية · سلامة المرضى بمطروح</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#eef3fa;font-family:Tahoma,Arial,sans-serif;color:#12233d;
+ padding:calc(18px + env(safe-area-inset-top,0px)) 14px calc(40px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:520px;margin:0 auto}
+.head{background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 8px 22px #0f327033}
+.head h1{margin:0 0 6px;font-size:19px}
+.head .sub{font-size:13px;opacity:.9;line-height:1.7}
+.card{background:#fff;border-radius:16px;padding:15px 17px;margin-top:14px;box-shadow:0 4px 16px #0f327014}
+.lec{font-size:17px;font-weight:700;color:#0f3270;line-height:1.6}
+.meta{font-size:13px;color:#5a6b85;margin-top:6px;line-height:1.95}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-top:8px}
+.b-open{background:#e6f6ec;color:#1c7a44}
+.b-early{background:#fff5e0;color:#8a6100}
+.b-closed{background:#fdeaea;color:#a42222}
+.daycard{background:#fff;border-radius:16px;margin-top:14px;box-shadow:0 4px 16px #0f327014;overflow:hidden}
+.dayh{background:#f2f6fc;padding:11px 16px;border-bottom:1px solid #e4e9f5}
+.dayh .dn{font-size:13px;font-weight:700;color:#0f3270}
+.dayh .dl{font-size:14px;font-weight:700;margin-top:3px}
+.dayh .dt{font-size:12px;color:#5a6b85;margin-top:2px}
+.dayb{padding:12px 16px 14px}
+.q{border-top:1px solid #eef2f8;padding-top:11px;margin-top:11px}
+.q:first-child{border-top:0;margin-top:0;padding-top:0}
+.qt{font-size:14px;font-weight:700;line-height:1.6;margin-bottom:8px}
+.qt span{color:#8a99ad;font-weight:400;font-size:12px}
+.stars{display:flex;gap:7px;direction:ltr;justify-content:flex-start}
+.st{width:38px;height:38px;border-radius:10px;border:1px solid #cdd8e8;background:#f7faff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#0f3270;cursor:pointer;user-select:none}
+.st.on{background:#0f3270;color:#fff;border-color:#0f3270}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 16px;border-radius:999px;border:1px solid #cdd8e8;background:#f7faff;font-size:14px;font-weight:700;color:#0f3270;cursor:pointer;user-select:none}
+.chip.on{background:#0f3270;color:#fff;border-color:#0f3270}
+textarea{width:100%;padding:11px 13px;border:1px solid #cdd8e8;border-radius:12px;font:inherit;font-size:14px;background:#fbfdff;min-height:56px;resize:vertical}
+button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;font:700 16px Tahoma;
+ background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+.msg{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.8;display:none}
+.msg.ok{display:block;background:#e6f6ec;color:#1c7a44;font-weight:700}
+.msg.bad{display:block;background:#fdeaea;color:#a42222;font-weight:700}
+.msg.info{display:block;background:#eef3fa;color:#3a4a63}
+.note{font-size:12px;color:#5a6b85;background:#f2f6fc;border-radius:10px;padding:9px 11px;margin-top:10px;line-height:1.9}
+.foot{text-align:center;font-size:12px;color:#8a99ad;margin-top:18px;line-height:1.9}
+h4{margin:0 0 10px;font-size:14px;color:#0f3270}
+</style>
+<div class="wrap">
+ <div class="head">
+  <h1>استبيان تقييم الدورة التدريبية</h1>
+  <div class="sub">إدارة سلامة المرضى بمطروح — مديرية الشؤون الصحية</div>
+ </div>
+ <div class="card" id="info"><div class="meta">جارٍ التحميل…</div></div>
+ <div id="form" style="display:none"></div>
+ <div class="foot" id="foot">تُرسل التقييمات مجمعة إلى إدارة سلامة المرضى، ولا تُدرج فيها أي بيانات تخص المرضى أو المشاركين.</div>
+</div>
+<script>
+var SBURL="https://xqmkrqonnjvspljbupbs.supabase.co",KEY="sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
+var SID="",DATA=null,ANS={days:[],overall:0,apply:"",benefit:"",improve:""};
+function q(s){return document.querySelector(s)}
+function qa(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function rpc(fn,body){
+ return fetch(SBURL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+KEY},body:JSON.stringify(body)})
+  .then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error(t);return t?JSON.parse(t):null})});
+}
+function say(cls,txt){var m=q("#msg");if(!m)return;m.className="msg "+cls;m.textContent=txt}
+function token(){
+ var k="sv_tok_"+SID,t=localStorage.getItem(k);
+ if(!t){var a=new Uint8Array(16);(crypto.getRandomValues?crypto.getRandomValues(a):a.forEach(function(_,i){a[i]=Math.floor(Math.random()*256)}));
+  t=Array.prototype.map.call(a,function(x){return ("0"+x.toString(16)).slice(-2)}).join("");localStorage.setItem(k,t)}
+ return t;
+}
+function doneKey(){return "sv_done_"+SID}
+function thanks(){
+ q("#form").style.display="none";
+ q("#info").innerHTML='<div class="lec">تم استلام تقييمك</div><div class="meta">شكرًا لك. تم تسجيل التقييم، ويُحسب مع تقييمات المشاركين الآخرين في نتائج الدورة.</div><span class="badge b-open">تم الإرسال</span>';
+}
+function starRow(id,n){
+ var h='<div class="stars" data-q="'+id+'" data-n="'+n+'">';
+ for(var i=1;i<=5;i++)h+='<div class="st" data-v="'+i+'">'+i+'</div>';
+ return h+'</div>';
+}
+function dayCard(d,idx){
+ return '<div class="daycard"><div class="dayh">'+
+  '<div class="dn">'+esc(d.label||("اليوم "+(idx+1)))+'</div>'+
+  '<div class="dl">موضوع المحاضرة: '+esc(d.topic||"—")+'</div>'+
+  '<div class="dt">اسم المحاضر: '+esc(d.lecturer||"—")+'</div></div>'+
+  '<div class="dayb">'+
+  '<div class="q"><div class="qt">درجة وضوح المحتوى وفائدته <span>(1 = ضعيف · 5 = ممتاز)</span></div>'+starRow("d"+idx+"_content",idx)+'</div>'+
+  '<div class="q"><div class="qt">درجة وضوح شرح المحاضر</div>'+starRow("d"+idx+"_lect",idx)+'</div>'+
+  '<div class="q"><div class="qt">مدى تفاعل المحاضر والإجابة على الأسئلة</div>'+starRow("d"+idx+"_inter",idx)+'</div>'+
+  '<div class="q"><div class="qt">مدى انتظام اليوم التدريبي (الوقت والاستراحة)</div>'+starRow("d"+idx+"_order",idx)+'</div>'+
+  '<div class="q"><div class="qt">ملاحظات ومقترحات على اليوم <span>(اختياري)</span></div><textarea data-note="'+idx+'" placeholder="لا تُدرج أي بيانات تخص المرضى"></textarea></div>'+
+  '</div></div>';
+}
+var ORD=["الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن"];
+function dayLabel(idx,iso){
+ var wd="";
+ try{wd=new Date(iso+"T12:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(e){wd=iso||""}
+ return "اليوم "+(ORD[idx]||(idx+1))+(wd?" — "+wd:"");
+}
+function render(i){
+ DATA=i;
+ if(!i||i.state==="missing"){
+  q("#info").innerHTML='<div class="lec">الاستبيان غير موجود</div><div class="meta">تأكد من الرابط الذي وصلك من إدارة التدريب.</div>';return;
+ }
+ if(localStorage.getItem(doneKey())){thanks();return}
+ var st=i.state, badge=st==="open"?'<span class="badge b-open">الاستبيان متاح</span>':(st==="notyet"?'<span class="badge b-early">لم يُفتح بعد</span>':'<span class="badge b-closed">مغلق</span>');
+ var days=i.days||[];
+ q("#info").innerHTML='<div class="lec">'+esc(i.title||"دورة تدريبية")+'</div>'+
+  '<div class="meta">'+(i.facility?'جهة العمل: '+esc(i.facility)+'<br>':'')+
+  'عدد أيام التدريب: '+days.length+
+  (i.opens_on?'<br>يُفتح: '+esc(i.opens_on)+(i.closes_on?' · يُغلق: '+esc(i.closes_on):''):'')+'</div>'+badge;
+ if(st!=="open"){
+  var m=st==="notyet"?'لم يُفتح الاستبيان بعد. يُفتح بعد آخر يوم تدريبي، ويُغلق في اليوم التالي.':'انتهى وقت الاستبيان، ولم يعد استلام التقييمات متاحًا.';
+  q("#info").innerHTML+='<div class="note">'+m+'</div>';return;
+ }
+ var h='<div class="card"><div class="lec" style="font-size:15px">الاستبيان بدون اسم</div><div class="meta">تُجمع التقييمات مجمعة ولا تُربط بأي مشارك، ولا تُسجَّل أسماء المشاركين ولا أوقات الإرسال.</div></div>';
+ h+=days.map(function(d,idx){d.label=dayLabel(idx,d.date);return dayCard(d,idx)}).join("");
+ h+='<div class="card"><h4>التقييم العام للدورة</h4>'+
+  '<div class="q"><div class="qt">التقييم العام للدورة التدريبية</div>'+starRow("overall",-1)+'</div>'+
+  '<div class="q"><div class="qt">مدى الاستفادة والتطبيق في العمل</div><div class="chips" data-q="apply"><div class="chip" data-v="نعم">نعم</div><div class="chip" data-v="جزئيًا">جزئيًا</div><div class="chip" data-v="لا">لا</div></div></div>'+
+  '<div class="q"><div class="qt">أهم أوجه الاستفادة من الدورة <span>(اختياري)</span></div><textarea data-note="benefit" placeholder="لا تُدرج أي بيانات تخص المرضى"></textarea></div>'+
+  '<div class="q"><div class="qt">ملاحظات ومقترحات لتطوير الدورة <span>(اختياري)</span></div><textarea data-note="improve" placeholder="لا تُدرج أي بيانات تخص المرضى"></textarea></div>'+
+  '<button id="send">إرسال التقييم</button><div class="msg" id="msg"></div></div>';
+ q("#form").innerHTML=h;q("#form").style.display="block";
+ ANS.days=days.map(function(){return {content:0,lect:0,inter:0,order:0,note:""}});
+ qa(".stars").forEach(function(g){
+  var key=g.dataset.q,di=+g.dataset.n;
+  g.querySelectorAll(".st").forEach(function(b){b.onclick=function(){
+   var v=+b.dataset.v;
+   g.querySelectorAll(".st").forEach(function(x){x.classList.toggle("on",+x.dataset.v<=v)});
+   if(key==="overall")ANS.overall=v;else ANS.days[di][key.split("_")[1]]=v;
+  }});
+ });
+ qa('.chips[data-q="apply"] .chip').forEach(function(c){c.onclick=function(){
+  qa('.chips[data-q="apply"] .chip').forEach(function(x){x.classList.remove("on")});c.classList.add("on");ANS.apply=c.dataset.v;
+ }});
+ qa("textarea[data-note]").forEach(function(t){t.oninput=function(){
+  var k=t.dataset.note;
+  if(k==="benefit"||k==="improve")ANS[k]=t.value.trim();else ANS.days[+k].note=t.value.trim();
+ }});
+ q("#send").onclick=send;
+}
+function send(){
+ var btn=q("#send");
+ for(var i=0;i<ANS.days.length;i++){var d=ANS.days[i];
+  if(!d.content||!d.lect||!d.inter||!d.order){say("bad","يُرجى تقييم جميع بنود اليوم "+(i+1)+" (أربعة بنود).");return}}
+ if(!ANS.overall){say("bad","يُرجى إدخال التقييم العام للدورة.");return}
+ if(!ANS.apply){say("bad","يُرجى تحديد مدى الاستفادة والتطبيق في العمل.");return}
+ btn.disabled=true;say("info","جارٍ الإرسال…");
+ rpc("sv_submit",{p_id:SID,p_token:token(),p_answers:ANS}).then(function(r){
+  var st=r&&r.state;
+  if(st==="ok"){localStorage.setItem(doneKey(),"1");thanks();return}
+  btn.disabled=false;
+  if(st==="duplicate"){localStorage.setItem(doneKey(),"1");thanks();return}
+  if(st==="closed"){say("bad","انتهى وقت الاستبيان، ولم يعد استلام التقييمات متاحًا.");return}
+  if(st==="notyet"){say("bad","لم يُفتح الاستبيان بعد.");return}
+  if(st==="missing"){say("bad","الاستبيان غير موجود.");return}
+  say("bad","تعذر إرسال التقييم. يُرجى المحاولة مرة أخرى.");
+ }).catch(function(){btn.disabled=false;say("bad","تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.")});
+}
+(function boot(){
+ try{SID=(new URLSearchParams(location.search)).get("t")||""}catch(e){SID=""}
+ if(!SID){q("#info").innerHTML='<div class="lec">رابط غير صحيح</div><div class="meta">افتح الرابط الكامل الذي وصلك من إدارة التدريب.</div>';return}
+ rpc("sv_info",{p_id:SID}).then(render).catch(function(){q("#info").innerHTML='<div class="lec">تعذر تحميل الاستبيان</div><div class="meta">تحقق من الإنترنت ثم أعد تحميل الصفحة.</div>'});
+})();
+</script>
+</html>
