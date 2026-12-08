@@ -4083,3 +4083,44 @@ try{
  },400);
 }catch(e){try{console.error('GAHAR_NATIVE',e)}catch(_){}}
 })();
+
+/*__GAHAR_CLEAN v9 : remove their name from our chrome; neutral frm/ip pages*/
+(function(){
+try{
+ var PAGES=(0,eval)('PAGES');
+ var EXT='https://math6-lessons-eg.github.io/gahar/';
+ var SB='allow-scripts allow-same-origin allow-popups allow-forms';
+ var PH='جهار في جيبك';
+ // move GAHAR library to the top of the nav
+ var NAV=(0,eval)('NAV');
+ var gi=-1;for(var k=0;k<NAV.length;k++){if(NAV[k][0]==='gahar'){gi=k;break}}
+ if(gi>0){var it=NAV.splice(gi,1)[0];NAV.unshift(it)}
+ var m=0,bt=setInterval(function(){m++;try{if(typeof (0,eval)('buildNav')==='function')(0,eval)('buildNav')()}catch(e){};if(m>15)clearInterval(bt)},500);
+
+ function clean(root){
+  var els=root.querySelectorAll('#gx_host div,#gx_panel div,#gx_tabs div');
+  Array.prototype.forEach.call(els,function(d){
+   if(d.children.length===0&&d.textContent&&d.textContent.indexOf(PH)>=0){
+    d.textContent=d.textContent.replace(/[\u2014-]\s*من برنامج جهار في جيبك/,'').replace(/من برنامج جهار في جيبك/,'').replace(/\s{2,}/g,' ').trim();
+   }
+  });
+ }
+ function page(label,hash){
+  return function(){
+   var m=document.getElementById('main');if(!m)return;
+   var head='';
+   try{head=title(label)}catch(e){head='<div class="h1" style="margin:10px 0;font-weight:700">'+label+'</div>'}
+   m.innerHTML=head
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px">'
+    +'<div style="font-size:13px;color:var(--mut,#6b7a99)">يحتاج حوالي ٧ ثوانٍ للتحميل</div>'
+    +'<a class="btn sm ghost" target="_blank" rel="noopener noreferrer" style="text-decoration:none" href="'+EXT+'#'+hash+'">فتح في تاب جديد ↗</a></div>'
+    +'<iframe src="'+EXT+'#'+hash+'" sandbox="'+SB+'" referrerpolicy="no-referrer" title="'+label+'" '
+    +'style="width:100%;height:calc(100vh - 235px);min-height:420px;border:1px solid #e3ebf8;border-radius:var(--r,18px);background:#fff"></iframe>';
+  };
+ }
+ PAGES.frm=page('مكتبة النماذج','/frm');
+ PAGES.ip=page('المشاريع وخطط التحسين','/ip');
+ var n=0,t=setInterval(function(){n++;try{clean(document)}catch(e){};if(n>60)clearInterval(t)},400);
+ clean(document);
+}catch(e){try{console.error('GAHAR_CLEAN',e)}catch(_){}}
+})();
