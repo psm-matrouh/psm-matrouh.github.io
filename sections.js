@@ -659,7 +659,7 @@ async function viewFile(f){
 }
 async function putFile(table,rec,f,msg,cat){
  if(!f){msg('اختر ملفاً');return false}
- if(table==='committee_scores'){const _cd=await qDupRow('committee_scores',rec.facility_id,null,rec.id);if(_cd){msg(dupMsg(mLabelOf(rec.month)));return false}}
+ if(table==='committee_scores'){const _pd=await sb.from('qfiles').select('id').eq('category','committee_scores').eq('facility_id',rec.facility_id).eq('link_id',rec.id).eq('status','pending').limit(1);if(_pd&&_pd.data&&_pd.data.length){msg('فيه طلب استبدال معلق لنفس المحضر بالفعل — استنى موافقة السوبر أو الماستر');return false}}
  if(f.size>MAXB){msg('الحد الأقصى 20 ميجا');return false}
  msg('جارٍ الرفع...');
  const mime=f.type||'application/octet-stream';
