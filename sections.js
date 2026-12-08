@@ -4522,12 +4522,40 @@ try{
 }catch(e){try{console.error('GAHAR_RM',e)}catch(_){}}
 })();
 
+/*__GAHAR_QUIZ v18*/
+(function(){
+ try{
+  var P=(0,eval)("PAGES"); if(!P||typeof P.tests!=="function"||P.tests.__wg) return;
+  var orig=P.tests;
+  var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
+  var html=function(){
+   return '<div style="display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap"><div style="font-weight:800;font-size:18px;color:#0f3270">🎯 اختبار الإبلاغ عن الأحداث العارضة (OVR)</div><div style="font-size:13px;color:#6b7280">اختبار جهار الرسمي — ٢٥ سؤال</div></div>'
+   +'<div style="background:#fff;border:1px solid #dbe4f3;border-radius:16px;padding:10px;box-shadow:0 2px 10px #0f32700d"><iframe src="'+EMBED+'" title="اختبار الإبلاغ عن الأحداث العارضة" allow="fullscreen; autoplay" allowfullscreen loading="lazy" style="width:100%;height:min(78vh,760px);min-height:420px;border:0;border-radius:12px;display:block;background:#f6f7fa"></iframe></div>'
+   +'<div style="margin-top:12px;text-align:center;font-size:13px;color:#0f3270;line-height:1.9"><div style="font-weight:700">إعداد: دينا عبد الخالق محمد على</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+  };
+  P.tests=async function(){
+   await orig.apply(this,arguments);
+   try{
+    var st=P._t||{}; var M=document.getElementById("main"); if(!M) return;
+    if(st.tab==="wg"){ M.innerHTML=html(); return; }
+    if(M.querySelector('button[data-t="wg"]')) return;
+    var bs=M.querySelectorAll("button[data-t]"); if(!bs.length) return;
+    var last=bs[bs.length-1];
+    var b=document.createElement("button"); b.className="btn sm ghost"; b.setAttribute("data-t","wg");
+    b.textContent="🎯 اختبار جهار (Wayground)";
+    b.onclick=function(){ st.tab="wg"; P.tests(); };
+    last.parentNode.appendChild(b);
+   }catch(e){}
+  };
+  P.tests.__wg=1;
+ }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
+})();
 
-/*__GAHAR_QUIZ v19 : لعبة سريعة (Wayground) in games page + credits on gahar tabs*/
+/*__GAHAR_QUIZ v20 : لعبة سريعة card (opens Wayground in a new tab) + credits on gahar tabs*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
-  var CRED='<div style="margin-top:12px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد: دينا عبد الخالق محمد على</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+  var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد: دينا عبد الخالق محمد على</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
   var P=(0,eval)("PAGES");
   if(P&&typeof P.games==="function"&&!P.games.__wg){
    var og=P.games;
@@ -4539,18 +4567,12 @@ try{
      var grid=w.querySelector("div[style*='grid-template-columns']")||w;
      var card=document.createElement("div"); card.id="wg_card"; card.className="card";
      card.style.cssText="text-align:center;padding:24px 14px";
-     card.innerHTML='<div style="font-size:50px">🎯</div><h3 style="margin:10px 0 6px;color:var(--navy);font-size:17px">لعبة سريعة</h3><p style="color:var(--mut);font-size:13px;line-height:1.9;margin:0 0 14px">لعبة سريعة في الإبلاغ عن الأحداث العارضة (OVR) — ٢٥ سؤال، تلعبها هنا جوه البرنامج مباشرة.</p><button class="btn gold" id="wg_play" style="padding:10px 30px;font-size:16px">▶ العب</button>';
+     card.innerHTML='<div style="font-size:50px">🎯</div><h3 style="margin:10px 0 6px;color:var(--navy);font-size:17px">لعبة سريعة</h3><p style="color:var(--mut);font-size:13px;line-height:1.9;margin:0 0 14px">لعبة سريعة في الإبلاغ عن الأحداث العارضة (OVR) — ٢٥ سؤال على Wayground. اضغط «العب» وهتفتح في تاب جديد.</p><button class="btn gold" id="wg_play" style="padding:10px 30px;font-size:16px">▶ العب</button>'+CRED;
      grid.insertBefore(card,grid.firstChild);
-     var host=document.createElement("div"); host.id="wg_host"; host.style.cssText="margin-top:14px;display:none";
-     host.innerHTML='<div style="background:#fff;border:1px solid #dbe4f3;border-radius:16px;padding:10px;box-shadow:0 2px 10px #0f32700d"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 4px 8px"><b style="color:var(--navy);font-size:14px">لعبة سريعة — الإبلاغ عن الأحداث العارضة (OVR)</b><button type="button" class="btn sm ghost" id="wg_close">إغلاق</button></div><iframe id="wg_if" src="about:blank" title="لعبة سريعة" allow="fullscreen; autoplay" allowfullscreen style="width:100%;height:min(78vh,760px);min-height:420px;border:0;border-radius:12px;display:block;background:#f6f7fa"></iframe></div>'+CRED;
-     w.appendChild(host);
      card.querySelector("#wg_play").onclick=function(){
-      var f=document.getElementById("wg_if");
-      if(f&&f.getAttribute("src")!==EMBED){f.src=EMBED}
-      host.style.display="";
-      try{host.scrollIntoView({block:"start"})}catch(e){}
+      try{sessionStorage.setItem("psmGameNav","1")}catch(e){}
+      window.open(EMBED,"_blank","noopener");
      };
-     host.querySelector("#wg_close").onclick=function(){host.style.display="none";var f=document.getElementById("wg_if");if(f)f.src="about:blank"};
     }catch(e){}
    };
    P.games.__wg=1;
