@@ -3806,3 +3806,34 @@ PAGES.aud=async function(){
    '<div style="font-size:11px;color:#889;margin-top:6px">لو لم تظهر الصفحة داخل البرنامج، استخدم زر «فتح في تاب جديد» في الأعلى.</div>';
  };
 })();
+
+/*__GAHAR_EXT v3 : external app tabs inside GAHAR library + two nav items*/
+(function(){
+try{
+ var NAV=(0,eval)('NAV'),MODS=(0,eval)('MODS'),PAGES=(0,eval)('PAGES');
+ var EXT='https://math6-lessons-eg.github.io/gahar/';
+ var SB='allow-scripts allow-same-origin allow-popups allow-forms';
+ function strip(a){for(var i=a.length-1;i>=0;i--){if(a[i][0]==='gjpk')a.splice(i,1)}}
+ strip(NAV);strip(MODS);try{delete PAGES.gjpk}catch(e){}
+ function inner(label,hash){
+   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 2px">'
+    +'<b style="font-size:14px">'+label+'</b>'
+    +'<a class="btn sm ghost" target="_blank" rel="noopener noreferrer" href="'+EXT+hash+'">فتح في تاب جديد ↗</a></div>'
+    +'<div style="font-size:12px;opacity:.65;margin:0 0 8px 2px">يحتاج حوالي ٧ ثوانٍ للتحميل.</div>'
+    +'<iframe src="'+EXT+hash+'" sandbox="'+SB+'" referrerpolicy="no-referrer" title="'+label+'" '
+    +'style="width:100%;height:calc(100vh - 225px);min-height:420px;border:1px solid #e3e8ee;border-radius:12px;background:#fff"></iframe>';
+ }
+ function extPage(label,hash){return function(){
+   var m=document.getElementById('main');if(!m)return;
+   var T=(typeof title==='function')?title(null):null;
+   m.innerHTML=(T||'<div class="h1" style="margin:8px 0">'+label+'</div>')+inner(label,hash);
+ }}
+ /* library-page tabs paused per parent: not touching PAGES.gahar */
+ PAGES.frm=extPage('مكتبة النماذج','#/frm');
+ PAGES.ip=extPage('المشاريع وخطط التحسين','#/ip');
+ var gi=-1;for(var i=0;i<NAV.length;i++){if(NAV[i][0]==='gahar'){gi=i;break}}
+ NAV.splice(gi+1,0,['frm','📄','النماذج'],['ip','📈','المشاريع وخطط التحسين']);
+ MODS.push(['frm','📄','النماذج'],['ip','📈','المشاريع وخطط التحسين']);
+ try{if(typeof buildNav==='function')buildNav()}catch(e){}
+}catch(e){try{console.error('GAHAR_EXT',e)}catch(_){}}
+})();
