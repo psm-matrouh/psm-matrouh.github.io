@@ -1266,15 +1266,17 @@ async games(){
   const base=location.origin+location.pathname.replace(/[^\/]*$/,'');
   const myF=()=>{const el=$('#gm_f');const id=(el&&el.value)||(me&&me.facility_id)||'';const f=facs.find(x=>x.id===id);return f||null};
   const SP_URL=()=>{const f=myF();return base+'spot.html'+(f&&f.code?('?h='+encodeURIComponent(f.code)):'')};
-  window.gmCopy=(k)=>{const u=k==='spot'?SP_URL():k==='survival'?base+'survival.html':base+'gsr.html';const done=()=>alert('تم نسخ رابط اللعبة. أرسله لفريقك: لا يحتاج تسجيل دخول ولا يفتح أي جزء آخر من الموقع.');try{navigator.clipboard.writeText(u).then(done,()=>prompt('انسخ الرابط:',u))}catch(e){prompt('انسخ الرابط:',u)}};
+  window.gmCopy=(k)=>{const u=k==='spot'?SP_URL():k==='survival'?base+'survival.html':k==='quiz'?base+'quiz-play.html':base+'gsr.html';const done=()=>alert('تم نسخ رابط اللعبة. أرسله لفريقك: لا يحتاج تسجيل دخول ولا يفتح أي جزء آخر من الموقع.');try{navigator.clipboard.writeText(u).then(done,()=>prompt('انسخ الرابط:',u))}catch(e){prompt('انسخ الرابط:',u)}};
   window.gmOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(SP_URL(),'_blank')};
   window.svOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'survival.html','_blank')};
+  window.qzOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'quiz.html','_blank')};
   const hq=isHQ();
   const fsel=hq?'<div class="card" style="padding:10px 14px;margin-bottom:12px"><b style="color:var(--navy)">المستشفى الذي يُنسب إليه رابط اللعبة:</b> <select id="gm_f" onchange="gmRefresh()" style="margin-inline-start:8px">'+facs.filter(f=>f.status!=='archived').map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>':'';
   const GAMES=[
    {icon:'🕵️',name:'زيارة مسؤول جهار المفاجئة',desc:'محاكاة تدريبية: أنت مراجع GAHAR في زيارة مفاجئة لمستشفيات مطروح. تجوّل في المناطق وافحص المواقف المرتبطة بمتطلبات GSR من كتيّب 2025، وتُرسَل إجاباتك ونتيجتك إلى النموذج مباشرة.',open:'gsrOpen()',k:'gsr'},
    {icon:'🔍',name:'اكتشف الخطأ',desc:'ثماني غرف بمستشفيات مطروح، وفي كل غرفة مخالفات مخفية لمعايير GAHAR. اضغط على الخطأ في الصورة خلال 90 ثانية، ثم اعرف سببه والمعيار المرتبط به. تُسجَّل نتيجة كل لاعب مرة واحدة في قاعدة بيانات الموقع.',open:'gmOpen()',k:'spot'},
-   {icon:'🪜',name:'سلم النجاة',desc:'سؤال بعد سؤال من معايير GAHAR، ١٥ مستوى من السهل إلى الصعب، ومحطتا أمان عند السؤال ٥ و١٠. غلطة أو وقت يخلص توقف الجولة، وعندك ٣ وسائل مساعدة. تُسجَّل نتيجة كل لاعب في قاعدة بيانات الموقع.',open:'svOpen()',k:'survival'}];
+   {icon:'🪜',name:'سلم النجاة',desc:'سؤال بعد سؤال من معايير GAHAR، ١٥ مستوى من السهل إلى الصعب، ومحطتا أمان عند السؤال ٥ و١٠. غلطة أو وقت يخلص توقف الجولة، وعندك ٣ وسائل مساعدة. تُسجَّل نتيجة كل لاعب في قاعدة بيانات الموقع.',open:'svOpen()',k:'survival'},
+   {icon:'🎯',name:'تحدي سلامة المرضى',desc:'مسابقة مباشرة: انت تفتح شاشة المضيف ويظهرلك كود الغرفة، واللاعبون يدخلون من الموبايل بالكود ويجاوبوا قبل ما الوقت يخلص. الترتيب بيتحدّث بعد كل سؤال.',open:'qzOpen()',k:'quiz'}];
   $('#main').innerHTML='<div id="gm_wrap">'+title('الألعاب')+fsel+
   '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">'+
   GAMES.map(g=>'<div class="card" style="text-align:center;padding:24px 14px">'+
@@ -1283,7 +1285,7 @@ async games(){
   '<p style="color:var(--mut);font-size:13px;line-height:1.9;margin:0 0 14px">'+g.desc+'</p>'+
   '<button class="btn gold" style="padding:10px 30px;font-size:16px" onclick="'+g.open+'">▶ العب</button> '+
   '<button class="btn" style="padding:10px 16px;font-size:14px;margin-top:6px" onclick="gmCopy(\''+g.k+'\')">🔗 نسخ رابط للفريق</button>'+
-  (g.k==='spot'?'<div id="gm_lnk" style="direction:ltr;font-size:11px;color:var(--mut);word-break:break-all;margin-top:8px"></div>':g.k==='survival'?'<div style="font-size:11px;color:var(--mut);margin-top:8px">تُسجَّل نتيجة كل لاعب في قاعدة بيانات الموقع.</div>':'<div style="font-size:11px;color:var(--mut);margin-top:8px">النتائج تصل إلى نموذج Google كما هي.</div>')+
+  (g.k==='quiz'?'<div style="font-size:11px;color:var(--mut);margin-top:8px">اللاعبون يدخلون من رابط اللعب بالكود اللي بيظهر عندك.</div>':g.k==='spot'?'<div id="gm_lnk" style="direction:ltr;font-size:11px;color:var(--mut);word-break:break-all;margin-top:8px"></div>':g.k==='survival'?'<div style="font-size:11px;color:var(--mut);margin-top:8px">تُسجَّل نتيجة كل لاعب في قاعدة بيانات الموقع.</div>':'<div style="font-size:11px;color:var(--mut);margin-top:8px">النتائج تصل إلى نموذج Google كما هي.</div>')+
   '</div>').join('')+'</div><div id="gm_res" style="margin-top:16px"></div></div>';
   window.__gmPadFix=()=>{const w=$('#gm_wrap');if(!w)return;let h=0;try{const ph=document.getElementById('pwahelp');if(ph){const st=getComputedStyle(ph),bb=ph.getBoundingClientRect();if(st.display!=='none'&&bb.height>0)h=Math.round(bb.height)}}catch(e){}w.style.paddingBottom=(h+24)+'px'};
   __gmPadFix();
