@@ -109,3 +109,153 @@ window.GMAP={
   hookQ();hookDl();
   var n=0,iv=setInterval(function(){hookQ();hookDl();if(++n>240)clearInterval(iv)},500);
 })();
+
+
+/*__GAHAR_QUIZ v24 bootstrap*/
+;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
+if(ok||++n>900){clearInterval(iv);if(ok){
+/*__GAHAR_QUIZ v24 : game card + credits + units order + videos grouped by chapter*/
+(function(){
+ try{
+  var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
+  var CH={"APC":"شروط الاعتماد ومتطلباته","PCC":"ثقافة محورية المريض","ACT":"الوصول واستمرارية الرعاية","ICD":"تقديم الرعاية المتكاملة","CSS":"خدمات الرعاية الحرجة والخاصة","DAS":"الخدمات التشخيصية والمساندة","SAS":"الجراحة والتخدير والتهدئة","MMS":"إدارة الأدوية وسلامتها","EFS":"سلامة المنشأة والبيئة والطوارئ","IPC":"مكافحة العدوى","OGM":"التنظيم والإدارة","CAI":"التقييم والمشاركة المجتمعية","WFM":"قوة العمل","IMT":"إدارة المعلومات والتقنية","QPI":"الجودة وتحسين الأداء","RSK":"إدارة المخاطر","REF":"وثائق مرجعية","ATH":"المستشفيات الأكاديمية والتعليمية","GSR":"جسر — أهداف السلامة العامة","IRS":"الإبلاغ عن الأحداث العارضة","SIP":"معايير السلامة والصحة المهنية"};
+  var ORD=["APC","PCC","ACT","ICD","CSS","DAS","SAS","MMS","EFS","IPC","OGM","CAI","WFM","IMT","QPI","RSK","REF","ATH","GSR","SIP"];
+  var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد: دينا عبد الخالق محمد على</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function num(c){var m=String(c).match(/(\\d+)$/);return m?+m[1]:0}
+  var P=(0,eval)("PAGES");
+  if(P&&typeof P.games==="function"&&!P.games.__wg){
+   var og=P.games;
+   P.games=async function(){
+    await og.apply(this,arguments);
+    try{
+     var w=document.getElementById("gm_wrap"); if(!w) return;
+     if(document.getElementById("wg_card")) return;
+     var grid=w.querySelector("div[style*='grid-template-columns']")||w;
+     var card=document.createElement("div"); card.id="wg_card"; card.className="card";
+     card.style.cssText="text-align:center;padding:24px 14px";
+     card.innerHTML='<div style="font-size:50px">🎯</div><h3 style="margin:10px 0 6px;color:var(--navy);font-size:17px">لعبة سريعة</h3><p style="color:var(--mut);font-size:13px;line-height:1.9;margin:0 0 14px">لعبة سريعة في الإبلاغ عن الأحداث العارضة (OVR) — ٢٥ سؤال على Wayground. اضغط «العب» وهتفتح في تاب جديد.</p><button class="btn gold" id="wg_play" style="padding:10px 30px;font-size:16px">▶ العب</button>'+CRED;
+     grid.insertBefore(card,grid.firstChild);
+     card.querySelector("#wg_play").onclick=function(){
+      try{sessionStorage.setItem("psmGameNav","1")}catch(e){}
+      window.open(EMBED,"_blank","noopener");
+     };
+    }catch(e){}
+   };
+   P.games.__wg=1;
+  }
+  var LAB={h:"المعايير",v:"الفيديوهات",u:"الوحدات"};
+  var NAME="دينا عادل";
+  var lastK="";
+  document.addEventListener("click",function(e){
+   var b=e.target&&e.target.closest?e.target.closest("#gx_tabs button[data-gx]"):null;
+   if(b){lastK=b.getAttribute("data-gx")||"";setTimeout(fix,500);setTimeout(fix,1600);setTimeout(function(){cleanTabs();fix()},3000)}
+  },true);
+  function cur(){
+   var on=document.querySelector("#gx_tabs button.on");
+   if(on&&on.getAttribute("data-gx"))return on.getAttribute("data-gx");
+   return lastK;
+  }
+  function cred(k){
+   var d=document.createElement("div");d.className="gx_credit";d.setAttribute("data-k",k);
+   d.style.cssText="margin:18px 0 4px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270";
+   d.innerHTML='<div style="font-weight:700">إعداد قسم '+LAB[k]+': '+NAME+'</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div>';
+   return d;
+  }
+  function fix(){
+   var p=document.getElementById("gx_panel"); if(!p) return;
+   p.style.paddingBottom="96px";
+   var k=cur(); if(!k||!LAB[k]) return;
+   var e=p.querySelector(".gx_credit");
+   if(e&&e.getAttribute("data-k")===k&&e===p.lastElementChild) return;
+   if(e)e.remove();
+   p.appendChild(cred(k));
+  }
+  function orderUnits(){
+   var g=document.getElementById("gu_grid"); if(!g) return;
+   g.style.alignItems="start"; g.style.alignContent="start";
+   var cards=Array.prototype.slice.call(g.children);
+   if(!cards.length) return;
+   function code(c){return (c.innerText||"").trim().split(/\\s+/)[0]}
+   function pos(c){var i=ORD.indexOf(code(c));return i<0?99:i}
+   var sorted=cards.slice().sort(function(a,b){return pos(a)-pos(b)});
+   if(cards.map(pos).join(",")!==sorted.map(pos).join(",")){sorted.forEach(function(c){g.appendChild(c)});cards=sorted}
+   cards.forEach(function(c){
+    c.style.alignSelf="start"; c.style.height="auto";
+    if(c.getAttribute("data-num")) return;
+    c.setAttribute("data-num","1");
+    var i=ORD.indexOf(code(c));
+    if(i>=0){
+     var b=document.createElement("div");
+     b.style.cssText="float:left;background:#eef3fb;color:#0f3270;border-radius:8px;padding:1px 8px;font-size:11px;font-weight:700;margin-bottom:2px";
+     b.textContent="فصل "+(i+1);
+     c.insertBefore(b,c.firstChild);
+    }
+   });
+  }
+  function videosFix(){
+   var p=document.getElementById("gx_panel"); if(!p) return;
+   if(cur()!=="v") return;
+   var host=p.querySelector("#gv_list"); if(!host) return;
+   var head=host.previousElementSibling;
+   if(head&&!head.getAttribute("data-fx")){
+    head.setAttribute("data-fx","1");
+    head.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px";
+    var q=head.querySelector("#gv_q"), n=head.querySelector("#gv_n");
+    if(q){q.style.flex="1 1 100%";q.style.minWidth="0"}
+    if(n){n.style.marginTop="6px"}
+   }
+   if(host.getAttribute("data-grp")) return;
+   host.setAttribute("data-grp","1");
+   fetch("gahar-videos.json",{cache:"force-cache"}).then(function(r){return r.json()}).then(function(v){
+    v=v||{};
+    var byCh={};
+    Object.keys(v).forEach(function(c){var ch=String(c).slice(0,3);(byCh[ch]=byCh[ch]||[]).push(c)});
+    Object.keys(byCh).forEach(function(ch){byCh[ch].sort(function(a,b){return num(a)-num(b)})});
+    var order=ORD.filter(function(c){return byCh[c]}).concat(Object.keys(byCh).filter(function(c){return ORD.indexOf(c)<0}));
+    var h="";
+    order.forEach(function(ch){
+     h+='<div class="gv_head" style="margin:16px 0 8px;padding:0 2px 6px;border-bottom:2px solid #e3ebf8;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+'</b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو</span></div>';
+     byCh[ch].forEach(function(c){
+      var o=v[c]||{};
+      h+='<button type="button" class="gv_row" data-u="'+esc(o.url||"")+'" data-t="'+esc(o.title||c)+'" style="text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px 12px;font:inherit;display:block;width:100%;margin:0 0 8px;color:#16294d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="color:#1b4fa3;font-size:13px">'+esc(c)+'</b><span style="color:#6b7a99;font-size:12px">'+esc(o.title||"")+'</span></div></button>';
+     });
+    });
+    host.innerHTML=h;
+    var n=document.getElementById("gv_n"); if(n)n.textContent=Object.keys(v).length+" فيديو على "+order.length+" فصلًا";
+    var q=document.getElementById("gv_q");
+    if(q){q.oninput=function(){
+     var term=(q.value||"").trim().toLowerCase();
+     Array.prototype.forEach.call(host.querySelectorAll(".gv_row"),function(b){b.style.display=(!term||b.textContent.toLowerCase().indexOf(term)>=0)?"":"none"});
+     Array.prototype.forEach.call(host.querySelectorAll(".gv_head"),function(hd){hd.style.display=term?"none":""});
+    }}
+    Array.prototype.forEach.call(host.querySelectorAll(".gv_row"),function(b){
+     b.onclick=function(){
+      var u=b.getAttribute("data-u"),t=b.getAttribute("data-t");
+      var old=document.getElementById("gv_play"); if(old)old.remove();
+      var wrap=document.createElement("div"); wrap.id="gv_play";
+      wrap.style.cssText="background:#0b1a33;border-radius:16px;padding:8px;margin:0 0 12px";
+      wrap.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 4px 8px"><div style="color:#fff;font-size:13px;font-weight:700">'+esc(t)+'</div><button type="button" class="btn sm ghost" id="gv_close" style="cursor:pointer">إغلاق</button></div><video controls autoplay playsinline src="'+esc(u)+'" style="width:100%;max-height:62vh;border-radius:12px;background:#000;display:block"></video>';
+      host.parentNode.insertBefore(wrap,host);
+      wrap.querySelector("#gv_close").onclick=function(){wrap.remove()};
+      try{wrap.scrollIntoView({block:"start"})}catch(e){}
+     };
+    });
+   }).catch(function(){});
+  }
+
+  function cleanTabs(){
+   var p=document.getElementById("gx_panel"), lib=document.getElementById("gx_lib");
+   var k=cur();
+   if(p&&lib){
+    if(k==="h"||k==="v"||k==="u"){lib.style.display="none";p.style.display=""}
+    else {p.style.display="none";lib.style.display=""}
+   }
+  }
+
+  var tt=null;
+  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix()},400)});
+  mo.observe(document.body,{childList:true,subtree:true});
+ }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
+})();
+}}} ,300);})();
