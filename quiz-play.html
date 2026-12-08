@@ -111,6 +111,7 @@ const APP = document.getElementById('app');
 const QS = new URLSearchParams(location.search);
 const HOSP = ["مستشفى مطروح العام","مستشفى الضبعة المركزي","مستشفى مارينا المركزي","مستشفى النجيلة المركزي",
               "مستشفى الحمام المركزي","مستشفى سيوة المركزي","مستشفى النساء والتوليد","مستشفى الأطفال التخصصي"];
+const QIMG = {1:'q1.jpg',2:'q2.jpg',3:'q3.jpg',4:'q4.jpg',5:'q5.jpg'};
 let code = (QS.get('c')||'').replace(/\D/g,'').slice(0,6);
 let me = null, room = null, players = [], myAns = null, sending = false, ch = null, tickT = null, pollT = null, lastKey = '';
 
@@ -267,7 +268,7 @@ function paintQuestion(){
     note = `<div class="note ok">تم استلام إجابتك · استنى باقي اللاعبين</div>`;
   }
   APP.innerHTML = `
-  <div class="qtop"><img src="sn/28-ward.webp" alt="">
+  <div class="qtop"><img src="${QIMG[room.qindex] || 'sn/28-ward.webp'}" alt="">
     <div class="hud">
       <div class="timer" id="tm"><i><span id="tls">${q.secs}</span></i></div>
       <div class="who"><div><b>${esc(me.name)}</b><small>${esc(me.hosp)}</small></div><div class="av">${initial(me.name)}</div></div>
