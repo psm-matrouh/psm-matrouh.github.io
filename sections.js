@@ -3928,3 +3928,45 @@ try{
  },500);
 }catch(e){try{console.error('GAHAR_NAV',e)}catch(_){}}
 })();
+
+/*__GAHAR_TOKENS v6 : restyle GAHAR chrome from the program's own CSS variables*/
+(function(){
+try{
+ var LINE='#e3ebf8', EDGE='#d5e0f2', GOLDINK='#3a2a00';
+ function V(n){var v=getComputedStyle(document.documentElement).getPropertyValue(n);return (v||'').trim()}
+ function styleNow(){
+  var bar=document.getElementById('gx_tabs');if(!bar)return false;
+  var bg=V('--bg')||'#f3f7fd', blue=V('--blue')||'#1b4fa3', r=V('--r')||'18px', mut=V('--mut')||'#6b7a99';
+  var g1=V('--gold2')||'#f3cf6a', g2=V('--gold')||'#d9a521';
+  bar.style.background=bg;bar.style.border='1px solid '+LINE;bar.style.borderRadius=r;
+  bar.style.padding='6px';bar.style.display='flex';bar.style.gap='6px';bar.style.flexWrap='wrap';
+  bar.style.alignItems='center';bar.style.margin='2px 0 12px';
+  Array.prototype.forEach.call(bar.querySelectorAll('button'),function(b){
+   b.style.font='inherit';b.style.fontSize='13px';b.style.padding='6px 12px';b.style.border='0';
+   b.style.borderRadius='12px';b.style.cursor='pointer';
+   if(b.classList.contains('on')){b.style.background='linear-gradient(180deg,'+g1+','+g2+')';b.style.color=GOLDINK;b.style.boxShadow='0 3px 0 #a97c0c'}
+   else{b.style.background='#fff';b.style.color=blue;b.style.boxShadow='inset 0 0 0 2px '+EDGE}
+  });
+  var host=document.getElementById('gx_host');
+  if(host){
+   Array.prototype.forEach.call(host.querySelectorAll('iframe'),function(f){
+    f.style.border='1px solid '+LINE;f.style.borderRadius=r;f.style.background='#fff'
+   });
+   Array.prototype.forEach.call(host.querySelectorAll('.gx_sk'),function(s){
+    s.style.border='1px solid '+LINE;s.style.borderRadius=r;s.style.background='#fff';
+    Array.prototype.forEach.call(s.querySelectorAll('div'),function(d,i){
+     if(d.children.length===0&&d.textContent.length>10){d.style.color=mut;d.style.background='transparent';d.style.height='auto'}
+     else{d.style.background=bg}
+    });
+   });
+   Array.prototype.forEach.call(host.querySelectorAll('div'),function(d){
+    if(d.textContent&&d.textContent.length>0&&d.children.length===0&&d.style.fontSize==='13px'){d.style.color=mut}
+   });
+  }
+  return true;
+ }
+ var n=0,t=setInterval(function(){n++;styleNow();if(n>40)clearInterval(t)},500);
+ document.addEventListener('click',function(){setTimeout(styleNow,60);setTimeout(styleNow,900)},true);
+ styleNow();
+}catch(e){try{console.error('GAHAR_TOKENS',e)}catch(_){}}
+})();
