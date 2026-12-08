@@ -111,6 +111,7 @@ const APP = document.getElementById('app');
 const QS = new URLSearchParams(location.search);
 const HOSP = ["مستشفى مطروح العام","مستشفى الضبعة المركزي","مستشفى مارينا المركزي","مستشفى النجيلة المركزي",
               "مستشفى الحمام المركزي","مستشفى سيوة المركزي","مستشفى النساء والتوليد","مستشفى الأطفال التخصصي"];
+let HOSPL = null;   /* أسماء المستشفيات من قاعدة البيانات (تتطابق مع جدول النتائج) */
 const QIMG = {1:'q1.jpg',2:'q2.jpg',3:'q3.jpg',4:'q4.jpg',5:'q5.jpg'};
 let code = (QS.get('c')||'').replace(/\D/g,'').slice(0,6);
 let me = null, room = null, players = [], myAns = null, sending = false, ch = null, tickT = null, pollT = null, lastKey = '';
@@ -140,7 +141,7 @@ function paintJoin(err){
     <label>المستشفى</label>
     <select id="hospIn">
       <option value="">اختار المستشفى</option>
-      ${HOSP.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join('')}
+      ${((HOSPL && HOSPL.length) ? HOSPL.map(f => f.name) : HOSP).map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join('')}
       <option value="إدارة سلامة المرضى بمطروح">إدارة سلامة المرضى بمطروح</option>
       <option value="وحدة رعاية أولية">وحدة رعاية أولية</option>
     </select>
@@ -372,10 +373,24 @@ function paintEnd(){
     </div>
     <div class="note ok" style="text-align:center">شكرًا لمشاركتك · ${mine().ncorrect||0} إجابة صح</div>
   </div>`;
+  finishGame();
+}
+
+/* تسجيل نتيجة اللاعب في جدول نتائج الألعاب مرة واحدة لكل غرفة */
+let finishedKey = null;
+async function finishGame(){
+  try {
+    if (!me || !room || !room.code) return;
+    const key = room.code + '|' + me.id;
+    if (finishedKey === key) return;
+    finishedKey = key;
+    await rpc('quiz_finish', { p_code: room.code, p_player: me.id });
+  } catch(e){}
 }
 
 /* ---------- start ---------- */
 (function init(){
+  try { HOSPL = await rpc('quiz_facilities', {}); } catch(e){}
   if (!code) return paintJoin();
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('quizMe_'+code)||'null'); } catch(e){}
