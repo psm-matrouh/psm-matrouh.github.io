@@ -3643,6 +3643,48 @@ PAGES.aud=async function(){
    var _t=String(d.title||'').replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim();if(_t.length>55){_t=_t.slice(0,55);var _k=_t.lastIndexOf(' ');if(_k>25)_t=_t.slice(0,_k);}XLSX.writeFile(wb,('استبيان-الدورة-'+_t).replace(/[-\s]+$/,'')+'.xlsx');
   }catch(e){alert('تعذر تصدير ملف Excel: '+(e&&e.message?e.message:e))}
  }
+ var _svLogoP=null;
+ function svLogo(){
+  if(_svLogoP)return _svLogoP;
+  _svLogoP=(async function(){
+   try{
+    var t=await (await fetch('sections.js',{cache:'force-cache'})).text();
+    var m=t.match(/TLOGO_B64\s*=\s*'([^']+)'/);
+    if(m&&m[1])return 'data:image/jpeg;base64,'+m[1];
+   }catch(e){}
+   return '';
+  })();
+  return _svLogoP;
+ }
+ function svQrLib(){
+  if(window.qrcode)return Promise.resolve();
+  if(window.__svqrP)return window.__svqrP;
+  window.__svqrP=new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=function(){res()};sc.onerror=function(){window.__svqrP=null;rej(new Error('x'))};document.head.appendChild(sc)});
+  return window.__svqrP;
+ }
+ async function svQr(url){
+  await svQrLib();
+  var q=qrcode(0,'H');q.addData(url);q.make();
+  var n=q.getModuleCount(),S=1000,mg=4,cell=S/(n+2*mg);
+  var cv=document.createElement('canvas');cv.width=cv.height=S;var x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,S,S);
+  var gr=x.createLinearGradient(0,0,0,S);gr.addColorStop(0,'#0b2a4a');gr.addColorStop(1,'#1a6fb8');x.fillStyle=gr;
+  for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(Math.floor((c+mg)*cell),Math.floor((r+mg)*cell),Math.ceil(cell),Math.ceil(cell));
+  try{
+   var src=await svLogo();
+   if(src){
+    var im=new Image();
+    await new Promise(function(ok,no){im.onload=ok;im.onerror=no;im.src=src});
+    var L=Math.round(S*0.24),lx=(S-L)/2;
+    x.fillStyle='#fff';x.beginPath();x.arc(S/2,S/2,L/2+10,0,Math.PI*2);x.fill();
+    x.save();x.beginPath();x.arc(S/2,S/2,L/2,0,Math.PI*2);x.clip();x.drawImage(im,lx,lx,L,L);x.restore();
+   }
+  }catch(e){}
+  return cv.toDataURL('image/png');
+ }
+ function svQrSave(png,name){
+  var a=document.createElement('a');a.href=png;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ }
  PAGES.svy=async function(){
   var host=$('#main');
   host.innerHTML=title('📝 استبيانات الدورات التدريبية','<button class="btn gold" id="svy_new">+ استبيان جديد</button>')+
@@ -3663,6 +3705,11 @@ PAGES.aud=async function(){
       ' · يُفتح: '+esc(s.opens_on||'')+' · يُغلق: '+esc(s.closes_on||'')+'</div>'+
       '<div style="margin-top:6px">'+sBadge(s.state)+(s.n!=null?' <span style="font-size:12px;color:#0f3270;font-weight:700">عدد التقييمات: '+s.n+'</span>':' <span style="font-size:12px;color:#889">تُعرض النتائج بعد الإغلاق</span>')+'</div>'+
      '</div>'+
+     '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:136px">'+
+      '<img id="svq_'+s.id+'" alt="QR" style="width:120px;height:120px;border:1px solid #e3e8f0;border-radius:10px;background:#fff">'+
+      '<div style="font-size:10px;direction:ltr;word-break:break-all;color:#667;max-width:136px;text-align:center">'+esc(SVL(s.id))+'</div>'+
+      '<button class="btn sm" data-qrdl="'+s.id+'">تحميل الـQR</button>'+
+     '</div>'+
      '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
       '<button class="btn sm" data-copy="'+s.id+'">نسخ رابط الاستبيان</button>'+
       '<button class="btn sm gold" data-res="'+s.id+'">النتائج</button>'+
@@ -3670,6 +3717,15 @@ PAGES.aud=async function(){
      '</div>'+
     '</div></div>';
   }).join('');
+  box.querySelectorAll('[data-qrdl]').forEach(function(b){b.onclick=function(){
+   var im=document.getElementById('svq_'+b.dataset.qrdl);
+   var src=im?im.getAttribute('src'):'';
+   if(!src||src.indexOf('data:image')!==0){alert('جارٍ إنشاء رمز QR… جرّب بعد لحظة');return}
+   svQrSave(src,'QR-استبيان-'+String(b.dataset.qrdl).slice(0,8)+'.png');
+  }});
+  items.forEach(function(s){
+   svQr(SVL(s.id)).then(function(png){var im=document.getElementById('svq_'+s.id);if(im)im.src=png}).catch(function(){});
+  });
   box.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){copy(SVL(b.dataset.copy),b)}});
   box.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){
    var s=items.find(function(x){return x.id===b.dataset.edit});openForm(s);
