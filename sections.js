@@ -1477,6 +1477,7 @@ function xrMeta(rs,rows){
  if(rs.nm)fp.push('الاسم يحتوي: '+rs.nm);
  return {title:rs.title,code:rs.code,from:dates[0]||'—',to:dates[dates.length-1]||'—',filters:fp.length?fp.join(' · '):'كل النتائج',today:xrDay(new Date().toISOString())};
 }
+function xrEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
 function xrPages(A,M,LG){
  const head=(sub)=>'<div class="xh"><img src="'+LG.dir+'"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dept+'"></div>'+(sub||'');
  const pages=[];
