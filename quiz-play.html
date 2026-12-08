@@ -16,7 +16,7 @@
 html,body{height:100%}
 body{margin:0;font-family:Cairo,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--navy);color:var(--ink);direction:rtl;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:520px;margin:0 auto;min-height:100vh;position:relative;display:flex;flex-direction:column}
-.scene{position:fixed;inset:0;background:url('24-bg.webp') center/cover no-repeat;z-index:0}
+.scene{position:fixed;inset:0;background:url('sn/24-bg.webp') center/cover no-repeat;z-index:0}
 .scene:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,18,31,.35),rgba(6,18,31,.9) 55%,#06121f)}
 .card{position:relative;z-index:1;margin:auto 0 0;background:linear-gradient(180deg,rgba(10,26,45,.96),rgba(6,16,28,.98));
 border:1px solid var(--line);border-radius:26px 26px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -30px 70px rgba(0,0,0,.5)}
@@ -267,7 +267,7 @@ function paintQuestion(){
     note = `<div class="note ok">تم استلام إجابتك · استنى باقي اللاعبين</div>`;
   }
   APP.innerHTML = `
-  <div class="qtop"><img src="28-ward.webp" alt="">
+  <div class="qtop"><img src="sn/28-ward.webp" alt="">
     <div class="hud">
       <div class="timer" id="tm"><i><span id="tls">${q.secs}</span></i></div>
       <div class="who"><div><b>${esc(me.name)}</b><small>${esc(me.hosp)}</small></div><div class="av">${initial(me.name)}</div></div>
