@@ -61,7 +61,7 @@
     if(TAB!=='mins'){if(wrap)wrap.remove();return}
 
     var facOpts=fsel?Array.prototype.slice.call(fsel.querySelectorAll('option')).map(function(o){return {v:o.value,n:o.textContent}}):[];
-    var src='minutes.html?embed=1&fac='+encodeURIComponent(MFAC||'')+'&committee='+encodeURIComponent(COM);
+    var src='minutes.html?v=20261207s&embed=1&fac='+encodeURIComponent(MFAC||'')+'&committee='+encodeURIComponent(COM);
     if(!wrap){
       wrap=document.createElement('div');
       wrap.id='cs_mins';
