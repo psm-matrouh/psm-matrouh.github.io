@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06121f">
+<title>تحدي سلامة المرضى · لاعب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#06121f;--card:rgba(8,22,38,.94);--line:rgba(255,255,255,.11);--gold:#f7c85a;--teal:#2ed3c6;
+--ink:#eef4ff;--mut:#9cb3cf;--ok:#37d17f;--bad:#ef5b6b;--c1:#35c6e6;--c2:#f5a623;--c3:#f2547d;--c4:#8b6cf0}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:Cairo,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--navy);color:var(--ink);direction:rtl;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:520px;margin:0 auto;min-height:100vh;position:relative;display:flex;flex-direction:column}
+.scene{position:fixed;inset:0;background:url('24-bg.webp') center/cover no-repeat;z-index:0}
+.scene:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,18,31,.35),rgba(6,18,31,.9) 55%,#06121f)}
+.card{position:relative;z-index:1;margin:auto 0 0;background:linear-gradient(180deg,rgba(10,26,45,.96),rgba(6,16,28,.98));
+border:1px solid var(--line);border-radius:26px 26px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -30px 70px rgba(0,0,0,.5)}
+h1{font-size:26px;margin:0 0 6px;font-weight:900;text-align:center}
+.sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 18px}
+label{display:block;font-size:13px;color:var(--gold);font-weight:700;margin:14px 0 7px}
+input,select{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:14px;
+color:var(--ink);font-family:inherit;font-size:16px;outline:none}
+input:focus,select:focus{border-color:rgba(247,200,90,.6)}
+input::placeholder{color:#6d84a1}
+.big{width:100%;border:0;border-radius:16px;padding:16px;margin-top:20px;font-family:inherit;font-weight:900;font-size:19px;cursor:pointer;
+background:linear-gradient(180deg,#ffd97a,#f0b53c);color:#3a2600;box-shadow:0 12px 28px rgba(240,181,60,.28)}
+.big:disabled{filter:grayscale(.7);opacity:.55}
+.foot{text-align:center;color:var(--mut);font-size:11.5px;margin-top:14px;line-height:1.7}
+.err{background:rgba(239,91,107,.14);border:1px solid rgba(239,91,107,.45);color:#ffd7dc;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:14px;display:none}
+/* top hero for question */
+.qtop{position:relative;z-index:1;height:34vh;min-height:210px;overflow:hidden;border-radius:0 0 26px 26px}
+.qtop img{width:100%;height:100%;object-fit:cover;object-position:center 35%}
+.qtop:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,18,31,.15),rgba(6,18,31,.95))}
+.hud{position:absolute;inset:12px 12px auto 12px;display:flex;align-items:flex-start;justify-content:space-between;z-index:2}
+.timer{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;color:var(--gold);
+background:conic-gradient(var(--gold) var(--p,100%), rgba(255,255,255,.12) 0);position:relative}
+.timer i{position:absolute;inset:5px;border-radius:50%;background:#08182a;display:grid;place-items:center;font-style:normal}
+.timer.hot{color:#ffd0d6;background:conic-gradient(var(--bad) var(--p,100%), rgba(255,255,255,.12) 0)}
+.who{display:flex;align-items:center;gap:8px;background:rgba(8,22,38,.82);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 14px;max-width:74%}
+.who b{font-size:13.5px;display:block;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10.5px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .av{width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#2ed3c6,#1a9f95);color:#032420;display:grid;place-items:center;font-weight:900;flex:0 0 34px}
+.qbody{position:relative;z-index:1;padding:0 16px calc(86px + env(safe-area-inset-bottom));margin-top:-26px}
+.dots{display:flex;justify-content:center;gap:5px;margin:0 0 10px}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22)}
+.dots i.on{background:var(--gold);width:16px;border-radius:4px}
+.dots i.done{background:rgba(46,211,198,.6)}
+.qmeta{display:flex;justify-content:center;margin-bottom:12px}
+.qmeta span{background:rgba(46,211,198,.14);border:1px solid rgba(46,211,198,.35);color:#c9fbf5;border-radius:999px;padding:5px 14px;font-size:12.5px;font-weight:700}
+.qt{font-size:20px;line-height:1.6;font-weight:800;text-align:center;margin:0 0 16px;text-wrap:balance}
+.qt em{font-style:normal;color:var(--gold)}
+.opt{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));
+border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin-bottom:10px;cursor:pointer;transition:.15s;user-select:none}
+.opt:active{transform:scale(.99)}
+.opt .shape{width:26px;height:26px;flex:0 0 26px}
+.s1{background:var(--c1);border-radius:50%}
+.s2{background:var(--c2);clip-path:polygon(50% 4%,100% 96%,0 96%)}
+.s3{background:var(--c3);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.s4{background:var(--c4);border-radius:6px}
+.opt .tx{flex:1;font-size:15px;font-weight:700;line-height:1.55}
+.opt.pick{border-color:rgba(247,200,90,.85);background:linear-gradient(180deg,rgba(247,200,90,.18),rgba(247,200,90,.06))}
+.opt.right{border-color:rgba(55,209,127,.8);background:linear-gradient(180deg,rgba(55,209,127,.2),rgba(55,209,127,.06))}
+.opt.wrong{border-color:rgba(239,91,107,.8);background:linear-gradient(180deg,rgba(239,91,107,.18),rgba(239,91,107,.06))}
+.opt.off{opacity:.5}
+.bar{position:fixed;inset:auto 0 0 0;z-index:3;background:rgba(5,15,26,.96);border-top:1px solid var(--line);
+padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;text-align:center}
+.bar div b{display:block;font-size:17px;font-weight:900}
+.bar div small{font-size:10.5px;color:var(--mut)}
+.bar .g{color:var(--gold)}.bar .t{color:var(--teal)}
+.note{margin-top:6px;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.7}
+.note.ok{background:rgba(55,209,127,.12);border:1px solid rgba(55,209,127,.35);color:#dcffe9}
+.note.bad{background:rgba(239,91,107,.12);border:1px solid rgba(239,91,107,.35);color:#ffdfe3}
+.wait{position:relative;z-index:1;margin:auto;text-align:center;padding:30px 24px}
+.wait .ring{width:86px;height:86px;margin:0 auto 18px;border-radius:50%;border:4px solid rgba(247,200,90,.25);border-top-color:var(--gold);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.wait h2{font-size:22px;margin:0 0 8px;font-weight:900}
+.wait p{color:var(--mut);font-size:14px;line-height:1.8;margin:0}
+.pod{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:22px 0 14px}
+.pod .p{width:31%;background:linear-gradient(180deg,rgba(11,32,54,.95),rgba(8,22,38,.98));border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
+.pod .p.first{border-color:rgba(247,200,90,.55);transform:translateY(-12px)}
+.pod .m{width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,#ffd97a,#e0a92f);color:#241a00;display:grid;place-items:center;font-weight:900;font-size:14px;margin:0 auto 8px}
+.pod .p.second .m{background:linear-gradient(180deg,#e6eefc,#a9bcd4)}
+.pod .p.third .m{background:linear-gradient(180deg,#f0b183,#c97a45)}
+.pod .n{font-size:12.5px;font-weight:800;line-height:1.3;margin-bottom:6px;word-break:break-word}
+.pod .s{font-size:15px;font-weight:900;color:var(--gold)}
+.list{background:rgba(8,22,38,.9);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:14px}
+.list .r{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13.5px}
+.list .r:last-child{border:0}
+.list .r .k{width:22px;color:var(--mut);font-weight:900}
+.list .r .n{flex:1;font-weight:700}
+.list .r .s{color:var(--gold);font-weight:900}
+.list .r.me{background:rgba(46,211,198,.12)}
+.banner{text-align:center;margin:18px 0 6px}
+.banner h2{font-size:26px;margin:0;font-weight:900}
+.banner p{margin:4px 0 0;color:var(--mut);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+"use strict";
+const SB_URL = "https://xqmkrqonnjvspljbupbs.supabase.co";
+const SB_KEY = "sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+const APP = document.getElementById('app');
+const QS = new URLSearchParams(location.search);
+const HOSP = ["مستشفى مطروح العام","مستشفى الضبعة المركزي","مستشفى مارينا المركزي","مستشفى النجيلة المركزي",
+              "مستشفى الحمام المركزي","مستشفى سيوة المركزي","مستشفى النساء والتوليد","مستشفى الأطفال التخصصي"];
+let code = (QS.get('c')||'').replace(/\D/g,'').slice(0,6);
+let me = null, room = null, players = [], myAns = null, sending = false, ch = null, tickT = null, pollT = null, lastKey = '';
+
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n||0).toLocaleString('en-US');
+async function rpc(fn, args){ const {data,error} = await sb.rpc(fn, args); if(error) throw new Error(error.message||'rpc'); return data; }
+function hl(t){
+  let s = esc(t);
+  const pats = ['إيه أول إجراء','إيه أول','إيه اللي المفروض','إيه الصح','إيه الناقص','تعمل إيه','إيه اللي بيثبت'];
+  for (const p of pats){ if (s.indexOf(p) > -1){ s = s.replace(p, '<em>'+p+'</em>'); break; } }
+  return s;
+}
+const initial = n => esc((n||'?').trim().charAt(0));
+
+/* ---------- join ---------- */
+function paintJoin(err){
+  APP.innerHTML = `
+  <div class="scene"></div>
+  <div class="card">
+    <h1>اكتب اسمك وادخل اللعبة</h1>
+    <p class="sub">${code ? 'غرفة تحدي سلامة المرضى · كود '+code : 'اكتب كود الغرفة اللي المضيف قاله'}</p>
+    <div class="err" id="err" style="${err?'display:block':''}">${esc(err||'')}</div>
+    ${code ? '' : '<label>كود الغرفة</label><input id="codeIn" inputmode="numeric" maxlength="6" placeholder="مثال 482917">'}
+    <label>اسمك</label>
+    <input id="nameIn" placeholder="د. مريم عبد الله" autocomplete="name">
+    <label>المستشفى</label>
+    <select id="hospIn">
+      <option value="">اختار المستشفى</option>
+      ${HOSP.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join('')}
+      <option value="إدارة سلامة المرضى بمطروح">إدارة سلامة المرضى بمطروح</option>
+      <option value="وحدة رعاية أولية">وحدة رعاية أولية</option>
+    </select>
+    <button class="big" id="go">دخول اللعبة</button>
+    <div class="foot">${code ? 'الكود '+code+' · لو مش لاقي الغرفة اسأل المضيف' : 'الكود بيظهر على شاشة المضيف'}</div>
+  </div>`;
+  document.getElementById('go').onclick = doJoin;
+  document.getElementById('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') doJoin(); });
+}
+
+async function doJoin(){
+  const nameEl = document.getElementById('nameIn'), hospEl = document.getElementById('hospIn');
+  const name = (nameEl.value||'').trim(), hosp = (hospEl.value||'').trim();
+  if (!code){
+    const c = (document.getElementById('codeIn').value||'').replace(/\D/g,'');
+    if (c.length !== 6) return paintJoin('كود الغرفة لازم يكون 6 أرقام');
+    code = c;
+  }
+  if (name.length < 2) return paintJoin('اكتب اسمك الأول');
+  if (!hosp) return paintJoin('اختار المستشفى');
+  const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = 'بندخل…';
+  try {
+    const r = await rpc('quiz_join', { p_code: code, p_name: name, p_hosp: hosp });
+    if (!r || !r.ok){
+      const why = {noroom:'الكود مش صح أو الغرفة اتقفلت', ended:'اللعبة دي خلصت', full:'الغرفة مليانة', name:'اكتب اسمك', hosp:'اختار المستشفى'}[r && r.reason] || 'مش قادر أدخل';
+      return paintJoin(why);
+    }
+    me = { id:r.id, name:r.name, hosp:r.hosp };
+    localStorage.setItem('quizMe_'+code, JSON.stringify(me));
+    startWatch();
+  } catch(e){ paintJoin('في مشكلة في الاتصال، جرّب تاني'); }
+}
+
+/* ---------- watch ---------- */
+async function startWatch(){
+  clearInterval(pollT); clearInterval(tickT);
+  await refresh(true);
+  try {
+    if (ch) sb.removeChannel(ch);
+    ch = sb.channel('quiz-player-'+code+'-'+me.id)
+      .on('postgres_changes', {event:'UPDATE', schema:'public', table:'quiz_rooms', filter:'code=eq.'+code}, () => refresh())
+      .on('postgres_changes', {event:'INSERT', schema:'public', table:'quiz_players', filter:'code=eq.'+code}, () => refresh());
+    ch.subscribe();
+  } catch(e){}
+  pollT = setInterval(() => refresh(), 3000);
+}
+
+async function refresh(force){
+  try {
+    const [rr, pp] = await Promise.all([
+      sb.from('quiz_rooms').select('*').eq('code', code).maybeSingle(),
+      sb.from('quiz_players').select('id,name,hosp,score,ncorrect,streak').eq('code', code).order('score',{ascending:false})
+    ]);
+    if (!rr.data) return paintJoin('الغرفة اتقفلت');
+    room = rr.data;
+    players = pp.data || [];
+    const key = room.phase+'|'+room.qindex;
+    if (force || key !== lastKey){
+      lastKey = key;
+      if (room.phase === 'question' && !myAns) myAns = null;
+      if (room.phase === 'question' && room.qindex !== (refresh._qi || 0)) { myAns = null; refresh._qi = room.qindex; }
+      paintScreen();
+    } else {
+      paintStats();
+    }
+  } catch(e){}
+}
+
+/* ---------- screens ---------- */
+function mine(){ return players.find(p => p.id === me.id) || {score:0, streak:0, ncorrect:0}; }
+function myRank(){ const sorted = [...players].sort((a,b) => b.score - a.score); const i = sorted.findIndex(p => p.id === me.id); return i < 0 ? players.length : i+1; }
+
+function paintScreen(){
+  clearInterval(tickT);
+  if (!room) return;
+  if (room.phase === 'lobby') return paintWait();
+  if (room.phase === 'question' || room.phase === 'reveal') return paintQuestion();
+  if (room.phase === 'board') return paintBoard();
+  return paintEnd();
+}
+
+function paintWait(){
+  APP.innerHTML = `
+  <div class="scene"></div>
+  <div class="wait">
+    <div class="ring"></div>
+    <h2>استنى المضيف يبدأ اللعبة</h2>
+    <p>${esc(me.name)} · ${esc(me.hosp)}<br>${players.length} لاعب جوه الغرفة دلوقتي<br>الكود ${code}</p>
+  </div>
+  <div class="bar">
+    <div><b class="t">${players.length}</b><small>لاعبين</small></div>
+    <div><b class="g">${fmt(mine().score)}</b><small>نقاطك</small></div>
+    <div><b>${esc(me.name.split(' ')[0])}</b><small>جاهز</small></div>
+  </div>`;
+}
+
+function paintQuestion(){
+  const c = room.current || {};
+  const q = { q: c.q || '', opts: c.opts || [], kind: c.kind || '', secs: c.secs || room.qsecs || 20, at: c.at };
+  const reveal = room.phase === 'reveal';
+  const ans = reveal ? c.ans : null;
+  const dots = Array.from({length: room.qtotal}, (_, i) => {
+    const n = i+1;
+    return `<i class="${n === room.qindex ? 'on' : (n < room.qindex ? 'done' : '')}"></i>`;
+  }).join('');
+  const opts = q.opts.map((o, i) => {
+    const n = i+1;
+    let cls = 'opt';
+    if (reveal){
+      if (n === ans) cls += ' right';
+      else if (myAns && myAns.choice === n) cls += ' wrong';
+      else cls += ' off';
+    } else if (myAns && myAns.choice === n) cls += ' pick';
+    else if (myAns) cls += ' off';
+    return `<div class="${cls}" data-n="${n}"><div class="shape s${n}"></div><div class="tx">${esc(o)}</div></div>`;
+  }).join('');
+  let note = '';
+  if (reveal && myAns){
+    note = myAns.correct
+      ? `<div class="note ok"><b>إجابة صح ✓</b> · +${fmt(myAns.points)} نقطة<br>${esc(c.expl||'')}</div>`
+      : `<div class="note bad"><b>الإجابة الصح: ${'أبجد'[(ans||1)-1]}</b><br>${esc(c.expl||'')}</div>`;
+  } else if (reveal && !myAns){
+    note = `<div class="note bad"><b>الإجابة الصح: ${'أبجد'[(ans||1)-1]}</b><br>${esc(c.expl||'')}</div>`;
+  } else if (myAns){
+    note = `<div class="note ok">تم استلام إجابتك · استنى باقي اللاعبين</div>`;
+  }
+  APP.innerHTML = `
+  <div class="qtop"><img src="28-ward.webp" alt="">
+    <div class="hud">
+      <div class="timer" id="tm"><i><span id="tls">${q.secs}</span></i></div>
+      <div class="who"><div><b>${esc(me.name)}</b><small>${esc(me.hosp)}</small></div><div class="av">${initial(me.name)}</div></div>
+    </div>
+  </div>
+  <div class="qbody">
+    <div class="dots">${dots}</div>
+    <div class="qmeta"><span>السؤال ${room.qindex} من ${room.qtotal}${q.kind ? ' · '+esc(q.kind) : ''}</span></div>
+    <h2 class="qt">${hl(q.q)}</h2>
+    ${opts}
+    ${note}
+  </div>
+  <div class="bar">
+    <div><b class="t" id="rk">${myRank()}</b><small>ترتيبك من ${players.length}</small></div>
+    <div><b class="g" id="st">${mine().streak||0}</b><small>صح على التوالي</small></div>
+    <div><b class="g" id="sc">${fmt(mine().score)}</b><small>نقاطك</small></div>
+  </div>`;
+  APP.querySelectorAll('.opt').forEach(el => {
+    el.onclick = () => {
+      if (reveal || myAns || sending) return;
+      answer(parseInt(el.dataset.n, 10));
+    };
+  });
+  if (!reveal) timerRun(q);
+}
+
+function timerRun(q){
+  clearInterval(tickT);
+  const secs = q.secs || 20;
+  const started = q.at ? new Date(q.at).getTime() : Date.now();
+  const step = () => {
+    const left = Math.max(0, Math.min(secs, (started + secs*1000 - Date.now())/1000));
+    const box = document.getElementById('tm'), t = document.getElementById('tls');
+    if (!box || !t) { clearInterval(tickT); return; }
+    t.textContent = Math.ceil(left);
+    box.style.setProperty('--p', (left/secs*100).toFixed(1)+'%');
+    box.classList.toggle('hot', left <= 5);
+    if (left <= 0){ clearInterval(tickT); if (!myAns) paintQuestion(); }
+  };
+  step();
+  tickT = setInterval(step, 200);
+}
+
+async function answer(n){
+  if (sending || myAns) return;
+  sending = true;
+  const btns = APP.querySelectorAll('.opt');
+  btns.forEach(b => b.classList.add('off'));
+  const el = APP.querySelector('.opt[data-n="'+n+'"]');
+  if (el) { el.classList.remove('off'); el.classList.add('pick'); }
+  try {
+    const r = await rpc('quiz_answer', { p_code: code, p_player: me.id, p_choice: n });
+    if (r && r.ok){
+      myAns = { choice: n, correct: r.correct, points: r.points };
+      paintQuestion();
+    } else if (r && r.reason === 'already'){
+      myAns = { choice: n, correct: false, points: 0 };
+      paintQuestion();
+    } else {
+      myAns = { choice: n, correct: false, points: 0 };
+      paintQuestion();
+    }
+  } catch(e){ paintQuestion(); }
+  sending = false;
+}
+
+function paintStats(){
+  const rk = document.getElementById('rk'), st = document.getElementById('st'), sc = document.getElementById('sc');
+  if (rk) rk.textContent = myRank();
+  if (st) st.textContent = mine().streak || 0;
+  if (sc) sc.textContent = fmt(mine().score);
+}
+
+function paintBoard(){
+  const sorted = [...players].sort((a,b) => b.score - a.score);
+  const [p1,p2,p3] = sorted; const rest = sorted.slice(3, 12);
+  const pod = (p, cls, m) => p ? `<div class="p ${cls}"><div class="m">${m}</div><div class="n">${esc(p.name)}</div><div class="s">${fmt(p.score)}</div></div>` : '';
+  APP.innerHTML = `
+  <div class="scene"></div>
+  <div style="position:relative;z-index:1;padding:0 16px 20px">
+    <div class="banner"><h2>ترتيب المتصدرين</h2><p>بعد السؤال ${room.qindex} · ${room.qtotal} سؤال</p></div>
+    <div class="pod">${pod(p3,'third','3')}${pod(p1,'first','1')}${pod(p2,'second','2')}</div>
+    <div class="list">
+      ${rest.map((p,i) => `<div class="r ${p.id===me.id?'me':''}"><span class="k">${i+4}</span><span class="n">${esc(p.name)}</span><span class="s">${fmt(p.score)}</span></div>`).join('') || '<div class="r"><span class="n">—</span></div>'}
+    </div>
+    <div class="note ok" style="text-align:center">ترتيبك ${myRank()} من ${players.length} · نقاطك ${fmt(mine().score)}</div>
+  </div>`;
+}
+
+function paintEnd(){
+  const sorted = [...players].sort((a,b) => b.score - a.score);
+  const [p1,p2,p3] = sorted; const rest = sorted.slice(3, 12);
+  const pod = (p, cls, m) => p ? `<div class="p ${cls}"><div class="m">${m}</div><div class="n">${esc(p.name)}</div><div class="s">${fmt(p.score)}</div></div>` : '';
+  APP.innerHTML = `
+  <div class="scene"></div>
+  <div style="position:relative;z-index:1;padding:0 16px 20px">
+    <div class="banner"><h2>النتيجة النهائية</h2><p>${room.qtotal} سؤال · ${players.length} لاعب</p></div>
+    <div class="pod">${pod(p3,'third','3')}${pod(p1,'first','1')}${pod(p2,'second','2')}</div>
+    <div class="list">
+      ${rest.map((p,i) => `<div class="r ${p.id===me.id?'me':''}"><span class="k">${i+4}</span><span class="n">${esc(p.name)}</span><span class="s">${fmt(p.score)}</span></div>`).join('') || ''}
+    </div>
+    <div class="note ok" style="text-align:center">شكرًا لمشاركتك · ${mine().ncorrect||0} إجابة صح</div>
+  </div>`;
+}
+
+/* ---------- start ---------- */
+(function init(){
+  if (!code) return paintJoin();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('quizMe_'+code)||'null'); } catch(e){}
+  if (saved && saved.id){
+    me = saved;
+    sb.from('quiz_players').select('id').eq('id', me.id).maybeSingle().then(({data}) => {
+      if (data) startWatch(); else { localStorage.removeItem('quizMe_'+code); me = null; paintJoin(); }
+    });
+  } else paintJoin();
+})();
+</script>
+</body>
+</html>

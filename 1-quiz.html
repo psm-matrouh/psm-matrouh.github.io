@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحدي سلامة المرضى · شاشة المضيف</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#06121f;--card:rgba(8,22,38,.88);--line:rgba(255,255,255,.11);--gold:#f7c85a;--gold2:#e0a92f;
+--teal:#2ed3c6;--ink:#eef4ff;--mut:#9cb3cf;--ok:#37d17f;--bad:#ef5b6b;
+--c1:#35c6e6;--c2:#f5a623;--c3:#f2547d;--c4:#8b6cf0}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:Cairo,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--navy);color:var(--ink);direction:rtl;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:0;background:radial-gradient(1200px 700px at 12% 15%,rgba(35,110,190,.35),transparent 60%),radial-gradient(900px 600px at 88% 85%,rgba(46,211,198,.16),transparent 60%),url('24-bg.webp') center/cover no-repeat,linear-gradient(160deg,#06121f,#0a1d31)}
+.bg:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,18,31,.9),rgba(6,18,31,.6) 48%,rgba(6,18,31,.93))}
+.boot{position:fixed;inset:0;display:grid;place-items:center;font-weight:700;color:var(--mut);z-index:9}
+/* ===== lobby ===== */
+.lobby{position:relative;z-index:1;min-height:100vh;display:grid;grid-template-columns:1fr 620px;gap:0;align-items:stretch}
+.hero{position:relative;overflow:hidden}
+.hero img{position:absolute;bottom:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;-webkit-mask-image:linear-gradient(to left,rgba(0,0,0,0) 2%,#000 30%);mask-image:linear-gradient(to left,rgba(0,0,0,0) 2%,#000 30%)}
+.panel{position:relative;z-index:2;background:linear-gradient(180deg,rgba(10,26,45,.93),rgba(7,18,32,.96));border-right:1px solid var(--line);padding:34px 40px 28px;display:flex;flex-direction:column;justify-content:center;box-shadow:-40px 0 80px rgba(0,0,0,.45)}
+.eyebrow{font-size:12.5px;color:var(--mut);letter-spacing:.2px;margin-bottom:10px}
+h1{font-size:40px;line-height:1.15;margin:0 0 8px;font-weight:900;letter-spacing:-.5px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 22px;line-height:1.7}
+.lbl{color:var(--gold);font-weight:700;font-size:14px;margin-bottom:8px}
+.code{font-family:Cairo,sans-serif;font-weight:900;font-size:64px;letter-spacing:8px;color:var(--gold);text-align:center;
+border:2px dashed rgba(247,200,90,.5);border-radius:18px;padding:10px 6px 6px;background:rgba(247,200,90,.06);text-shadow:0 0 26px rgba(247,200,90,.35)}
+.hint{text-align:center;color:var(--mut);font-size:13px;margin:10px 0 12px}
+.linkrow{display:flex;gap:8px;margin-bottom:14px}
+.linkrow input{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font-family:inherit;font-size:12.5px;direction:ltr;text-align:left}
+.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 14px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;transition:.15s}
+.ghost:hover{background:rgba(255,255,255,.12)}
+.ghost.danger{color:#ffd7dc;border-color:rgba(239,91,107,.45)}
+.count{font-size:15px;margin-bottom:8px}
+.count b{color:var(--teal);font-size:22px;font-weight:900;margin-left:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:26px;margin-bottom:16px}
+.chip{display:flex;align-items:center;gap:6px;background:rgba(46,211,198,.1);border:1px solid rgba(46,211,198,.25);color:#d9fbf7;border-radius:999px;padding:3px 9px 3px 4px;font-size:11.5px;font-weight:700}
+.chip i{width:19px;height:19px;border-radius:50%;background:var(--teal);color:#04231f;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900}
+.big{width:100%;border:0;border-radius:16px;padding:17px;font-family:inherit;font-weight:900;font-size:20px;cursor:pointer;
+background:linear-gradient(180deg,#ffd97a,#f0b53c);color:#3a2600;box-shadow:0 12px 30px rgba(240,181,60,.28);transition:.15s}
+.big:hover{transform:translateY(-1px);box-shadow:0 16px 34px rgba(240,181,60,.34)}
+.big:disabled{filter:grayscale(.7);opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.foot{text-align:center;color:var(--mut);font-size:12px;margin-top:14px}
+.mini{background:none;border:0;color:var(--mut);font-family:inherit;font-size:12px;text-decoration:underline;cursor:pointer;margin-top:10px}
+/* ===== question ===== */
+.qwrap{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;padding:22px 34px 26px}
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700}
+.pill.kind{color:#cfe6ff;background:rgba(53,198,230,.12);border-color:rgba(53,198,230,.3)}
+.pill.live b{color:var(--teal);font-size:17px}
+.timer{margin-inline-start:auto;display:flex;align-items:baseline;gap:6px;background:radial-gradient(circle at 50% 40%,rgba(247,200,90,.22),rgba(247,200,90,.06));
+border:2px solid rgba(247,200,90,.55);border-radius:999px;padding:6px 20px;color:var(--gold)}
+.timer span{font-size:30px;font-weight:900;line-height:1}
+.timer small{font-size:12px;color:var(--mut)}
+.timer.hot{border-color:var(--bad);color:#ffd0d6;background:radial-gradient(circle at 50% 40%,rgba(239,91,107,.28),rgba(239,91,107,.06))}
+.qtext{font-size:34px;line-height:1.55;font-weight:800;margin:6px 0 22px;text-align:center;text-wrap:balance}
+.qtext em{font-style:normal;color:var(--gold)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1}
+.opt{position:relative;display:flex;align-items:center;gap:14px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));
+border:1px solid var(--line);border-radius:18px;padding:20px 20px 26px;overflow:hidden;transition:.2s}
+.opt .shape{width:34px;height:34px;flex:0 0 34px}
+.s1{background:var(--c1);border-radius:50%}
+.s2{background:var(--c2);clip-path:polygon(50% 4%,100% 96%,0 96%)}
+.s3{background:var(--c3);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.s4{background:var(--c4);border-radius:7px}
+.otext{font-size:19px;font-weight:700;line-height:1.6;flex:1}
+.ocount{font-size:22px;font-weight:900;color:var(--mut);min-width:38px;text-align:center}
+.obar{position:absolute;inset:auto 0 0 0;height:5px;background:rgba(255,255,255,.06)}
+.obar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),#7be9e0);transition:width .4s}
+.opt.right{border-color:rgba(55,209,127,.75);background:linear-gradient(180deg,rgba(55,209,127,.2),rgba(55,209,127,.07));box-shadow:0 0 0 2px rgba(55,209,127,.25)}
+.opt.right .ocount{color:var(--ok)}
+.opt.dim{opacity:.55}
+.expl{margin-top:14px;background:rgba(55,209,127,.1);border:1px solid rgba(55,209,127,.3);border-radius:14px;padding:12px 16px;font-size:14.5px;line-height:1.7;color:#dcffe9}
+.expl .src{display:inline-block;margin-inline-start:8px;color:#8ff0b8;font-size:12px;font-weight:700}
+.qfoot{margin-top:16px}
+.qfoot .big{max-width:520px;margin:0 auto;display:block}
+/* ===== board ===== */
+.board{position:relative;z-index:1;min-height:100vh;padding:20px 34px 30px;display:flex;flex-direction:column}
+.board:before{content:'';position:fixed;inset:0;background:url('26-win.webp') center/cover no-repeat;opacity:.35;z-index:-1}
+.banner{text-align:center;margin-bottom:6px}
+.banner h2{font-size:44px;margin:0;font-weight:900;letter-spacing:-.5px;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.banner p{margin:4px 0 0;color:#d7e6f7;font-size:14px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:18px;margin:26px 0 18px}
+.pod{width:250px;background:linear-gradient(180deg,rgba(11,32,54,.92),rgba(8,22,38,.96));border:1px solid var(--line);border-radius:20px;padding:18px 16px;text-align:center;position:relative}
+.pod .medal{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:17px;margin:0 auto 10px;color:#241a00}
+.pod .nm{font-weight:900;font-size:18px;margin-bottom:4px;line-height:1.3}
+.pod .hs{color:var(--mut);font-size:11.5px;margin-bottom:10px;min-height:16px}
+.pod .pt{font-size:26px;font-weight:900;color:var(--gold)}
+.pod .pt small{font-size:12px;color:var(--mut);font-weight:700;margin-inline-start:4px}
+.pod.first{transform:translateY(-18px);border-color:rgba(247,200,90,.55);box-shadow:0 0 0 1px rgba(247,200,90,.25),0 20px 50px rgba(0,0,0,.5)}
+.pod.first .pt{font-size:34px}
+.pod.first .medal{background:linear-gradient(180deg,#ffd97a,#e0a92f)}
+.pod.second .medal{background:linear-gradient(180deg,#e6eefc,#a9bcd4)}
+.pod.third .medal{background:linear-gradient(180deg,#f0b183,#c97a45)}
+.rest{max-width:820px;margin:0 auto;width:100%;background:rgba(8,22,38,.9);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.rest .row{display:flex;align-items:center;gap:14px;padding:11px 18px;border-bottom:1px solid rgba(255,255,255,.06);font-size:15px}
+.rest .row:last-child{border-bottom:0}
+.rest .row .rk{width:28px;color:var(--mut);font-weight:900}
+.rest .row .nm{flex:1;font-weight:700}
+.rest .row .hs{color:var(--mut);font-size:12px}
+.rest .row .pt{color:var(--gold);font-weight:900}
+.bfoot{margin-top:auto;display:flex;gap:12px;justify-content:center;padding-top:18px}
+.bfoot .big{max-width:340px}
+.empty{text-align:center;color:var(--mut);padding:40px 0}
+@media (max-width:1100px){
+ .lobby{grid-template-columns:1fr}
+ .hero{display:none}
+ .panel{border:0;padding:26px 20px}
+ h1{font-size:30px}.code{font-size:46px;letter-spacing:5px}
+ .opts{grid-template-columns:1fr}
+ .qtext{font-size:22px}
+ .podium{flex-wrap:wrap;gap:10px}.pod{width:170px}
+ .qwrap,.board{padding:14px}
+ .banner h2{font-size:30px}
+}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div id="app"></div>
+<script>
+"use strict";
+const SB_URL = "https://xqmkrqonnjvspljbupbs.supabase.co";
+const SB_KEY = "sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+const APP = document.getElementById('app');
+const QS = new URLSearchParams(location.search);
+const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
+const PLAY = BASE + 'quiz-play.html';
+const S = { code:'', token:'', phase:'lobby', qindex:0, qtotal:20, qsecs:20, current:null, q:null,
+            players:[], counts:{}, answered:0, left:20, rt:false };
+let tickT=null, pollT=null, ch=null, busy=false;
+
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n||0).toLocaleString('en-US');
+async function rpc(fn, args){ const {data,error} = await sb.rpc(fn, args); if(error) throw new Error(error.message||'rpc'); return data; }
+function hl(t){
+  let s = esc(t);
+  const pats = ['إيه أول إجراء','إيه أول','إيه اللي المفروض','إيه الصح','إيه الناقص','تعمل إيه','إيه اللي بيثبت'];
+  for (const p of pats){ if (s.indexOf(p) > -1){ s = s.replace(p, '<em>'+p+'</em>'); break; } }
+  return s;
+}
+
+/* ---------- boot ---------- */
+(async function boot(){
+  APP.innerHTML = '<div class="boot">جاري تجهيز الغرفة…</div>';
+  const force = QS.get('new') === '1';
+  let saved = null;
+  if (!force){ try { saved = JSON.parse(localStorage.getItem('quizHost')||'null'); } catch(e){} }
+  if (saved && saved.code && saved.token){
+    try {
+      const st = await rpc('quiz_host_state', { p_code: saved.code, p_token: saved.token });
+      if (st && st.room && st.room.phase !== 'end'){ S.code = saved.code; S.token = saved.token; adopt(st); start(); return; }
+    } catch(e){}
+  }
+  try {
+    const r = await rpc('quiz_new_room', { p_total: 20, p_secs: 20 });
+    localStorage.setItem('quizHost', JSON.stringify({ code:r.code, token:r.token }));
+    S.code = r.code; S.token = r.token;
+    const st = await rpc('quiz_host_state', { p_code: S.code, p_token: S.token });
+    adopt(st); start();
+  } catch(e){
+    APP.innerHTML = '<div class="boot">مش قادر أفتح غرفة دلوقتي. راجع الاتصال وجرّب تحديث الصفحة.</div>';
+  }
+})();
+
+function adopt(st){
+  const r = st.room || {};
+  S.phase = r.phase || 'lobby';
+  S.qindex = r.qindex || 0;
+  S.qtotal = r.qtotal || 20;
+  S.qsecs = r.qsecs || 20;
+  S.current = r.current || null;
+  S.q = st.question || null;
+  S.players = st.players || [];
+  S.counts = st.counts || {};
+  S.answered = st.answered || 0;
+}
+
+async function refresh(){
+  try {
+    const st = await rpc('quiz_host_state', { p_code: S.code, p_token: S.token });
+    const prevPhase = S.phase, prevIdx = S.qindex;
+    adopt(st);
+    if (S.phase !== prevPhase || S.qindex !== prevIdx) { paint(); }
+    else { paintLive(); }
+  } catch(e){}
+}
+
+function start(){
+  paint();
+  try {
+    ch = sb.channel('quiz-host-'+S.code)
+      .on('postgres_changes', {event:'INSERT', schema:'public', table:'quiz_players', filter:'code=eq.'+S.code}, p => {
+        if (!S.players.find(x => x.id === p.new.id)) S.players.push(p.new);
+        paintLive();
+      })
+      .on('postgres_changes', {event:'UPDATE', schema:'public', table:'quiz_rooms', filter:'code=eq.'+S.code}, p => {
+        if (p.new.phase !== S.phase || p.new.qindex !== S.qindex) refresh();
+      });
+    ch.subscribe(st => { S.rt = (st === 'SUBSCRIBED'); });
+  } catch(e){}
+  clearInterval(pollT);
+  pollT = setInterval(() => {
+    if (S.phase === 'question' || S.phase === 'reveal') refresh();
+    else if (S.phase === 'lobby') refresh();
+  }, 2500);
+}
+
+async function hostSet(phase, index){
+  if (busy) return; busy = true;
+  try {
+    await rpc('quiz_host_set', { p_code:S.code, p_token:S.token, p_phase:phase, p_index:(index==null?null:index) });
+    await refresh();
+  } catch(e){ alert('مش قادر أوصّل التغيير للغرفة. جرّب تاني.'); }
+  busy = false;
+}
+
+/* ---------- timer ---------- */
+function timerStart(){
+  clearInterval(tickT);
+  const secs = S.qsecs;
+  tickT = setInterval(() => {
+    const at = S.current && S.current.at ? new Date(S.current.at).getTime() : Date.now();
+    S.left = Math.max(0, Math.min(secs, (at + secs*1000 - Date.now())/1000));
+    const t = document.getElementById('tl'), box = document.querySelector('.timer');
+    if (t) t.textContent = Math.ceil(S.left);
+    if (box) box.classList.toggle('hot', S.left <= 5);
+    if (S.left <= 0 && S.phase === 'question'){ clearInterval(tickT); hostSet('reveal'); }
+  }, 200);
+}
+
+/* ---------- paint ---------- */
+function paint(){
+  clearInterval(tickT);
+  if (S.phase === 'question' || S.phase === 'reveal') { paintQuestion(); timerStart(); }
+  else if (S.phase === 'board') paintBoard();
+  else if (S.phase === 'end') paintEnd();
+  else paintLobby();
+}
+
+function chipsHtml(){
+  const p = S.players.slice(0, 14);
+  let h = p.map(x => '<span class="chip"><i>'+esc((x.name||'?').trim().charAt(0))+'</i>'+esc(x.name)+'</span>').join('');
+  if (S.players.length > 14) h += '<span class="chip">+'+(S.players.length-14)+'</span>';
+  return h;
+}
+
+function paintLobby(){
+  const link = PLAY + '?c=' + S.code;
+  const codeTxt = S.code.replace(/^(\d{3})(\d{3})$/, '$1 $2');
+  APP.innerHTML = `
+  <div class="lobby">
+    <div class="hero"><img src="32-hero.webp" alt=""></div>
+    <div class="panel">
+      <div class="eyebrow">إدارة سلامة المرضى بمطروح · نظام إدارة الجودة وسلامة المرضى</div>
+      <h1>تحدي سلامة المرضى</h1>
+      <p class="sub">لعبة أسئلة مباشرة من كتب معايير الهيئة العامة للاعتماد والرقابة الصحية 2025</p>
+      <div class="lbl">كود الدخول للغرفة</div>
+      <div class="code" id="codeBox">${codeTxt}</div>
+      <p class="hint">افتح لينك اللعبة من موبايلك واكتب الكود</p>
+      <div class="linkrow">
+        <input id="lnk" readonly value="${esc(link)}">
+        <button class="ghost" id="cp">نسخ اللينك</button>
+      </div>
+      <div class="count"><b id="pcount">${S.players.length}</b> لاعب دخلوا الغرفة وجاهزين للبدء</div>
+      <div class="chips" id="chips">${chipsHtml()}</div>
+      <button class="big" id="startBtn" ${S.players.length ? '' : 'disabled'}>ابدأ اللعبة</button>
+      <div class="foot">${S.qtotal} سؤال · ${S.qsecs} ثانية للسؤال · أسرع إجابة صحيحة = نقاط أكثر</div>
+      <button class="mini" id="newRoom">فتح غرفة جديدة بكود جديد</button>
+    </div>
+  </div>`;
+  document.getElementById('startBtn').onclick = () => hostSet('question', 1);
+  document.getElementById('cp').onclick = async () => {
+    try { await navigator.clipboard.writeText(link); document.getElementById('cp').textContent = 'اتنسخ ✓'; }
+    catch(e){ document.getElementById('lnk').select(); }
+  };
+  document.getElementById('newRoom').onclick = () => { localStorage.removeItem('quizHost'); location.href = location.pathname + '?new=1'; };
+}
+
+function paintLive(){
+  if (S.phase === 'lobby'){
+    const c = document.getElementById('pcount'), ch2 = document.getElementById('chips'), b = document.getElementById('startBtn');
+    if (c) c.textContent = S.players.length;
+    if (ch2) ch2.innerHTML = chipsHtml();
+    if (b) b.disabled = S.players.length === 0;
+  } else if (S.phase === 'question' || S.phase === 'reveal'){
+    const a = document.getElementById('ansc');
+    if (a) a.textContent = S.answered;
+  }
+}
+
+function paintQuestion(){
+  const q = S.q; if (!q) return;
+  const reveal = S.phase === 'reveal';
+  const np = Math.max(S.players.length, 1);
+  const opts = (q.opts||[]).map((o, i) => {
+    const c = S.counts[String(i+1)] || 0;
+    const pct = Math.round(c / np * 100);
+    const isAns = reveal && (i+1 === q.ans);
+    return `<div class="opt ${reveal ? (isAns ? 'right' : 'dim') : ''}">
+      <div class="shape s${i+1}"></div>
+      <div class="otext">${esc(o)}</div>
+      <div class="ocount">${reveal ? c : ''}</div>
+      <div class="obar"><i style="width:${reveal ? pct : 0}%"></i></div>
+    </div>`;
+  }).join('');
+  APP.innerHTML = `
+  <div class="qwrap">
+    <div class="qhead">
+      <div class="pill">السؤال ${S.qindex} من ${S.qtotal}</div>
+      <div class="pill kind">${esc(q.kind)} · ${esc(q.topic)}</div>
+      <div class="pill live"><b id="ansc">${S.answered}</b> أجابوا</div>
+      <div class="timer" id="timerBox"><span id="tl">${Math.ceil(S.left||S.qsecs)}</span><small>ثانية</small></div>
+      <button class="ghost" id="toBoard">الترتيب</button>
+      <button class="ghost danger" id="endBtn">إنهاء</button>
+    </div>
+    <h2 class="qtext">${hl(q.q)}</h2>
+    <div class="opts">${opts}</div>
+    ${reveal ? `<div class="expl"><b>الإجابة الصح: ${'أبجد'[q.ans-1]}</b> · ${esc(q.expl)}<span class="src">${esc(q.src)}</span></div>` : ''}
+    <div class="qfoot">
+      ${reveal
+        ? `<button class="big" id="nextBtn">${S.qindex < S.qtotal ? 'السؤال التالي' : 'إظهار النتيجة النهائية'}</button>`
+        : `<button class="big" id="revBtn">اعرض الإجابة</button>`}
+    </div>
+  </div>`;
+  const nb = document.getElementById('nextBtn');
+  if (nb) nb.onclick = () => { if (S.qindex < S.qtotal) hostSet('question', S.qindex+1); else hostSet('end'); };
+  const rb = document.getElementById('revBtn');
+  if (rb) rb.onclick = () => hostSet('reveal');
+  document.getElementById('toBoard').onclick = () => hostSet('board');
+  document.getElementById('endBtn').onclick = () => { if (confirm('ننهي اللعبة ونعرض الترتيب النهائي؟')) hostSet('end'); };
+}
+
+function ranked(){ return [...S.players].sort((a,b) => b.score - a.score || String(a.name).localeCompare(String(b.name),'ar')); }
+
+function paintBoard(){
+  const list = ranked();
+  const p1 = list[0], p2 = list[1], p3 = list[2], rest = list.slice(3);
+  const pod = (p, cls, medal) => p ? `<div class="pod ${cls}">
+      <div class="medal">${medal}</div>
+      <div class="nm">${esc(p.name)}</div>
+      <div class="hs">${esc(p.hosp)}</div>
+      <div class="pt">${fmt(p.score)}<small>نقطة</small></div>
+    </div>` : '';
+  APP.innerHTML = `
+  <div class="board">
+    <div class="banner">
+      <h2>ترتيب المتصدرين</h2>
+      <p>بعد السؤال ${S.qindex} · ${S.qtotal} سؤال في اللعبة · ${list.length} لاعب</p>
+    </div>
+    <div class="podium">
+      ${pod(p3,'third','3')}${pod(p1,'first','1')}${pod(p2,'second','2')}
+    </div>
+    <div class="rest">
+      ${rest.length ? rest.map((p,i) => `<div class="row"><span class="rk">${i+4}</span><span class="nm">${esc(p.name)}</span><span class="hs">${esc(p.hosp)}</span><span class="pt">${fmt(p.score)}</span></div>`).join('')
+        : '<div class="empty">لسه مفيش لاعبين تانيين في القائمة</div>'}
+    </div>
+    <div class="bfoot">
+      <button class="big" id="nextBtn">${S.qindex < S.qtotal ? 'السؤال التالي' : 'النتيجة النهائية'}</button>
+    </div>
+  </div>`;
+  document.getElementById('nextBtn').onclick = () => { if (S.qindex < S.qtotal) hostSet('question', S.qindex+1); else hostSet('end'); };
+}
+
+function paintEnd(){
+  const list = ranked();
+  const p1 = list[0], p2 = list[1], p3 = list[2], rest = list.slice(3);
+  const pod = (p, cls, medal) => p ? `<div class="pod ${cls}">
+      <div class="medal">${medal}</div><div class="nm">${esc(p.name)}</div>
+      <div class="hs">${esc(p.hosp)}</div><div class="pt">${fmt(p.score)}<small>نقطة</small></div></div>` : '';
+  APP.innerHTML = `
+  <div class="board">
+    <div class="banner">
+      <h2>النتيجة النهائية</h2>
+      <p>${S.qtotal} سؤال · ${list.length} لاعب · شكرًا لمشاركتكم</p>
+    </div>
+    <div class="podium">${pod(p3,'third','3')}${pod(p1,'first','1')}${pod(p2,'second','2')}</div>
+    <div class="rest">
+      ${rest.map((p,i) => `<div class="row"><span class="rk">${i+4}</span><span class="nm">${esc(p.name)}</span><span class="hs">${esc(p.hosp)}</span><span class="pt">${fmt(p.score)}</span></div>`).join('') || '<div class="empty">—</div>'}
+    </div>
+    <div class="bfoot"><button class="big" id="newBtn">غرفة جديدة</button></div>
+  </div>`;
+  document.getElementById('newBtn').onclick = () => { localStorage.removeItem('quizHost'); location.href = location.pathname + '?new=1'; };
+}
+</script>
+</body>
+</html>
