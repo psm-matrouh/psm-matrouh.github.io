@@ -4599,3 +4599,61 @@ try{
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
 })();
+
+/*__GAHAR_QUIZ v21 : لعبة سريعة card + credits on gahar tabs (click-tracked)*/
+(function(){
+ try{
+  var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
+  var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد: دينا عبد الخالق محمد على</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+  var P=(0,eval)("PAGES");
+  if(P&&typeof P.games==="function"&&!P.games.__wg){
+   var og=P.games;
+   P.games=async function(){
+    await og.apply(this,arguments);
+    try{
+     var w=document.getElementById("gm_wrap"); if(!w) return;
+     if(document.getElementById("wg_card")) return;
+     var grid=w.querySelector("div[style*='grid-template-columns']")||w;
+     var card=document.createElement("div"); card.id="wg_card"; card.className="card";
+     card.style.cssText="text-align:center;padding:24px 14px";
+     card.innerHTML='<div style="font-size:50px">🎯</div><h3 style="margin:10px 0 6px;color:var(--navy);font-size:17px">لعبة سريعة</h3><p style="color:var(--mut);font-size:13px;line-height:1.9;margin:0 0 14px">لعبة سريعة في الإبلاغ عن الأحداث العارضة (OVR) — ٢٥ سؤال على Wayground. اضغط «العب» وهتفتح في تاب جديد.</p><button class="btn gold" id="wg_play" style="padding:10px 30px;font-size:16px">▶ العب</button>'+CRED;
+     grid.insertBefore(card,grid.firstChild);
+     card.querySelector("#wg_play").onclick=function(){
+      try{sessionStorage.setItem("psmGameNav","1")}catch(e){}
+      window.open(EMBED,"_blank","noopener");
+     };
+    }catch(e){}
+   };
+   P.games.__wg=1;
+  }
+  var LAB={h:"المعايير",v:"الفيديوهات",u:"الوحدات"};
+  var NAME="دينا عادل";
+  var lastK="";
+  document.addEventListener("click",function(e){
+   var b=e.target&&e.target.closest?e.target.closest("#gx_tabs button[data-gx]"):null;
+   if(b){lastK=b.getAttribute("data-gx")||"";setTimeout(fix,500);setTimeout(fix,1500)}
+  },true);
+  function cur(){
+   var on=document.querySelector("#gx_tabs button.on");
+   if(on&&on.getAttribute("data-gx"))return on.getAttribute("data-gx");
+   return lastK;
+  }
+  function cred(k){
+   var d=document.createElement("div");d.className="gx_credit";d.setAttribute("data-k",k);
+   d.style.cssText="margin:18px 0 4px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270";
+   d.innerHTML='<div style="font-weight:700">إعداد قسم '+LAB[k]+': '+NAME+'</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div>';
+   return d;
+  }
+  function fix(){
+   var p=document.getElementById("gx_panel"); if(!p) return;
+   var k=cur(); if(!k||!LAB[k]) return;
+   var e=p.querySelector(".gx_credit");
+   if(e&&e.getAttribute("data-k")===k&&e===p.lastElementChild) return;
+   if(e)e.remove();
+   p.appendChild(cred(k));
+  }
+  var tt=null;
+  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(fix,400)});
+  mo.observe(document.body,{childList:true,subtree:true});
+ }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
+})();
