@@ -389,7 +389,7 @@ async function finishGame(){
 }
 
 /* ---------- start ---------- */
-(function init(){
+(async function init(){
   try { HOSPL = await rpc('quiz_facilities', {}); } catch(e){}
   if (!code) return paintJoin();
   let saved = null;
