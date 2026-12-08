@@ -1365,8 +1365,10 @@ async function resUI(st){
   L.querySelectorAll('[data-open]').forEach(tr=>tr.onclick=()=>{const x=rows.find(y=>y.code===tr.dataset.open);rs.code=x.code;rs.title=x.title;rs.pg=0;rs.fac='';rs.kind='';rs.nm='';rs.f2='';rs.t2='';resUI(st)});
   return;
  }
- box.innerHTML='<div class="card"><button class="btn sm ghost" id="rs_back">→ كل الاختبارات</button> <b style="margin-right:8px">'+latIso(rs.title)+'</b><div id="rs_sum" style="font-size:13px;color:var(--mut);margin-top:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px"><div class="f"><label>المنشأة</label><select id="rs_fac"><option value="">الكل</option></select></div><div class="f"><label>النوع</label><select id="rs_k"><option value="">الكل</option><option value="pre">Pre-Test</option><option value="post">Post-Test</option></select></div><div class="f"><label>من</label><input type="date" id="rs_f2" value="'+rs.f2+'"></div><div class="f"><label>إلى</label><input type="date" id="rs_t2" value="'+rs.t2+'"></div><div class="f"><label>الاسم</label><input id="rs_nm" value="'+esc(rs.nm)+'"></div><button class="btn gold" id="rs_ap">تطبيق</button></div></div><div class="card" id="rs_cmp3" style="margin-top:10px">جارٍ التحميل…</div><div class="card" id="rs_tb" style="overflow:auto">جارٍ التحميل…</div>';
+ box.innerHTML='<div class="card"><button class="btn sm ghost" id="rs_back">→ كل الاختبارات</button> <button class="btn sm gold" id="rs_pdf">📄 تقرير PDF</button> <button class="btn sm" id="rs_xls" style="background:#0f3270;color:#fff">📊 تقرير Excel</button> <b style="margin-right:8px">'+latIso(rs.title)+'</b><div id="rs_sum" style="font-size:13px;color:var(--mut);margin-top:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px"><div class="f"><label>المنشأة</label><select id="rs_fac"><option value="">الكل</option></select></div><div class="f"><label>النوع</label><select id="rs_k"><option value="">الكل</option><option value="pre">Pre-Test</option><option value="post">Post-Test</option></select></div><div class="f"><label>من</label><input type="date" id="rs_f2" value="'+rs.f2+'"></div><div class="f"><label>إلى</label><input type="date" id="rs_t2" value="'+rs.t2+'"></div><div class="f"><label>الاسم</label><input id="rs_nm" value="'+esc(rs.nm)+'"></div><button class="btn gold" id="rs_ap">تطبيق</button></div></div><div class="card" id="rs_cmp3" style="margin-top:10px">جارٍ التحميل…</div><div class="card" id="rs_tb" style="overflow:auto">جارٍ التحميل…</div>';
  g('rs_back').onclick=()=>{rs.code=null;resUI(st)};
+ if(g('rs_pdf'))g('rs_pdf').onclick=()=>xrRun(rs,'pdf',g('rs_pdf'));
+ if(g('rs_xls'))g('rs_xls').onclick=()=>xrRun(rs,'xls',g('rs_xls'));
  sb.rpc('test_compare_people',{p_code:rs.code}).then(r=>{
   const b=g('rs_cmp3');if(!b)return;
   const all=r.data||[],rows=all.filter(x=>x.matched),old=all.filter(x=>!x.matched);
@@ -1407,6 +1409,190 @@ async function resUI(st){
  }
  load();
 }
+/* ================= Exam report: PDF + Excel (one exam, filters applied) ================= */
+function xrB2U(b){if(!b)return '';try{let s='';const n=b.length;for(let i=0;i<n;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,Math.min(n,i+8192)));return 'data:image/jpeg;base64,'+btoa(s)}catch(e){return ''}}
+function xrWhen(s){try{return new Date(s).toLocaleString('en-GB',{timeZone:'Africa/Cairo',hour12:false}).slice(0,17)}catch(e){return String(s||'').slice(0,16)}}
+function xrDay(s){try{return new Date(s).toLocaleDateString('en-GB',{timeZone:'Africa/Cairo'})}catch(e){return String(s||'').slice(0,10)}}
+function xrN(v){return (v===null||v===undefined)?'—':String(v)}
+function xrChunk(a,n){const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o.length?o:[[]]}
+const XR_CSS='@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,Cairo,sans-serif;direction:rtl;color:#16294d}'
+ +'.pdfpage{width:794px;height:1122px;overflow:hidden;position:relative;background:#fff;padding:20px 26px 0}'
+ +'.xh{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:7px;margin-bottom:9px}'
+ +'.xh img{height:68px;max-width:110px;object-fit:contain}.xh .t{text-align:center;font-weight:700;line-height:1.65;font-size:12.5px}'
+ +'.xb{background:linear-gradient(135deg,#0f3270,#1b4fa3);color:#fff;padding:9px 14px;border-bottom:4px solid #d9a521;border-radius:2px}'
+ +'.xb b{font-size:15px;display:block}.xb span{font-size:11px;color:#cfe0ff}'
+ +'.xk{display:flex;gap:7px;margin:10px 0}.xk>div{flex:1;border:1.5px solid #e4e9f5;border-radius:11px;padding:6px 3px;text-align:center}'
+ +'.xk b{display:block;font-size:16px;color:#0f3270}.xk .g b{color:#1a8f4c}.xk span{font-size:10px;color:#6b7a99}'
+ +'h3.xs{font-size:12.5px;margin:11px 0 5px;color:#0f3270}h3.xs:before{content:"";display:inline-block;width:4px;height:12px;background:#d9a521;border-radius:2px;margin-inline-end:6px;vertical-align:-1px}'
+ +'table.xt{width:100%;border-collapse:collapse;font-size:10.5px}table.xt th,table.xt td{border:1px solid #445;padding:4px 3px;text-align:center;vertical-align:middle}'
+ +'table.xt th{background:#dfe8f7;color:#0f3270;font-size:10px}table.xt tbody tr:nth-child(even){background:#f6f8fc}'
+ +'.xf{position:absolute;bottom:0;left:0;right:0;padding:7px 26px;font-size:10px;color:#6b7a99;border-top:1px solid #e4e9f5;display:flex;justify-content:space-between}'
+ +'.xnote{font-size:10px;color:#6b7a99;margin-top:6px}.xempty{padding:60px 20px;text-align:center;font-size:14px;color:#6b7a99}';
+async function xrFetch(rs){
+ const PS=1000;let rows=[],from=0;
+ for(;;){
+  let q=sb.from('test_results').select('created_at,taker_name,facility_name,score,total,kind,taker_phone,answers').eq('def_code',rs.code);
+  if(rs.fac)q=q.eq('facility_name',rs.fac);
+  if(rs.kind)q=q.eq('kind',rs.kind);
+  if(rs.f2)q=q.gte('created_at',rs.f2+'T00:00:00Z');
+  if(rs.t2)q=q.lte('created_at',rs.t2+'T23:59:59.999Z');
+  if(rs.nm)q=q.ilike('taker_name','%'+String(rs.nm).replace(/[%_,()]/g,' ')+'%');
+  const r=await q.order('created_at',{ascending:true}).range(from,from+PS-1);
+  if(r.error)throw new Error('تعذر جلب النتائج: '+r.error.message);
+  const d=r.data||[];rows=rows.concat(d);
+  if(d.length<PS||rows.length>20000)break;from+=PS;
+ }
+ return rows;
+}
+function xrAgg(rows){
+ const list=rows.map(r=>{const t=+r.total||0,s=+r.score||0;return {created_at:r.created_at,taker_name:r.taker_name||'—',facility_name:r.facility_name||'—',kind:r.kind||'pre',taker_phone:r.taker_phone||'',score:s,total:t,pct:t?Math.round(s/t*1000)/10:null,answers:r.answers}}).filter(r=>r.pct!==null);
+ const n=list.length;
+ const avg=n?Math.round(list.reduce((a,b)=>a+b.pct,0)/n*10)/10:null;
+ const max=n?Math.max.apply(null,list.map(r=>r.pct)):null, min=n?Math.min.apply(null,list.map(r=>r.pct)):null;
+ const pass=list.filter(r=>r.pct>=80).length;
+ const fm=new Map();
+ list.forEach(r=>{const k=r.facility_name;const o=fm.get(k)||{name:k,n:0,sum:0,max:null,min:null,pass:0};
+  o.n++;o.sum+=r.pct;o.max=o.max===null?r.pct:Math.max(o.max,r.pct);o.min=o.min===null?r.pct:Math.min(o.min,r.pct);if(r.pct>=80)o.pass++;fm.set(k,o)});
+ const facs=Array.from(fm.values()).map(o=>({name:o.name,n:o.n,avg:Math.round(o.sum/o.n*10)/10,max:o.max,min:o.min,pass:o.pass})).sort((a,b)=>b.n-a.n||String(a.name).localeCompare(String(b.name),'ar'));
+ const pm=new Map();
+ list.forEach(r=>{const key=(r.taker_phone||'').trim()||('n:'+r.taker_name);const o=pm.get(key)||{name:r.taker_name,fac:r.facility_name,phone:r.taker_phone,pre:[],post:[]};
+  (r.kind==='post'?o.post:o.pre).push(r.pct);pm.set(key,o)});
+ const people=Array.from(pm.values()).map(o=>{const a=x=>x.length?Math.round(x.reduce((p,q)=>p+q,0)/x.length*10)/10:null;
+  const pre=a(o.pre),post=a(o.post);
+  return {name:o.name,fac:o.fac,phone:o.phone,pre:pre,post:post,diff:(pre!==null&&post!==null)?Math.round((post-pre)*10)/10:null}})
+  .sort((x,y)=>((y.diff===null?-9999:y.diff)-(x.diff===null?-9999:x.diff))||String(x.name).localeCompare(String(y.name),'ar'));
+ const qm=new Map();
+ list.forEach(r=>{(Array.isArray(r.answers)?r.answers:[]).forEach(a=>{if(!a||!a.q)return;
+  const o=qm.get(a.q)||{q:a.q,std:a.std||'',n:0,ok:0};o.n++;if(a.picked&&a.correct&&a.picked===a.correct)o.ok++;qm.set(a.q,o)});});
+ const qs=Array.from(qm.values()).map(o=>({q:o.q,std:o.std,n:o.n,pct:o.n?Math.round(o.ok/o.n*100):0})).sort((a,b)=>a.pct-b.pct||String(a.std).localeCompare(String(b.std)));
+ return {list:list,n:n,avg:avg,max:max,min:min,pass:pass,facs:facs,people:people,qs:qs};
+}
+function xrMeta(rs,rows){
+ const dates=rows.map(r=>String(r.created_at||'').slice(0,10)).filter(Boolean).sort();
+ const fp=[];
+ if(rs.fac)fp.push('المنشأة: '+rs.fac);
+ if(rs.kind)fp.push('النوع: '+(rs.kind==='post'?'Post-Test':'Pre-Test'));
+ if(rs.f2)fp.push('من '+rs.f2);
+ if(rs.t2)fp.push('إلى '+rs.t2);
+ if(rs.nm)fp.push('الاسم يحتوي: '+rs.nm);
+ return {title:rs.title,code:rs.code,from:dates[0]||'—',to:dates[dates.length-1]||'—',filters:fp.length?fp.join(' · '):'كل النتائج',today:xrDay(new Date().toISOString())};
+}
+function xrPages(A,M,LG){
+ const head=(sub)=>'<div class="xh"><img src="'+LG.dir+'"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dept+'"></div>'+(sub||'');
+ const pages=[];
+ const facPages=xrChunk(A.facs,18);
+ const kpi='<div class="xk">'
+  +'<div><b>'+A.n+'</b><span>عدد المحاولات</span></div>'
+  +'<div class="g"><b>'+xrN(A.avg)+'</b><span>متوسط النتيجة %</span></div>'
+  +'<div><b>'+xrN(A.max)+'</b><span>أعلى نتيجة %</span></div>'
+  +'<div><b>'+xrN(A.min)+'</b><span>أقل نتيجة %</span></div>'
+  +'<div class="g"><b>'+(A.n?Math.round(A.pass/A.n*1000)/10:0)+'</b><span>نسبة النجاح (≥80%) %</span></div>'
+  +'<div><b>'+A.facs.length+'</b><span>منشأة مشاركة</span></div></div>';
+ if(!A.n){
+  pages.push('<div class="pdfpage">'+head('<div class="xb"><b>تقرير اختبار — '+xrEsc(M.title)+'</b><span>كود الاختبار: '+xrEsc(M.code)+' · الفلاتر: '+xrEsc(M.filters)+'</span></div>')
+   +'<div class="xempty">لسه مفيش نتائج مسجلة على الاختبار ده بالفلاتر الحالية.<br><span style="font-size:12px">لو الفلاتر متحددة، شيلها من شاشة النتائج وجرب تاني.</span></div></div>');
+ }else{
+  facPages.forEach((ch,ix)=>{
+   const tbl='<table class="xt"><thead><tr><th style="width:40%">المنشأة</th><th>المحاولات</th><th>المتوسط</th><th>أعلى</th><th>أقل</th><th>ناجح (≥80%)</th></tr></thead><tbody>'
+    +ch.map(f=>'<tr><td style="text-align:right">'+xrEsc(f.name)+'</td><td>'+f.n+'</td><td>'+f.avg+'</td><td>'+f.max+'</td><td>'+f.min+'</td><td>'+f.pass+'</td></tr>').join('')+'</tbody></table>';
+   if(ix===0){
+    pages.push('<div class="pdfpage">'+head('<div class="xb"><b>تقرير اختبار — '+xrEsc(M.title)+'</b><span>كود الاختبار: '+xrEsc(M.code)+' · النوع: '+(M.kind||'')+' · الفترة: '+M.from+' إلى '+M.to+' · الفلاتر: '+xrEsc(M.filters)+'</span></div>')
+     +kpi+'<h3 class="xs">النتائج حسب المنشأة</h3>'+tbl
+     +'<div class="xnote">النجاح محسوب على 80% من درجة الاختبار. المنشأة اللي مدخلتش الامتحان مش بتظهر هنا.</div></div>');
+   }else{
+    pages.push('<div class="pdfpage">'+head('<h3 class="xs">النتائج حسب المنشأة (تابع)</h3>')+tbl+'</div>');
+   }
+  });
+  xrChunk(A.people,18).forEach((ch,ix)=>{
+   const tbl='<table class="xt"><thead><tr><th style="width:26%">الاسم</th><th style="width:24%">المنشأة</th><th style="width:15%">رقم الموبايل</th><th>Pre-Test %</th><th>Post-Test %</th><th>الفرق</th></tr></thead><tbody>'
+    +ch.map(p=>'<tr><td style="text-align:right">'+xrEsc(p.name)+'</td><td style="text-align:right">'+xrEsc(p.fac)+'</td><td dir="ltr">'+xrEsc(p.phone||'—')+'</td><td>'+xrN(p.pre)+'</td><td>'+xrN(p.post)+'</td><td>'+(p.diff===null?'—':(p.diff>0?'+':'')+p.diff)+'</td></tr>').join('')+'</tbody></table>';
+   pages.push('<div class="pdfpage">'+head('<h3 class="xs">فرق التقدم لكل شخص (Pre-Test / Post-Test)'+(ix?' (تابع)':'')+'</h3>')+tbl
+    +'<div class="xnote">التجميع برقم الموبايل: محاولات نفس الرقم بتتجمع. اللي معملش Post-Test لسه، خانته فاضية بشرطة.</div></div>');
+  });
+  xrChunk(A.list,24).forEach((ch,ix)=>{
+   const tbl='<table class="xt"><thead><tr><th style="width:4%">م</th><th style="width:21%">الاسم</th><th style="width:21%">المنشأة</th><th style="width:13%">رقم الموبايل</th><th style="width:15%">التاريخ والوقت</th><th style="width:9%">النوع</th><th style="width:8%">الدرجة</th><th style="width:9%">النسبة</th></tr></thead><tbody>'
+    +ch.map((r,j)=>'<tr><td>'+(ix*24+j+1)+'</td><td style="text-align:right">'+xrEsc(r.taker_name)+'</td><td style="text-align:right">'+xrEsc(r.facility_name)+'</td><td dir="ltr">'+xrEsc(r.taker_phone||'—')+'</td><td dir="ltr" style="font-size:9.5px">'+xrWhen(r.created_at)+'</td><td>'+(r.kind==='post'?'Post-Test':'Pre-Test')+'</td><td>'+r.score+'/'+r.total+'</td><td>'+r.pct+'%</td></tr>').join('')+'</tbody></table>';
+   pages.push('<div class="pdfpage">'+head('<h3 class="xs">كل المحاولات — '+A.n+' محاولة'+(ix?' (تابع)':'')+'</h3>')+tbl
+    +(ix?'':'<div class="xnote">كل المحاولات مذكورة بالاسم والمنشأة والموبايل والتاريخ والدرجة، من غير أي قص.</div>')+'</div>');
+  });
+  xrChunk(A.qs,18).forEach((ch,ix)=>{
+   const tbl='<table class="xt"><thead><tr><th style="width:5%">م</th><th style="width:12%">معيار GAHAR</th><th>السؤال</th><th style="width:10%">إجابات</th><th style="width:11%">صحيح</th></tr></thead><tbody>'
+    +ch.map((q,j)=>'<tr><td>'+(ix*18+j+1)+'</td><td dir="ltr" style="font-size:10px">'+xrEsc(q.std||'—')+'</td><td style="text-align:right;font-size:10px">'+xrEsc(String(q.q).replace(/\n/g,' '))+'</td><td>'+q.n+'</td><td style="font-weight:800">'+q.pct+'%</td></tr>').join('')+'</tbody></table>';
+   pages.push('<div class="pdfpage">'+head('<h3 class="xs">تحليل الأسئلة — نسبة الإجابة الصحيحة لكل سؤال'+(ix?' (تابع)':'')+'</h3>')+tbl
+    +'<div class="xnote">الأسئلة مرتبة من الأضعف للأقوى.</div></div>');
+  });
+ }
+ const tot=pages.length;
+ return pages.map(function(p,i){const ft='<div class="xf"><span>إدارة سلامة المرضى — محافظة مطروح</span><span>صفحة '+(i+1)+' من '+tot+' · صدر بتاريخ '+M.today+'</span></div>';const k=p.lastIndexOf('</div>');return k<0?p+ft:p.slice(0,k)+ft+p.slice(k)});
+}
+async function xrPdf(html,name){
+ await window.loadPdfLibs();
+ const stage=document.createElement('div');
+ stage.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;direction:rtl;z-index:-1';
+ stage.innerHTML='<style>'+XR_CSS+'</style>'+html;
+ document.body.appendChild(stage);
+ try{
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+  let first=true;
+  const pgs=stage.querySelectorAll('.pdfpage');
+  for(const pg of pgs){
+   const canvas=await window.html2canvas(pg,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false});
+   const sliceH=Math.ceil(canvas.width*297/210);
+   let yy=0;
+   while(yy<canvas.height){
+    const hh=Math.min(sliceH,canvas.height-yy);
+    const t=document.createElement('canvas');t.width=canvas.width;t.height=hh;
+    t.getContext('2d').drawImage(canvas,0,yy,canvas.width,hh,0,0,canvas.width,hh);
+    if(!first)doc.addPage();first=false;
+    doc.addImage(t.toDataURL('image/jpeg',0.93),'JPEG',0,0,210,hh*210/canvas.width);
+    yy+=sliceH;
+   }
+  }
+  doc.save(name);
+ } finally { stage.remove(); }
+}
+async function xrExcel(A,M){
+ const PX=window.PSM_XLSX;
+ const tb=await PX.tbx('t','تقرير اختبار — '+M.title,'all');
+ const nd=(v)=>'لا توجد بيانات';
+ const s1={sheetName:'ملخص',title:'ملخص الاختبار',header:['البند','القيمة'],col1W:26,colW:34,rows:[
+  ['اسم الاختبار',M.title],['كود الاختبار',M.code],['النوع',M.kind||'—'],['الفترة',M.from+' إلى '+M.to],['الفلاتر',M.filters],
+  ['عدد المحاولات',A.n],['متوسط النتيجة %',A.avg===null?nd():A.avg],['أعلى نتيجة %',A.max===null?nd():A.max],['أقل نتيجة %',A.min===null?nd():A.min],
+  ['نسبة النجاح (≥80%) %',A.n?Math.round(A.pass/A.n*1000)/10:nd()],['منشآت مشاركة',A.facs.length]]};
+ const s2={sheetName:'حسب المنشأة',title:'النتائج حسب المنشأة',header:['المنشأة','المحاولات','المتوسط','أعلى','أقل','ناجح (≥80%)'],col1W:34,colW:14,
+  rows:A.facs.length?A.facs.map(f=>[f.name,f.n,f.avg,f.max,f.min,f.pass]):[[nd(),'','','','','']]};
+ const s3={sheetName:'فرق التقدم',title:'فرق التقدم لكل شخص',header:['الاسم','المنشأة','رقم الموبايل','Pre-Test %','Post-Test %','الفرق'],col1W:28,colW:16,
+  rows:A.people.length?A.people.map(p=>[p.name,p.fac,p.phone||'—',p.pre===null?'—':p.pre,p.post===null?'—':p.post,p.diff===null?'—':p.diff]):[[nd(),'','','','','']]};
+ const s4={sheetName:'كل المحاولات',title:'كل المحاولات',header:['م','الاسم','المنشأة','رقم الموبايل','التاريخ والوقت','النوع','الدرجة','النسبة'],col1W:6,colW:20,
+  rows:A.list.length?A.list.map((r,i)=>[i+1,r.taker_name,r.facility_name,r.taker_phone||'—',xrWhen(r.created_at),r.kind==='post'?'Post-Test':'Pre-Test',r.score+'/'+r.total,r.pct+'%']):[[nd(),'','','','','','','']]};
+ const s5={sheetName:'تحليل الأسئلة',title:'تحليل الأسئلة',header:['م','معيار GAHAR','السؤال','عدد الإجابات','صحيح','النسبة'],col1W:6,colW:26,
+  rows:A.qs.length?A.qs.map((q,i)=>[i+1,q.std||'—',String(q.q).replace(/\n/g,' '),q.n,Math.round(q.pct*q.n/100),q.pct+'%']):[[nd(),'','','','','']]};
+ PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:['مسئول سلامة المرضى','مدير إدارة سلامة المرضى','مدير مديرية مطروح'],logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:18,sheets:[s1,s2,s3,s4,s5]}),
+  'تقرير اختبار - '+String(M.title).replace(/[\\/:*?"<>|]/g,' ').slice(0,60)+'.xlsx');
+}
+async function xrRun(rs,kind,btn){
+ const old=btn?btn.textContent:'';
+ try{
+  if(btn){btn.disabled=true;btn.textContent='جارٍ التجهيز…'}
+  const rows=await xrFetch(rs);
+  const A=xrAgg(rows);
+  const M=xrMeta(rs,rows);
+  const kinds=Array.from(new Set(rows.map(r=>r.kind==='post'?'Post-Test':'Pre-Test')));
+ M.kind=rs.kind==='post'?'Post-Test':(rs.kind==='pre'?'Pre-Test':(kinds.length===1?kinds[0]:(kinds.length?kinds.join(' + '):'—')));
+  if(kind==='xls'){await xrExcel(A,M);}
+  else{
+   const tb=await window.PSM_XLSX.tbx('t','تقرير اختبار — '+M.title,'all');
+   const LG={dept:xrB2U(tb.logo),dir:xrB2U(tb.logo2)};
+   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+xrEsc(M.title)+'</title></head><body>'+xrPages(A,M,LG).join('')+'</body></html>';
+   await xrPdf(html,'تقرير اختبار - '+String(M.title).replace(/[\\/:*?"<>|]/g,' ').slice(0,60)+'.pdf');
+  }
+  if(btn){btn.disabled=false;btn.textContent=old}
+ }catch(e){
+  if(btn){btn.disabled=false;btn.textContent=old}
+  alert('تعذر تجهيز التقرير: '+(e&&e.message?e.message:e));
+ }
+}
+
 PAGES.sys=async function(){
  const M=document.getElementById('main');
  if(!isSuper()){M.innerHTML=title('🩺 حالة النظام','')+'<div class="card">هذا القسم متاح للماستر أدمن والسوبر أدمن فقط.</div>';return}
