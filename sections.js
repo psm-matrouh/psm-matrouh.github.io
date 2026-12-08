@@ -1479,7 +1479,7 @@ function xrMeta(rs,rows){
 }
 function xrEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
 function xrPages(A,M,LG){
- const head=(sub)=>'<div class="xh"><img src="'+LG.dir+'"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dept+'"></div>'+(sub||'');
+ const head=(sub)=>'<div class="xh"><img src="'+LG.dept+'"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'"></div>'+(sub||'');
  const pages=[];
  const facPages=xrChunk(A.facs,18);
  const kpi='<div class="xk">'
@@ -1556,7 +1556,7 @@ async function xrExcel(A,M){
  const PX=window.PSM_XLSX;
  const tb=await PX.tbx('t','تقرير اختبار — '+M.title,'all');
  const nd=(v)=>'لا توجد بيانات';
- const s1={sheetName:'ملخص',title:'ملخص الاختبار',header:['البند','القيمة'],col1W:26,colW:34,rows:[
+ const s1={sheetName:'ملخص',title:'ملخص الاختبار',header:['البند','القيمة'],col1W:34,colW:62,rows:[
   ['اسم الاختبار',M.title],['كود الاختبار',M.code],['النوع',M.kind||'—'],['الفترة',M.from+' إلى '+M.to],['الفلاتر',M.filters],
   ['عدد المحاولات',A.n],['متوسط النتيجة %',A.avg===null?nd():A.avg],['أعلى نتيجة %',A.max===null?nd():A.max],['أقل نتيجة %',A.min===null?nd():A.min],
   ['نسبة النجاح (≥80%) %',A.n?Math.round(A.pass/A.n*1000)/10:nd()],['منشآت مشاركة',A.facs.length]]};
