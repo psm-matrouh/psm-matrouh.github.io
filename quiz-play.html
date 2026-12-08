@@ -239,7 +239,7 @@ function paintWait(){
 
 function paintQuestion(){
   const c = room.current || {};
-  const q = { q: c.q || '', opts: c.opts || [], kind: c.kind || '', secs: c.secs || room.qsecs || 20, at: c.at };
+  const q = { q: c.q || '', opts: c.opts || [], kind: c.kind || '', topic: c.topic || '', qid: c.qid || 0, secs: c.secs || room.qsecs || 20, at: c.at };
   const reveal = room.phase === 'reveal';
   const ans = reveal ? c.ans : null;
   const dots = Array.from({length: room.qtotal}, (_, i) => {
@@ -268,7 +268,7 @@ function paintQuestion(){
     note = `<div class="note ok">تم استلام إجابتك · استنى باقي اللاعبين</div>`;
   }
   APP.innerHTML = `
-  <div class="qtop"><img src="${QIMG[room.qindex] || 'sn/28-ward.webp'}" alt="">
+  <div class="qtop"><img src="${QIMG[q.qid] || 'sn/28-ward.webp'}" alt="">
     <div class="hud">
       <div class="timer" id="tm"><i><span id="tls">${q.secs}</span></i></div>
       <div class="who"><div><b>${esc(me.name)}</b><small>${esc(me.hosp)}</small></div><div class="av">${initial(me.name)}</div></div>
@@ -276,7 +276,7 @@ function paintQuestion(){
   </div>
   <div class="qbody">
     <div class="dots">${dots}</div>
-    <div class="qmeta"><span>السؤال ${room.qindex} من ${room.qtotal}${q.kind ? ' · '+esc(q.kind) : ''}</span></div>
+    <div class="qmeta"><span>السؤال ${room.qindex} من ${room.qtotal}${q.topic ? ' · '+esc(q.topic) : (q.kind ? ' · '+esc(q.kind) : '')}</span></div>
     <h2 class="qt">${hl(q.q)}</h2>
     ${opts}
     ${note}
