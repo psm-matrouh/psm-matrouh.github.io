@@ -3911,3 +3911,20 @@ try{
  };
 }catch(e){try{console.error('GAHAR_TABS',e)}catch(_){}}
 })();
+
+/*__GAHAR_NAV v5 : fix nav tuples (4th element predicate) + rebuild nav*/
+(function(){
+try{
+ var NAV=(0,eval)('NAV'),MODS=(0,eval)('MODS');
+ function drop(a,k){for(var i=a.length-1;i>=0;i--){if(a[i][0]===k)a.splice(i,1)}}
+ drop(NAV,'frm');drop(NAV,'ip');drop(MODS,'frm');drop(MODS,'ip');
+ var gi=-1;for(var i=0;i<NAV.length;i++){if(NAV[i][0]==='gahar'){gi=i;break}}
+ NAV.splice(gi+1,0,['frm','📄','النماذج',function(){return true}],['ip','📈','المشاريع وخطط التحسين',function(){return true}]);
+ MODS.push(['frm','📄','النماذج'],['ip','📈','المشاريع وخطط التحسين']);
+ var n=0,t=setInterval(function(){
+  n++;
+  try{if(typeof (0,eval)('buildNav')==='function'){(0,eval)('buildNav')()}}catch(e){}
+  if(n>=15)clearInterval(t);
+ },500);
+}catch(e){try{console.error('GAHAR_NAV',e)}catch(_){}}
+})();
