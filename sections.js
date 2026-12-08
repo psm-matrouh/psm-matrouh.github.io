@@ -3782,3 +3782,27 @@ PAGES.aud=async function(){
  setInterval(card,2500);
  try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='svy'))GM.push(['svy','📝','استبيانات التدريب'])}catch(e){}
 })();
+
+/* ===== جهار في جيبك — دليل معايير جهار 2025 (سياسات وفيديوهات) داخل البرنامج ===== */
+(function(){
+ if(window.__GJPK)return;window.__GJPK=1;
+ var GJPK_URL='https://math6-lessons-eg.github.io/gahar/';
+ try{
+  var _N=(0,eval)('NAV');
+  if(Array.isArray(_N)&&!_N.some(function(n){return n[0]==='gjpk'})){
+   var _at=-1;
+   for(var i=0;i<_N.length;i++){if(_N[i][0]==='gahar'){_at=i;break}}
+   _N.splice(_at<0?_N.length:_at+1,0,['gjpk','📖','جهار في جيبك',function(){return true}]);
+   try{ if((0,eval)('me'))(0,eval)('buildNav')(); }catch(e){}
+  }
+ }catch(e){}
+ try{ var _M=(0,eval)('MODS'); if(Array.isArray(_M)&&!_M.some(function(m){return m[0]==='gjpk'}))_M.push(['gjpk','📖','جهار في جيبك']); }catch(e){}
+ PAGES.gjpk=function(){
+  var host=document.getElementById('main');
+  if(!host)return;
+  host.innerHTML=title('📖 جهار في جيبك','<a class="btn gold" href="'+GJPK_URL+'" target="_blank" rel="noopener noreferrer">فتح في تاب جديد</a>')+
+   '<div style="font-size:12px;color:#5a6b85;margin:0 0 8px">دليل معايير جهار 2025: السياسة الاسترشادية والفيديو لكل معيار، مرتبة بالفصول وأكواد المعايير مع بحث عربي. يُعرض داخل البرنامج.</div>'+
+   '<iframe src="'+GJPK_URL+'" title="جهار في جيبك" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" referrerpolicy="no-referrer" loading="lazy" style="width:100%;height:calc(100vh - 215px);min-height:420px;border:1px solid #e3e8f0;border-radius:12px;background:#fff;display:block"></iframe>'+
+   '<div style="font-size:11px;color:#889;margin-top:6px">لو لم تظهر الصفحة داخل البرنامج، استخدم زر «فتح في تاب جديد» في الأعلى.</div>';
+ };
+})();
