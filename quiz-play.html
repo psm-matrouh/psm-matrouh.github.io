@@ -350,9 +350,9 @@ function paintBoard(){
   <div style="position:relative;z-index:1;padding:0 16px 20px">
     <div class="banner"><h2>ترتيب المتصدرين</h2><p>بعد السؤال ${room.qindex} · ${room.qtotal} سؤال</p></div>
     <div class="pod">${pod(p3,'third','3')}${pod(p1,'first','1')}${pod(p2,'second','2')}</div>
-    <div class="list">
-      ${rest.map((p,i) => `<div class="r ${p.id===me.id?'me':''}"><span class="k">${i+4}</span><span class="n">${esc(p.name)}</span><span class="s">${fmt(p.score)}</span></div>`).join('') || '<div class="r"><span class="n">—</span></div>'}
-    </div>
+    ${rest.length ? `<div class="list">
+      ${rest.map((p,i) => `<div class="r ${p.id===me.id?'me':''}"><span class="k">${i+4}</span><span class="n">${esc(p.name)}</span><span class="s">${fmt(p.score)}</span></div>`).join('')}
+    </div>` : ''}
     <div class="note ok" style="text-align:center">ترتيبك ${myRank()} من ${players.length} · نقاطك ${fmt(mine().score)}</div>
   </div>`;
 }
