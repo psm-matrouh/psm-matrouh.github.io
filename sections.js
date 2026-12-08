@@ -3994,3 +3994,92 @@ try{
  PAGES.ip=page('المشاريع وخطط التحسين','/ip');
 }catch(e){try{console.error('GAHAR_FIX',e)}catch(_){}}
 })();
+
+/*__GAHAR_NATIVE v8 : native standards list + detail from self-hosted data.json*/
+(function(){
+try{
+ var DATA=null,LOAD=null;
+ function V(n){var v=getComputedStyle(document.documentElement).getPropertyValue(n);return (v||'').trim()}
+ function load(){
+  if(DATA)return Promise.resolve(DATA);
+  if(LOAD)return LOAD;
+  LOAD=fetch('gahar-data.json',{cache:'force-cache'}).then(function(r){return r.json()}).then(function(j){DATA=j;return j}).catch(function(e){LOAD=null;throw e});
+  return LOAD;
+ }
+ function showNative(){
+  var lib=document.getElementById('gx_lib'),host=document.getElementById('gx_host'),bar=document.getElementById('gx_tabs'),panel=document.getElementById('gx_panel');
+  if(!panel)return null;
+  if(lib)lib.style.display='none';
+  if(host)Array.prototype.forEach.call(host.children,function(c){c.style.display='none'});
+  panel.style.display='';
+  if(bar)Array.prototype.forEach.call(bar.querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.gx==='h')});
+  return panel;
+ }
+ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+ function render(){
+  var panel=showNative();if(!panel)return;
+  var blue=V('--blue')||'#1b4fa3',mut=V('--mut')||'#6b7a99',ink=V('--ink')||'#16294d',r=V('--r')||'18px';
+  panel.innerHTML='<div style="color:'+mut+';font-size:13px;padding:10px 2px">جارٍ التحميل…</div>';
+  load().then(function(d){
+   var std=d.standards||[],ch=d.chapters||[];
+   var chName={};ch.forEach(function(c){chName[c.code]=c.ar||c.code});
+   panel.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">'
+    +'<input id="gx_q" type="search" placeholder="ابحث بالكود أو الكلمة…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+ink+';background:#fff">'
+    +'<span id="gx_n" style="color:'+mut+';font-size:13px">'+std.length+' معيار</span></div>'
+    +'<div id="gx_list" style="display:grid;gap:8px"></div>';
+   var list=panel.querySelector('#gx_list'),q=panel.querySelector('#gx_q'),n=panel.querySelector('#gx_n');
+   function draw(term){
+    var t=(term||'').trim().toLowerCase();
+    var rows=std.filter(function(s){
+     if(!t)return true;
+     return (s.code||'').toLowerCase().indexOf(t)>=0||(s.ar||'').indexOf(term)>=0||(s.sum||'').indexOf(term)>=0||(s.pname||'').indexOf(term)>=0;
+    }).slice(0,120);
+    n.textContent=rows.length+' معيار';
+    list.innerHTML=rows.map(function(s,i){
+     return '<button type="button" data-i="'+std.indexOf(s)+'" class="gx_row" style="text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+r+';padding:10px 12px;font:inherit;color:'+ink+';display:block;width:100%">'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
+      +'<b style="color:'+blue+';font-size:14px">'+esc(s.code)+'</b>'
+      +'<span style="color:'+mut+';font-size:12px">'+esc(chName[s.ch]||s.ch||'')+' · ص '+esc(s.page)+'</span></div>'
+      +'<div style="font-size:13px;margin-top:4px;line-height:1.5">'+esc((s.sum||s.ar||'').slice(0,140))+'</div></button>';
+    }).join('');
+    Array.prototype.forEach.call(list.querySelectorAll('.gx_row'),function(b){
+     b.onclick=function(){detail(std[+b.dataset.i])};
+    });
+   }
+   function detail(s){
+    var extra='';
+    if(s.pid)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(s.pid)+'/view">السياسة (PDF)</a> ';
+    if(s.frm)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/preview/'+esc(s.frm)+'.html">النموذج</a>';
+    panel.innerHTML='<div style="margin:0 0 10px"><button type="button" id="gx_back" class="btn sm ghost" style="cursor:pointer">→ رجوع</button></div>'
+     +'<div class="panel" style="padding:14px;border:1px solid #e3ebf8;border-radius:'+r+';background:#fff">'
+     +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">'
+     +'<b style="color:'+blue+';font-size:16px">'+esc(s.code)+'</b>'
+     +'<span style="color:'+mut+';font-size:12px">'+esc(chName[s.ch]||s.ch||'')+' · ص '+esc(s.page)+'</span></div>'
+     +'<div style="color:'+ink+';font-size:15px;font-weight:700;margin:6px 0">'+esc(s.pname||s.ar)+'</div>'
+     +'<div style="color:'+ink+';font-size:14px;line-height:1.9;white-space:pre-wrap">'+esc(s.text||s.sum||'')+'</div>'
+     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+extra+'</div></div>';
+    panel.querySelector('#gx_back').onclick=function(){render()};
+   }
+   q.oninput=function(){draw(q.value)};
+   draw('');
+  }).catch(function(e){
+   panel.innerHTML='<div style="color:'+mut+';padding:10px">تعذر تحميل بيانات المعايير. <button type="button" id="gx_retry" class="btn sm ghost">إعادة المحاولة</button></div>';
+   var b=panel.querySelector('#gx_retry');if(b)b.onclick=function(){LOAD=null;render()};
+  });
+ }
+ var n=0,t=setInterval(function(){
+  n++;
+  var bar=document.getElementById('gx_tabs');
+  if(bar&&!bar.dataset.gxBound){
+   bar.dataset.gxBound='1';
+   bar.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button[data-gx]'):null;
+    if(!b||b.dataset.gx!=='h')return;
+    e.stopPropagation();e.preventDefault();
+    render();
+   },true);
+  }
+  if(n>40)clearInterval(t);
+ },400);
+}catch(e){try{console.error('GAHAR_NATIVE',e)}catch(_){}}
+})();
