@@ -3837,3 +3837,77 @@ try{
  try{if(typeof buildNav==='function')buildNav()}catch(e){}
 }catch(e){try{console.error('GAHAR_EXT',e)}catch(_){}}
 })();
+
+/*__GAHAR_TABS v4 : keep-alive tabs + preload + loading skeleton inside GAHAR library*/
+(function(){
+try{
+ var PAGES=(0,eval)('PAGES');
+ var EXT='https://math6-lessons-eg.github.io/gahar/';
+ var SB='allow-scripts allow-same-origin allow-popups allow-forms';
+ var SEC=[['h','المعايير'],['v','الفيديوهات'],['u','الوحدات']];
+ var KEEP={}; window.__gx={};
+ function build(hash,label){
+  var d=document.createElement('div');
+  d.style.cssText='margin:0 0 12px';
+  var h=document.createElement('div');
+  h.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px';
+  var t=document.createElement('div');
+  t.style.cssText='font-size:13px;opacity:.75';
+  t.textContent=label+' — من برنامج جهار في جيبك';
+  var a=document.createElement('a');
+  a.className='btn sm ghost';a.target='_blank';a.rel='noopener noreferrer';
+  a.href=EXT+'#/'+hash;a.textContent='فتح في تاب جديد ↗';
+  a.style.textDecoration='none';
+  h.appendChild(t);h.appendChild(a);
+  var sk=document.createElement('div');
+  sk.className='gx_sk';
+  sk.style.cssText='border:1px solid #e3e8ee;border-radius:12px;padding:16px;background:#fff';
+  sk.innerHTML='<div style="height:10px;width:38%;background:#e9eef3;border-radius:6px;margin-bottom:10px"></div>'
+   +'<div style="height:10px;width:82%;background:#eef2f6;border-radius:6px;margin-bottom:10px"></div>'
+   +'<div style="height:10px;width:66%;background:#eef2f6;border-radius:6px;margin-bottom:10px"></div>'
+   +'<div style="height:10px;width:74%;background:#eef2f6;border-radius:6px"></div>'
+   +'<div style="font-size:12px;opacity:.6;margin-top:14px">جارٍ تحميل '+label+'…</div>';
+  var f=document.createElement('iframe');
+  f.setAttribute('sandbox',SB);f.setAttribute('referrerpolicy','no-referrer');
+  f.title=label;
+  f.style.cssText='width:100%;height:calc(100vh - 250px);min-height:420px;border:1px solid #e3e8ee;border-radius:12px;background:#fff;display:none';
+  window.__gx[hash]={t0:Math.round(performance.now()),t1:0};
+  f.addEventListener('load',function(){
+   window.__gx[hash].t1=Math.round(performance.now());
+   sk.style.display='none';f.style.display='';
+  });
+  f.src=EXT+'#/'+hash;
+  d.appendChild(h);d.appendChild(sk);d.appendChild(f);
+  return d;
+ }
+ var orig=PAGES.gahar;
+ PAGES.gahar=async function(){
+  await orig.apply(this,arguments);
+  var m=document.getElementById('main');
+  if(!m||m.querySelector('#gx_tabs'))return;
+  var lib=document.createElement('div');lib.id='gx_lib';
+  while(m.firstChild)lib.appendChild(m.firstChild);
+  var bar=document.createElement('div');bar.id='gx_tabs';
+  bar.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 0 12px;padding:6px;border:1px solid #e3e8ee;border-radius:12px;background:#f6f8fb';
+  var host=document.createElement('div');host.id='gx_host';
+  function show(k){
+   Array.prototype.forEach.call(bar.children,function(b){b.classList.toggle('on',b.dataset.gx===k)});
+   Array.prototype.forEach.call(host.children,function(c){c.style.display=(c.dataset.gx===k?'':'none')});
+   lib.style.display=(k==='lib'?'':'none');
+  }
+  function ensure(k,label){
+   if(!KEEP[k]){KEEP[k]=build(k,label);KEEP[k].dataset.gx=k;KEEP[k].style.display='none';host.appendChild(KEEP[k])}
+   return KEEP[k];
+  }
+  [['lib','المكتبة']].concat(SEC).forEach(function(t){
+   var b=document.createElement('button');
+   b.type='button';b.className='btn sm ghost';b.dataset.gx=t[0];b.textContent=t[1];
+   b.onclick=function(){if(t[0]!=='lib')ensure(t[0],t[1]);show(t[0])};
+   bar.appendChild(b);
+  });
+  m.appendChild(bar);m.appendChild(lib);m.appendChild(host);
+  show('lib');
+  setTimeout(function(){try{ensure('h','المعايير')}catch(e){}},1200);
+ };
+}catch(e){try{console.error('GAHAR_TABS',e)}catch(_){}}
+})();
