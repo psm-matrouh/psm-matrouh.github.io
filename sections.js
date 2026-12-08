@@ -3618,7 +3618,7 @@ PAGES.aud=async function(){
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" id="svy_x">تصدير Excel</button><button class="btn ghost" id="svy_cl">إغلاق</button></div>';
   openModal(h);
   document.getElementById('svy_cl').onclick=closeModal;
-  document.getElementById('svy_x').onclick=function(){exportXlsx(d)};
+  document.getElementById('svy_x').onclick=async function(){try{await loadXlsx()}catch(e){alert((e&&e.message)||'تعذر تحميل مكتبة Excel — تحقق من الإنترنت');return}exportXlsx(d)};
  }
  function exportXlsx(d){
   try{
