@@ -4205,7 +4205,8 @@ try{
    +'<input id="gf_q" type="search" placeholder="ابحث بالكود أو اسم النموذج أو المعيار…" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+ink+';background:#fff">'
    +'<span id="gf_n" style="color:'+mut+';font-size:13px"></span></div>'
    +'<div id="gf_list" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>'
-   +'<div style="color:'+mut+';font-size:12px;margin-top:14px;line-height:1.8">النماذج استرشادية، ولكل مستشفى الحق في اختيار نموذج خاص به بما لا يخالف المعايير. أي تعديل على نموذج يُصدر بإصدار جديد ويُسحب القديم من التداول.</div>';
+   +'<div style="color:'+mut+';font-size:12px;margin:14px 0 0">\u0625\u0639\u062f\u0627\u062f \u0642\u0633\u0645 النماذج: \u062f\u064a\u0646\u0627 \u0639\u0627\u062f\u0644</div>'+'<div style="color:'+mut+';font-size:12px;margin:2px 0 0">\u0635\u062f\u0642\u0629 \u062c\u0627\u0631\u064a\u0629 \u0639\u0646 \u0648\u0627\u0644\u062f\u0649 \u0648\u0648\u0627\u0644\u062f\u062a\u0649 \u0631\u062d\u0645\u0647\u0645\u0627 \u0627\u0644\u0644\u0647</div>'
+   +'<div style="color:'+mut+';font-size:12px;margin-top:10px;line-height:1.8">النماذج استرشادية، ولكل مستشفى الحق في اختيار نموذج خاص به بما لا يخالف المعايير. أي تعديل على نموذج يُصدر بإصدار جديد ويُسحب القديم من التداول.</div>';
   var list=m.querySelector('#gf_list'),q=m.querySelector('#gf_q'),n=m.querySelector('#gf_n');
   function card(f){
    return '<div style="background:#fff;border:1px solid #e3ebf8;border-radius:'+r+';padding:12px;display:flex;flex-direction:column;gap:8px">'
@@ -4265,4 +4266,258 @@ try{
   bar.style.margin='10px 0 10px';
  };
 }catch(e){try{console.error('GAHAR_TABFIX',e)}catch(_){}}
+})();
+
+/*__GAHAR_NATIVE2 v16 : native المعايير + الفيديوهات + الوحدات inside our own chrome*/
+(function(){
+try{
+ var CH={"APC": "شروط الاعتماد ومتطلباته", "PCC": "ثقافة محورية المريض", "ACT": "الوصول واستمرارية الرعاية", "ICD": "تقديم الرعاية المتكاملة", "CSS": "خدمات الرعاية الحرجة والخاصة", "DAS": "الخدمات التشخيصية والمساندة", "SAS": "الجراحة والتخدير والتهدئة", "MMS": "إدارة الأدوية وسلامتها", "EFS": "سلامة المنشأة والبيئة والطوارئ", "IPC": "مكافحة العدوى", "OGM": "التنظيم والإدارة", "CAI": "التقييم والمشاركة المجتمعية", "WFM": "قوة العمل", "IMT": "إدارة المعلومات والتقنية", "QPI": "الجودة وتحسين الأداء", "RSK": "إدارة المخاطر", "REF": "وثائق مرجعية (السياسة الأم والنموذج)", "ATH": "المستشفيات الأكاديمية والتعليمية", "GSR": "جسر — أهداف السلامة العامة (GSR)", "IRS": "الإبلاغ عن الأحداث العارضة", "SIP": "معايير السلامة والصحة المهنية", "SER": "سلسلة عامة"};
+ var ORD=["IPC","OGM","CAI","WFM","IMT","QPI","APC","EFS","ICD","MMS","PCC","SIP"];
+ var CACHE={};
+ function V(n){var v=getComputedStyle(document.documentElement).getPropertyValue(n);return (v||'').trim()}
+ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function jget(p){if(CACHE[p])return CACHE[p];CACHE[p]=fetch(p,{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).catch(function(e){CACHE[p]=null;throw e});return CACHE[p]}
+ function tok(){return {blue:V('--blue')||'#1b4fa3',mut:V('--mut')||'#6b7a99',ink:V('--ink')||'#16294d',r:V('--r')||'18px'}}
+ function panel(){
+  var m=document.getElementById('main');if(!m)return null;
+  var p=document.getElementById('gx_panel');
+  if(!p){p=document.createElement('div');p.id='gx_panel';p.style.cssText='margin:0';m.appendChild(p)}
+  return p;
+ }
+ function showNative(k){
+  var lib=document.getElementById('gx_lib'),host=document.getElementById('gx_host'),bar=document.getElementById('gx_tabs'),p=panel();
+  if(lib)lib.style.display='none';
+  if(host)Array.prototype.forEach.call(host.children,function(c){c.style.display='none'});
+  if(bar)Array.prototype.forEach.call(bar.querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.gx===k)});
+  if(p)p.style.display='';
+  return p;
+ }
+ function busy(p,msg){p.innerHTML='<div style="color:'+(V('--mut')||'#6b7a99')+';font-size:13px;padding:12px 2px">'+esc(msg||'جارٍ التحميل…')+'</div>'}
+ function player(url,title){
+  var p=panel(),t=tok();
+  var wrap=document.createElement('div');
+  wrap.style.cssText='background:#0b1a33;border-radius:'+t.r+';padding:8px;margin:0 0 12px';
+  wrap.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 4px 8px">'
+   +'<div style="color:#fff;font-size:13px;font-weight:700">'+esc(title||'')+'</div>'
+   +'<button type="button" class="btn sm ghost" id="gv_close" style="cursor:pointer">إغلاق</button></div>'
+   +'<video controls autoplay playsinline src="'+esc(url)+'" style="width:100%;max-height:62vh;border-radius:12px;background:#000;display:block"></video>';
+  var old=document.getElementById('gv_wrap');if(old)old.remove();
+  wrap.id='gv_wrap';
+  p.insertBefore(wrap,p.firstChild);
+  var b=wrap.querySelector('#gv_close');if(b)b.onclick=function(){wrap.remove()};
+  try{wrap.scrollIntoView({block:'start'})}catch(e){}
+ }
+ function rowBtn(label,meta,onclick){
+  var t=tok();
+  var d=document.createElement('button');
+  d.type='button';
+  d.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:10px 12px;font:inherit;color:'+t.ink+';display:block;width:100%';
+  d.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
+   +'<b style="color:'+t.blue+';font-size:13px">'+esc(label)+'</b>'
+   +'<span style="color:'+t.mut+';font-size:12px">'+esc(meta||'')+'</span></div>';
+  d.onclick=onclick;return d;
+ }
+ /* ---------- المعايير ---------- */
+ function renderStandards(p){
+  busy(p);
+  jget('gahar-data.json').then(function(d){
+   var std=d.standards||[],t=tok();
+   p.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">'
+    +'<input id="gx_q" type="search" placeholder="ابحث بالكود أو الكلمة…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
+    +'<span id="gx_n" style="color:'+t.mut+';font-size:13px">'+std.length+' معيار</span></div>'
+    +'<div id="gx_list" style="display:grid;gap:8px"></div>';
+   var list=p.querySelector('#gx_list'),q=p.querySelector('#gx_q'),n=p.querySelector('#gx_n');
+   function draw(term){
+    var raw=(term||'').trim(),tl=raw.toLowerCase();
+    var all=std.filter(function(s){if(!tl)return true;
+      return (s.code||'').toLowerCase().indexOf(tl)>=0||(s.ar||'').indexOf(raw)>=0||(s.sum||'').indexOf(raw)>=0||(s.pname||'').indexOf(tl)>=0;});
+    var rows=all.slice(0,150);
+    n.textContent=(tl?(all.length+' من '+std.length):String(std.length))+' معيار';
+    list.innerHTML='';
+    rows.forEach(function(s){
+     list.appendChild(rowBtn(s.code,(CH[s.ch]||s.ch||'')+' · ص '+s.page,function(){detail(s)}));
+    });
+   }
+   function detail(s){
+    var extra='';
+    if(s.pid)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(s.pid)+'/view">السياسة (PDF)</a> ';
+    if(s.pname)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/'+encodeURIComponent(s.pname)+'">النموذج</a>';
+    p.innerHTML='<div style="margin:0 0 10px"><button type="button" id="gx_back" class="btn sm ghost" style="cursor:pointer">→ رجوع</button></div>'
+     +'<div style="padding:14px;border:1px solid #e3ebf8;border-radius:'+t.r+';background:#fff">'
+     +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">'
+     +'<b style="color:'+t.blue+';font-size:16px">'+esc(s.code)+'</b>'
+     +'<span style="color:'+t.mut+';font-size:12px">'+esc(CH[s.ch]||s.ch||'')+' · ص '+esc(s.page)+'</span></div>'
+     +'<div style="color:'+t.ink+';font-size:15px;font-weight:700;margin:6px 0">'+esc(s.ar)+'</div>'
+     +'<div style="color:'+t.ink+';font-size:14px;line-height:1.9;white-space:pre-wrap">'+esc(s.text||s.sum||'')+'</div>'
+     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+extra+'</div></div>';
+    p.querySelector('#gx_back').onclick=function(){renderStandards(p)};
+   }
+   q.oninput=function(){draw(q.value)};
+   draw('');
+  }).catch(function(){p.innerHTML='<div style="color:'+(V('--mut')||'#6b7a99')+';padding:10px">تعذر تحميل بيانات المعايير.</div>'});
+ }
+ /* ---------- الفيديوهات ---------- */
+ function renderVideos(p){
+  busy(p);
+  jget('gahar-videos.json').then(function(v){
+   var t=tok(),codes=Object.keys(v||{});
+   p.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">'
+    +'<input id="gv_q" type="search" placeholder="ابحث بكود المعيار أو اسم الفيديو…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
+    +'<span id="gv_n" style="color:'+t.mut+';font-size:13px">'+codes.length+' فيديو</span></div>'
+    +'<div id="gv_list" style="display:grid;gap:8px"></div>';
+   var list=p.querySelector('#gv_list'),q=p.querySelector('#gv_q'),n=p.querySelector('#gv_n');
+   function draw(term){
+    var raw=(term||'').trim(),tl=raw.toLowerCase();
+    var all=codes.filter(function(c){var o=v[c]||{};if(!tl)return true;
+      return c.toLowerCase().indexOf(tl)>=0||String(o.title||'').indexOf(raw)>=0;});
+    var rows=all.slice(0,200);
+    n.textContent=(tl?(all.length+' من '+codes.length):String(codes.length))+' فيديو';
+    list.innerHTML='';
+    rows.forEach(function(c){
+     var o=v[c]||{},ch=String(c).slice(0,3);
+     list.appendChild(rowBtn(c,(CH[ch]||ch)+' · '+(o.title||''),function(){player(o.url,(o.title||c))}));
+    });
+   }
+   q.oninput=function(){draw(q.value)};
+   draw('');
+  }).catch(function(){p.innerHTML='<div style="color:#6b7a99;padding:10px">تعذر تحميل قائمة الفيديوهات.</div>'});
+ }
+ /* ---------- الوحدات ---------- */
+ function renderUnits(p,ch){
+  var t=tok();
+  jget('gahar-units.json').then(function(all){
+   all=all||[];
+   if(!ch){
+    var byCh={};all.forEach(function(u){if(u.ch==='SER')return;(byCh[u.ch]=byCh[u.ch]||[]).push(u)});
+    var order=ORD.concat(Object.keys(byCh).filter(function(k){return ORD.indexOf(k)<0}));
+    p.innerHTML='<div style="color:'+t.mut+';font-size:13px;margin:0 0 10px">'+all.length+' فيديو على '+Object.keys(byCh).length+' فصلًا.</div><div id="gu_grid" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))"></div>';
+    var g=p.querySelector('#gu_grid');
+    order.forEach(function(code){
+     var list=byCh[code];if(!list)return;
+     var b=document.createElement('button');
+     b.type='button';
+     b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:14px;font:inherit;color:'+t.ink+'';
+     b.innerHTML='<div style="color:'+t.blue+';font-size:13px;font-weight:700">'+esc(code)+'</div>'
+      +'<div style="font-size:14px;font-weight:700;margin:4px 0">'+esc(CH[code]||code)+'</div>'
+      +'<div style="color:'+t.mut+';font-size:12px">'+list.length+' فيديو</div>';
+     b.onclick=function(){renderUnits(p,code)};
+     g.appendChild(b);
+    });
+    return;
+   }
+   var rows=all.filter(function(u){return u.ch===ch}).sort(function(a,b){
+     if(a.n===null)return -1;if(b.n===null)return 1;return a.n-b.n;});
+   p.innerHTML='<div style="margin:0 0 10px"><button type="button" id="gu_back" class="btn sm ghost" style="cursor:pointer">→ كل الفصول</button></div>'
+    +'<div style="color:'+t.ink+';font-size:15px;font-weight:700;margin:0 0 10px">'+esc(CH[ch]||ch)+' <span style="color:'+t.mut+';font-size:12px;font-weight:400">'+rows.length+' فيديو</span></div>'
+    +'<div id="gu_list" style="display:grid;gap:8px"></div>';
+   p.querySelector('#gu_back').onclick=function(){renderUnits(p)};
+   var list=p.querySelector('#gu_list');
+   rows.forEach(function(u){
+    list.appendChild(rowBtn(u.k,(u.n===null?'مدخل':u.t),function(){player(u.u,u.t)}));
+   });
+  }).catch(function(){p.innerHTML='<div style="color:#6b7a99;padding:10px">تعذر تحميل قائمة الوحدات.</div>'});
+ }
+ var RENDER={h:renderStandards,v:renderVideos,u:function(p){renderUnits(p)}};
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('#gx_tabs button[data-gx]'):null;
+  if(!b)return;
+  var k=b.dataset.gx;
+  if(k!=='h'&&k!=='v'&&k!=='u')return;
+  e.preventDefault();e.stopPropagation();
+  var p=showNative(k);if(!p)return;
+  RENDER[k](p);
+ },true);
+}catch(e){try{console.error('GAHAR_NATIVE2',e)}catch(_){}}
+})();
+
+/*__GAHAR_RM v17 : native إدارة المخاطر section (12 episodes) from our hosted gahar-rm.json*/
+(function(){
+try{
+ var PAGES=(0,eval)('PAGES');
+ function V(n){var v=getComputedStyle(document.documentElement).getPropertyValue(n);return (v||'').trim()}
+ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ var D=null,L=null;
+ function load(){if(D)return Promise.resolve(D);if(L)return L;
+  L=fetch('gahar-rm.json',{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(j){D=j;return j}).catch(function(e){L=null;throw e});
+  return L}
+ function page(){
+  var m=document.getElementById('main');if(!m)return;
+  var t={blue:V('--blue')||'#1b4fa3',mut:V('--mut')||'#6b7a99',ink:V('--ink')||'#16294d',r:V('--r')||'18px'};
+  m.innerHTML='<div class="h1" style="margin:10px 0 4px;font-weight:700">إدارة المخاطر — النسخة المعدلة</div>'
+   +'<div style="color:'+t.mut+';font-size:13px;margin:0 0 4px">سلسلة تدريبية في ١٢ حلقة — من تعريف الخطر لحد خطة الـ٣٠ يوم، بترتيب الحلقات.</div>'
+   +'<div style="color:'+t.mut+';font-size:12px;margin:0 0 12px">دينا عادل، مسؤول التدريب بإدارة سلامة المرضى</div>'
+   +'<div id="rm_play"></div><div id="rm_list" style="display:grid;gap:8px"><div style="color:'+t.mut+';font-size:13px">جارٍ التحميل…</div></div>';
+  var list=m.querySelector('#rm_list'),play=m.querySelector('#rm_play');
+  load().then(function(j){
+   var v=(j&&j.videos)||[];
+   v.sort(function(a,b){return (a.n||99)-(b.n||99)});
+   if(!v.length){list.innerHTML='<div style="color:'+t.mut+'">لا توجد حلقات.</div>';return}
+   list.innerHTML='';
+   v.forEach(function(x){
+    var b=document.createElement('button');
+    b.type='button';
+    b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:10px 12px;font:inherit;color:'+t.ink+';display:block;width:100%';
+    b.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
+     +'<b style="color:'+t.blue+';font-size:13px">'+esc(x.code)+'</b>'
+     +'<span style="color:'+t.mut+';font-size:12px">'+esc(x.dur||'')+'</span></div>'
+     +'<div style="font-size:14px;font-weight:700;margin-top:4px">'+esc(x.t)+'</div>';
+    b.onclick=function(){
+     play.innerHTML='<div style="background:#0b1a33;border-radius:'+t.r+';padding:8px;margin:0 0 12px">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 4px 8px">'
+      +'<div style="color:#fff;font-size:13px;font-weight:700">'+esc(x.code+' · '+x.t)+'</div>'
+      +'<button type="button" class="btn sm ghost" id="rm_close" style="cursor:pointer">إغلاق</button></div>'
+      +'<video controls autoplay playsinline src="'+esc(x.url)+'" style="width:100%;max-height:62vh;border-radius:12px;background:#000;display:block"></video></div>';
+     play.querySelector('#rm_close').onclick=function(){play.innerHTML=''};
+     try{play.scrollIntoView({block:'start'})}catch(e){}
+    };
+    list.appendChild(b);
+   });
+  }).catch(function(){list.innerHTML='<div style="color:'+t.mut+'">تعذر تحميل حلقات إدارة المخاطر.</div>'});
+ }
+ PAGES.rmrisk=function(){try{page()}catch(e){try{console.error('GAHAR_RM',e)}catch(_){}}};
+ window.__rmrisk=page;
+ var orig=PAGES.risk;
+ PAGES.risk=async function(){
+  var r=orig.apply(this,arguments);
+  if(r&&typeof r.then==='function'){try{await r}catch(e){}}
+  var m=document.getElementById('main');
+  if(!m||m.querySelector('#rm_series'))return r;
+  var t={blue:V('--blue')||'#1b4fa3',mut:V('--mut')||'#6b7a99',ink:V('--ink')||'#16294d',r:V('--r')||'18px'};
+  var box=document.createElement('div');
+  box.id='rm_series';
+  box.style.cssText='margin:18px 0 0';
+  box.innerHTML='<div style="color:'+t.ink+';font-size:15px;font-weight:700;margin:0 0 4px">السلسلة التدريبية — ١٢ حلقة</div>'
+   +'<div style="color:'+t.mut+';font-size:12px;margin:0 0 2px">إعداد قسم إدارة المخاطر: دينا عادل</div>'
+   +'<div style="color:'+t.mut+';font-size:12px;margin:0 0 10px">صدقة جارية عن والدى ووالدتى رحمهما الله</div>'
+   +'<div id="rm_play2"></div><div id="rm_list2" style="display:grid;gap:8px"><div style="color:'+t.mut+';font-size:13px">جارٍ التحميل…</div></div>';
+  m.appendChild(box);
+  var list=box.querySelector('#rm_list2'),play=box.querySelector('#rm_play2');
+  load().then(function(j){
+   var v=(j&&j.videos)||[];
+   v.sort(function(a,b){return (a.n||99)-(b.n||99)});
+   if(!v.length){list.innerHTML='<div style="color:'+t.mut+'">لا توجد حلقات.</div>';return}
+   list.innerHTML='';
+   v.forEach(function(x){
+    var b=document.createElement('button');
+    b.type='button';
+    b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:10px 12px;font:inherit;color:'+t.ink+';display:block;width:100%';
+    b.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
+     +'<b style="color:'+t.blue+';font-size:13px">'+esc(x.code)+'</b>'
+     +'<span style="color:'+t.mut+';font-size:12px">'+esc(x.dur||'')+'</span></div>'
+     +'<div style="font-size:14px;font-weight:700;margin-top:4px">'+esc(x.t)+'</div>';
+    b.onclick=function(){
+     play.innerHTML='<div style="background:#0b1a33;border-radius:'+t.r+';padding:8px;margin:0 0 12px">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 4px 8px">'
+      +'<div style="color:#fff;font-size:13px;font-weight:700">'+esc(x.code+' · '+x.t)+'</div>'
+      +'<button type="button" class="btn sm ghost" id="rm_close2" style="cursor:pointer">إغلاق</button></div>'
+      +'<video controls autoplay playsinline src="'+esc(x.url)+'" style="width:100%;max-height:62vh;border-radius:12px;background:#000;display:block"></video></div>';
+     play.querySelector('#rm_close2').onclick=function(){play.innerHTML=''};
+     try{play.scrollIntoView({block:'start'})}catch(e){}
+    };
+    list.appendChild(b);
+   });
+  }).catch(function(){list.innerHTML='<div style="color:'+t.mut+'">تعذر تحميل الحلقات.</div>'});
+  return r;
+ };
+}catch(e){try{console.error('GAHAR_RM',e)}catch(_){}}
 })();
