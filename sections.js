@@ -2035,7 +2035,7 @@ PAGES.aud=async function(){
   const main=document.getElementById('main');if(!main)return;
   const d=document.createElement('div');d.className='card';d.id='sx_card';d.style.marginBottom='10px';
   const cur=new Date().toISOString().slice(0,7);
-  d.innerHTML='<b>تقرير التقييم الذاتي لكل المستشفيات (بالرسومات)</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0"><label>من شهر</label><input type="month" id="sx_m" value="'+cur+'"></div><div class="f" style="margin:0"><label>إلى شهر (اختياري)</label><input type="month" id="sx_m2"></div><button class="btn gold" id="sx_prn">تقرير شامل (PDF)</button><button class="btn ghost" id="sx_xl">تقرير شامل (Excel)</button></div><div style="font-size:12px;color:#667;margin-top:6px">يعتمد على آخر ملف تقييم ذاتي مرفوع لكل مستشفى خلال الفترة.</div>';
+  d.innerHTML='<b>تقرير التقييم الذاتي لكل المستشفيات (بالرسومات)</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0"><label>من شهر</label>'+PSM_DMY.month({id:'sx_m',value:cur})+'</div><div class="f" style="margin:0"><label>إلى شهر (اختياري)</label>'+PSM_DMY.month({id:'sx_m2',value:''})+'</div><button class="btn gold" id="sx_prn">تقرير شامل (PDF)</button><button class="btn ghost" id="sx_xl">تقرير شامل (Excel)</button></div><div style="font-size:12px;color:#667;margin-top:6px">يعتمد على آخر ملف تقييم ذاتي مرفوع لكل مستشفى خلال الفترة.</div>';
   const top=main.querySelector('.top');
   if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(d,top.nextSibling);else main.insertBefore(d,main.firstChild);
   document.getElementById('sx_prn').onclick=()=>run('prn');
