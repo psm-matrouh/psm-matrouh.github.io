@@ -33,6 +33,7 @@ body{margin:0;min-height:100vh;background:#eef3fa;font-family:Tahoma,Arial,sans-
 .chip{padding:9px 16px;border-radius:999px;border:1px solid #cdd8e8;background:#f7faff;font-size:14px;font-weight:700;color:#0f3270;cursor:pointer;user-select:none}
 .chip.on{background:#0f3270;color:#fff;border-color:#0f3270}
 textarea{width:100%;padding:11px 13px;border:1px solid #cdd8e8;border-radius:12px;font:inherit;font-size:14px;background:#fbfdff;min-height:56px;resize:vertical}
+input[type=text]{width:100%;padding:11px 13px;border:1px solid #cdd8e8;border-radius:12px;font:inherit;font-size:15px;background:#fbfdff}
 button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;font:700 16px Tahoma;
  background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;cursor:pointer}
 button:disabled{opacity:.6}
@@ -51,7 +52,7 @@ h4{margin:0 0 10px;font-size:14px;color:#0f3270}
  </div>
  <div class="card" id="info"><div class="meta">جارٍ التحميل…</div></div>
  <div id="form" style="display:none"></div>
- <div class="foot" id="foot">تُرسل التقييمات مجمعة إلى إدارة سلامة المرضى، ولا تُدرج فيها أي بيانات تخص المرضى أو المشاركين.</div>
+ <div class="foot" id="foot">يُرسل التقييم إلى إدارة سلامة المرضى مع اسم المشارك ومنشأته، ولا تُدرج فيه أي بيانات تخص المرضى.</div>
 </div>
 <script>
 var SBURL="https://xqmkrqonnjvspljbupbs.supabase.co",KEY="sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
@@ -118,7 +119,9 @@ function render(i){
   var m=st==="notyet"?'لم يُفتح الاستبيان بعد. يُفتح بعد آخر يوم تدريبي، ويُغلق في اليوم التالي.':'انتهى وقت الاستبيان، ولم يعد استلام التقييمات متاحًا.';
   q("#info").innerHTML+='<div class="note">'+m+'</div>';return;
  }
- var h='<div class="card"><div class="lec" style="font-size:15px">الاستبيان بدون اسم</div><div class="meta">تُجمع التقييمات مجمعة ولا تُربط بأي مشارك، ولا تُسجَّل أسماء المشاركين ولا أوقات الإرسال.</div></div>';
+ var h='<div class="card"><div class="lec" style="font-size:15px">بيانات المشارك</div><div class="meta">يُطلب الاسم والمنشأة مع كل تقييم، ويُستخدمان في تحليل نتائج الدورة ومقارنة المنشآت.</div>'+
+  '<div class="q"><div class="qt">الاسم <span>(مطلوب)</span></div><input type="text" id="sv_name" maxlength="120" autocomplete="off" placeholder="اكتب الاسم"></div>'+
+  '<div class="q"><div class="qt">المنشأة <span>(مطلوب)</span></div><input type="text" id="sv_fac" maxlength="160" autocomplete="off" placeholder="اكتب اسم المنشأة"></div></div>';
  h+=days.map(function(d,idx){d.label=dayLabel(idx,d.date);return dayCard(d,idx)}).join("");
  h+='<div class="card"><h4>التقييم العام للدورة</h4>'+
   '<div class="q"><div class="qt">التقييم العام للدورة التدريبية</div>'+starRow("overall",-1)+'</div>'+
@@ -147,12 +150,15 @@ function render(i){
 }
 function send(){
  var btn=q("#send");
+ var nm=(q("#sv_name")?q("#sv_name").value:"").trim(), fa=(q("#sv_fac")?q("#sv_fac").value:"").trim();
+ if(!nm){say("bad","يُرجى كتابة الاسم.");return}
+ if(!fa){say("bad","يُرجى كتابة المنشأة.");return}
  for(var i=0;i<ANS.days.length;i++){var d=ANS.days[i];
   if(!d.content||!d.lect||!d.inter||!d.order){say("bad","يُرجى تقييم جميع بنود اليوم "+(i+1)+" (أربعة بنود).");return}}
  if(!ANS.overall){say("bad","يُرجى إدخال التقييم العام للدورة.");return}
  if(!ANS.apply){say("bad","يُرجى تحديد مدى الاستفادة والتطبيق في العمل.");return}
  btn.disabled=true;say("info","جارٍ الإرسال…");
- rpc("sv_submit",{p_id:SID,p_token:token(),p_answers:ANS}).then(function(r){
+ rpc("sv_submit",{p_id:SID,p_token:token(),p_answers:ANS,p_name:nm,p_facility:fa}).then(function(r){
   var st=r&&r.state;
   if(st==="ok"){localStorage.setItem(doneKey(),"1");thanks();return}
   btn.disabled=false;
@@ -160,6 +166,9 @@ function send(){
   if(st==="closed"){say("bad","انتهى وقت الاستبيان، ولم يعد استلام التقييمات متاحًا.");return}
   if(st==="notyet"){say("bad","لم يُفتح الاستبيان بعد.");return}
   if(st==="missing"){say("bad","الاستبيان غير موجود.");return}
+  if(st==="noname"){say("bad","يُرجى كتابة الاسم.");return}
+  if(st==="nofacility"){say("bad","يُرجى كتابة المنشأة.");return}
+  if(st==="toolong"){say("bad","الاسم أو المنشأة أطول من المسموح، يُرجى الاختصار.");return}
   say("bad","تعذر إرسال التقييم. يُرجى المحاولة مرة أخرى.");
  }).catch(function(){btn.disabled=false;say("bad","تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.")});
 }
