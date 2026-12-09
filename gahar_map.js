@@ -399,11 +399,8 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      clearTimeout(t);
      t=setTimeout(function(){f.style.opacity="1"; f.style.transform="none"; f.style.pointerEvents="auto";},700);
     }
+    try{document.addEventListener("scroll",hide,true);}catch(e){}
     window.addEventListener("scroll",hide,{passive:true});
-    var p=document.getElementById("gx_panel");
-    if(p&&!p.__fx){p.__fx=1;p.addEventListener("scroll",hide,{passive:true});}
-    var st=document.getElementById("gx_list");
-    if(st&&!st.__fx){st.__fx=1;st.addEventListener("scroll",hide,{passive:true});}
    }catch(e){}
   }
 
