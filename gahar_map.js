@@ -21,7 +21,7 @@ window.GMAP={
      <script src="gahar_map.js?v=...">
    لأن المتصفح بيخزّن gahar_map.js، ولو رقمه ما اتغيّرش هيفضل القديم شغال
    ويحمّل نسخة قديمة من minutes_tab.js من غير ما حد ياخد باله.
-   إصدار هذا الملف الآن: 20261209b  (نفس رقم ?v= في quality.html)
+   إصدار هذا الملف الآن: 20261209c  (نفس رقم ?v= في quality.html)
    ========================================================= */
 /* --- تبويب محاضر الاجتماعات داخل صفحة تقييم أداء اللجان (ملف منفصل) --- */
 (function(){
@@ -114,10 +114,10 @@ window.GMAP={
 
 
 
-/*__GAHAR_QUIZ v30 bootstrap*/
+/*__GAHAR_QUIZ v31 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v30 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v31 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
@@ -218,11 +218,15 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     var order=ORD.filter(function(c){return byCh[c]}).concat(Object.keys(byCh).filter(function(c){return ORD.indexOf(c)<0}));
     var h="";
     order.forEach(function(ch){
-     h+='<div class="gv_head" style="margin:16px 0 8px;padding:0 2px 6px;border-bottom:2px solid #e3ebf8;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+'</b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو</span></div>';
+     var cov=SRC[ch]||("gahar-cover-"+ch+".jpg");
+     h+='<div class="gv_ch" style="background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px;margin:0 0 12px">';
+     h+='<img src="'+cov+'" alt="" loading="lazy" style="width:100%;height:96px;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">';
+     h+='<div class="gv_head" style="margin:0 0 8px;padding:0 2px 6px;border-bottom:2px solid #e3ebf8;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+'</b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو</span></div>';
      byCh[ch].forEach(function(c){
       var o=v[c]||{};
-      h+='<button type="button" class="gv_row" data-u="'+esc(o.url||"")+'" data-t="'+esc(o.title||c)+'" style="text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px 12px;font:inherit;display:block;width:100%;margin:0 0 8px;color:#16294d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="color:#1b4fa3;font-size:13px">'+esc(c)+'</b><span style="color:#6b7a99;font-size:12px">'+esc(o.title||"")+'</span></div></button>';
+      h+='<button type="button" class="gv_row" data-u="'+esc(o.url||"")+'" data-t="'+esc(o.title||c)+'" style="text-align:right;cursor:pointer;background:#f9fbff;border:1px solid #e3ebf8;border-radius:12px;padding:10px 12px;font:inherit;display:block;width:100%;margin:0 0 8px;color:#16294d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="color:#1b4fa3;font-size:13px">'+esc(c)+'</b><span style="color:#6b7a99;font-size:12px">'+esc(o.title||"")+'</span></div></button>';
      });
+     h+='</div>';
     });
     host.innerHTML=h;
     var n=document.getElementById("gv_n"); if(n)n.textContent=Object.keys(v).length+" فيديو على "+order.length+" فصلًا";
@@ -230,7 +234,10 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     if(q){q.oninput=function(){
      var term=(q.value||"").trim().toLowerCase();
      Array.prototype.forEach.call(host.querySelectorAll(".gv_row"),function(b){b.style.display=(!term||b.textContent.toLowerCase().indexOf(term)>=0)?"":"none"});
-     Array.prototype.forEach.call(host.querySelectorAll(".gv_head"),function(hd){hd.style.display=term?"none":""});
+     Array.prototype.forEach.call(host.querySelectorAll(".gv_ch"),function(cd){
+      var any=Array.prototype.some.call(cd.querySelectorAll(".gv_row"),function(b){return b.style.display!=="none"});
+      cd.style.display=(!term||any)?"":"none";
+     });
     }}
     Array.prototype.forEach.call(host.querySelectorAll(".gv_row"),function(b){
      b.onclick=function(){
@@ -357,8 +364,55 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    });
   }
 
+  /* --- المشاريع: صفحة بتصميمنا بدل الإطار الخارجي --- */
+  function projFix(){
+   try{
+    var PG=(0,eval)("PAGES"); if(!PG||!PG.ip||PG.ip.__pj) return;
+    var ep=function(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")};
+    var lp=function(t){var e=ep(t);return /[\u0600-\u06FF]/.test(e)?e:'<bdi dir="ltr">'+e+'</bdi>'};
+    var cardP=function(v){
+     var src=v.url?(v.url+(v.v?((v.url.indexOf("?")>-1?"&":"?")+"v="+v.v):"")):"";
+     var media=v.yt?('<iframe src="https://www.youtube.com/embed/'+ep(v.yt)+'" title="'+ep(v.t)+'" allowfullscreen loading="lazy" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;display:block;background:#000"></iframe>')
+      :(src?('<video controls playsinline preload="metadata" src="'+ep(src)+'" style="width:100%;border-radius:12px;display:block;background:#000"></video>'):'');
+     var meta=[v.place?ep(v.place):"",v.dur?"فيديو "+ep(v.dur):"",v.date?ep(v.date):""].filter(Boolean).join(" · ");
+     return '<div style="background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px;margin:0 0 12px">'
+      +media
+      +'<div style="margin-top:8px;font-weight:800;color:#0f3270;font-size:14px">'+(v.code?'<span style="display:inline-block;background:#eef4ff;color:#1b4fa3;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px">'+ep(v.code)+'</span> ':'')+lp(v.t||"")+'</div>'
+      +(v.d?'<div style="color:#42506b;font-size:13px;line-height:1.9;margin-top:6px">'+lp(v.d)+'</div>':'')
+      +(meta?'<div style="color:#6b7a99;font-size:12px;margin-top:6px">'+meta+'</div>':'')
+      +'</div>';
+    };
+    var emptyP=function(){
+     var slots="",nums=["١","٢","٣"];
+     for(var i=1;i<=3;i++){ slots+='<div style="border:1px dashed #c9d8f2;border-radius:14px;padding:14px;text-align:center;background:#f9fbff">'
+      +'<div style="font-size:26px">🎬</div>'
+      +'<div style="font-weight:800;color:#0f3270;margin-top:6px;font-size:13px">مشروع من الميدان '+nums[i-1]+'</div>'
+      +'<div style="color:#6b7a99;font-size:12px;margin-top:4px">المكان جاهز للفيديو</div>'
+      +'<div style="display:inline-block;margin-top:8px;background:#eef4ff;color:#1b4fa3;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700">قريب</div></div>'; }
+     return '<div style="text-align:center;padding:10px 4px 14px"><div style="font-weight:800;color:#0f3270;font-size:15px">جاهز للمشاريع</div>'
+      +'<div style="color:#556;font-size:13px;line-height:1.9;margin-top:6px">المشاريع اللي بتتنفذ في المستشفى هتنزل هنا أول ما توصل — كل مشروع بفيديوه، وعنوانه، والمكان اللي اتعمل فيه.</div></div>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">'+slots+'</div>';
+    };
+    PG.ip=function(){
+     var m=document.getElementById("main"); if(!m) return;
+     var head=""; try{head=title("المشاريع")}catch(e){head='<div style="font-weight:800;color:#0f3270;font-size:18px;margin:8px 0">المشاريع</div>'}
+     m.innerHTML=head
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><button type="button" id="pj_back" class="btn sm ghost" style="cursor:pointer">→ خطط التحسين</button></div>'
+      +'<div id="pj_list" style="background:#fff;border:1px solid #e3ebf8;border-radius:16px;padding:12px"><div style="padding:10px;color:#556">بجيب المشاريع…</div></div>';
+     var b=document.getElementById("pj_back"); if(b) b.onclick=function(){try{PG.capa()}catch(e){}};
+     var host=document.getElementById("pj_list"); if(!host) return;
+     fetch("https://math6-lessons-eg.github.io/gahar/field.json?v=1&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
+      var list=((j&&j.projects)||[]).slice().sort(function(x,y){return String(y.date||"").localeCompare(String(x.date||""))||((x.n||999)-(y.n||999))});
+      host.innerHTML=list.length?list.map(cardP).join(""):emptyP();
+     }).catch(function(){host.innerHTML=emptyP()});
+    };
+    PG.ip.__pj=1;
+   }catch(e){}
+  }
+  var pjN=0,pjT=setInterval(function(){pjN++;try{projFix()}catch(e){};if(pjN>80)clearInterval(pjT)},400);
+
   var tt=null;
-  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard();polFix();dropStdTab();coverFix()},400)});
+  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard();polFix();dropStdTab();coverFix();projFix()},400)});
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
 })();
