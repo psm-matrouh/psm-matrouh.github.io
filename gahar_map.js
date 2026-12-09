@@ -446,22 +446,34 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      return '<div style="text-align:center;padding:10px 4px 14px"><div style="font-weight:800;color:#0f3270;font-size:15px">جاهز للمشاريع</div>'
       +'<div style="color:#556;font-size:13px;line-height:1.9;margin-top:6px">المشاريع اللي بتتنفذ في المستشفى هتنزل هنا أول ما توصل — كل مشروع بفيديوه، وعنوانه، والمكان اللي اتعمل فيه.</div></div>';
     };
+    var pjCloseAll=function(){
+     [].slice.call(document.querySelectorAll("video.pj_vid")).forEach(function(x){
+      try{x.pause()}catch(e){}
+      try{x.removeAttribute("src"); x.load()}catch(e){}
+      if(x.parentNode) x.parentNode.removeChild(x);
+     });
+     [].slice.call(document.querySelectorAll(".pj_close")).forEach(function(b){if(b.parentNode) b.parentNode.removeChild(b)});
+     [].slice.call(document.querySelectorAll(".pj_vfallback")).forEach(function(w){if(w.parentNode) w.parentNode.removeChild(w)});
+     [].slice.call(document.querySelectorAll(".pj_play")).forEach(function(b){b.style.display=""});
+    };
     var pjWire=function(host){
      [].slice.call(host.querySelectorAll(".pj_play")).forEach(function(btn){
       btn.onclick=function(){
        try{
-        var card=btn.parentNode; if(!card||card.querySelector("video")) return;
+        var card=btn.parentNode; if(!card) return;
         var url=btn.getAttribute("data-src")||"", cov=btn.getAttribute("data-cov")||"";
         if(!url) return;
+        pjCloseAll();
         var v=document.createElement("video");
-        v.controls=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="metadata";
+        v.className="pj_vid"; v.controls=true; v.playsInline=true; v.setAttribute("playsinline","");
+        v.preload="none"; v.setAttribute("preload","none");
         if(cov) v.poster=cov;
         v.src=url;
         v.style.cssText="width:100%;aspect-ratio:16/9;height:auto;border-radius:12px;background:#000;display:block;margin-top:8px";
         var close=document.createElement("button");
-        close.type="button"; close.textContent="\u2715 \u0627\u0642\u0641\u0644 \u0627\u0644\u0641\u064a\u062f\u064a\u0648";
+        close.type="button"; close.className="pj_close"; close.textContent="\u2715 \u0627\u0642\u0641\u0644 \u0627\u0644\u0641\u064a\u062f\u064a\u0648";
         close.style.cssText="display:block;margin-top:6px;background:#f4f6fb;color:#0f3270;border:1px solid #dde6f5;border-radius:10px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit";
-        close.onclick=function(){try{v.pause()}catch(e){}; v.removeAttribute("src"); try{v.load()}catch(e){}; v.remove(); close.remove(); btn.style.display="";};
+        close.onclick=function(){pjCloseAll()};
         v.onerror=function(){
          try{
           if(card.querySelector(".pj_vfallback")) return;
