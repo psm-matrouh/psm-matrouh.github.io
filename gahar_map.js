@@ -113,10 +113,10 @@ window.GMAP={
 
 
 
-/*__GAHAR_QUIZ v26 bootstrap*/
+/*__GAHAR_QUIZ v27 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v26 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v27 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
@@ -282,8 +282,52 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    }catch(e){}
   }
 
+
+  var POL=null, polBusy=false;
+  function loadPol(cb){
+   if(POL){cb();return}
+   if(polBusy)return;
+   polBusy=true;
+   fetch("gahar-policy.json",{cache:"force-cache"}).then(function(r){return r.json()}).then(function(j){POL=j;polBusy=false;cb()}).catch(function(){polBusy=false});
+  }
+  function polFix(){
+   var gt=document.getElementById("gt"); if(!gt) return;
+   var stds=gt.querySelectorAll(".std"); if(!stds.length) return;
+   loadPol(function(){
+    Array.prototype.forEach.call(stds,function(el){
+     if(el.getAttribute("data-pol"))return;
+     el.setAttribute("data-pol","1");
+     var t=((el.querySelector("b")||{}).textContent)||"";
+     var m=String(t).match(/^[A-Z]{3}\.\d+/); if(!m)return;
+     var code=m[0], p=POL[code];
+     var box=document.createElement("div");
+     box.style.cssText="margin-top:8px;padding:8px 10px;border:1px solid #e3ebf8;border-radius:10px;background:#f7faff";
+     if(p&&(p.s||p.p)){
+      var h='<div style="font-size:12px;font-weight:700;color:#0f3270;margin-bottom:4px">السياسة الداخلية</div>';
+      if(p.s)h+='<div style="font-size:12px;line-height:1.9;color:#42506b;white-space:pre-line;max-height:110px;overflow:auto">'+esc(p.s)+'</div>';
+      var links="";
+      if(p.p)links+='<a class="btn sm ghost" style="text-decoration:none;margin-top:6px;display:inline-block" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(p.p)+'/view">السياسة PDF</a> ';
+      if(p.n)links+='<a class="btn sm ghost" style="text-decoration:none;margin-top:6px;display:inline-block" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/'+encodeURIComponent(p.n)+'">النموذج</a>';
+      box.innerHTML=h+links;
+     } else {
+      box.innerHTML='<div style="font-size:12px;color:#6b7a99">لا توجد سياسة داخلية مسجّلة لهذا المعيار.</div>';
+     }
+     el.appendChild(box);
+    });
+   });
+  }
+  function dropStdTab(){
+   var b=document.querySelector("#gx_tabs button[data-gx=h]");
+   if(!b) return;
+   b.remove();
+   if(document.getElementById("gx_list")){
+    var lib=document.querySelector("#gx_tabs button[data-gx=lib]");
+    if(lib) lib.click();
+   }
+  }
+
   var tt=null;
-  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard()},400)});
+  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard();polFix();dropStdTab()},400)});
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
 })();
