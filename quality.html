@@ -221,6 +221,8 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
  #pwa_bar{bottom:calc(var(--psmBot) + 8px)!important;z-index:240!important;padding:6px 12px!important;gap:8px!important}
  #askFab{bottom:calc(var(--psmBot) + 10px)!important;z-index:230!important}
  body:has(#pwa_bar) #askFab{bottom:calc(var(--psmBot) + 56px)!important}
+ #upd_bar{bottom:calc(var(--psmBot) + 12px)!important}
+ body:has(#pwa_bar) #upd_bar{bottom:calc(var(--psmBot) + 54px)!important}
  body:has(#pwahelp) #askFab{display:none!important}
 }
 #pwa_bar>span{flex:1 1 auto;min-width:0}
@@ -2035,7 +2037,7 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)r
   var b=document.createElement('div');b.id='pwa_bar';
   b.style.cssText='position:fixed;bottom:calc(var(--psmBot,0px) + 8px);right:10px;left:auto;z-index:240;background:#fff;border:1px solid #dbe4f5;border-radius:999px;box-shadow:0 6px 20px #0f327026;padding:5px 8px 5px 10px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);box-sizing:border-box;font-family:Tahoma;direction:rtl';
   b.innerHTML='<img src="icon-192.png" alt="" style="width:24px;height:24px;border-radius:7px;flex:none">'+
-   '<span style="font-size:12.5px;color:#16294d;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ثبّت التطبيق على موبايلك</span>'+
+   '<span style="font-size:12.5px;color:#16294d;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ثبّت التطبيق</span>'+
    '<button type="button" id="pwa_bar_go" style="flex:none;background:linear-gradient(180deg,#d9a521,#c2911a);color:#16294d;border:0;border-radius:999px;padding:5px 11px;font:800 12.5px Tahoma;cursor:pointer">تثبيت</button>'+
    '<button type="button" id="pwa_bar_x" aria-label="إغلاق" style="flex:none;background:transparent;border:0;color:#5a6b8c;font:700 15px Tahoma;cursor:pointer;padding:0 2px">✕</button>';
   document.body.appendChild(b);
@@ -2064,7 +2066,7 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)r
   var d=document.getElementById('pwahelp');if(!d)return;
   var h='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">'+
    '<img src="icon-192.png" style="width:46px;height:46px;border-radius:12px;flex:none" alt="">'+
-   '<div style="flex:1"><b style="font-size:16px;color:#16294d">ثبّت تطبيق سلامة المرضى على موبايلك</b><div style="font-size:12.5px;color:#5a6b8c;line-height:1.6">افتحه بضغطة واحدة من الشاشة الرئيسية، ويعمل أسرع حتى مع ضعف الشبكة</div></div>'+
+   '<div style="flex:1"><b style="font-size:16px;color:#16294d">ثبّت تطبيق سلامة المرضى</b><div style="font-size:12.5px;color:#5a6b8c;line-height:1.6">افتحه بضغطة واحدة من الشاشة الرئيسية، ويعمل أسرع حتى مع ضعف الشبكة</div></div>'+
    '<button id="pwa_x" class="btn sm ghost" style="flex:none">لاحقًا</button></div>';
   if(isIOS&&!isSafari){
    h+=step(1,'التثبيت على آيفون يتم من متصفح <b>Safari</b> فقط',svgSafari)+
@@ -2076,8 +2078,13 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)r
   }else if(deferred){
    h+='<button id="pwa_go" class="btn gold" style="width:100%;padding:14px;font-size:16px;border-radius:12px;margin-top:6px">تثبيت التطبيق الآن</button>';
   }else{
-   h+=step(1,'اضغط قائمة <b>⋮</b> أعلى المتصفح',svgDots)+
-      step(2,'اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>',svgPlus);
+   if(isAndroid){
+    h+=step(1,'على أندرويد (Chrome): اضغط قائمة <b>⋮</b> أعلى المتصفح',svgDots)+
+       step(2,'اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>',svgPlus);
+   }else{
+    h+=step(1,'على الكمبيوتر (Chrome أو Edge): اضغط أيقونة <b>التثبيت</b> في نهاية شريط العنوان',svgPlus)+
+       step(2,'أو افتح قائمة <b>⋮</b> ثم <b>«حفظ ومشاركة ← تثبيت الصفحة كتطبيق»</b> (في Edge: <b>التطبيقات ← تثبيت هذا الموقع كتطبيق</b>)',svgDots);
+   }
   }
   d.innerHTML=h;
   document.getElementById('pwa_x').onclick=function(){d.remove();show()};
@@ -2224,7 +2231,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261209aj';
+  sc.src='sections.js?v=20261209an';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
