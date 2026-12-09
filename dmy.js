@@ -100,5 +100,25 @@
     if (b) sync(b);
   }, true);
 
-  window.PSM_DMY = { cell: cell, iso: isoOf, ar: ar, val: val, sync: sync, syncAll: syncAll, months: MNAR };
+  /* اختيار شهر عربي: <select> بنفس id/class القديم وقيمة ISO (YYYY-MM) */
+  function month(o) {
+    o = o || {};
+    var v = String(o.value || '').slice(0, 7);
+    var now = new Date(), cy = now.getFullYear(), cm = now.getMonth();
+    var opts = [], seen = {};
+    function add(y, m) {
+      var k = y + '-' + pad(m + 1);
+      if (seen[k]) return; seen[k] = 1;
+      opts.push([k, MNAR[m] + ' ' + y]);
+    }
+    for (var i = -18; i <= 6; i++) { var t = new Date(cy, cm + i, 1); add(t.getFullYear(), t.getMonth()); }
+    if (v && !seen[v]) { var p = v.split('-'); add(parseInt(p[0], 10), parseInt(p[1], 10) - 1); }
+    opts.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    var at = (o.id ? ' id="' + o.id + '"' : '') + (o.cls ? ' class="' + o.cls + '"' : '') + (o.style ? ' style="' + o.style + '"' : '');
+    return '<select' + at + ' data-psm-month="1">' + opts.map(function (x) {
+      return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>';
+    }).join('') + '</select>';
+  }
+
+  window.PSM_DMY = { month: month, cell: cell, iso: isoOf, ar: ar, val: val, sync: sync, syncAll: syncAll, months: MNAR };
 })();
