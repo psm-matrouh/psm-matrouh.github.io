@@ -414,3 +414,58 @@ if(typeof me!=='undefined'&&me)buildNav();
   ].join(String.fromCharCode(10));
   document.head.appendChild(st);
 })();
+
+
+/* ---- library search inside «كل كتب جهار ٢٠٢٥» mode (v1) ----
+   في وضع «كل الكتب» القائمة بترسم من _gcache، وبحث البرنامج الأصلي (draw) بيرجع
+   يمسحها لأن بياناته الخاصة فاضية. هنا بناخد مربع البحث في الوضع ده بس ونفلتر
+   من نفس الكاش، ولما ترجع لكتاب معيّن بنرجّع الهاندلر الأصلي زي ما كان. */
+(function(){
+ var ALL='__ALL__';
+ function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return c==='&'?'&amp;':(c==='<'?'&lt;':'&gt;')});}
+ function mname(sel,mid){ if(!sel)return ''; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===mid) return sel.options[i].textContent; } return ''; }
+ function orderList(){
+  var C=window._gcache||{}; var sel=document.getElementById('gms'); var order=[];
+  if(sel){ for(var i=0;i<sel.options.length;i++){ var v=sel.options[i].value; if(v&&v!==ALL&&C[v]) order.push(v); } }
+  if(!order.length) order=Object.keys(C);
+  return {C:C,sel:sel,order:order};
+ }
+ function renderList(q){
+  var gt=document.getElementById('gt'); if(!gt) return;
+  var o=orderList(), C=o.C, sel=o.sel;
+  q=String(q||'').trim();
+  if(!q){ if(sel){ sel.value=ALL; sel.dispatchEvent(new Event('change',{bubbles:true})); } return; }
+  var needle=q.toLowerCase(), rows=[];
+  o.order.forEach(function(mid){
+   var m=C[mid]; if(!m) return;
+   var nm=mname(sel,mid);
+   (m.st||[]).forEach(function(s){
+    var hay=(s.code+' '+(s.text_ar||'')).toLowerCase();
+    if(hay.indexOf(needle)>=0) rows.push({s:s,nm:nm});
+   });
+  });
+  if(!rows.length){ gt.innerHTML='<div class="empty panel" style="padding:16px">لا نتائج لـ«'+esc(q)+'»</div>'; return; }
+  var html='<div style="padding:8px 4px 10px;color:#556;font-size:13px">نتائج البحث — '+rows.length+' معيار</div>';
+  rows.slice(0,400).forEach(function(r){
+   var aud=/الأولية/.test(r.nm)?'phc':'hospital';
+   html+='<div class="std">'+(window.GMAP?GMAP.codeHtml(aud,r.s):'<b>'+esc(r.s.code)+'</b>')+' '+(r.s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(r.s.text_ar||'')+'</div><div style="font-size:11px;color:#8494b3;margin-top:4px">'+esc(r.nm)+'</div></div>';
+  });
+  gt.innerHTML=html;
+ }
+ function tick(){
+  var sel=document.getElementById('gms'), gq=document.getElementById('gq');
+  if(!sel||!gq) return;
+  if(sel.value===ALL){
+   if(gq.getAttribute('data-allsearch')!=='1'){
+    if(!gq._appOnInput) gq._appOnInput=gq.oninput;
+    gq.setAttribute('data-allsearch','1');
+    gq.oninput=function(){ renderList(this.value); };
+    if(gq.value) renderList(gq.value);
+   }
+  } else if(gq.getAttribute('data-allsearch')==='1'){
+   gq.removeAttribute('data-allsearch');
+   if(gq._appOnInput) gq.oninput=gq._appOnInput;
+  }
+ }
+ setInterval(function(){ try{ tick(); }catch(e){} }, 250);
+})();
