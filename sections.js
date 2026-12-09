@@ -3521,12 +3521,54 @@ PAGES.aud=async function(){
   if(r.error)return {err:r.error.message||'تعذر التحميل'};
   return r.data||{};
  }
+ var MNAR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+ function isoOf(y,m,d){
+  y=parseInt(y,10);m=parseInt(m,10);d=parseInt(d,10);
+  if(!(y>=2000&&y<=2100)||!(m>=1&&m<=12)||!(d>=1&&d<=31))return '';
+  var t=new Date(Date.UTC(y,m-1,d));
+  if(t.getUTCFullYear()!==y||t.getUTCMonth()!==m-1||t.getUTCDate()!==d)return '';
+  return y+'-'+('0'+m).slice(-2)+'-'+('0'+d).slice(-2);
+ }
+ function dmyCell(d){
+  var iso=String((d&&d.date)||'').slice(0,10);
+  var y=iso?iso.slice(0,4):String(new Date().getFullYear());
+  var m=iso?String(parseInt(iso.slice(5,7),10)):'';
+  var dd=iso?String(parseInt(iso.slice(8,10),10)):'';
+  var sel='<option value="">—</option>'+MNAR.map(function(n,k){var v=String(k+1);return '<option value="'+v+'"'+(m===v?' selected':'')+'>'+n+'</option>'}).join('');
+  return '<div class="svy_dmy" style="display:flex;gap:6px;align-items:flex-end">'+
+   '<div style="flex:0 0 72px"><label style="font-size:11px;color:#5a6b85;display:block;margin-bottom:3px">اليوم</label>'+
+    '<input type="number" inputmode="numeric" min="1" max="31" class="svy_dd" value="'+dd+'" placeholder="1" style="width:100%;padding:9px 4px;text-align:center;font-size:15px;font-weight:700"></div>'+
+   '<div style="flex:1 1 104px;min-width:96px"><label style="font-size:11px;color:#5a6b85;display:block;margin-bottom:3px">الشهر</label>'+
+    '<select class="svy_mm" style="width:100%;padding:9px 4px;font-size:15px;font-weight:700">'+sel+'</select></div>'+
+   '<div style="flex:0 0 84px"><label style="font-size:11px;color:#5a6b85;display:block;margin-bottom:3px">السنة</label>'+
+    '<input type="number" inputmode="numeric" min="2000" max="2100" class="svy_yy" value="'+y+'" style="width:100%;padding:9px 4px;text-align:center;font-size:15px;font-weight:700"></div>'+
+   '</div>'+
+   '<input type="hidden" class="svy_dt" value="'+iso+'">'+
+   '<div class="svy_derr" style="display:none;font-size:12.5px;font-weight:700;color:#a42222;background:#fdeaea;border-radius:8px;padding:6px 9px;margin-top:6px;line-height:1.5"></div>';
+ }
+ function syncDMY(row){
+  var dd=row.querySelector('.svy_dd'),mm=row.querySelector('.svy_mm'),yy=row.querySelector('.svy_yy'),hid=row.querySelector('.svy_dt'),err=row.querySelector('.svy_derr');
+  var iso=isoOf(yy.value,mm.value,dd.value);
+  hid.value=iso;
+  if(err){
+   var touched=(dd.value!==''||mm.value!=='');
+   if(!iso&&touched){
+    var msg;
+    if(!yy.value||String(yy.value).length!==4)msg='السنة لازم ٤ أرقام';
+    else if(mm.value==='')msg='اختر الشهر';
+    else if(dd.value==='')msg='اكتب اليوم';
+    else msg='التاريخ غير موجود ('+dd.value+' '+MNAR[(parseInt(mm.value,10)||1)-1]+' '+yy.value+') — راجع اليوم أو الشهر';
+    err.textContent=msg;err.style.display='block';
+   }else{err.textContent='';err.style.display='none'}
+  }
+  return iso;
+ }
  function dayRow(i,d){
   d=d||{};
   return '<div class="svy_dr" data-i="'+i+'" style="border:1px solid #e4e9f5;border-radius:10px;padding:9px 10px;margin-bottom:8px;background:#fbfdff">'+
    '<div style="font-size:12px;font-weight:700;color:#0f3270;margin-bottom:6px">اليوم '+(ORD[i]||(i+1))+'</div>'+
-   '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-   '<div style="flex:0 0 150px"><label style="font-size:11px;color:#5a6b85">التاريخ</label><input type="date" class="svy_dt" value="'+(d.date||'')+'" style="width:100%"></div>'+
+   dmyCell(d)+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+
    '<div style="flex:1;min-width:150px"><label style="font-size:11px;color:#5a6b85">موضوع المحاضرة</label><input class="svy_tp" value="'+esc(d.topic||'')+'" style="width:100%" placeholder="مثال: أساسيات مكافحة العدوى"></div>'+
    '<div style="flex:1;min-width:130px"><label style="font-size:11px;color:#5a6b85">اسم المحاضر</label><input class="svy_lt" value="'+esc(d.lecturer||'')+'" style="width:100%" placeholder="د. أحمد سامي"></div>'+
    '<div style="flex:0 0 96px"><label style="font-size:11px;color:#5a6b85">عدد الحضور</label><input type="number" min="0" class="svy_at" value="'+(d.att==null?'':d.att)+'" style="width:100%"></div>'+
@@ -3539,7 +3581,13 @@ PAGES.aud=async function(){
   prev=prev||[];
   var h='';for(var i=0;i<n;i++)h+=dayRow(i,prev[i]);
   host.innerHTML=h;
-  host.querySelectorAll('.svy_dt').forEach(function(inp){inp.onchange=calcDates;inp.oninput=calcDates});
+  host.querySelectorAll('.svy_dr').forEach(function(row){
+   row.querySelectorAll('.svy_dd,.svy_mm,.svy_yy').forEach(function(el){
+    el.oninput=function(){syncDMY(row);calcDates()};
+    el.onchange=function(){syncDMY(row);calcDates()};
+   });
+   syncDMY(row);
+  });
   calcDates();
  }
  function svyPreview(inp){
@@ -3593,8 +3641,9 @@ PAGES.aud=async function(){
    var rows=[].slice.call(document.querySelectorAll('.svy_dr'));
    var out=[];
    for(var i=0;i<rows.length;i++){
-    var r=rows[i],d=r.querySelector('.svy_dt').value,tp=(r.querySelector('.svy_tp').value||'').trim(),lt=(r.querySelector('.svy_lt').value||'').trim(),at=r.querySelector('.svy_at').value;
-    if(!d||!tp||!lt){er.textContent='أكمل بيانات اليوم '+(ORD[i]||(i+1))+': التاريخ وموضوع المحاضرة واسم المحاضر';return}
+    var r=rows[i],d=syncDMY(r),tp=(r.querySelector('.svy_tp').value||'').trim(),lt=(r.querySelector('.svy_lt').value||'').trim(),at=r.querySelector('.svy_at').value;
+    if(!d){er.textContent='حدّد تاريخ اليوم '+(ORD[i]||(i+1))+' (يوم / شهر / سنة)';return}
+    if(!tp||!lt){er.textContent='أكمل بيانات اليوم '+(ORD[i]||(i+1))+': موضوع المحاضرة واسم المحاضر';return}
     out.push({n:i+1,date:d,topic:tp,lecturer:lt,att:at===''?null:parseInt(at,10)});
    }
    var bad=out.filter(function(x){return !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))});
