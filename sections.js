@@ -3530,22 +3530,38 @@ PAGES.aud=async function(){
    '<div style="flex:1;min-width:150px"><label style="font-size:11px;color:#5a6b85">موضوع المحاضرة</label><input class="svy_tp" value="'+esc(d.topic||'')+'" style="width:100%" placeholder="مثال: أساسيات مكافحة العدوى"></div>'+
    '<div style="flex:1;min-width:130px"><label style="font-size:11px;color:#5a6b85">اسم المحاضر</label><input class="svy_lt" value="'+esc(d.lecturer||'')+'" style="width:100%" placeholder="د. أحمد سامي"></div>'+
    '<div style="flex:0 0 96px"><label style="font-size:11px;color:#5a6b85">عدد الحضور</label><input type="number" min="0" class="svy_at" value="'+(d.att==null?'':d.att)+'" style="width:100%"></div>'+
-   '</div></div>';
+   '</div>'+
+   '<div class="svy_dpv" style="margin-top:8px;font-size:13.5px;font-weight:700;color:#0f3270;background:#e9f1fd;border:1px solid #d6e3f7;border-radius:9px;padding:7px 10px;line-height:1.5">'+esc(d.date?('التاريخ المحفوظ: '+fmtD(d.date)):'لم يُحدَّد التاريخ بعد')+'</div>'+
+   '</div>';
  }
  function drawDays(n,prev){
   var host=document.getElementById('svy_days');if(!host)return;
   prev=prev||[];
   var h='';for(var i=0;i<n;i++)h+=dayRow(i,prev[i]);
   host.innerHTML=h;
-  host.querySelectorAll('.svy_dt').forEach(function(inp){inp.onchange=calcDates});
+  host.querySelectorAll('.svy_dt').forEach(function(inp){inp.onchange=calcDates;inp.oninput=calcDates});
   calcDates();
  }
+ function svyPreview(inp){
+  var row=inp&&inp.closest?inp.closest('.svy_dr'):null;
+  var box=row?row.querySelector('.svy_dpv'):null;if(!box)return;
+  var v=String(inp.value||'').slice(0,10);
+  box.textContent=v?('التاريخ المحفوظ: '+fmtD(v)):'لم يُحدَّد التاريخ بعد';
+ }
  function calcDates(){
-  var ds=[].slice.call(document.querySelectorAll('#svy_days .svy_dt')).map(function(i){return i.value}).filter(Boolean).sort();
+  var ins=[].slice.call(document.querySelectorAll('#svy_days .svy_dt'));
+  ins.forEach(svyPreview);
+  var ds=ins.map(function(i){return i.value}).filter(Boolean).sort();
   var box=document.getElementById('svy_when');if(!box)return;
   if(!ds.length){box.textContent='حدّد تواريخ الأيام لحساب مدة فتح الاستبيان.';return}
   var last=ds[ds.length-1];
   box.textContent='يُفتح بعد آخر يوم: '+fmtD(last)+' · ويُغلق في اليوم التالي: '+fmtD(isoAdd(last,1));
+  var wn=document.getElementById('svy_warn');
+  var mo={};ds.forEach(function(d){mo[String(d).slice(0,7)]=1});
+  if(wn){
+   if(Object.keys(mo).length>1){wn.style.display='block';wn.textContent='تنبيه: تواريخ الأيام في شهور مختلفة ('+ds.map(fmtD).join(' · ')+'). راجع إن اليوم والشهر مكتوبين صح.'}
+   else{wn.style.display='none';wn.textContent=''}
+  }
  }
  function openForm(sv){
   sv=sv||{};
@@ -3558,7 +3574,8 @@ PAGES.aud=async function(){
     [1,2,3,4,5,6,7].map(function(n){return '<option value="'+n+'"'+(days.length===n?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'+
    '<div style="font-size:12px;color:#5a6b85;margin:6px 0 8px">لكل يوم: التاريخ وموضوع المحاضرة واسم المحاضر. عدد الحضور يُكتب يدويًا (لينك الحضور باقٍ في البرنامج وغير مفعّل مؤقتًا).</div>'+
    '<div id="svy_days"></div>'+
-   '<div class="note" id="svy_when" style="font-size:12px;color:#5a6b85;background:#f2f6fc;border-radius:10px;padding:9px 11px;margin:8px 0"></div>'+
+   '<div class="note" id="svy_when" style="font-size:13.5px;font-weight:700;color:#0f3270;background:#f2f6fc;border-radius:10px;padding:10px 12px;margin:8px 0;line-height:1.6"></div>'+
+   '<div class="note" id="svy_warn" style="display:none;font-size:13.5px;font-weight:700;color:#8a6100;background:#fff5e0;border:1px solid #f0dca8;border-radius:10px;padding:10px 12px;margin:0 0 8px;line-height:1.6"></div>'+
    '<div class="err" id="svy_err"></div>'+
    '<button class="btn gold" id="svy_save">حفظ الاستبيان</button>');
   drawDays(days.length,days);
@@ -3579,6 +3596,13 @@ PAGES.aud=async function(){
     var r=rows[i],d=r.querySelector('.svy_dt').value,tp=(r.querySelector('.svy_tp').value||'').trim(),lt=(r.querySelector('.svy_lt').value||'').trim(),at=r.querySelector('.svy_at').value;
     if(!d||!tp||!lt){er.textContent='أكمل بيانات اليوم '+(ORD[i]||(i+1))+': التاريخ وموضوع المحاضرة واسم المحاضر';return}
     out.push({n:i+1,date:d,topic:tp,lecturer:lt,att:at===''?null:parseInt(at,10)});
+   }
+   var bad=out.filter(function(x){return !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))});
+   if(bad.length){er.textContent='صيغة التاريخ غير صحيحة في اليوم '+(ORD[bad[0].n-1]||bad[0].n);return}
+   var mo={};out.forEach(function(x){mo[x.date.slice(0,7)]=1});
+   if(Object.keys(mo).length>1){
+    var okGo=await window.PSM_UI.ask('التواريخ اللي هتُحفظ: '+out.map(function(x){return fmtD(x.date)}).join(' · ')+'. أيام الدورة في شهور مختلفة، فتأكد إن اليوم والشهر مش مكتوبين بالعكس قبل الحفظ.','no','التواريخ صحيحة','رجوع');
+    if(!okGo)return;
    }
    var last=out.map(function(d){return d.date}).sort().pop();
    var p={id:sv.id||null,title:title,facility:(document.getElementById('svy_fac').value||'').trim(),days:out,opens_on:last,closes_on:isoAdd(last,1)};
@@ -3702,7 +3726,7 @@ PAGES.aud=async function(){
     '<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">'+
      '<div style="flex:1;min-width:220px"><b style="font-size:14px;color:#0f3270">'+esc(s.title)+'</b>'+
       '<div style="font-size:12px;color:#5a6b85;margin-top:4px">'+esc(s.facility||'')+' · عدد الأيام: '+days.length+
-      ' · يُفتح: '+esc(s.opens_on||'')+' · يُغلق: '+esc(s.closes_on||'')+'</div>'+
+      ' · يُفتح: '+esc(s.opens_on?fmtD(s.opens_on):'')+' · يُغلق: '+esc(s.closes_on?fmtD(s.closes_on):'')+'</div>'+
       '<div style="margin-top:6px">'+sBadge(s.state)+(s.n!=null?' <span style="font-size:12px;color:#0f3270;font-weight:700">عدد التقييمات: '+s.n+'</span>':' <span style="font-size:12px;color:#889">تُعرض النتائج بعد الإغلاق</span>')+'</div>'+
      '</div>'+
      '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:136px">'+
@@ -3739,7 +3763,7 @@ PAGES.aud=async function(){
    var d=res.data;
    if(d.state!=='closed'){
     openModal('<h3>نتائج استبيان: '+esc(s.title)+'</h3><div style="font-size:13px;color:#3a4a63;line-height:1.9">'+
-     'الاستبيان ما زال '+(STN[d.state]||d.state)+'، ولا تُعرض النتائج ولا عدد التقييمات إلا بعد إغلاقه في '+esc(s.closes_on||'')+'.<br>'+
+     'الاستبيان ما زال '+(STN[d.state]||d.state)+'، ولا تُعرض النتائج ولا عدد التقييمات إلا بعد إغلاقه في '+esc(s.closes_on?fmtD(s.closes_on):'')+'.<br>'+
      'السبب: عدم إظهار العدد أثناء الفتح حتى لا يُستنتج من أرسل التقييم.</div><button class="btn ghost" onclick="closeModal()">إغلاق</button>');
     return;
    }
