@@ -1121,7 +1121,7 @@ async function satBoard(){
  if(!list.length)return;
  const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
  const st=satBoard._st=satBoard._st||{fac:'all',from:'',to:'',pg:0,open:{}};
- if(!st.from){const d=new Date(now.getFullYear(),now.getMonth()-5,1);st.from=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+ const _cm=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(!st.from)st.from=_cm;if(!st.to)st.to=_cm;
  if(!st.to)st.to=cur;
  if(st.open[cur]===undefined)st.open[cur]=true;
  const host=document.createElement('div');host.id='pk_sat_files';
@@ -1361,7 +1361,7 @@ async function resUI(st){
   if(r.error){L.textContent='تعذر تحميل القائمة: '+r.error.message;return}
   const rows=r.data||[];
   const wl=n=>n===2?'محاولة':(n>=3&&n<=10)?'محاولات':'محاولة';
-  L.innerHTML=rows.length?'<div class="psm-rl">'+rows.map(x=>{const n=+x.n||0;const pct=n?(Math.round(x.avg_pct)+'% · '+n+' '+wl(n)):'لسه مفيش نتائج';return '<div class="psm-rr" data-open="'+esc(x.code)+'"><div class="psm-rt" dir="auto">'+esc(x.title===x.code?('اختبار محذوف — '+x.code):String(x.title||'').replace(/\s*[-–—]\s*(Pre-Test|Post-Test)\s*$/i,''))+' <span style="font-size:11px;padding:1px 6px;border-radius:8px;background:'+(x.kind==='post'?'#e6f6ec':'#e8eefb')+'">'+bt(x.kind)+'</span></div><div style="font-size:13px;margin-top:4px;font-weight:700;color:'+(n?'#17693a':'var(--mut)')+'">'+pct+'</div><div class="psm-rd">'+dt(x.created_at)+'</div></div>'}).join('')+'</div>'+(rows.length>=300?'<div style="font-size:12px;color:var(--mut);margin-top:6px">أول 300 اختبار. استخدم البحث لتضييق القائمة.</div>':''):'لا توجد اختبارات مطابقة';
+  L.innerHTML=rows.length?'<div class="psm-rl">'+rows.map(x=>{const n=+x.n||0;const pct=n?(Math.round(x.avg_pct)+'% · '+n+' '+wl(n)):'لسه مفيش نتائج';return '<div class="psm-rr" data-open="'+esc(x.code)+'"><div class="psm-rt" dir="auto">'+esc(x.title===x.code?('اختبار محذوف — '+x.code):String(x.title||'').replace(/\s*[-–—]?\s*(?:Pre|Post)-Test\s*/gi,' ').replace(/\s{2,}/g,' ').replace(/\s*[-–—]\s*$/,'').trim())+' <span style="font-size:11px;padding:1px 6px;border-radius:8px;background:'+(x.kind==='post'?'#e6f6ec':'#e8eefb')+'">'+bt(x.kind)+'</span></div><div style="font-size:13px;margin-top:4px;font-weight:700;color:'+(n?'#17693a':'var(--mut)')+'">'+pct+'</div><div class="psm-rd">'+dt(x.created_at)+'</div></div>'}).join('')+'</div>'+(rows.length>=300?'<div style="font-size:12px;color:var(--mut);margin-top:6px">أول 300 اختبار. استخدم البحث لتضييق القائمة.</div>':''):'لا توجد اختبارات مطابقة';
   L.querySelectorAll('[data-open]').forEach(tr=>tr.onclick=()=>{const x=rows.find(y=>y.code===tr.dataset.open);rs.code=x.code;rs.title=x.title;rs.pg=0;rs.fac='';rs.kind='';rs.nm='';rs.f2='';rs.t2='';resUI(st)});
   return;
  }
@@ -3318,7 +3318,7 @@ async function peBoard(){
  if(!list.length)return;
  const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
  const st=peBoard._st=peBoard._st||{fac:'all',from:'',to:'',pg:0,open:{}};
- if(!st.from){const d=new Date(now.getFullYear(),now.getMonth()-5,1);st.from=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+ const _cm=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(!st.from)st.from=_cm;if(!st.to)st.to=_cm;
  if(!st.to)st.to=cur;
  if(st.open[cur]===undefined)st.open[cur]=true;
  const host=document.createElement('div'); host.id='pk_pe_files';
