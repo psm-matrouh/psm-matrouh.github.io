@@ -2285,6 +2285,12 @@ window.PSM_SECT=new Promise(function(res){
     });
     card.appendChild(grid);wrap.appendChild(card);
    });
+   [].slice.call(wrap.querySelectorAll('td,th')).forEach(function(c){
+    var d=document.createElement('div');
+    [].forEach.call(c.attributes,function(at){d.setAttribute(at.name,at.value)});
+    while(c.firstChild)d.appendChild(c.firstChild);
+    c.parentNode.replaceChild(d,c);
+   });
    var p=t.parentElement;
    if(p&&p.children.length===1&&p.tagName==='DIV'){
     p.style.overflowX='visible';p.style.padding='0';p.style.background='transparent';p.style.border='none';p.style.boxShadow='none';
