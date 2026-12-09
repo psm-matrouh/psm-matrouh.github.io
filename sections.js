@@ -4139,6 +4139,10 @@ try{
    Array.prototype.forEach.call(bar.children,function(b){b.classList.toggle('on',b.dataset.gx===k)});
    Array.prototype.forEach.call(host.children,function(c){c.style.display=(c.dataset.gx===k?'':'none')});
    lib.style.display=(k==='lib'?'':'none');
+   /* إصلاح الوميض: لوحة التابات الـnative كانت تفضل ظاهرة جوه المكتبة لحد ما مؤقت التأخير يخفيها.
+      بنخفيها/بنظهرها في نفس لحظة التبديل قبل أي رسم. */
+   var pn=document.getElementById('gx_panel');
+   if(pn)pn.style.display=(k==='lib'?'none':'');
   }
   function ensure(k,label){
    if(!KEEP[k]){KEEP[k]=build(k,label);KEEP[k].dataset.gx=k;KEEP[k].style.display='none';host.appendChild(KEEP[k])}
@@ -4629,6 +4633,7 @@ try{
  }
  /* ---------- الوحدات ---------- */
  function renderUnits(p,ch){
+  busy(p);
   var t=tok();
   jget('gahar-units.json').then(function(all){
    all=all||[];
