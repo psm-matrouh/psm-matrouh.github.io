@@ -4397,7 +4397,7 @@ try{
  for(i=0;i<MODS.length;i++){if(MODS[i][0]==='gahar'){MODS[i][2]='جهار في جيبك'}}
  for(i=NAV.length-1;i>=0;i--){if(NAV[i][0]==='ip')NAV.splice(i,1)}
  for(i=MODS.length-1;i>=0;i--){if(MODS[i][0]==='ip')MODS.splice(i,1)}
- function frame(label,hash,back){
+ function frame(label,hash,back,credit){
   var m=document.getElementById('main');if(!m)return;
   var head='';try{head=title(label)}catch(e){head='<div class="h1" style="margin:10px 0;font-weight:700">'+label+'</div>'}
   m.innerHTML=head
@@ -4407,11 +4407,12 @@ try{
    +'<a class="btn sm ghost" target="_blank" rel="noopener noreferrer" style="text-decoration:none" href="'+EXT+'#'+hash+'">فتح في تاب جديد ↗</a>'
    +'</div><div style="font-size:13px;color:var(--mut,#6b7a99)">يحتاج حوالي ٧ ثوانٍ للتحميل</div></div>'
    +'<iframe src="'+EXT+'#'+hash+'" sandbox="'+SB+'" referrerpolicy="no-referrer" title="'+label+'" '
-   +'style="width:100%;height:calc(100vh - 235px);min-height:420px;border:1px solid #e3ebf8;border-radius:var(--r,18px);background:#fff"></iframe>';
+   +'style="width:100%;height:calc(100vh - '+(credit?'300':'235')+'px);min-height:420px;border:1px solid #e3ebf8;border-radius:var(--r,18px);background:#fff"></iframe>'
+   +(credit?'<div style="margin:18px 0 4px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد و تقديم</div><div style="font-weight:700">أ/ دينا عبدالخالق محمد</div><div style="color:#6b7280">صدقة جارية عن والدي ووالدتي رحمهما الله</div></div>':'');
   var b=document.getElementById('gx_back2');
   if(b)b.onclick=function(){PAGES.capa()};
  }
- PAGES.ip=function(){frame('المشاريع','/ip',true)};
+ PAGES.ip=function(){frame('المشاريع','/ip',true,true)};
  PAGES.frm=function(){frame('مكتبة النماذج','/frm',false)};
  var origC=PAGES.capa;
  PAGES.capa=async function(){
