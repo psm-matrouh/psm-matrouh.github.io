@@ -3882,7 +3882,7 @@ PAGES.aud=async function(){
    var c=document.createElement('div');c.className='card';c.id='svy_trn_card';c.style.margin='0 0 12px';
    var line=items.length?('عدد الاستبيانات: '+items.length+' · آخر دورة: '+esc(items[0].title)):'لا يوجد استبيان بعد';
    c.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
-    '<b style="color:#0f3270;font-size:15px">📝 استبيان الدورة التدريبية</b>'+
+    '<b style="color:#0f3270;font-size:15px">📝 الاستبيانات</b>'+
     '<span style="color:#6b7a99;font-size:12px">رابط واحد لكل دورة · بدون اسم · يُفتح بعد آخر يوم ويُغلق في اليوم التالي</span>'+
     '<span style="margin-inline-start:auto;display:flex;gap:6px">'+
      '<button class="btn sm" id="svy_trn_go">فتح الاستبيانات</button>'+
@@ -3895,7 +3895,7 @@ PAGES.aud=async function(){
   busy=false;
  }
  setInterval(card,2500);
- try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='svy'))GM.push(['svy','📝','استبيانات التدريب'])}catch(e){}
+ /* الاستبيانات بقت بند فرعي جوه «التدريب» — مفيش بند مستقل في القايمة الرئيسية. مسار #svy باقٍ شغال للروابط المباشرة. */
 })();
 
 /* ===== جهار في جيبك — دليل معايير جهار 2025 (سياسات وفيديوهات) داخل البرنامج ===== */
