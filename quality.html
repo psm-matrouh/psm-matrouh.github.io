@@ -19,7 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="gahar_map.js?v=20261209v"></script>
-<script src="dmy.js?v=20261209ah"></script>
+<script src="dmy.js?v=20261209ao"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -324,7 +324,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.s
 try{['sb-xqmkrqonnjvspljbupbs-auth-token'].forEach(k=>localStorage.removeItem(k));localStorage.removeItem('psmSessStart')}catch(_){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسئول سلامة المرضى'};
+const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسؤول سلامة المرضى'};
 const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى'],['games','🎮','الألعاب'],['tests','📝','الاختبارات'],['sys','🩺','حالة النظام'],['kfu','📊','متابعة الأقسام']];
 const ALWAYS=['home','me'];
 const ROLE_ORDER=Object.keys(ROLES);
@@ -678,7 +678,7 @@ function loadPdfLibs(){
 function reportModal(){
  const sup=isSuper();
  const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
- const m=new Date().toISOString().slice(0,7);
+ const m=PSM_DMY.curMonth();
  openModal('<h3>📄 التقرير الشهري PDF</h3>'+
   '<div class="f"><label>الشهر</label>'+PSM_DMY.month({id:'rp_m',value:m})+'</div>'+
   (sup?'<div class="f"><label>المنشأة</label><select id="rp_f"><option value="ALL">كل المستشفيات</option>'+fl.map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>'
@@ -740,7 +740,7 @@ async function buildReport(fid,m){
   st.textContent='جارٍ تجهيز الصفحات…';
   const logoD=await _pdfImg('logo.jpg');
   const facLogoD=f&&f.logo_url?await _pdfImg(f.logo_url):null;
-  const today=new Date().toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
+  const today=PSM_DMY.disp(PSM_DMY.todayISO());
   const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
   const band=t=>'<div style="background:linear-gradient(135deg,#0f3270,#1b4fa3);color:#fff;padding:16px 26px;display:flex;align-items:center;gap:13px;border-bottom:4px solid '+GOLD+'">'+
    (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover">':'')+
@@ -924,7 +924,7 @@ function crPages(D,logoD,logoS){
   '<div style="font-size:16px;margin-top:6px">عن شهر '+mT+'</div>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px">'+
    chips.map(c=>'<span style="background:rgba(255,255,255,.12);border:1px solid '+GOLD2+';border-radius:999px;padding:6px 15px;font-size:12.5px">'+c[0]+': <b>'+c[1]+'</b></span>').join('')+'</div>'+
-  '<div style="margin-top:auto;font-size:12px;color:#cfe0ff">صدر بتاريخ '+new Date().toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'})+' — إعداد إدارة سلامة المرضى بمحافظة مطروح</div></div></div>');
+  '<div style="margin-top:auto;font-size:12px;color:#cfe0ff">صدر بتاريخ '+PSM_DMY.disp(PSM_DMY.todayISO())+' — إعداد إدارة سلامة المرضى بمحافظة مطروح</div></div></div>');
  /* 2 comparison */
  const TD2='padding:5px 7px;border-bottom:1px solid #edf2fb;font-size:12px;text-align:right';
  const TH2=TH.replace('padding:7px 8px','padding:6px 5px');
@@ -1290,7 +1290,8 @@ async games(){
    {icon:'🔍',name:'اكتشف الخطأ',desc:'ثماني غرف بمستشفيات مطروح، وفي كل غرفة مخالفات مخفية لمعايير GAHAR. اضغط على الخطأ في الصورة خلال 90 ثانية، ثم اعرف سببه والمعيار المرتبط به. تُسجَّل نتيجة كل لاعب مرة واحدة في قاعدة بيانات الموقع.',open:'gmOpen()',k:'spot'},
    {icon:'🪜',name:'سلم النجاة',desc:'سؤال بعد سؤال من معايير GAHAR، ١٥ مستوى من السهل إلى الصعب، ومحطتا أمان عند السؤال ٥ و١٠. غلطة أو وقت يخلص توقف الجولة، وعندك ٣ وسائل مساعدة. تُسجَّل نتيجة كل لاعب في قاعدة بيانات الموقع.',open:'svOpen()',k:'survival'},
    {icon:'🎯',name:'تحدي سلامة المرضى',desc:'مسابقة مباشرة: انت تفتح شاشة المضيف ويظهرلك كود الغرفة، واللاعبون يدخلون من الموبايل بالكود ويجاوبوا قبل ما الوقت يخلص. الترتيب بيتحدّث بعد كل سؤال.',open:'qzOpen()',k:'quiz'}];
-  $('#main').innerHTML='<div id="gm_wrap">'+title('الألعاب')+fsel+
+  const gmNote='<div class="card" style="padding:12px 14px;margin-bottom:12px;font-size:13.5px;line-height:1.9;color:#16294d">كل نتيجة بتتسجّل في النظام كمان (مش في Google Form بس)، وتقدر تشوفها من «الألعاب ← نتائج الألعاب».</div>';
+  $('#main').innerHTML='<div id="gm_wrap">'+title('الألعاب')+gmNote+fsel+
   '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">'+
   GAMES.map(g=>'<div class="card" style="text-align:center;padding:24px 14px">'+
   '<div style="font-size:50px">'+g.icon+'</div>'+
@@ -1367,7 +1368,7 @@ async games(){
 PAGES.kfu=async function(){
  if(!modAllowed('kfu')){go('home');return}
  await loadFacs();
- const st=PAGES._kfu=PAGES._kfu||{month:new Date().toISOString().slice(0,7)};
+ const st=PAGES._kfu=PAGES._kfu||{month:PSM_DMY.curMonth()};
  const m=st.month;
  const [y,mm]=m.split('-').map(Number);
  const off=mo=>((mo>=4&&mo<=10)?'+03:00':'+02:00'); /* Cairo */
@@ -1474,7 +1475,7 @@ async function satCommit(){
   const fid=sup?$('#sat_fac').value:me.facility_id;
   if(!fid)throw new Error('لا توجد منشأة مرتبطة');
   if(!window.__sat)throw new Error('اختر الملف أولًا');
-  const m=new Date().toISOString().slice(0,7);
+  const m=PSM_DMY.curMonth();
   const file=window.__sat.file,parsed=window.__sat.parsed;
   const _mi=+String(m).slice(5,7);const _lbl=(AM12[_mi-1]||m)+' '+String(m).slice(0,4);
   const _dq=await sb.from('qfiles').select('id').eq('category','sat_files').eq('facility_id',fid).eq('details->>month',m).limit(1);
@@ -1524,7 +1525,7 @@ async function satListRender(){
  const rows=r.data||[];
  const S=(window.__satSt=window.__satSt||{fac:'all',from:'',to:'',pg:0});
  const mOf=f=>((f.details||{}).month)||String(f.created_at||'').slice(0,7);
- const cur=new Date().toISOString().slice(0,7);
+ const cur=PSM_DMY.curMonth();
  const allMonths=[...new Set(rows.map(mOf).filter(Boolean).concat([cur]))].sort().reverse();
  const months=allMonths.filter(m=>(!S.from||m>=S.from)&&(!S.to||m<=S.to));
  const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
@@ -1636,7 +1637,7 @@ async function trnProofUp(fid,recId,file,msg,kind){
  if(!s)throw new Error('انتهت الجلسة — سجل الدخول من جديد');
  const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(file)});
  const mime=file.type||'application/octet-stream';
- const m=(msg||new Date().toISOString().slice(0,7));
+ const m=(msg||PSM_DMY.curMonth());
  const send=async t=>(await fetch(TRN_DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:t,facility_id:fid,section:'التدريب',name:m+'_'+file.name,mime:mime,data:b64})})).json();
  let j=await send(s.access_token);
  if(j&&j.ok===false&&j.e==='auth'){const rr=await sb.auth.refreshSession();if(rr.data.session)s=rr.data.session;j=await send(s.access_token)}
@@ -1665,7 +1666,7 @@ function trnLegend(items){
 }
 async function trnPage(){
  if(typeof facs==='undefined'||!facs.length)await loadFacs();
- const st=PAGES._trn=PAGES._trn||{tab:'session',month:new Date().toISOString().slice(0,7),fac:trnSup()?'all':me.facility_id};
+ const st=PAGES._trn=PAGES._trn||{tab:'session',month:PSM_DMY.curMonth(),fac:trnSup()?'all':me.facility_id};
  const m=st.month;
  const r=await sb.from('trainings').select('*').order('created_at',{ascending:false}).limit(500);
  const fq=await sb.from('qfiles').select('*').eq('category','trn_files').order('created_at',{ascending:false}).limit(300);
@@ -2231,7 +2232,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261209an';
+  sc.src='sections.js?v=20261209ao';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
