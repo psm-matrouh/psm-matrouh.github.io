@@ -331,6 +331,7 @@ function modAllowed(k){
   if(!me)return false;
   if(ALWAYS.includes(k))return true;
   if(k==='perm')return isMaster();
+  if(k==='svy')return isMaster()||modListOf(me).includes('trn');
   return modListOf(me).includes(k);
 }
 function roleChoices(){
@@ -2213,7 +2214,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261209y';
+  sc.src='sections.js?v=20261209z';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
