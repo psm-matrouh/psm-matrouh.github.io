@@ -117,7 +117,7 @@ body.embed .top h2{font-size:19px}
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="minutes_docx.js?v=20261207b"></script>
+<script src="minutes_docx.js?v=20261209b"></script>
 <script>
 /* ============ تسجيل محاضر الاجتماع — GAHAR quality system ============ */
 const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
@@ -226,7 +226,7 @@ function shell(){
   <aside class="side">
     <div class="brand"><img src="${esc(fac&&fac.logo_url||'logo.jpg')}" alt=""><b>إدارة سلامة المرضى<span>${esc(fac?fac.name_ar:'')}</span></b></div>
     <nav id="nav"></nav>
-    <div class="who"><b>${esc(me.full_name||'')}</b><br>${esc(me.role==='patient_safety_officer'?'مسئول سلامة المرضى':me.role==='super_admin'?'مدير عام':me.role==='master_admin'?'مدير النظام':'')}${fac?' — '+esc(fac.name_ar):''}</div>
+    <div class="who"><b>${esc(me.full_name||'')}</b><br>${esc(me.role==='patient_safety_officer'?'مسؤول سلامة المرضى':me.role==='super_admin'?'مدير عام':me.role==='master_admin'?'مدير النظام':'')}${fac?' — '+esc(fac.name_ar):''}</div>
   </aside>
   <main class="main" id="main"></main></div>`;
   loadSiteNav();
@@ -406,17 +406,17 @@ function renderEntry(){
 
   <div class="card"><h3><span class="num">٣</span> متابعة توصيات الاجتماع السابق</h3>
     <div class="sub">${folSub} <span class="tag lock">تظهر في المحضر كما هي</span></div>
-    <table><tr><th class="c" style="width:40px">م</th><th>الموضوع</th><th style="width:200px">المسئول عن التنفيذ</th><th class="c" style="width:150px">تم / لم يتم</th><th style="width:240px">المعوقات</th></tr>${folRows||'<tr><td colspan="5" style="text-align:center;color:#7b8aa6">لا يوجد</td></tr>'}</table>
+    <table><tr><th class="c" style="width:40px">م</th><th>الموضوع</th><th style="width:200px">المسؤول عن التنفيذ</th><th class="c" style="width:150px">تم / لم يتم</th><th style="width:240px">المعوقات</th></tr>${folRows||'<tr><td colspan="5" style="text-align:center;color:#7b8aa6">لا يوجد</td></tr>'}</table>
     <div class="addrow" id="addfol">＋ إضافة بند متابعة</div></div>
 
   <div class="card"><h3><span class="num">٤</span> جدول الأعمال (أجندة الاجتماع)</h3>
     <div class="sub">بنود الاجتماع بالترتيب الذي ستُطبع به.</div>
-    <table><tr><th class="c" style="width:44px">م</th><th>الموضوع</th><th style="width:120px">الوقت</th><th style="width:220px">المسئول عن التنفيذ</th><th class="c" style="width:64px"></th></tr>${agRows}</table>
+    <table><tr><th class="c" style="width:44px">م</th><th>الموضوع</th><th style="width:120px">الوقت</th><th style="width:220px">المسؤول عن التنفيذ</th><th class="c" style="width:64px"></th></tr>${agRows}</table>
     <div class="addrow" id="addag">＋ إضافة بند</div></div>
 
   <div class="card"><h3><span class="num">٥</span> توصيات الاجتماع الحالي</h3>
     <div class="sub">هذه التوصيات هي التي ستظهر تلقائياً في محضر الاجتماع القادم.</div>
-    <table><tr><th class="c" style="width:44px">م</th><th>الموضوع</th><th>الإجراء</th><th style="width:180px">المسئول عن التنفيذ</th><th style="width:130px">المدة الزمنية للتنفيذ</th><th class="c" style="width:64px"></th></tr>${recRows}</table>
+    <table><tr><th class="c" style="width:44px">م</th><th>الموضوع</th><th>الإجراء</th><th style="width:180px">المسؤول عن التنفيذ</th><th style="width:130px">المدة الزمنية للتنفيذ</th><th class="c" style="width:64px"></th></tr>${recRows}</table>
     <div class="addrow" id="addrec">＋ إضافة توصية</div></div>
 
   <div class="card"><h3><span class="num">٦</span> الاجتماع القادم</h3>
@@ -429,7 +429,7 @@ function renderEntry(){
     </div>
     <div class="grid" style="margin-top:12px">
       <div class="f"><label>الوقت</label><input class="mini2" id="f_ntime" value="${esc(d.next_meeting_time||'')}" placeholder="10:00 ص"></div>
-      <div class="f" style="grid-column:span 3;align-self:end"><div class="inp locked" style="justify-content:center">🔒 نص ثابت في المحضر: يتم انعقاد هذه اللجنه شهريا بحضور 75% من الأعضاء و لما لها من مهام و مسئوليات</div></div>
+      <div class="f" style="grid-column:span 3;align-self:end"><div class="inp locked" style="justify-content:center">🔒 نص ثابت في المحضر: يتم انعقاد هذه اللجنه شهريا بحضور 75% من الأعضاء و لما لها من مهام و مسؤوليات</div></div>
     </div></div>
 
   <div class="card"><h3><span class="num">٧</span> اعتماد المحضر</h3>
@@ -632,7 +632,7 @@ function manageMembers(){
     <table><tr><th>الإسم</th><th>الوظيفة</th><th class="c" style="width:130px"></th></tr>${rows||'<tr><td colspan="3" style="text-align:center;color:#7b8aa6">القائمة فارغة</td></tr>'}</table>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
       <div class="f"><label>الإسم</label><input class="mini2" id="nm_name" placeholder="د. ..."></div>
-      <div class="f"><label>الوظيفة</label><input class="mini2" id="nm_job" placeholder="مسئول ..."></div>
+      <div class="f"><label>الوظيفة</label><input class="mini2" id="nm_job" placeholder="مسؤول ..."></div>
     </div>
     <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
       <button class="btn ghost" id="nm_close">إغلاق</button>
@@ -782,20 +782,20 @@ td,th{border:1px solid #000;padding:2px 4px;font-size:10pt;vertical-align:middle
 </table>
 <table class="keep" style="margin-bottom:8px">
  <tr><td class="hdr red" colspan="5">متابعة توصيات الإجتماع السابق</td></tr>
- <tr><td class="sub w40">م</td><td class="sub">الموضوع</td><td class="sub" style="width:20%">المسئول عن التنفيذ</td><td class="sub" style="width:13%">تم / لم يتم</td><td class="sub" style="width:24%">المعوقات</td></tr>
+ <tr><td class="sub w40">م</td><td class="sub">الموضوع</td><td class="sub" style="width:20%">المسؤول عن التنفيذ</td><td class="sub" style="width:13%">تم / لم يتم</td><td class="sub" style="width:24%">المعوقات</td></tr>
  ${folRows}
 </table>
 <table class="keep" style="margin-bottom:8px">
  <tr><td class="hdr" colspan="4">جدول الأعمال (أجندة الاجتماع)</td></tr>
- <tr><td class="sub w40"></td><td class="sub">الموضوع</td><td class="sub" style="width:15%">الوقت</td><td class="sub" style="width:22%">المسئول عن التنفيذ</td></tr>
+ <tr><td class="sub w40"></td><td class="sub">الموضوع</td><td class="sub" style="width:15%">الوقت</td><td class="sub" style="width:22%">المسؤول عن التنفيذ</td></tr>
  ${agRows}
 </table>
 <table class="keep" style="margin-bottom:8px">
  <tr><td class="hdr" colspan="5">توصيات الاجتماع الحالي</td></tr>
- <tr><td class="sub w40">م</td><td class="sub">الموضوع</td><td class="sub">الإجراء</td><td class="sub" style="width:18%">المسئول عن التنفيذ</td><td class="sub" style="width:15%">المدة الزمنية للتنفيذ</td></tr>
+ <tr><td class="sub w40">م</td><td class="sub">الموضوع</td><td class="sub">الإجراء</td><td class="sub" style="width:18%">المسؤول عن التنفيذ</td><td class="sub" style="width:15%">المدة الزمنية للتنفيذ</td></tr>
  ${recRows}
 </table>
-<div class="static">يتم انعقاد هذه اللجنه شهريا بحضور 75% من الأعضاء و لما لها من مهام و مسئوليات</div>
+<div class="static">يتم انعقاد هذه اللجنه شهريا بحضور 75% من الأعضاء و لما لها من مهام و مسؤوليات</div>
 <table class="keep">
  <tr><td class="hdr" colspan="5">الإجتماع القادم</td></tr>
  <tr><td class="sub">رقم</td><td class="sub">المكان</td><td class="sub">اليوم</td><td class="sub">التاريخ</td><td class="sub">الوقت</td></tr>
