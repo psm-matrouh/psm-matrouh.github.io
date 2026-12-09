@@ -1598,7 +1598,7 @@ PAGES.sys=async function(){
  const M=document.getElementById('main');
  if(!isSuper()){M.innerHTML=title('🩺 حالة النظام','')+'<div class="card">هذا القسم متاح للماستر أدمن والسوبر أدمن فقط.</div>';return}
  M.innerHTML=title('🩺 حالة النظام','<button class="btn sm ghost" id="sy_re">تحديث</button>')+'<div class="card" id="sy_b"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="psm-spin"></span><b>بنجهّز فحص النظام…</b></div><div class="psm-prog"><i id="sy_p"></i></div><div id="sy_t" style="font-size:12.5px;color:#6b7a99;margin-top:8px">قاعدة البيانات (Supabase)…</div></div>';
- document.getElementById('sy_re').onclick=()=>PAGES.sys();
+ var _syRe=document.getElementById('sy_re');if(_syRe)_syRe.onclick=()=>PAGES.sys();
  const pset=(p,t)=>{const e=document.getElementById('sy_p');if(e)e.style.width=p+'%';const q=document.getElementById('sy_t');if(q)q.textContent=t};
  const ago=t=>{if(!t)return null;const h=(Date.now()-new Date(t).getTime())/36e5;return h<1?Math.max(1,Math.round(h*60))+' دقيقة':h<48?Math.round(h)+' ساعة':Math.round(h/24)+' يوم'},hrs=t=>t?(Date.now()-new Date(t).getTime())/36e5:1e9;
  const row=(ok,name,val,note)=>'<tr><td style="width:34px;font-size:20px">'+(ok===true?'🟢':ok===false?'🔴':'🟡')+'</td><td style="font-weight:700">'+name+'</td><td>'+val+'</td><td style="color:#6b7a99;font-size:12.5px">'+(note||'')+'</td></tr>';
@@ -1626,7 +1626,8 @@ PAGES.sys=async function(){
   else out.push(row(null,'فحص التشغيل الدوري','لا توجد نتائج بعد',''));
  }catch(e){out.push(row(null,'فحص التشغيل الدوري','تعذر قراءة النتيجة',''))}
  pset(100,'تم');
- document.getElementById('sy_b').innerHTML='<table class="t"><tbody>'+out.join('')+'</tbody></table><div style="font-size:12px;color:#6b7a99;margin-top:10px">الخطة المجانية لا تضمن عدم التوقف. أحمر = يحتاج تدخل. أصفر = غير معروف.</div>';
+ var _syB=document.getElementById('sy_b');if(!_syB||!_syB.isConnected)return;
+ _syB.innerHTML='<table class="t"><tbody>'+out.join('')+'</tbody></table><div style="font-size:12px;color:#6b7a99;margin-top:10px">الخطة المجانية لا تضمن عدم التوقف. أحمر = يحتاج تدخل. أصفر = غير معروف.</div>';
 };
 PAGES.tests=async function(){
  const M=$('#main');
@@ -3746,10 +3747,10 @@ PAGES.aud=async function(){
    h+='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px">'+
     '<div class="card" style="margin:0;text-align:center;padding:10px"><b style="font-size:20px;color:#0f3270">'+(d.n||0)+'</b><div style="font-size:11px;color:#5a6b85">عدد التقييمات</div></div>'+
     '<div class="card" style="margin:0;text-align:center;padding:10px"><b style="font-size:20px;color:#1c7a44">'+r1(d.overall)+'</b><div style="font-size:11px;color:#5a6b85">التقييم العام (من 5)</div></div></div>';
-   h+='<div class="card" style="margin:0 0 12px;overflow:auto"><table class="t"><thead><tr><th>اليوم</th><th>التقييمات</th><th>المحتوى</th><th>المحاضر</th><th>التفاعل</th><th>الانتظام</th><th>تقييم اليوم</th></tr></thead><tbody>';
+   h+='<div class="card" style="margin:0 0 12px;overflow:auto"><table class="t svy_t"><thead><tr><th>اليوم</th><th>التقييمات</th><th>المحتوى</th><th>المحاضر</th><th>التفاعل</th><th>الانتظام</th><th>تقييم اليوم</th></tr></thead><tbody>';
    (d.days||[]).forEach(function(x){
     var m=meta.find(function(y){return +y.n===+x.n})||{};
-    h+='<tr><td>'+esc(fmtD(m.date)||('اليوم '+x.n))+'</td><td>'+x.count+'</td><td>'+r1(num(x.content))+'</td><td>'+r1(num(x.lect))+'</td><td>'+r1(num(x.inter))+'</td><td>'+r1(num(x.order))+'</td><td><b>'+r1(num(x.avg))+'</b></td></tr>';
+    h+='<tr><td data-l="اليوم">'+esc(m.date?fmtD(m.date):('اليوم '+x.n))+'</td><td data-l="التقييمات">'+x.count+'</td><td data-l="المحتوى">'+r1(num(x.content))+'</td><td data-l="المحاضر">'+r1(num(x.lect))+'</td><td data-l="التفاعل">'+r1(num(x.inter))+'</td><td data-l="الانتظام">'+r1(num(x.order))+'</td><td data-l="تقييم اليوم"><b>'+r1(num(x.avg))+'</b></td></tr>';
    });
    h+='</tbody></table></div>';
    return h;
@@ -3758,18 +3759,18 @@ PAGES.aud=async function(){
   h+='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px">'+
    '<div class="card" style="margin:0;text-align:center;padding:10px"><b style="font-size:20px;color:#0f3270">'+a.n+'</b><div style="font-size:11px;color:#5a6b85">'+(cur?'ردود هذه المنشأة':'عدد الردود')+'</div></div>'+
    '<div class="card" style="margin:0;text-align:center;padding:10px"><b style="font-size:20px;color:#1c7a44">'+r1(a.overall)+'</b><div style="font-size:11px;color:#5a6b85">التقييم العام (من 5)</div></div></div>';
-  h+='<div class="card" style="margin:0 0 12px;overflow:auto"><table class="t"><thead><tr><th>اليوم</th><th>التقييمات</th><th>المحتوى</th><th>المحاضر</th><th>التفاعل</th><th>الانتظام</th><th>تقييم اليوم</th></tr></thead><tbody>';
+  h+='<div class="card" style="margin:0 0 12px;overflow:auto"><table class="t svy_t"><thead><tr><th>اليوم</th><th>التقييمات</th><th>المحتوى</th><th>المحاضر</th><th>التفاعل</th><th>الانتظام</th><th>تقييم اليوم</th></tr></thead><tbody>';
   a.days.forEach(function(x){
    var m=meta.find(function(y){return +y.n===+x.n})||{};
-   h+='<tr><td>'+esc(fmtD(m.date)||('اليوم '+x.n))+'</td><td>'+x.c+'</td><td>'+r1(x.content/x.c)+'</td><td>'+r1(x.lect/x.c)+'</td><td>'+r1(x.inter/x.c)+'</td><td>'+r1(x.order/x.c)+'</td><td><b>'+r1(x.avg/x.c)+'</b></td></tr>';
+   h+='<tr><td data-l="اليوم">'+esc(m.date?fmtD(m.date):('اليوم '+x.n))+'</td><td data-l="التقييمات">'+x.c+'</td><td data-l="المحتوى">'+r1(x.content/x.c)+'</td><td data-l="المحاضر">'+r1(x.lect/x.c)+'</td><td data-l="التفاعل">'+r1(x.inter/x.c)+'</td><td data-l="الانتظام">'+r1(x.order/x.c)+'</td><td data-l="تقييم اليوم"><b>'+r1(x.avg/x.c)+'</b></td></tr>';
   });
   h+='</tbody></table></div>';
   var ap=a.apply||{};
   h+='<div class="card" style="margin:0 0 12px"><b style="font-size:13px;color:#0f3270">مدى الاستفادة والتطبيق في العمل</b><div style="font-size:13px;margin-top:6px">نعم: '+(ap['نعم']||0)+' · جزئيًا: '+(ap['جزئيًا']||0)+' · لا: '+(ap['لا']||0)+'</div></div>';
-  h+='<div class="card" style="margin:0 0 12px;overflow:auto"><b style="font-size:13px;color:#0f3270">الردود</b><table class="t" style="margin-top:8px"><thead><tr><th>الاسم</th><th>المنشأة</th><th>تاريخ الإرسال</th><th>التقييم العام</th><th>متوسط الأيام</th></tr></thead><tbody>';
+  h+='<div class="card" style="margin:0 0 12px;overflow:auto"><b style="font-size:13px;color:#0f3270">الردود</b><table class="t svy_t" style="margin-top:8px"><thead><tr><th>الاسم</th><th>المنشأة</th><th>تاريخ الإرسال</th><th>التقييم العام</th><th>متوسط الأيام</th></tr></thead><tbody>';
   rr.slice().sort(function(x,y){return svFacOf(x).localeCompare(svFacOf(y),'ar')||String(x.name||'').localeCompare(String(y.name||''),'ar')}).forEach(function(r){
    var ov=(r.answers&&r.answers.overall)?r1(num(r.answers.overall)):'—';
-   h+='<tr><td>'+esc(r.name||'—')+'</td><td>'+esc(svFacOf(r)||'—')+'</td><td>'+esc(svDate(r.on))+'</td><td>'+ov+'</td><td>'+r1(svDayAvg(r))+'</td></tr>';
+   h+='<tr><td data-l="الاسم">'+esc(r.name||'—')+'</td><td data-l="المنشأة">'+esc(svFacOf(r)||'—')+'</td><td data-l="تاريخ الإرسال">'+esc(svDate(r.on))+'</td><td data-l="التقييم العام">'+ov+'</td><td data-l="متوسط الأيام">'+r1(svDayAvg(r))+'</td></tr>';
   });
   h+='</tbody></table></div>';
   h+='<div class="card" style="margin:0 0 12px"><b style="font-size:13px;color:#0f3270">أهم أوجه الاستفادة</b>'+(a.benefit.length?a.benefit.map(function(x){return '<div style="font-size:12px;background:#f7faff;border-radius:9px;padding:7px 9px;margin-top:6px">'+esc(x)+'</div>'}).join(''):'<div style="font-size:12px;color:#889;margin-top:6px">لا توجد</div>')+'</div>';
