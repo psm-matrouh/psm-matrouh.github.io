@@ -115,7 +115,8 @@
     if (v && !seen[v]) { var p = v.split('-'); add(parseInt(p[0], 10), parseInt(p[1], 10) - 1); }
     opts.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var at = (o.id ? ' id="' + o.id + '"' : '') + (o.cls ? ' class="' + o.cls + '"' : '') + (o.style ? ' style="' + o.style + '"' : '');
-    return '<select' + at + ' data-psm-month="1">' + opts.map(function (x) {
+    var blank = v ? '' : '<option value="" selected>كل الشهور</option>';
+    return '<select' + at + ' data-psm-month="1">' + blank + opts.map(function (x) {
       return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>';
     }).join('') + '</select>';
   }
