@@ -167,8 +167,8 @@ if(ok||++n>900){clearInterval(iv);if(ok){
   }
   function fix(){
    var p=document.getElementById("gx_panel"); if(!p) return;
-   try{if(!p.getAttribute("data-pad")){p.setAttribute("data-pad","1");p.style.paddingBottom="104px"}}catch(e){}
-   p.style.paddingBottom="96px";
+   try{if(!p.getAttribute("data-pad")){p.setAttribute("data-pad","1");p.style.paddingBottom="170px"}}catch(e){}
+   p.style.paddingBottom="170px";
    var k=cur(); if(!k||!LAB[k]) return;
    var e=p.querySelector(".gx_credit");
    if(e&&e.getAttribute("data-k")===k&&e===p.lastElementChild) return;
@@ -202,7 +202,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
   }
   function videosFix(){
    var p=document.getElementById("gx_panel"); if(!p) return;
-   try{if(!p.getAttribute("data-pad")){p.setAttribute("data-pad","1");p.style.paddingBottom="104px"}}catch(e){}
+   try{if(!p.getAttribute("data-pad")){p.setAttribute("data-pad","1");p.style.paddingBottom="170px"}}catch(e){}
    if(cur()!=="v") return;
    var host=p.querySelector("#gv_list"); if(!host) return;
    var head=host.previousElementSibling;
@@ -226,7 +226,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      var cov=SRC[ch]||("gahar-cover-"+ch+".jpg");
      h+='<details class="gv_ch" style="background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px;margin:0 0 12px">';
      h+='<summary style="cursor:pointer;list-style:none;display:block">';
-     h+='<img src="'+cov+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">';
+     h+='<img src="'+cov+'" alt="" loading="lazy" style="width:100%;aspect-ratio:3.5/1;height:auto;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">';
      h+='<div class="gv_head" style="margin:0 0 2px;padding:0 2px 6px;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+' <span style="color:#1b4fa3;font-size:13px;font-weight:700">· '+esc(ch)+'</span></b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو ▾</span></div>';
      h+='</summary><div class="gv_body" style="padding-top:8px;border-top:2px solid #e3ebf8">';
      byCh[ch].forEach(function(c){
@@ -366,7 +366,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     img.src=SRC[code]||("gahar-cover-"+code+".jpg");
     img.alt="";
     img.loading="lazy";
-    img.style.cssText="width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px";
+    img.style.cssText="width:100%;aspect-ratio:3.5/1;height:auto;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px";
     img.onerror=function(){this.remove()};
     card.insertBefore(img,card.firstChild);
    });
