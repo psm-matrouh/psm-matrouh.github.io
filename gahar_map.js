@@ -180,7 +180,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    g.style.alignItems="start"; g.style.alignContent="start";
    var cards=Array.prototype.slice.call(g.children);
    if(!cards.length) return;
-   function code(c){return (c.innerText||"").trim().split(/\\s+/)[0]}
+   function code(c){var d=c.getAttribute("data-code"); if(d) return d; return (c.innerText||"").trim().split(/\\s+/)[0]}
    function pos(c){var i=ORD.indexOf(code(c));return i<0?99:i}
    var sorted=cards.slice().sort(function(a,b){return pos(a)-pos(b)});
    if(cards.map(pos).join(",")!==sorted.map(pos).join(",")){sorted.forEach(function(c){g.appendChild(c)});cards=sorted}
@@ -188,12 +188,15 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     c.style.alignSelf="start"; c.style.height="auto";
     if(c.getAttribute("data-num")) return;
     c.setAttribute("data-num","1");
-    var i=ORD.indexOf(code(c));
-    if(i>=0){
-     var b=document.createElement("div");
-     b.style.cssText="float:left;background:#eef3fb;color:#0f3270;border-radius:8px;padding:1px 8px;font-size:11px;font-weight:700;margin-bottom:2px";
-     b.textContent="فصل "+(i+1);
-     c.insertBefore(b,c.firstChild);
+    var cd=code(c), i=ORD.indexOf(cd), nm=CH[cd]||"";
+    var m=(c.innerText||"").match(/(\d+)\s*فيديو/), cnt=m?m[1]:"";
+    c.setAttribute("data-code",cd);
+    if(nm){
+     c.innerHTML='<div style="font-size:14px;font-weight:700;color:#16294d;line-height:1.5">'+esc(nm)
+      +' <span style="color:#1b4fa3;font-size:13px;font-weight:700">· '+esc(cd)+'</span></div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px">'
+      +(i>=0?'<span style="background:#eef3fb;color:#0f3270;border-radius:8px;padding:1px 8px;font-size:11px;font-weight:700">فصل '+(i+1)+'</span>':'<span></span>')
+      +(cnt?'<span style="color:#6b7a99;font-size:12px">'+esc(cnt)+' فيديو</span>':'')+'</div>';
     }
    });
   }
@@ -224,7 +227,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      h+='<details class="gv_ch" style="background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px;margin:0 0 12px">';
      h+='<summary style="cursor:pointer;list-style:none;display:block">';
      h+='<img src="'+cov+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">';
-     h+='<div class="gv_head" style="margin:0 0 2px;padding:0 2px 6px;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+'</b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو ▾</span></div>';
+     h+='<div class="gv_head" style="margin:0 0 2px;padding:0 2px 6px;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+' <span style="color:#1b4fa3;font-size:13px;font-weight:700">· '+esc(ch)+'</span></b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو ▾</span></div>';
      h+='</summary><div class="gv_body" style="padding-top:8px;border-top:2px solid #e3ebf8">';
      byCh[ch].forEach(function(c){
       var o=v[c]||{};
