@@ -1128,8 +1128,8 @@ async function satBoard(){
  host.innerHTML=`<div class="card" style="margin-bottom:10px">
   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
    <div class="f" style="margin:0;min-width:170px"><label>المنشأة</label><select class="sb_fac"><option value="all" ${st.fac==='all'?'selected':''}>كل المستشفيات</option>${list.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
-   <div class="f" style="margin:0"><label>من شهر</label><input type="month" class="sb_from" value="${st.from}"></div>
-   <div class="f" style="margin:0"><label>إلى شهر</label><input type="month" class="sb_to" value="${st.to}"></div>
+   <div class="f" style="margin:0"><label>من شهر</label>${PSM_DMY.month({cls:'sb_from',value:st.from})}</div>
+   <div class="f" style="margin:0"><label>إلى شهر</label>${PSM_DMY.month({cls:'sb_to',value:st.to})}</div>
   </div>
   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:10px;border-top:1px solid #edf2fb;padding-top:10px">
    <div class="f" style="margin:0;min-width:170px"><label>المستشفى للرفع</label><select class="pk_fac">${list.map(f=>`<option value="${f.id}" ${f.id===((me&&me.facility_id)||list[0].id)?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
@@ -3326,8 +3326,8 @@ async function peBoard(){
    <b>ملفات إشراك المرضى المرفوعة</b>
    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px">
     <div class="f" style="margin:0;min-width:170px"><label>المنشأة</label><select class="pb_fac"><option value="all" ${st.fac==='all'?'selected':''}>كل المستشفيات</option>${list.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>
-    <div class="f" style="margin:0"><label>من شهر</label><input type="month" class="pb_from" value="${st.from}"></div>
-    <div class="f" style="margin:0"><label>إلى شهر</label><input type="month" class="pb_to" value="${st.to}"></div>
+    <div class="f" style="margin:0"><label>من شهر</label>${PSM_DMY.month({cls:'pb_from',value:st.from})}</div>
+    <div class="f" style="margin:0"><label>إلى شهر</label>${PSM_DMY.month({cls:'pb_to',value:st.to})}</div>
    </div>
    <div class="pb_board" style="margin-top:12px"></div>
    <div class="pb_pg" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap"></div>
