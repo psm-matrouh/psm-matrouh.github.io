@@ -21,7 +21,7 @@ window.GMAP={
      <script src="gahar_map.js?v=...">
    لأن المتصفح بيخزّن gahar_map.js، ولو رقمه ما اتغيّرش هيفضل القديم شغال
    ويحمّل نسخة قديمة من minutes_tab.js من غير ما حد ياخد باله.
-   إصدار هذا الملف الآن: 20261209g  (نفس رقم ?v= في quality.html)
+   إصدار هذا الملف الآن: 20261209h  (نفس رقم ?v= في quality.html)
    ========================================================= */
 /* --- تبويب محاضر الاجتماعات داخل صفحة تقييم أداء اللجان (ملف منفصل) --- */
 (function(){
@@ -114,15 +114,15 @@ window.GMAP={
 
 
 
-/*__GAHAR_QUIZ v35 bootstrap*/
+/*__GAHAR_QUIZ v36 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v35 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v36 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
-  var CH={"APC":"شروط الاعتماد ومتطلباته","PCC":"ثقافة محورية المريض","ACT":"الوصول واستمرارية الرعاية","ICD":"تقديم الرعاية المتكاملة","CSS":"خدمات الرعاية الحرجة والخاصة","DAS":"الخدمات التشخيصية والمساندة","SAS":"الجراحة والتخدير والتهدئة","MMS":"إدارة الأدوية وسلامتها","EFS":"سلامة المنشأة والبيئة والطوارئ","IPC":"مكافحة العدوى","OGM":"التنظيم والإدارة","CAI":"التقييم والمشاركة المجتمعية","WFM":"قوة العمل","IMT":"إدارة المعلومات والتقنية","QPI":"الجودة وتحسين الأداء","RSK":"إدارة المخاطر","REF":"وثائق مرجعية","ATH":"المستشفيات الأكاديمية والتعليمية","GSR":"جسر — أهداف السلامة العامة","IRS":"الإبلاغ عن الأحداث العارضة","SIP":"معايير السلامة والصحة المهنية"};
-  var ORD=["APC","PCC","ACT","ICD","CSS","DAS","SAS","MMS","EFS","IPC","OGM","CAI","WFM","IMT","QPI","RSK","REF","ATH","GSR","SIP"];
+  var CH={"APP":"الملاحق","S2A":"إزاي تعدّي المعيار","S2B":"مؤشرات الأداء","APC":"شروط الاعتماد ومتطلباته","PCC":"ثقافة محورية المريض","ACT":"الوصول واستمرارية الرعاية","ICD":"تقديم الرعاية المتكاملة","CSS":"خدمات الرعاية الحرجة والخاصة","DAS":"الخدمات التشخيصية والمساندة","SAS":"الجراحة والتخدير والتهدئة","MMS":"إدارة الأدوية وسلامتها","EFS":"سلامة المنشأة والبيئة والطوارئ","IPC":"مكافحة العدوى","OGM":"التنظيم والإدارة","CAI":"التقييم والمشاركة المجتمعية","WFM":"قوة العمل","IMT":"إدارة المعلومات والتقنية","QPI":"الجودة وتحسين الأداء","RSK":"إدارة المخاطر","REF":"وثائق مرجعية","ATH":"المستشفيات الأكاديمية والتعليمية","GSR":"جسر — أهداف السلامة العامة","IRS":"الإبلاغ عن الأحداث العارضة","SIP":"معايير السلامة والصحة المهنية"};
+  var ORD=["APC","PCC","ACT","ICD","CSS","DAS","SAS","MMS","EFS","IPC","OGM","CAI","WFM","IMT","QPI","RSK","REF","ATH","GSR","SIP","APP","S2A","S2B"];
   var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد: دينا عبد الخالق محمد على</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function num(c){var m=String(c).match(/(\\d+)$/);return m?+m[1]:0}
@@ -167,6 +167,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
   }
   function fix(){
    var p=document.getElementById("gx_panel"); if(!p) return;
+   try{if(!p.getAttribute("data-pad")){p.setAttribute("data-pad","1");p.style.paddingBottom="104px"}}catch(e){}
    p.style.paddingBottom="96px";
    var k=cur(); if(!k||!LAB[k]) return;
    var e=p.querySelector(".gx_credit");
@@ -198,6 +199,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
   }
   function videosFix(){
    var p=document.getElementById("gx_panel"); if(!p) return;
+   try{if(!p.getAttribute("data-pad")){p.setAttribute("data-pad","1");p.style.paddingBottom="104px"}}catch(e){}
    if(cur()!=="v") return;
    var host=p.querySelector("#gv_list"); if(!host) return;
    var head=host.previousElementSibling;
@@ -213,7 +215,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    fetch("gahar-videos.json",{cache:"force-cache"}).then(function(r){return r.json()}).then(function(v){
     v=v||{};
     var byCh={};
-    Object.keys(v).forEach(function(c){var ch=String(c).slice(0,3);(byCh[ch]=byCh[ch]||[]).push(c)});
+    Object.keys(v).forEach(function(c){var ch=(/^S2-EP/.test(c)?"S2A":/^S2-K/.test(c)?"S2B":String(c).slice(0,3));(byCh[ch]=byCh[ch]||[]).push(c)});
     Object.keys(byCh).forEach(function(ch){byCh[ch].sort(function(a,b){return num(a)-num(b)})});
     var order=ORD.filter(function(c){return byCh[c]}).concat(Object.keys(byCh).filter(function(c){return ORD.indexOf(c)<0}));
     var h="";
@@ -221,7 +223,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      var cov=SRC[ch]||("gahar-cover-"+ch+".jpg");
      h+='<details class="gv_ch" style="background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px;margin:0 0 12px">';
      h+='<summary style="cursor:pointer;list-style:none;display:block">';
-     h+='<img src="'+cov+'" alt="" loading="lazy" style="width:100%;height:96px;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">';
+     h+='<img src="'+cov+'" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">';
      h+='<div class="gv_head" style="margin:0 0 2px;padding:0 2px 6px;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+'</b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو ▾</span></div>';
      h+='</summary><div class="gv_body" style="padding-top:8px;border-top:2px solid #e3ebf8">';
      byCh[ch].forEach(function(c){
@@ -361,7 +363,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     img.src=SRC[code]||("gahar-cover-"+code+".jpg");
     img.alt="";
     img.loading="lazy";
-    img.style.cssText="width:100%;height:96px;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px";
+    img.style.cssText="width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px";
     img.onerror=function(){this.remove()};
     card.insertBefore(img,card.firstChild);
    });
