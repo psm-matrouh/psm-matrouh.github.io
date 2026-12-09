@@ -6,7 +6,7 @@ const SEV={low:'منخفضة',medium:'متوسطة',high:'عالية',critical:'
 const S_OPTS=Object.entries(ST).map(([k,v])=>[k,v]);
 const MODS={
  incidents:{r:'inc',icon:'⚠️',name:'الإبلاغ عن الأحداث العارضة (OVR)',note:'ممنوع كتابة اسم مريض أو رقم ملف أو أي بيانات تعريفية.',
-  fields:[['occurred','date','تاريخ الحدوث'],['type','select','النوع',[['fall','سقوط'],['medication','دواء'],['infection','عدوى'],['equipment','جهاز'],['near_miss','حادث وشيك'],['other','أخرى']]],['severity','select','الخطورة',Object.entries(SEV)],['description','area','وصف الحدث (بدون بيانات مريض)'],['action','area','الإجراء الفوري']]},
+  fields:[['occurred','date','تاريخ الحدوث'],['occurred_time','time','وقت الحدوث'],['type','select','النوع',[['fall','سقوط'],['medication','دواء'],['infection','عدوى'],['equipment','جهاز'],['near_miss','حادث وشيك'],['other','أخرى']]],['severity','select','الخطورة',Object.entries(SEV)],['description','area','وصف الحدث (بدون بيانات مريض)'],['action','area','الإجراء الفوري']]},
  nonconformities:{r:'nc',icon:'🧯',name:'عدم المطابقة',fields:[['source','text','المصدر'],['standard','text','كود المعيار (مثال QPI.01)'],['description','area','الوصف'],['root_cause','area','السبب الجذري']]},
  capa:{r:'capa',icon:'🔄',name:'خطط التحسين',fields:[['linked','text','مرتبطة بـ (حادث / عدم مطابقة)'],['action','area','الإجراء التصحيحي/الوقائي'],['owner','text','المسؤول'],['due','date','تاريخ الاستحقاق']]},
  kpis:{r:'kpi',icon:'📈',name:'مؤشرات KPI',fields:[['unit','text','وحدة القياس'],['target','text','المستهدف'],['period','select','الدورية',[['monthly','شهري'],['quarterly','ربع سنوي']]],['value','text','القيمة الحالية']]},
@@ -24,11 +24,12 @@ const CAN_MIN=()=>me&&(me.role==='master_admin'||me.role==='super_admin');
 function inp(f,v){const [k,t,l,o]=f;v=v??'';
  if(t==='select')return `<div class="f"><label>${l}</label><select id="q_${k}">${o.map(x=>`<option value="${esc(x[0])}" ${String(x[0])===String(v)?'selected':''}>${esc(x[1])}</option>`).join('')}</select></div>`;
  if(t==='area')return `<div class="f"><label>${l}</label><textarea id="q_${k}" rows="3" style="width:100%">${esc(v)}</textarea></div>`;
+ if(t==='date')return `<div class="f"><label>${l}</label>${PSM_DMY.cell({id:'q_'+k,value:v})}</div>`;
  return `<div class="f"><label>${l}</label><input id="q_${k}" type="${t}" value="${esc(v)}"></div>`}
 function fileIn(id){return `<input type="file" id="${id}" accept="image/*,application/pdf,.doc,.docx">`}
 function pickFile(id){const a=document.getElementById(id);return (a&&a.files[0])||undefined}
 function saveErr(e){return (e&&(e.code==='42501'||/row-level security|permission/i.test(e.message||'')))?'لا تملك صلاحية الحفظ لهذه المنشأة':'تعذر الحفظ، حاول مرة أخرى'}
-function facSel(sel){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id);return `<div class="f"><label>المنشأة</label><select id="q_fac">${list.map(f=>`<option value="${f.id}" ${f.id===sel?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`}
+function facSel(sel,blank){const list=isHQ()?facs:facs.filter(f=>f.id===me.facility_id);return `<div class="f"><label>المنشأة</label><select id="q_fac">${(blank&&isHQ()&&!sel)?'<option value="" selected>اختر المنشأة…</option>':''}${list.map(f=>`<option value="${f.id}" ${f.id===sel?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`}
 /* ---- xlsx writer (no deps) ---- */
 
   var CRC = (function () {
@@ -557,9 +558,10 @@ function mk(table,m){
   $('#main').innerHTML=title(m.icon+' '+m.name,CAN_W()?`<button class="btn gold" id="q_new">+ جديد</button>`:'')+(m.note?`<div class="err" style="margin:0 0 10px">${m.note}</div>`:'')+incHead+
   (table==='incidents'&&!st.fac?`<div class="card" style="padding:24px;text-align:center;color:#6b7a99"><div style="font-size:15px;font-weight:800;color:#0f3270;margin-bottom:6px">اختر مستشفى لعرض الحوادث</div><div style="font-size:13px">استخدم السهمين ▶ ◀ حول اسم المنشأة أو القائمة المنسدلة. الرسم أعلاه يوضح حصة كل مستشفى من الأحداث.</div></div>`:`<div class="card" style="overflow:auto"><table class="t"><thead><tr><th>العنوان</th><th>المنشأة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${error?'<tr><td colspan=4>تعذر التحميل</td></tr>':rows.length?rows.map(r=>`<tr data-id="${r.id}" style="cursor:pointer"><td>${esc(r.title)}</td><td>${esc(facName(r.facility_id))}</td><td>${ST[r.status]||esc(r.status)}</td><td>${new Date(r.created_at).toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}</td></tr>`).join(''):'<tr><td colspan=4>لا توجد سجلات</td></tr>'}</tbody></table></div>`)+(table==='incidents'&&(st.total||0)>(st.ps||50)?`<div style="display:flex;gap:10px;justify-content:center;align-items:center;margin:10px 0"><button class="btn sm ghost" id="inc_prev" ${st.pg<=0?'disabled':''}>السابق</button><span style="font-size:13px;color:#445">صفحة ${st.pg+1} من ${Math.max(1,Math.ceil((st.total||0)/(st.ps||50)))} · ${st.total} حدث</span><button class="btn sm ghost" id="inc_next" ${((st.pg+1)*(st.ps||50))>=(st.total||0)?'disabled':''}>التالي</button></div>`:'');
   const edit=r=>{const d=(r&&r.details)||{};
-   openModal(`<h3>${r?'تعديل':'جديد'} - ${m.name}</h3>`+facSel(r&&r.facility_id)+`<div class="f"><label>العنوان</label><input id="q_title" value="${esc(r&&r.title)}"></div>`+m.fields.map(f=>inp(f,d[f[0]])).join('')+`<div class="f"><label>الحالة</label><select id="q_status">${S_OPTS.map(x=>`<option value="${x[0]}" ${r&&r.status===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>`+
+   openModal(`<h3>${r?'تعديل':'جديد'} - ${m.name}</h3>`+facSel(r&&r.facility_id,table==='incidents'&&!r)+`<div class="f"><label>العنوان</label><input id="q_title" value="${esc(r&&r.title)}"></div>`+m.fields.map(f=>inp(f,d[f[0]])).join('')+`<div class="f"><label>الحالة</label><select id="q_status">${S_OPTS.map(x=>`<option value="${x[0]}" ${r&&r.status===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>`+
    `<div class="mfoot"><div class="err" id="q_err" style="margin:0;flex:1 1 130px"></div><button class="btn gold" id="q_save">حفظ</button> `+(r&&r.id?`<button class="btn sm ghost" id="q_files">الملفات</button>`:'')+`</div>`);
    $('#q_save').onclick=async()=>{const t=$('#q_title').value.trim();if(!t){$('#q_err').textContent='اكتب العنوان';return}
+    if(!$('#q_fac').value){$('#q_err').textContent='اختر المنشأة';return}
     const det={};m.fields.forEach(f=>det[f[0]]=$('#q_'+f[0]).value);
     const row={facility_id:$('#q_fac').value,title:t,status:$('#q_status').value,details:det,updated_at:new Date().toISOString()};
     const res=r?await sb.from(table).update(row).eq('id',r.id):await sb.from(table).insert(row);
@@ -1618,7 +1620,7 @@ PAGES.sys=async function(){
   out.push(row(true,'الجداول / المستخدمون',st.tables+' جدول — '+st.users+' مستخدم',''));
   const b=(st.beats||{}).backup,bm=(st.beats||{}).backup_manual;
   const last=[b&&b.at,bm&&bm.at].filter(Boolean).sort().pop();
-  out.push(row(last?hrs(last)<8*24:null,'آخر نسخة احتياطية',last?('منذ '+ago(last)):'لم تُسجل بعد في هذه الشاشة','النسخة الأسبوعية: PSM-Data-Backups (الأحدث يظهر هنا بعد تفعيل التسجيل)'));
+  out.push(row(last?hrs(last)<8*24:null,'آخر نسخة احتياطية',last?('منذ '+ago(last)):'لم تُسجل بعد في هذه الشاشة','تُحفظ النسخة الأسبوعية في مجلد PSM-Data-Backups على Drive، وسيظهر تاريخ آخر نسخة هنا بعد تفعيل تسجيلها'));
  }
  pset(70,'النسخ الاحتياطي والفحص الدوري…');
  try{
@@ -3643,7 +3645,7 @@ PAGES.aud=async function(){
    '<div class="f"><label>جهة العمل</label><input id="svy_fac" value="'+esc(fac)+'" placeholder="اسم المنشأة"></div>'+
    '<div class="f"><label>عدد أيام التدريب</label><select id="svy_n">'+
     [1,2,3,4,5,6,7].map(function(n){return '<option value="'+n+'"'+(days.length===n?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'+
-   '<div style="font-size:12px;color:#5a6b85;margin:6px 0 8px">لكل يوم: التاريخ وموضوع المحاضرة واسم المحاضر. عدد الحضور يُكتب يدويًا (لينك الحضور باقٍ في البرنامج وغير مفعّل مؤقتًا).</div>'+
+   '<div style="font-size:12px;color:#5a6b85;margin:6px 0 8px">لكل يوم: التاريخ وموضوع المحاضرة واسم المحاضر. عدد الحضور يُكتب يدويًا لكل يوم.</div>'+
    '<div id="svy_days"></div>'+
    '<div style="margin:10px 0 6px;font-size:12.5px;font-weight:700;color:#0f3270">مدة فتح الاستبيان</div>'+
    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
@@ -4462,7 +4464,7 @@ try{
     +'<button type="button" class="btn sm" data-prev="'+esc(f.c)+'">عرض النموذج</button>'
     +'<a class="btn sm ghost" style="text-decoration:none" href="'+fileUrl(f.f)+'" download>تحميل Word</a>'
     +'<button type="button" class="btn sm ghost" data-prevx="'+esc(f.c)+'">عرض الشرح</button>'
-    +'<a class="btn sm ghost" style="text-decoration:none" href="'+fileUrl(f.x)+'" download>تحميل الشرح</a>'
+    +'<a class="btn sm ghost" style="text-decoration:none" href="'+fileUrl(f.x)+'" download>تحميل الشرح Word</a>'
     +'</div></div>';
   }
   function draw(term){
