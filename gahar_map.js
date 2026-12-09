@@ -21,7 +21,7 @@ window.GMAP={
      <script src="gahar_map.js?v=...">
    لأن المتصفح بيخزّن gahar_map.js، ولو رقمه ما اتغيّرش هيفضل القديم شغال
    ويحمّل نسخة قديمة من minutes_tab.js من غير ما حد ياخد باله.
-   إصدار هذا الملف الآن: 20261209c  (نفس رقم ?v= في quality.html)
+   إصدار هذا الملف الآن: 20261209d  (نفس رقم ?v= في quality.html)
    ========================================================= */
 /* --- تبويب محاضر الاجتماعات داخل صفحة تقييم أداء اللجان (ملف منفصل) --- */
 (function(){
@@ -114,10 +114,10 @@ window.GMAP={
 
 
 
-/*__GAHAR_QUIZ v31 bootstrap*/
+/*__GAHAR_QUIZ v32 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v31 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v32 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
@@ -137,7 +137,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      var grid=w.querySelector("div[style*='grid-template-columns']")||w;
      var card=document.createElement("div"); card.id="wg_card"; card.className="card";
      card.style.cssText="text-align:center;padding:24px 14px";
-     card.innerHTML='<div style="font-size:50px">🎯</div><h3 style="margin:10px 0 6px;color:var(--navy);font-size:17px">لعبة سريعة</h3><p style="color:var(--mut);font-size:13px;line-height:1.9;margin:0 0 14px">لعبة سريعة في الإبلاغ عن الأحداث العارضة (OVR) — ٢٥ سؤال على Wayground. اضغط «العب» وهتفتح في تاب جديد.</p><button class="btn gold" id="wg_play" style="padding:10px 30px;font-size:16px">▶ العب</button>'+CRED;
+     card.innerHTML='<div style="font-size:50px">⚡</div><h3 style="margin:10px 0 6px;color:var(--navy);font-size:17px">لعبة سريعة</h3><p style="color:var(--mut);font-size:13px;line-height:1.9;margin:0 0 14px">لعبة سريعة في الإبلاغ عن الأحداث العارضة (OVR) — ٢٥ سؤال على Wayground. اضغط «العب» وهتفتح في تاب جديد.</p><button class="btn gold" id="wg_play" style="padding:10px 30px;font-size:16px">▶ العب</button>'+CRED;
      grid.insertBefore(card,grid.firstChild);
      card.querySelector("#wg_play").onclick=function(){
       try{sessionStorage.setItem("psmGameNav","1")}catch(e){}
@@ -383,15 +383,8 @@ if(ok||++n>900){clearInterval(iv);if(ok){
       +'</div>';
     };
     var emptyP=function(){
-     var slots="",nums=["١","٢","٣"];
-     for(var i=1;i<=3;i++){ slots+='<div style="border:1px dashed #c9d8f2;border-radius:14px;padding:14px;text-align:center;background:#f9fbff">'
-      +'<div style="font-size:26px">🎬</div>'
-      +'<div style="font-weight:800;color:#0f3270;margin-top:6px;font-size:13px">مشروع من الميدان '+nums[i-1]+'</div>'
-      +'<div style="color:#6b7a99;font-size:12px;margin-top:4px">المكان جاهز للفيديو</div>'
-      +'<div style="display:inline-block;margin-top:8px;background:#eef4ff;color:#1b4fa3;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700">قريب</div></div>'; }
      return '<div style="text-align:center;padding:10px 4px 14px"><div style="font-weight:800;color:#0f3270;font-size:15px">جاهز للمشاريع</div>'
-      +'<div style="color:#556;font-size:13px;line-height:1.9;margin-top:6px">المشاريع اللي بتتنفذ في المستشفى هتنزل هنا أول ما توصل — كل مشروع بفيديوه، وعنوانه، والمكان اللي اتعمل فيه.</div></div>'
-      +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">'+slots+'</div>';
+      +'<div style="color:#556;font-size:13px;line-height:1.9;margin-top:6px">المشاريع اللي بتتنفذ في المستشفى هتنزل هنا أول ما توصل — كل مشروع بفيديوه، وعنوانه، والمكان اللي اتعمل فيه.</div></div>';
     };
     PG.ip=function(){
      var m=document.getElementById("main"); if(!m) return;
