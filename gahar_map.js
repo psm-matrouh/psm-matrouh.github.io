@@ -125,7 +125,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
   var ORD=["APC","PCC","ACT","ICD","CSS","DAS","SAS","MMS","EFS","IPC","OGM","CAI","WFM","IMT","QPI","RSK","REF","ATH","GSR","SIP","APP","S2A","S2B"];
   var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد: دينا عبد الخالق محمد على</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-  function num(c){var m=String(c).match(/(\\d+)$/);return m?+m[1]:0}
+  function num(c){var m=String(c).match(/(\d+)$/);return m?+m[1]:0}
   var P=(0,eval)("PAGES");
   if(P&&typeof P.games==="function"&&!P.games.__wg){
    var og=P.games;
@@ -180,7 +180,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    g.style.alignItems="start"; g.style.alignContent="start";
    var cards=Array.prototype.slice.call(g.children);
    if(!cards.length) return;
-   function code(c){var d=c.getAttribute("data-code"); if(d) return d; return (c.innerText||"").trim().split(/\\s+/)[0]}
+   function code(c){var d=c.getAttribute("data-code"); if(d) return d; return (c.innerText||"").trim().split(/\s+/)[0]}
    function pos(c){var i=ORD.indexOf(code(c));return i<0?99:i}
    var sorted=cards.slice().sort(function(a,b){return pos(a)-pos(b)});
    if(cards.map(pos).join(",")!==sorted.map(pos).join(",")){sorted.forEach(function(c){g.appendChild(c)});cards=sorted}
