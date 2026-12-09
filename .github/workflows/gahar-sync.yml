@@ -18,47 +18,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch upstream data.json
+      - name: Fetch upstream content files
         run: |
           set -euo pipefail
-          curl -fsSL --max-time 90 --retry 2 -o /tmp/upstream.json \
-            "https://math6-lessons-eg.github.io/gahar/data.json?ts=$(date +%s)"
-          test -s /tmp/upstream.json
+          mkdir -p /tmp/up
+          ts=$(date +%s)
+          for f in videos units rm ip unit-titles; do
+            curl -fsSL --max-time 120 --retry 3 --retry-delay 5 -o "/tmp/up/$f.json" \
+              "https://math6-lessons-eg.github.io/gahar/$f.json?ts=$ts"
+            test -s "/tmp/up/$f.json"
+            python3 -c "import json; json.load(open('/tmp/up/$f.json')); print('valid json: $f')"
+          done
 
-      - name: Validate upstream payload
+      - name: Copy into repository
         run: |
           set -euo pipefail
+          cp /tmp/up/videos.json gahar-videos.json
+          cp /tmp/up/units.json gahar-units.json
+          cp /tmp/up/rm.json gahar-rm.json
+          cp /tmp/up/ip.json gahar-ip.json
+          cp /tmp/up/unit-titles.json gahar-unit-titles.json
           python3 - <<'PY'
-          import json, sys
-          try:
-              up = json.load(open('/tmp/upstream.json'))
-          except Exception as e:
-              print('upstream is not valid JSON:', e); sys.exit(1)
-          if not isinstance(up, dict):
-              print('upstream root is not an object'); sys.exit(1)
-          if not up.get('standards') or not up.get('chapters'):
-              print('upstream is missing standards or chapters'); sys.exit(1)
-          print('upstream ok: %d chapters, %d standards' % (len(up['chapters']), len(up['standards'])))
+          import json
+          v=json.load(open('gahar-videos.json'))
+          u=json.load(open('gahar-units.json'))
+          r=json.load(open('gahar-rm.json'))
+          i=json.load(open('gahar-ip.json'))
+          print('videos=%d units=%d rm=%d ip=%d' % (len(v), len(u), len(r.get('videos', r)), len(i.get('videos', []))))
           PY
 
-      - name: Detect change
-        id: cmp
-        run: |
-          if [ -f gahar-data.json ] && cmp -s /tmp/upstream.json gahar-data.json; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "no change upstream"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "upstream differs from our copy"
-          fi
-
-      - name: Commit refreshed copy
-        if: steps.cmp.outputs.changed == 'true'
+      - name: Commit if changed
         run: |
           set -euo pipefail
-          cp /tmp/upstream.json gahar-data.json
           git config user.name "gahar-sync-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add gahar-data.json
-          git commit -m "sync: refresh gahar-data.json from upstream"
+          git add gahar-videos.json gahar-units.json gahar-rm.json gahar-ip.json gahar-unit-titles.json
+          if git diff --cached --quiet; then
+            echo "no change upstream"
+            exit 0
+          fi
+          git commit -m "sync: refresh GAHAR content files from upstream"
           git push
