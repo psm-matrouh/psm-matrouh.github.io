@@ -112,10 +112,11 @@ window.GMAP={
 
 
 
-/*__GAHAR_QUIZ v25 bootstrap*/
+
+/*__GAHAR_QUIZ v26 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v25 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v26 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
@@ -150,9 +151,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
   var lastK="";
   document.addEventListener("click",function(e){
    var b=e.target&&e.target.closest?e.target.closest("#gx_tabs button[data-gx]"):null;
-   if(b){lastK=b.getAttribute("data-gx")||"";
-    try{var lb=document.getElementById("gx_lib");if(lb&&lastK!=="lib")lb.style.display="none";}catch(_){}
-    setTimeout(fix,500);setTimeout(fix,1600);setTimeout(function(){cleanTabs();fix()},3000)}
+   if(b){lastK=b.getAttribute("data-gx")||"";setTimeout(fix,500);setTimeout(fix,1600);setTimeout(function(){cleanTabs();fix()},3000)}
   },true);
   function cur(){
    var on=document.querySelector("#gx_tabs button.on");
@@ -256,8 +255,35 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    }
   }
 
+
+  try{
+   if(!document.getElementById("gx_css")){
+    var st=document.createElement("style"); st.id="gx_css";
+    st.textContent="#md .box{padding-bottom:110px!important}#md .mfoot{bottom:0!important}";
+    document.head.appendChild(st);
+   }
+  }catch(e){}
+  var BAN=null;
+  function bannerGuard(){
+   try{
+    var md=document.getElementById("md");
+    var open=md&&getComputedStyle(md).display!=="none";
+    if(!BAN){
+     var cands=document.querySelectorAll("div,a,section,aside");
+     for(var i=0;i<cands.length;i++){
+      var el=cands[i], t=(el.textContent||"").trim();
+      if(t.length>0&&t.length<140&&/ثبت التطبيق|تثبيت التطبيق|الشاشة الرئيسية/.test(t)){
+       var p=getComputedStyle(el).position;
+       if(p==="fixed"||p==="sticky"){BAN=el;break;}
+      }
+     }
+    }
+    if(BAN){BAN.style.display=open?"none":"";}
+   }catch(e){}
+  }
+
   var tt=null;
-  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix()},400)});
+  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard()},400)});
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
 })();
