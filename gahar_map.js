@@ -359,7 +359,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    Array.prototype.forEach.call(g.children,function(card){
     if(card.getAttribute("data-cov")) return;
     var first=card.firstElementChild;
-    var code=first?String(first.textContent||"").trim().toUpperCase():"";
+    var code=card.getAttribute("data-code")||(first?String(first.textContent||"").trim().toUpperCase():"");
     if(!COV[code]) return;
     card.setAttribute("data-cov","1");
     var img=document.createElement("img");
