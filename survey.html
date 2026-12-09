@@ -94,6 +94,9 @@ function dayCard(d,idx){
   '</div></div>';
 }
 var ORD=["الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن"];
+function svFmtD(iso){
+ try{return new Date(String(iso).slice(0,10)+"T12:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(e){return String(iso||"")}
+}
 function dayLabel(idx,iso){
  var wd="";
  try{wd=new Date(iso+"T12:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(e){wd=iso||""}
@@ -110,7 +113,7 @@ function render(i){
  q("#info").innerHTML='<div class="lec">'+esc(i.title||"دورة تدريبية")+'</div>'+
   '<div class="meta">'+(i.facility?'جهة العمل: '+esc(i.facility)+'<br>':'')+
   'عدد أيام التدريب: '+days.length+
-  (i.opens_on?'<br>يُفتح: '+esc(i.opens_on)+(i.closes_on?' · يُغلق: '+esc(i.closes_on):''):'')+'</div>'+badge;
+  (i.opens_on?'<br>يُفتح: '+esc(svFmtD(i.opens_on))+(i.closes_on?' · يُغلق: '+esc(svFmtD(i.closes_on)):''):'')+'</div>'+badge;
  if(st!=="open"){
   var m=st==="notyet"?'لم يُفتح الاستبيان بعد. يُفتح بعد آخر يوم تدريبي، ويُغلق في اليوم التالي.':'انتهى وقت الاستبيان، ولم يعد استلام التقييمات متاحًا.';
   q("#info").innerHTML+='<div class="note">'+m+'</div>';return;
