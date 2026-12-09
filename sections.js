@@ -3563,6 +3563,17 @@ PAGES.aud=async function(){
   }
   return iso;
  }
+ var OCAUTO=true,OCO=null,OCC=null;
+ function setDMY(wrap,iso){
+  if(!wrap)return '';
+  iso=String(iso||'').slice(0,10);
+  var dd=wrap.querySelector('.svy_dd'),mm=wrap.querySelector('.svy_mm'),yy=wrap.querySelector('.svy_yy');
+  if(!dd||!mm||!yy)return '';
+  dd.value=iso?String(parseInt(iso.slice(8,10),10)):'';
+  mm.value=iso?String(parseInt(iso.slice(5,7),10)):'';
+  yy.value=iso?iso.slice(0,4):String(new Date().getFullYear());
+  return syncDMY(wrap);
+ }
  function dayRow(i,d){
   d=d||{};
   return '<div class="svy_dr" data-i="'+i+'" style="border:1px solid #e4e9f5;border-radius:10px;padding:9px 10px;margin-bottom:8px;background:#fbfdff">'+
@@ -3603,7 +3614,10 @@ PAGES.aud=async function(){
   var box=document.getElementById('svy_when');if(!box)return;
   if(!ds.length){box.textContent='حدّد تواريخ الأيام لحساب مدة فتح الاستبيان.';return}
   var last=ds[ds.length-1];
-  box.textContent='يُفتح بعد آخر يوم: '+fmtD(last)+' · ويُغلق في اليوم التالي: '+fmtD(isoAdd(last,1));
+  if(OCAUTO&&OCO&&OCC){setDMY(OCO,last);setDMY(OCC,isoAdd(last,1))}
+  var oIso=OCO?(OCO.querySelector('.svy_dt').value||''):'',cIso=OCC?(OCC.querySelector('.svy_dt').value||''):'';
+  if(oIso&&cIso)box.textContent=(OCAUTO?'يُفتح بعد آخر يوم: ':'يُفتح: ')+fmtD(oIso)+' · ويُغلق '+(OCAUTO?'في اليوم التالي: ':'في: ')+fmtD(cIso);
+  else box.textContent='حدّد تاريخ الفتح وتاريخ الإغلاق.';
   var wn=document.getElementById('svy_warn');
   var mo={};ds.forEach(function(d){mo[String(d).slice(0,7)]=1});
   if(wn){
@@ -3615,6 +3629,12 @@ PAGES.aud=async function(){
   sv=sv||{};
   var days=(sv.days&&sv.days.length)?sv.days:[{},{},{}];
   var fac=(sv.facility!=null&&sv.facility!=='')?sv.facility:((typeof me!=='undefined'&&me&&typeof facName==='function')?facName(me.facility_id):'');
+  var _di=days.map(function(d){return String((d&&d.date)||'').slice(0,10)}).filter(Boolean).sort();
+  var _last=_di.length?_di[_di.length-1]:'';
+  var _defO=_last,_defC=_last?isoAdd(_last,1):'';
+  var _svO=String(sv.opens_on||'').slice(0,10),_svC=String(sv.closes_on||'').slice(0,10);
+  OCAUTO=(!_svO||_svO===_defO)&&(!_svC||_svC===_defC);
+  var ocO=_svO||_defO,ocC=_svC||_defC;
   openModal('<h3>'+(sv.id?'تعديل استبيان الدورة':'استبيان دورة تدريبية جديد')+'</h3>'+
    '<div class="f"><label>اسم الدورة التدريبية</label><input id="svy_title" value="'+esc(sv.title||'')+'" placeholder="مثال: دورة مكافحة العدوى وسلامة المرضى"></div>'+
    '<div class="f"><label>جهة العمل</label><input id="svy_fac" value="'+esc(fac)+'" placeholder="اسم المنشأة"></div>'+
@@ -3622,11 +3642,30 @@ PAGES.aud=async function(){
     [1,2,3,4,5,6,7].map(function(n){return '<option value="'+n+'"'+(days.length===n?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'+
    '<div style="font-size:12px;color:#5a6b85;margin:6px 0 8px">لكل يوم: التاريخ وموضوع المحاضرة واسم المحاضر. عدد الحضور يُكتب يدويًا (لينك الحضور باقٍ في البرنامج وغير مفعّل مؤقتًا).</div>'+
    '<div id="svy_days"></div>'+
+   '<div style="margin:10px 0 6px;font-size:12.5px;font-weight:700;color:#0f3270">مدة فتح الاستبيان</div>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<div style="flex:1 1 150px"><label style="font-size:11px;color:#5a6b85;display:block;margin-bottom:3px">يفتح من</label><div id="svy_oc_open">'+dmyCell({date:ocO})+'</div></div>'+
+    '<div style="flex:1 1 150px"><label style="font-size:11px;color:#5a6b85;display:block;margin-bottom:3px">يقفل في</label><div id="svy_oc_close">'+dmyCell({date:ocC})+'</div></div>'+
+   '</div>'+
+   '<div id="svy_oc_hint" style="font-size:11.5px;color:#5a6b85;margin-top:5px;line-height:1.6"></div>'+
    '<div class="note" id="svy_when" style="font-size:13.5px;font-weight:700;color:#0f3270;background:#f2f6fc;border-radius:10px;padding:10px 12px;margin:8px 0;line-height:1.6"></div>'+
    '<div class="note" id="svy_warn" style="display:none;font-size:13.5px;font-weight:700;color:#8a6100;background:#fff5e0;border:1px solid #f0dca8;border-radius:10px;padding:10px 12px;margin:0 0 8px;line-height:1.6"></div>'+
    '<div class="err" id="svy_err"></div>'+
    '<button class="btn gold" id="svy_save">حفظ الاستبيان</button>');
   drawDays(days.length,days);
+  OCO=document.getElementById('svy_oc_open');OCC=document.getElementById('svy_oc_close');
+  var ocHint=document.getElementById('svy_oc_hint');
+  function paintOCHint(){if(ocHint)ocHint.textContent=OCAUTO?'الافتراضي: يفتح بعد آخر يوم تدريبي ويقفل في اليوم التالي. غيّر التاريخين لو عايز مدة مختلفة.':'مدة مفتوحة يدويًا — الحفظ هيستخدم التاريخين اللي فوق.'}
+  [OCO,OCC].forEach(function(w){
+   if(!w)return;
+   w.querySelectorAll('.svy_dd,.svy_mm,.svy_yy').forEach(function(el){
+    el.oninput=function(){OCAUTO=false;paintOCHint();syncDMY(w);calcDates()};
+    el.onchange=function(){OCAUTO=false;paintOCHint();syncDMY(w);calcDates()};
+   });
+   syncDMY(w);
+  });
+  paintOCHint();
+  calcDates();
   var nSel=document.getElementById('svy_n');
   nSel.onchange=function(){
    var cur=[].slice.call(document.querySelectorAll('.svy_dr')).map(function(r){
@@ -3654,7 +3693,10 @@ PAGES.aud=async function(){
     if(!okGo)return;
    }
    var last=out.map(function(d){return d.date}).sort().pop();
-   var p={id:sv.id||null,title:title,facility:(document.getElementById('svy_fac').value||'').trim(),days:out,opens_on:last,closes_on:isoAdd(last,1)};
+   var oIso=syncDMY(document.getElementById('svy_oc_open')),cIso=syncDMY(document.getElementById('svy_oc_close'));
+   if(!oIso||!cIso){er.textContent='حدّد تاريخ الفتح وتاريخ الإغلاق (يوم / شهر / سنة)';return}
+   if(oIso>cIso){er.textContent='تاريخ الفتح لازم يكون قبل تاريخ الإغلاق';return}
+   var p={id:sv.id||null,title:title,facility:(document.getElementById('svy_fac').value||'').trim(),days:out,opens_on:oIso,closes_on:cIso};
    btn.disabled=true;er.textContent='';
    var res=await sb.rpc('sv_save',{p:p});
    btn.disabled=false;
