@@ -21,7 +21,7 @@ window.GMAP={
      <script src="gahar_map.js?v=...">
    لأن المتصفح بيخزّن gahar_map.js، ولو رقمه ما اتغيّرش هيفضل القديم شغال
    ويحمّل نسخة قديمة من minutes_tab.js من غير ما حد ياخد باله.
-   إصدار هذا الملف الآن: 20261209a  (نفس رقم ?v= في quality.html)
+   إصدار هذا الملف الآن: 20261209b  (نفس رقم ?v= في quality.html)
    ========================================================= */
 /* --- تبويب محاضر الاجتماعات داخل صفحة تقييم أداء اللجان (ملف منفصل) --- */
 (function(){
@@ -114,10 +114,10 @@ window.GMAP={
 
 
 
-/*__GAHAR_QUIZ v29 bootstrap*/
+/*__GAHAR_QUIZ v30 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v29 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v30 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
@@ -289,7 +289,16 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    if(POL){cb();return}
    if(polBusy)return;
    polBusy=true;
-   fetch("gahar-policy.json",{cache:"force-cache"}).then(function(r){return r.json()}).then(function(j){POL=j;polBusy=false;cb()}).catch(function(){polBusy=false});
+   var fail=function(){polBusy=false;};
+   try{
+    var cl=(0,eval)("sb");
+    if(!cl||!cl.from){fail();return}
+    cl.from("gahar_policy").select("code,policy,pdf,form").then(function(res){
+     if(res.error||!res.data){fail();return}
+     var m={};res.data.forEach(function(r){m[r.code]={s:r.policy,p:r.pdf,n:r.form}});
+     POL=m;polBusy=false;cb();
+    }).catch(fail);
+   }catch(e){fail()}
   }
   function polFix(){
    var gt=document.getElementById("gt"); if(!gt) return;
