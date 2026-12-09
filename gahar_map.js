@@ -517,3 +517,51 @@ if(ok||++n>900){clearInterval(iv);if(ok){
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
 })();
 }}} ,300);})();
+/*__GAHAR_LANG_FIX v2 : تصحيحات إملائية ونحوية على نصوص مكتبة جهار (عناوين، نماذج، سطور إعداد).
+   النصوص دي بتيجي من ملفات بيانات مشتركة، فالتصحيح بيتطبق على البيانات لحظة تحميلها.
+   مفيش تغيير معنى ولا مصطلح: أي تغيير في معنى أو مصطلح مسيبه لقرار فادي. */
+(function(){
+try{
+ var R={"تبليغ نتايج المعمل في الوقت المقبول": "تبليغ نتائج المعمل في الوقت المقبول", "تبليغ نتايج التحاليل العاجلة": "تبليغ نتائج التحاليل العاجلة", "سحب الدم والتعامل معاه وفحصه": "سحب الدم والتعامل معه وفحصه", "الأدوية اللي محتاجة معاملة خاصة": "أدوية تحتاج معاملة خاصة", "بيئة من غير تدخين": "بيئة خالية من التدخين", "أدوية الخطورة العالية والإلكتروليتات المركزة": "أدوية عالية الخطورة والإلكتروليتات المركزة", "تجميع وتقييم والتحقق من مؤهلات العاملين": "تجميع مؤهلات العاملين وتقييمها والتحقق منها", "رأي تاني": "رأي ثانٍ", "تجميع وتحليل والتحقق من البيانات": "تجميع البيانات وتحليلها والتحقق منها", "قايمة التحقق قبل العملية": "قائمة التحقق قبل العملية", "أنشطة الزيارة والجاهزية: المقدمة ونصايح الجاهزية": "أنشطة الزيارة والجاهزية: المقدمة ونصائح الجاهزية", "أجندة الزيارة: العشرين نشاط وتوقيتاتهم": "أجندة الزيارة: العشرين نشاطًا وتوقيتاتها", "خطة الـ٣٠ يوم": "خطة الثلاثين يومًا", "الحلقة ٣ من ١٢ — من قائمة المشاكل لمشروع واحد: حجم الفوة، مين هيعمل الشغل، أوزان ودرجات، وإن المصفوفة مش هي الحكم.": "الحلقة ٣ من ١٢ — من قائمة المشاكل لمشروع واحد: حجم الفجوة، مين هيعمل الشغل، أوزان ودرجات، وإن المصفوفة مش هي الحكم.", "الحلقة ٥ من ١٢ — الغَرَض مش السبب: الطابور عرض مش سبب، ولو عالجت العرض هيرجع، والحل بيمسح ولا بيحل. وتطلع بتلات أسباب مؤكدة بأرقام، مش بانطباع.": "الحلقة ٥ من ١٢ — العَرَض مش السبب: الطابور عرض مش سبب، ولو عالجت العرض هيرجع، والحل بيمسح ولا بيحل. وتطلع بثلاثة أسباب مؤكدة بأرقام، مش بانطباع.", "إمداد المياه الآمن": "الإمداد الآمن بالمياه", "مسح وتقييم والتعامل مع الألم": "مسح الألم وتقييمه والتعامل معه", "بمسؤلية": "بمسؤولية", "نتايجها": "نتائجها", "قايمة": "قائمة", "والدى": "والدي", "والدتى": "والدتي", "لو الحادث يخص مريضًا": "إذا كان الحادث يخص مريضًا"};
+ var FILL={"APC.01": "تقديم معلومات دقيقة وكاملة لهيئة الاعتماد", "ICD.16": "تبني الأدلة الإكلينيكية وتكييفها", "SAS.19": "تجهيز وحدة ما بعد التخدير", "ICD.13": "تقييم الاحتياجات الغذائية وإدارتها", "ICD.14": "رعاية فئات المرضى ذوي الاحتياجات الخاصة", "ICD.15": "إعداد خطة الرعاية الفردية وتحديثها", "ICD.17": "الطلبات الطبية ومتطلباتها", "ICD.20": "طلب الدم ومكوناته", "ICD.21": "نقل الدم ومكوناته", "CSS.04": "الرعاية التلطيفية ورعاية المرحلة النهائية", "CSS.09": "خدمة الولادة ورعاية الأم والوليد", "CSS.10": "خدمات التأهيل", "CSS.12": "استخدام القيود والعزل", "CSS.13": "رعاية مرضى اضطراب تعاطي المواد"};
+ var K=Object.keys(R).sort(function(a,b){return b.length-a.length});
+ function fix(s){
+  if(!s)return s;
+  for(var i=0;i<K.length;i++){var k=K[i];if(s.indexOf(k)>=0)s=s.split(k).join(R[k])}
+  return s;
+ }
+ function walk(o,depth){
+  if(!o||typeof o!=='object'||depth>6)return;
+  if(Object.prototype.toString.call(o)==='[object Array]'){for(var i=0;i<o.length;i++){var v=o[i];if(typeof v==='string')o[i]=fix(v);else walk(v,depth+1)}return}
+  for(var key in o){if(!Object.prototype.hasOwnProperty.call(o,key))continue;var x=o[key];
+   if(typeof x==='string')o[key]=fix(x);else walk(x,depth+1)}
+ }
+ function fillVideos(o){
+  if(!o||typeof o!=='object')return;
+  for(var c in FILL){if(Object.prototype.hasOwnProperty.call(FILL,c)){var e=o[c];
+   if(e&&typeof e==='object'&&!String(e.title||'').trim())e.title=FILL[c]}}
+ }
+ var of=window.fetch;
+ if(!of||of.__gaharLangFix)return;
+ window.fetch=function(u,opt){
+  var url='';
+  try{url=(typeof u==='string')?u:(u&&u.url)||''}catch(e){}
+  var p=of.apply(this,arguments);
+  if(!/gahar-(data|videos|units|rm|ip)\.json(?:\?|$)/.test(url))return p;
+  return p.then(function(res){
+   try{
+    if(!res||!res.ok||typeof res.clone!=='function')return res;
+    return res.clone().text().then(function(t){
+     try{
+      var j=JSON.parse(t);
+      walk(j,0);
+      if(/gahar-videos\.json/.test(url))fillVideos(j);
+      return new Response(JSON.stringify(j),{status:res.status,statusText:res.statusText,headers:res.headers});
+     }catch(e){return res}
+    },function(){return res});
+   }catch(e){return res}
+  });
+ };
+ window.fetch.__gaharLangFix=1;
+}catch(e){try{console.error('GAHAR_LANG_FIX',e)}catch(_){}}
+})();
