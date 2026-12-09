@@ -387,6 +387,26 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    });
   }
 
+  /* --- زرار «اسأل مع جهار» يختفي وهو بيسكرول --- */
+  function fabFix(){
+   try{
+    var f=document.getElementById("askFab"); if(!f||f.__fx) return;
+    f.__fx=1;
+    f.style.transition="opacity .25s ease, transform .25s ease";
+    var t=null;
+    function hide(){
+     f.style.opacity="0"; f.style.transform="translateY(14px)"; f.style.pointerEvents="none";
+     clearTimeout(t);
+     t=setTimeout(function(){f.style.opacity="1"; f.style.transform="none"; f.style.pointerEvents="auto";},700);
+    }
+    window.addEventListener("scroll",hide,{passive:true});
+    var p=document.getElementById("gx_panel");
+    if(p&&!p.__fx){p.__fx=1;p.addEventListener("scroll",hide,{passive:true});}
+    var st=document.getElementById("gx_list");
+    if(st&&!st.__fx){st.__fx=1;st.addEventListener("scroll",hide,{passive:true});}
+   }catch(e){}
+  }
+
   /* --- أغلفة حلقات إدارة المخاطر على كروت السلسلة --- */
   function rmFix(){
    try{
@@ -414,15 +434,15 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     var lp=function(t){var e=ep(t);return /[\u0600-\u06FF]/.test(e)?e:'<bdi dir="ltr">'+e+'</bdi>'};
     var cardP=function(v){
      var src=v.url?(v.url+(v.v?((v.url.indexOf("?")>-1?"&":"?")+"v="+v.v):"")):"";
-     var media=v.yt?('<iframe src="https://www.youtube.com/embed/'+ep(v.yt)+'" title="'+ep(v.t)+'" allowfullscreen loading="lazy" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;display:block;background:#000"></iframe>')
-      :(src?('<video controls playsinline preload="metadata" src="'+ep(src)+'" style="width:100%;border-radius:12px;display:block;background:#000"></video>'):'');
+     var media="";
      var meta=[v.place?ep(v.place):"",v.dur?"فيديو "+ep(v.dur):"",v.date?ep(v.date):""].filter(Boolean).join(" · ");
      var cov=(v.n?'<img src="gahar-ip-'+String(v.n).replace(/^(\d)$/,"0$1")+'.jpg" alt="" loading="lazy" style="width:100%;aspect-ratio:3.5/1;height:auto;object-fit:cover;border-radius:12px;display:block;margin:0 0 8px" onerror="this.remove()">':'');
      return '<div style="background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px;margin:0 0 12px">'
-      +cov+media
+      +cov
       +'<div style="margin-top:8px;font-weight:800;color:#0f3270;font-size:14px">'+(v.code?'<span style="display:inline-block;background:#eef4ff;color:#1b4fa3;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px">'+ep(v.code)+'</span> ':'')+lp(v.t||"")+'</div>'
       +(v.d?'<div style="color:#42506b;font-size:13px;line-height:1.9;margin-top:6px">'+lp(v.d)+'</div>':'')
       +(meta?'<div style="color:#6b7a99;font-size:12px;margin-top:6px">'+meta+'</div>':'')
+      +(src?'<a href="'+ep(src)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:#eef4ff;color:#1b4fa3;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:700;text-decoration:none">▶ شاهد الفيديو</a>':'')
       +'</div>';
     };
     var emptyP=function(){
@@ -446,10 +466,10 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     PG.ip.__pj=1;
    }catch(e){}
   }
-  var pjN=0,pjT=setInterval(function(){pjN++;try{projFix();rmFix()}catch(e){};if(pjN>80)clearInterval(pjT)},400);
+  var pjN=0,pjT=setInterval(function(){pjN++;try{projFix();rmFix();fabFix()}catch(e){};if(pjN>80)clearInterval(pjT)},400);
 
   var tt=null;
-  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard();polFix();dropStdTab();coverFix();projFix();rmFix()},400)});
+  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard();polFix();dropStdTab();coverFix();projFix();rmFix();fabFix()},400)});
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
 })();
