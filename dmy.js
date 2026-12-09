@@ -121,5 +121,22 @@
     }).join('') + '</select>';
   }
 
-  window.PSM_DMY = { month: month, cell: cell, iso: isoOf, ar: ar, val: val, sync: sync, syncAll: syncAll, months: MNAR };
+
+  /* ---------- موحّد: تاريخ اليوم والشهر الحالي بالتوقيت المحلي (مصر) ---------- */
+  function todayISO(){
+    try{var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return p}
+    catch(e){var t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
+  }
+  function curMonth(){return todayISO().slice(0,7)}
+  function dayOf(v){
+    if(v==null||v==='')return '';
+    var s=String(v);
+    if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
+    try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s))}
+    catch(e){return ''}
+  }
+  function disp(v){return ar(dayOf(v))}
+  function dispFull(v){return ar(dayOf(v),true)}
+
+  window.PSM_DMY = { month: month, cell: cell, iso: isoOf, ar: ar, val: val, sync: sync, syncAll: syncAll, months: MNAR, todayISO: todayISO, curMonth: curMonth, dayOf: dayOf, disp: disp, dispFull: dispFull };
 })();
