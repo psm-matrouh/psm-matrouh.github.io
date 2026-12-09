@@ -387,6 +387,25 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    });
   }
 
+  /* --- أغلفة حلقات إدارة المخاطر على كروت السلسلة --- */
+  function rmFix(){
+   try{
+    var bs=[].slice.call(document.querySelectorAll("button")).filter(function(b){
+     var t=(b.textContent||"").replace(/\s+/g," ");
+     return /^RM-\d\d/.test(t) && !b.getAttribute("data-covr");
+    });
+    bs.forEach(function(b){
+     var m=(b.textContent||"").match(/RM-(\d\d)/); if(!m) return;
+     b.setAttribute("data-covr","1");
+     var img=document.createElement("img");
+     img.src="gahar-risk-RM"+m[1]+".jpg"; img.alt=""; img.loading="lazy";
+     img.style.cssText="width:100%;aspect-ratio:3.5/1;height:auto;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px";
+     img.onerror=function(){this.remove()};
+     b.insertBefore(img,b.firstChild);
+    });
+   }catch(e){}
+  }
+
   /* --- المشاريع: صفحة بتصميمنا بدل الإطار الخارجي --- */
   function projFix(){
    try{
@@ -427,10 +446,10 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     PG.ip.__pj=1;
    }catch(e){}
   }
-  var pjN=0,pjT=setInterval(function(){pjN++;try{projFix()}catch(e){};if(pjN>80)clearInterval(pjT)},400);
+  var pjN=0,pjT=setInterval(function(){pjN++;try{projFix();rmFix()}catch(e){};if(pjN>80)clearInterval(pjT)},400);
 
   var tt=null;
-  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard();polFix();dropStdTab();coverFix();projFix()},400)});
+  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard();polFix();dropStdTab();coverFix();projFix();rmFix()},400)});
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
 })();
