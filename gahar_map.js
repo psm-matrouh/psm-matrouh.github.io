@@ -113,10 +113,11 @@ window.GMAP={
 
 
 
-/*__GAHAR_QUIZ v27 bootstrap*/
+
+/*__GAHAR_QUIZ v28 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v27 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v28 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
@@ -326,8 +327,28 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    }
   }
 
+
+  var COV={APC:1,PCC:1,ACT:1,ICD:1,CSS:1,DAS:1,SAS:1,MMS:1,EFS:1,IPC:1,OGM:1,CAI:1,WFM:1,IMT:1,QPI:1,RSK:1,REF:1,ATH:1,GSR:1};
+  function coverFix(){
+   var g=document.getElementById("gu_grid"); if(!g) return;
+   Array.prototype.forEach.call(g.children,function(card){
+    if(card.getAttribute("data-cov")) return;
+    var first=card.firstElementChild;
+    var code=first?String(first.textContent||"").trim().toUpperCase():"";
+    if(!COV[code]) return;
+    card.setAttribute("data-cov","1");
+    var img=document.createElement("img");
+    img.src="gahar-cover-"+code+".jpg";
+    img.alt="";
+    img.loading="lazy";
+    img.style.cssText="width:100%;height:96px;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px";
+    img.onerror=function(){this.remove()};
+    card.insertBefore(img,card.firstChild);
+   });
+  }
+
   var tt=null;
-  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard();polFix();dropStdTab()},400)});
+  var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(function(){cleanTabs();fix();orderUnits();videosFix();bannerGuard();polFix();dropStdTab();coverFix()},400)});
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
 })();
