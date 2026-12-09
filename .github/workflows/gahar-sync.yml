@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/up
           ts=$(date +%s)
-          for f in videos units rm ip unit-titles; do
+          for f in videos rm ip; do
             curl -fsSL --max-time 120 --retry 3 --retry-delay 5 -o "/tmp/up/$f.json" \
               "https://math6-lessons-eg.github.io/gahar/$f.json?ts=$ts"
             test -s "/tmp/up/$f.json"
@@ -34,17 +34,18 @@ jobs:
         run: |
           set -euo pipefail
           cp /tmp/up/videos.json gahar-videos.json
-          cp /tmp/up/units.json gahar-units.json
           cp /tmp/up/rm.json gahar-rm.json
           cp /tmp/up/ip.json gahar-ip.json
-          cp /tmp/up/unit-titles.json gahar-unit-titles.json
           python3 - <<'PY'
           import json
           v=json.load(open('gahar-videos.json'))
-          u=json.load(open('gahar-units.json'))
           r=json.load(open('gahar-rm.json'))
           i=json.load(open('gahar-ip.json'))
-          print('videos=%d units=%d rm=%d ip=%d' % (len(v), len(u), len(r.get('videos', r)), len(i.get('videos', []))))
+          print('videos=%d rm=%d ip=%d' % (len(v), len(r.get('videos', r)), len(i.get('videos', []))))
+          # NOTE: units.json is intentionally NOT synced. Upstream ships [{name,url,size}]
+          # with no chapter field and filenames instead of titles; our gahar-units.json
+          # carries real titles and the chapter mapping, so overwriting it breaks the
+          # units tab. Keep ours.
           PY
 
       - name: Commit if changed
@@ -52,7 +53,7 @@ jobs:
           set -euo pipefail
           git config user.name "gahar-sync-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add gahar-videos.json gahar-units.json gahar-rm.json gahar-ip.json gahar-unit-titles.json
+          git add gahar-videos.json gahar-rm.json gahar-ip.json
           if git diff --cached --quiet; then
             echo "no change upstream"
             exit 0
