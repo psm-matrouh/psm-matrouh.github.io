@@ -678,7 +678,7 @@ function reportModal(){
  const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
  const m=new Date().toISOString().slice(0,7);
  openModal('<h3>📄 التقرير الشهري PDF</h3>'+
-  '<div class="f"><label>الشهر</label><input type="month" id="rp_m" value="'+m+'"></div>'+
+  '<div class="f"><label>الشهر</label>'+PSM_DMY.month({id:'rp_m',value:m})+'</div>'+
   (sup?'<div class="f"><label>المنشأة</label><select id="rp_f"><option value="ALL">كل المستشفيات</option>'+fl.map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>'
       :'<div class="f"><label>المنشأة</label><div style="padding:8px 0"><b>'+esc(facName(me.facility_id))+'</b></div></div>')+
   '<div class="err" id="rp_e"></div>'+
@@ -1386,7 +1386,7 @@ PAGES.kfu=async function(){
  const cell=(f,c)=>{const n=C[c[0]][f.id]||0;const ok=n>=c[2];
   return '<td style="text-align:center;padding:8px 4px;border-bottom:1px solid #edf2fb"><span title="'+n+(c[2]>1?'/'+c[2]:'')+'" style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;background:'+(ok?'#1a8f4c':'#d64545')+'">'+(ok?'✔':'✖')+'</span>'+'<div style="font-size:10px;color:var(--mut)">'+n+(c[2]>1?'/'+c[2]:'')+'</div></td>'};
  M.innerHTML=title('متابعة الأقسام')+
- '<div class="f" style="max-width:200px"><label>الشهر</label><input type="month" id="kfu_m" value="'+m+'"></div>'+
+ '<div class="f" style="max-width:200px"><label>الشهر</label>'+PSM_DMY.month({id:'kfu_m',value:m})+'</div>'+
  (err?'<div class="err">تعذر تحميل بعض الأقسام</div>':'')+
  '<div class="card" style="overflow-x:auto;padding:8px"><table style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr><th style="text-align:right;padding:8px">المنشأة</th>'+COLS.map(c=>'<th style="padding:8px 4px;font-size:12px;text-align:center">'+c[1]+'</th>').join('')+'<th style="padding:8px;font-size:12px;text-align:center">المكتمل</th></tr></thead><tbody>'+
  fl.map(f=>{const done=COLS.filter(c=>(C[c[0]][f.id]||0)>=c[2]).length;
@@ -1726,7 +1726,7 @@ async function trnPage(){
  $('#main').innerHTML=title('🎓 منظومة التدريب')+pieCard+
   '<style>@media(max-width:640px){.trnf{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}.trnf .f{min-width:0!important}.trnf>button{width:100%}.trnc{display:grid!important;grid-template-columns:1fr 1fr}.trnt{flex-wrap:nowrap!important}.trnt button{flex:1;padding:0 4px!important;font-size:13px}}</style>'+
   '<div class="card" style="margin-bottom:10px"><div class="trnf" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">'+
-  '<div class="f" style="margin:0"><label>الشهر</label><input type="month" id="trn_m" value="'+m+'"></div>'+
+  '<div class="f" style="margin:0"><label>الشهر</label>'+PSM_DMY.month({id:'trn_m',value:m})+'</div>'+
   (trnSup()?'<div class="f" style="margin:0;min-width:180px"><label>المنشأة</label><div style="display:flex;gap:6px;align-items:center"><button class="btn sm ghost" id="trn_prevf" title="السابق">▶</button><select id="trn_f"><option value="all">كل المنشآت</option>'+facs.slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar')).map(f=>'<option value="'+f.id+'"'+(st.fac===f.id?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select><button class="btn sm ghost" id="trn_nextf" title="التالي">◀</button></div></div>':'')+
   '<button class="btn gold" id="trn_add" style="min-height:44px">'+addLabels[st.tab]+'</button>'+
   (trnSup()?'<button class="btn" id="trn_rev" style="min-height:44px" title="مراجعة كل تفاصيل التدريب داخل البرنامج">👁 مراجعة التدريب</button>':'')+'<button class="btn" id="trn_xls" style="min-height:44px">⬇ تصدير Excel</button>'+'<button class="btn" id="trn_prn" style="min-height:44px">🖨 طباعة / PDF</button>'+
@@ -1794,7 +1794,7 @@ function trnAdd(st){
  }else if(st.tab==='plan'){
   trnModal('🗓️ بند خطة تدريبية',
    trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
-   '<div class="f"><label>الشهر</label><input type="month" id="trn_pm" value="'+st.month+'"></div>'+
+   '<div class="f"><label>الشهر</label>'+PSM_DMY.month({id:'trn_pm',value:st.month})+'</div>'+
    '<div class="f"><label>البند / الموضوع</label><input id="trn_t"></div>'+
    '<div class="f"><label>الحالة</label><select id="trn_st">'+Object.entries(TRN_PLAN_ST).map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></div>','trn_ok');
   $('#trn_ok').onclick=async()=>{
@@ -1830,7 +1830,7 @@ function trnAdd(st){
  }else if(st.tab==='need'){
   trnModal('🧭 احتياج تدريبي جديد',
    trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
-   '<div class="f"><label>الشهر</label><input type="month" id="trn_pm" value="'+st.month+'"></div>'+
+   '<div class="f"><label>الشهر</label>'+PSM_DMY.month({id:'trn_pm',value:st.month})+'</div>'+
    '<div class="f"><label>الاحتياج التدريبي</label><input id="trn_t"></div>'+
    '<div class="f"><label>الفئة المستهدفة</label><input id="trn_tg" placeholder="مثال: تمريض العناية المركزة"></div>'+
    '<div class="f"><label>الأولوية</label><select id="trn_pr">'+Object.entries(TRN_PRI).map(o=>'<option value="'+o[0]+'">'+o[1][0]+'</option>').join('')+'</select></div>'+
@@ -2224,7 +2224,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261209ai';
+  sc.src='sections.js?v=20261209aj';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
