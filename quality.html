@@ -19,7 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="gahar_map.js?v=20261209v"></script>
-<script src="dmy.js?v=20261209ac"></script>
+<script src="dmy.js?v=20261209ag"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -1554,8 +1554,8 @@ async function satListRender(){
  host.innerHTML='<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px"><b style="font-size:16px;color:#0f3270">ملفات التقييم الذاتي المرفوعة</b><span style="font-size:12.5px;color:#6b7a99">'+rows.length+' ملف · '+months.length+' شهر</span></div>'+
   '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:10px">'+
   '<div class="f" style="margin:0;min-width:170px"><label>المنشأة</label><select id="sat_ff"><option value="all">كل المستشفيات</option>'+fl.map(f=>'<option value="'+f.id+'"'+(S.fac===f.id?' selected':'')+'>'+esc(f.name_ar)+'</option>').join('')+'</select></div>'+
-  '<div class="f" style="margin:0"><label>من شهر</label><input type="month" id="sat_fm1" value="'+S.from+'"></div>'+
-  '<div class="f" style="margin:0"><label>إلى شهر</label><input type="month" id="sat_fm2" value="'+S.to+'"></div>'+
+  '<div class="f" style="margin:0"><label>من شهر</label>'+PSM_DMY.month({id:'sat_fm1',value:S.from})+'</div>'+
+  '<div class="f" style="margin:0"><label>إلى شهر</label>'+PSM_DMY.month({id:'sat_fm2',value:S.to})+'</div>'+
   '</div>'+body+
   (pages>1?'<div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:12px"><button class="btn sm ghost" id="sat_pp" '+(S.pg<=0?'disabled':'')+'>السابق</button><span style="color:#445;font-size:13px">صفحة '+(S.pg+1)+' من '+pages+'</span><button class="btn sm ghost" id="sat_pn" '+((S.pg+1)>=pages?'disabled':'')+'>التالي</button></div>':'')+
   '</div>';
@@ -2223,7 +2223,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261209af';
+  sc.src='sections.js?v=20261209ag';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
