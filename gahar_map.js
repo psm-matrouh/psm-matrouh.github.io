@@ -21,7 +21,7 @@ window.GMAP={
      <script src="gahar_map.js?v=...">
    لأن المتصفح بيخزّن gahar_map.js، ولو رقمه ما اتغيّرش هيفضل القديم شغال
    ويحمّل نسخة قديمة من minutes_tab.js من غير ما حد ياخد باله.
-   إصدار هذا الملف الآن: 20261209d  (نفس رقم ?v= في quality.html)
+   إصدار هذا الملف الآن: 20261209e  (نفس رقم ?v= في quality.html)
    ========================================================= */
 /* --- تبويب محاضر الاجتماعات داخل صفحة تقييم أداء اللجان (ملف منفصل) --- */
 (function(){
@@ -114,10 +114,10 @@ window.GMAP={
 
 
 
-/*__GAHAR_QUIZ v32 bootstrap*/
+/*__GAHAR_QUIZ v33 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v32 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v33 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
@@ -394,8 +394,8 @@ if(ok||++n>900){clearInterval(iv);if(ok){
       +'<div id="pj_list" style="background:#fff;border:1px solid #e3ebf8;border-radius:16px;padding:12px"><div style="padding:10px;color:#556">بجيب المشاريع…</div></div>';
      var b=document.getElementById("pj_back"); if(b) b.onclick=function(){try{PG.capa()}catch(e){}};
      var host=document.getElementById("pj_list"); if(!host) return;
-     fetch("https://math6-lessons-eg.github.io/gahar/field.json?v=1&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
-      var list=((j&&j.projects)||[]).slice().sort(function(x,y){return String(y.date||"").localeCompare(String(x.date||""))||((x.n||999)-(y.n||999))});
+     fetch("https://math6-lessons-eg.github.io/gahar/ip.json?v=2&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
+      var list=((j&&j.videos)||[]).slice().sort(function(x,y){return String(y.date||"").localeCompare(String(x.date||""))||((x.n||999)-(y.n||999))});
       host.innerHTML=list.length?list.map(cardP).join(""):emptyP();
      }).catch(function(){host.innerHTML=emptyP()});
     };
