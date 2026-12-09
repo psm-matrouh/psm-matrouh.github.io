@@ -161,7 +161,7 @@
     body.push(gap());
 
     var fo=[[{w:W,text:'متابعة توصيات الإجتماع السابق',fill:RED,color:'FFFFFF',b:true,sz:22,span:5}],
-            [{w:600,text:'م',fill:GREY,b:true},{w:3300,text:'الموضوع',fill:GREY,b:true},{w:2000,text:'المسئول عن التنفيذ',fill:GREY,b:true},{w:1200,text:'تم / لم يتم',fill:GREY,b:true},{w:2260,text:'المعوقات',fill:GREY,b:true}]];
+            [{w:600,text:'م',fill:GREY,b:true},{w:3300,text:'الموضوع',fill:GREY,b:true},{w:2000,text:'المسؤول عن التنفيذ',fill:GREY,b:true},{w:1200,text:'تم / لم يتم',fill:GREY,b:true},{w:2260,text:'المعوقات',fill:GREY,b:true}]];
     (fol.length?fol:[{topic:'',owner:'',done:null,obstacles:''}]).forEach(function(x,i){
       fo.push([{w:600,text:String(i+1),jc:'center'},{w:3300,text:x.topic||''},{w:2000,text:x.owner||''},{w:1200,text:x.done===true?'تم':x.done===false?'لم يتم':'',jc:'center'},{w:2260,text:x.obstacles||''}]);
     });
@@ -170,7 +170,7 @@
 
     body.push('<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>');
     var ag2=[[{w:W,text:'جدول الأعمال (أجندة الاجتماع)',fill:NAVY,color:'FFFFFF',b:true,sz:22,span:4}],
-             [{w:600,text:'',fill:GREY,b:true},{w:4560,text:'الموضوع',fill:GREY,b:true},{w:1500,text:'الوقت',fill:GREY,b:true},{w:2700,text:'المسئول عن التنفيذ',fill:GREY,b:true}]];
+             [{w:600,text:'',fill:GREY,b:true},{w:4560,text:'الموضوع',fill:GREY,b:true},{w:1500,text:'الوقت',fill:GREY,b:true},{w:2700,text:'المسؤول عن التنفيذ',fill:GREY,b:true}]];
     (ag.length?ag:[{topic:'',item_time:'',owner:''}]).forEach(function(x,i){
       ag2.push([{w:600,text:String(i+1),jc:'center'},{w:4560,text:x.topic||''},{w:1500,text:x.item_time||'',jc:'center'},{w:2700,text:x.owner||''}]);
     });
@@ -178,13 +178,13 @@
     body.push(gap());
 
     var rc=[[{w:W,text:'توصيات الاجتماع الحالي',fill:NAVY,color:'FFFFFF',b:true,sz:22,span:5}],
-            [{w:600,text:'م',fill:GREY,b:true},{w:3000,text:'الموضوع',fill:GREY,b:true},{w:2460,text:'الإجراء',fill:GREY,b:true},{w:1800,text:'المسئول عن التنفيذ',fill:GREY,b:true},{w:1500,text:'المدة الزمنية للتنفيذ',fill:GREY,b:true}]];
+            [{w:600,text:'م',fill:GREY,b:true},{w:3000,text:'الموضوع',fill:GREY,b:true},{w:2460,text:'الإجراء',fill:GREY,b:true},{w:1800,text:'المسؤول عن التنفيذ',fill:GREY,b:true},{w:1500,text:'المدة الزمنية للتنفيذ',fill:GREY,b:true}]];
     (rec.length?rec:[{topic:'',action:'',owner:'',duration:''}]).forEach(function(x,i){
       rc.push([{w:600,text:String(i+1),jc:'center'},{w:3000,text:x.topic||''},{w:2460,text:x.action||''},{w:1800,text:x.owner||''},{w:1500,text:x.duration||''}]);
     });
     body.push(table(rc,[600,3000,2460,1800,1500]));
     body.push(gap());
-    body.push(para('يتم انعقاد هذه اللجنه شهريا بحضور 75% من الأعضاء و لما لها من مهام و مسئوليات',{b:true,jc:'center',sz:18}));
+    body.push(para('يتم انعقاد هذه اللجنه شهريا بحضور 75% من الأعضاء و لما لها من مهام و مسؤوليات',{b:true,jc:'center',sz:18}));
 
     var nm=[[{w:W,text:'الإجتماع القادم',fill:NAVY,color:'FFFFFF',b:true,sz:22,span:5}],
             [{w:900,text:'رقم',fill:GREY,b:true},{w:2260,text:'المكان',fill:GREY,b:true},{w:1800,text:'اليوم',fill:GREY,b:true},{w:2400,text:'التاريخ',fill:GREY,b:true},{w:2000,text:'الوقت',fill:GREY,b:true}],
