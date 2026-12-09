@@ -19,6 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="gahar_map.js?v=20261209v"></script>
+<script src="dmy.js?v=20261209ac"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .4s ease 1.5s forwards}
@@ -1752,7 +1753,7 @@ function trnAdd(st){
  if(st.tab==='session'){
   trnModal('📋 جلسة تدريب جديدة',
    trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
-   '<div class="f"><label>التاريخ</label><input type="date" id="trn_d" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:new Date().toISOString().slice(0,10)})+'</div>'+
    '<div class="f"><label>الموضوع</label><input id="trn_t"></div>'+
    '<div class="f"><label>المدرب</label><input id="trn_tr"></div>'+
    '<div style="background:#fff8e6;border:1.5px solid #e6c15a;border-radius:14px;padding:10px 12px;margin-bottom:12px"><div style="font-weight:800;color:#0f3270;margin-bottom:6px">📎 المرفقات (اختياري)</div>'+
@@ -1812,7 +1813,7 @@ function trnAdd(st){
    '<div class="f"><label>اسم البرنامج</label><input id="trn_t"></div>'+
    '<div class="f"><label>الموضوع</label><input id="trn_to"></div>'+
    '<div class="f"><label>المدرب</label><input id="trn_tr"></div>'+
-   '<div class="f"><label>التاريخ</label><input type="date" id="trn_d"></div>'+
+   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:''})+'</div>'+
    '<div class="f"><label>الحالة</label><select id="trn_st"><option value="open">قادم</option><option value="in_progress">جارٍ</option><option value="closed">انتهى</option><option value="overdue">مؤجل</option></select></div>','trn_ok');
   $('#trn_ok').onclick=async()=>{
    const er=$('#trn_e');er.textContent='';
@@ -1849,7 +1850,7 @@ function trnAdd(st){
   trnModal('📊 تقييم قبل / بعد',
    trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
    '<div class="f"><label>الموضوع / الجلسة</label><input id="trn_t"></div>'+
-   '<div class="f"><label>التاريخ</label><input type="date" id="trn_d" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:new Date().toISOString().slice(0,10)})+'</div>'+
    '<div class="f"><label>متوسط تقييم قبل %</label><input type="number" min="0" max="100" id="trn_pre" dir="ltr"></div>'+
    '<div class="f"><label>متوسط تقييم بعد %</label><input type="number" min="0" max="100" id="trn_post" dir="ltr"></div>'+
    '<div class="f"><label>عدد المشاركين</label><input type="number" min="0" id="trn_c" dir="ltr"></div>','trn_ok');
@@ -1869,7 +1870,7 @@ function trnAdd(st){
  }else if(st.tab==='visit'){
   trnModal('👣 زيارة متابعة ميدانية',
    trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
-   '<div class="f"><label>التاريخ</label><input type="date" id="trn_d" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:new Date().toISOString().slice(0,10)})+'</div>'+
    '<div class="f"><label>الغرض</label><input id="trn_t" placeholder="مثال: متابعة تطبيق تدريب مكافحة العدوى"></div>'+
    '<div class="f"><label>القسم / المنطقة</label><input id="trn_ar"></div>'+
    '<div class="f"><label>ملاحظات (اختياري)</label><input id="trn_no"></div>'+
@@ -2222,7 +2223,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261209ab';
+  sc.src='sections.js?v=20261209ac';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
