@@ -497,7 +497,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      m.innerHTML=head
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><button type="button" id="pj_back" class="btn sm ghost" style="cursor:pointer">→ خطط التحسين</button></div>'
       +'<div id="pj_list" style="background:#fff;border:1px solid #e3ebf8;border-radius:16px;padding:12px"><div style="padding:10px;color:#556">بجيب المشاريع…</div></div>'
-      +'<div style="margin-top:14px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270"><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+      +'<div style="margin-top:14px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد و تقديم</div><div style="font-weight:700">أ/ دينا عبدالخالق محمد</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
      var b=document.getElementById("pj_back"); if(b) b.onclick=function(){try{PG.capa()}catch(e){}};
      var host=document.getElementById("pj_list"); if(!host) return;
      fetch("https://math6-lessons-eg.github.io/gahar/ip.json?v=2&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
