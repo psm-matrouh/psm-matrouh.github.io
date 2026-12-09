@@ -439,12 +439,45 @@ if(ok||++n>900){clearInterval(iv);if(ok){
       +'<div style="margin-top:8px;font-weight:800;color:#0f3270;font-size:14px">'+(v.code?'<span style="display:inline-block;background:#eef4ff;color:#1b4fa3;border-radius:8px;padding:1px 6px;font-size:12px;margin-left:4px">'+ep(v.code)+'</span> ':'')+lp(v.t||"")+'</div>'
       +(v.d?'<div style="color:#42506b;font-size:13px;line-height:1.9;margin-top:6px">'+lp(v.d)+'</div>':'')
       +(meta?'<div style="color:#6b7a99;font-size:12px;margin-top:6px">'+meta+'</div>':'')
-      +(src?'<a href="'+ep(src)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:#eef4ff;color:#1b4fa3;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:700;text-decoration:none">▶ شاهد الفيديو</a>':'')
+      +(src?'<button type="button" class="pj_play" data-src="'+ep(src)+'" data-cov="'+(v.n?'gahar-ip-'+String(v.n).replace(/^(\d)$/,"0$1")+'.jpg':'')+'" style="display:inline-block;margin-top:8px;background:#eef4ff;color:#1b4fa3;border:0;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">▶ شاهد الفيديو</button>':'')
       +'</div>';
     };
     var emptyP=function(){
      return '<div style="text-align:center;padding:10px 4px 14px"><div style="font-weight:800;color:#0f3270;font-size:15px">جاهز للمشاريع</div>'
       +'<div style="color:#556;font-size:13px;line-height:1.9;margin-top:6px">المشاريع اللي بتتنفذ في المستشفى هتنزل هنا أول ما توصل — كل مشروع بفيديوه، وعنوانه، والمكان اللي اتعمل فيه.</div></div>';
+    };
+    var pjWire=function(host){
+     [].slice.call(host.querySelectorAll(".pj_play")).forEach(function(btn){
+      btn.onclick=function(){
+       try{
+        var card=btn.parentNode; if(!card||card.querySelector("video")) return;
+        var url=btn.getAttribute("data-src")||"", cov=btn.getAttribute("data-cov")||"";
+        if(!url) return;
+        var v=document.createElement("video");
+        v.controls=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="metadata";
+        if(cov) v.poster=cov;
+        v.src=url;
+        v.style.cssText="width:100%;aspect-ratio:16/9;height:auto;border-radius:12px;background:#000;display:block;margin-top:8px";
+        var close=document.createElement("button");
+        close.type="button"; close.textContent="\u2715 \u0627\u0642\u0641\u0644 \u0627\u0644\u0641\u064a\u062f\u064a\u0648";
+        close.style.cssText="display:block;margin-top:6px;background:#f4f6fb;color:#0f3270;border:1px solid #dde6f5;border-radius:10px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit";
+        close.onclick=function(){try{v.pause()}catch(e){}; v.removeAttribute("src"); try{v.load()}catch(e){}; v.remove(); close.remove(); btn.style.display="";};
+        v.onerror=function(){
+         try{
+          if(card.querySelector(".pj_vfallback")) return;
+          var w=document.createElement("div");
+          w.className="pj_vfallback";
+          w.style.cssText="margin-top:8px;font-size:13px;color:#7a2b2b;background:#fdf2f2;border:1px solid #f3d6d6;border-radius:10px;padding:8px 10px";
+          w.innerHTML='\u0645\u0634 \u0642\u0627\u062f\u0631 \u064a\u0634\u063a\u0651\u0644 \u0627\u0644\u0641\u064a\u062f\u064a\u0648 \u0647\u0646\u0627. <a href="'+ep(url)+'" target="_blank" rel="noopener" style="color:#1b4fa3;font-weight:700">\u0627\u0641\u062a\u062d \u0627\u0644\u0641\u064a\u062f\u064a\u0648</a>';
+          card.appendChild(w);
+         }catch(e){}
+        };
+        card.appendChild(v); card.appendChild(close);
+        btn.style.display="none";
+        try{var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){})}catch(e){}
+       }catch(e){}
+      };
+     });
     };
     PG.ip=function(){
      var m=document.getElementById("main"); if(!m) return;
@@ -458,6 +491,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      fetch("https://math6-lessons-eg.github.io/gahar/ip.json?v=2&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
       var list=((j&&j.videos)||[]).slice().sort(function(x,y){return String(y.date||"").localeCompare(String(x.date||""))||((x.n||999)-(y.n||999))});
       host.innerHTML=list.length?list.map(cardP).join(""):emptyP();
+      try{pjWire(host)}catch(e){}
      }).catch(function(){host.innerHTML=emptyP()});
     };
     PG.ip.__pj=1;
@@ -471,52 +505,3 @@ if(ok||++n>900){clearInterval(iv);if(ok){
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
 })();
 }}} ,300);})();
-
-/*__GAHAR_LANG_FIX v1 : تصحيحات لغوية على نصوص مكتبة جهار (عناوين، أسماء فصول، نماذج، سطور إعداد).
-   النصوص دي بتيجي من ملفات بيانات مشتركة، فالتصحيح بيتطبق على البيانات لحظة تحميلها
-   (بدون تغيير المعنى ولا المصطلحات الفنية). لو النص الأصلي اتصلح عند المصدر، القاعدة بتقف لوحدها. */
-(function(){
-try{
- var R={"تبليغ نتايج المعمل في الوقت المقبول": "تبليغ نتائج المعمل في الوقت المقبول", "تبليغ نتايج التحاليل العاجلة": "تبليغ نتائج التحاليل العاجلة", "تحاليل النقطة الواحدة": "الفحص بجانب المريض", "سحب الدم والتعامل معاه وفحصه": "سحب الدم والتعامل معه وفحصه", "تعريف وتخزين الدم ومكوناته": "وسم الدم ومكوناته وتخزينه", "اختيار وتفتيش الدم المورد": "اختيار وتفتيش بنوك الدم الموردة", "التحقيق في الأوبئة وإدارتها": "التحقيق في التفشيات وإدارتها", "خدمات أكل آمنة": "خدمات غذائية آمنة", "الأدوية اللي محتاجة معاملة خاصة": "أدوية تحتاج معاملة خاصة", "بيئة من غير تدخين": "بيئة خالية من التدخين", "التحقق قبل نداء المريض": "التحقق قبل العملية", "أدوية الخطورة العالية والإلكتروليتات المركزة": "أدوية عالية الخطورة والإلكتروليتات المركزة", "تجميع وتقييم والتحقق من مؤهلات العاملين": "تجميع مؤهلات العاملين وتقييمها والتحقق منها", "رأي تاني": "رأي ثانٍ", "التقييم الفسيولوجي بواسطة التخدير": "مراقبة الحالة الفسيولوجية أثناء التخدير", "تجميع وتحليل والتحقق من البيانات": "تجميع البيانات وتحليلها والتحقق منها", "حقوق المريض في التعليم على السرير": "حقوق المريض في التعليم بجانب السرير", "الرفض على علم": "الرفض الواعي", "قايمة التحقق قبل العملية": "قائمة التحقق قبل العملية", "التايم أوت والساين أوت": "التحقق الجراحي قبل الشق وبعد الإغلاق", "أنشطة الزيارة والجاهزية: المقدمة ونصايح الجاهزية": "أنشطة الزيارة والجاهزية: المقدمة ونصائح الجاهزية", "أجندة الزيارة: العشرين نشاط وتوقيتاتهم": "أجندة الزيارة: العشرين نشاطًا وتوقيتاتها", "الخدمات التشخيصية والمساعدة": "الخدمات التشخيصية والمساندة", "خطة الـ٣٠ يوم": "خطة الثلاثين يومًا", "الحلقة ٣ من ١٢ — من قائمة المشاكل لمشروع واحد: حجم الفوة، مين هيعمل الشغل، أوزان ودرجات، وإن المصفوفة مش هي الحكم.": "الحلقة ٣ من ١٢ — من قائمة المشاكل لمشروع واحد: حجم الفجوة، مين هيعمل الشغل، أوزان ودرجات، وإن المصفوفة مش هي الحكم.", "الحلقة ٥ من ١٢ — الغَرَض مش السبب: الطابور عرض مش سبب، ولو عالجت العرض هيرجع، والحل بيمسح ولا بيحل. وتطلع بتلات أسباب مؤكدة بأرقام، مش بانطباع.": "الحلقة ٥ من ١٢ — العَرَض مش السبب: الطابور عرض مش سبب، ولو عالجت العرض هيرجع، والحل بيمسح ولا بيحل. وتطلع بثلاثة أسباب مؤكدة بأرقام، مش بانطباع.", "إمداد المياه الآمن": "الإمداد الآمن بالمياه", "مقدمة الفصل — قوة العمل": "مقدمة الفصل — القوى العاملة", "مسح وتقييم والتعامل مع الألم": "مسح الألم وتقييمه والتعامل معه", "التوافق بين الأدوية": "مطابقة الأدوية", "ثقافة محورية المريض": "ثقافة محورها المريض", "قوة العمل": "القوى العاملة", "جسر — أهداف السلامة العامة (GSR)": "جسر — متطلبات السلامة العامة (GSR)", "نموذج الأوامر الشفهية والتليفونية": "نموذج الأوامر الشفهية والهاتفية", "سياسة وإجراء تقييم نتائج تقييم الاحتياجات وبرنامج المشاركة المجتمعية": "سياسة وإجراء متابعة نتائج تقييم الاحتياجات وبرنامج المشاركة المجتمعية", "بمسؤلية": "بمسؤولية", "نتايجها": "نتائجها", "قايمة": "قائمة", "والدى": "والدي", "والدتى": "والدتي", "محمد على": "محمد علي", "وحدات الرعاية الحرجة والمتخصصة": "وحدات الرعاية الحرجة والتخصصية", "لو الحادث يخص مريضًا": "إذا كان الحادث يخص مريضًا"};
- var FILL={"APC.01": "تقديم معلومات دقيقة وكاملة لهيئة الاعتماد", "ICD.16": "تبني الأدلة الإكلينيكية وتكييفها", "SAS.19": "تجهيز وحدة ما بعد التخدير", "ICD.13": "تقييم الاحتياجات الغذائية وإدارتها", "ICD.14": "رعاية فئات المرضى ذوي الاحتياجات الخاصة", "ICD.15": "إعداد خطة الرعاية الفردية وتحديثها", "ICD.17": "الطلبات الطبية ومتطلباتها", "ICD.20": "طلب الدم ومكوناته", "ICD.21": "نقل الدم ومكوناته", "CSS.04": "الرعاية التلطيفية ورعاية المرحلة النهائية", "CSS.09": "خدمة الولادة ورعاية الأم والوليد", "CSS.10": "خدمات التأهيل", "CSS.12": "استخدام القيود والعزل", "CSS.13": "رعاية مرضى اضطراب تعاطي المواد"};
- var K=Object.keys(R).sort(function(a,b){return b.length-a.length});
- function fix(s){
-  if(!s)return s;
-  for(var i=0;i<K.length;i++){var k=K[i];if(s.indexOf(k)>=0)s=s.split(k).join(R[k])}
-  return s;
- }
- function walk(o,depth){
-  if(!o||typeof o!=='object'||depth>6)return;
-  if(Object.prototype.toString.call(o)==='[object Array]'){for(var i=0;i<o.length;i++){var v=o[i];if(typeof v==='string')o[i]=fix(v);else walk(v,depth+1)}return}
-  for(var key in o){if(!Object.prototype.hasOwnProperty.call(o,key))continue;var x=o[key];
-   if(typeof x==='string')o[key]=fix(x);else walk(x,depth+1)}
- }
- function fillVideos(o){
-  if(!o||typeof o!=='object')return;
-  for(var c in FILL){if(Object.prototype.hasOwnProperty.call(FILL,c)){var e=o[c];
-   if(e&&typeof e==='object'&&!String(e.title||'').trim())e.title=FILL[c]}}
- }
- var of=window.fetch;
- if(!of||of.__gaharLangFix)return;
- window.fetch=function(u,opt){
-  var url='';
-  try{url=(typeof u==='string')?u:(u&&u.url)||''}catch(e){}
-  var p=of.apply(this,arguments);
-  if(!/gahar-(data|videos|units|rm|ip)\.json(?:\?|$)/.test(url))return p;
-  return p.then(function(res){
-   try{
-    if(!res||!res.ok||typeof res.clone!=='function')return res;
-    return res.clone().text().then(function(t){
-     try{
-      var j=JSON.parse(t);
-      walk(j,0);
-      if(/gahar-videos\.json/.test(url))fillVideos(j);
-      return new Response(JSON.stringify(j),{status:res.status,statusText:res.statusText,headers:res.headers});
-     }catch(e){return res}
-    },function(){return res});
-   }catch(e){return res}
-  });
- };
- window.fetch.__gaharLangFix=1;
-}catch(e){try{console.error('GAHAR_LANG_FIX',e)}catch(_){}}
-})();
