@@ -21,7 +21,7 @@ window.GMAP={
      <script src="gahar_map.js?v=...">
    لأن المتصفح بيخزّن gahar_map.js، ولو رقمه ما اتغيّرش هيفضل القديم شغال
    ويحمّل نسخة قديمة من minutes_tab.js من غير ما حد ياخد باله.
-   إصدار هذا الملف الآن: 20261209e  (نفس رقم ?v= في quality.html)
+   إصدار هذا الملف الآن: 20261209f  (نفس رقم ?v= في quality.html)
    ========================================================= */
 /* --- تبويب محاضر الاجتماعات داخل صفحة تقييم أداء اللجان (ملف منفصل) --- */
 (function(){
@@ -114,10 +114,10 @@ window.GMAP={
 
 
 
-/*__GAHAR_QUIZ v33 bootstrap*/
+/*__GAHAR_QUIZ v34 bootstrap*/
 ;(function(){var n=0,iv=setInterval(function(){var ok=false;try{ok=!!(0,eval)("PAGES")}catch(e){}
 if(ok||++n>900){clearInterval(iv);if(ok){
-/*__GAHAR_QUIZ v33 : game card + credits + units order + videos grouped by chapter*/
+/*__GAHAR_QUIZ v34 : game card + credits + units order + videos grouped by chapter*/
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
@@ -219,14 +219,16 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     var h="";
     order.forEach(function(ch){
      var cov=SRC[ch]||("gahar-cover-"+ch+".jpg");
-     h+='<div class="gv_ch" style="background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px;margin:0 0 12px">';
+     h+='<details class="gv_ch" style="background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px;margin:0 0 12px">';
+     h+='<summary style="cursor:pointer;list-style:none;display:block">';
      h+='<img src="'+cov+'" alt="" loading="lazy" style="width:100%;height:96px;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">';
-     h+='<div class="gv_head" style="margin:0 0 8px;padding:0 2px 6px;border-bottom:2px solid #e3ebf8;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+'</b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو</span></div>';
+     h+='<div class="gv_head" style="margin:0 0 2px;padding:0 2px 6px;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+'</b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو ▾</span></div>';
+     h+='</summary><div class="gv_body" style="padding-top:8px;border-top:2px solid #e3ebf8">';
      byCh[ch].forEach(function(c){
       var o=v[c]||{};
       h+='<button type="button" class="gv_row" data-u="'+esc(o.url||"")+'" data-t="'+esc(o.title||c)+'" style="text-align:right;cursor:pointer;background:#f9fbff;border:1px solid #e3ebf8;border-radius:12px;padding:10px 12px;font:inherit;display:block;width:100%;margin:0 0 8px;color:#16294d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="color:#1b4fa3;font-size:13px">'+esc(c)+'</b><span style="color:#6b7a99;font-size:12px">'+esc(o.title||"")+'</span></div></button>';
      });
-     h+='</div>';
+     h+='</div></details>';
     });
     host.innerHTML=h;
     var n=document.getElementById("gv_n"); if(n)n.textContent=Object.keys(v).length+" فيديو على "+order.length+" فصلًا";
@@ -237,6 +239,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      Array.prototype.forEach.call(host.querySelectorAll(".gv_ch"),function(cd){
       var any=Array.prototype.some.call(cd.querySelectorAll(".gv_row"),function(b){return b.style.display!=="none"});
       cd.style.display=(!term||any)?"":"none";
+      if(term&&any){try{cd.open=true}catch(e){}}
      });
     }}
     Array.prototype.forEach.call(host.querySelectorAll(".gv_row"),function(b){
