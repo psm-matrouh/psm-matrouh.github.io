@@ -45,7 +45,7 @@ textarea{min-height:130px;resize:vertical;line-height:1.7}
    <textarea id="pt" placeholder="نص السياسة…"></textarea>
    <div class="msg" id="pm"></div>
    <div class="row"><div><label for="hn">اسم المستشفى</label><input type="text" id="hn"></div><div><label for="pn">اسم السياسة</label><input type="text" id="pn"></div></div>
-   <div class="row"><div><label for="pv">الإصدار</label><input type="text" id="pv" placeholder="مثال: 2.1"></div><div><label for="pd">تاريخ المراجعة</label><input type="date" id="pd"></div></div>
+   <div class="row"><div><label for="pv">الإصدار</label><input type="text" id="pv" placeholder="مثال: 2.1"></div><div><label for="pd">تاريخ المراجعة</label><div id="pd_host"></div></div></div>
   </div>
   <div class="card">
    <h2><span class="step">٢</span>المعايير</h2>
@@ -64,6 +64,7 @@ textarea{min-height:130px;resize:vertical;line-height:1.7}
   </div>
  </div>
 </div>
+<script src="dmy.js?v=20261209ac"></script>
 <script src="policy-report.js"></script>
 <script>
 var SB="https://xqmkrqonnjvspljbupbs.supabase.co",KEY="sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
@@ -145,7 +146,7 @@ q('#pf').onchange=async function(){
  }catch(e){msg(m,'bad','حصلت مشكلة في قراءة الملف. جرّب الصق النص.')}
 };
 q('#pt').oninput=function(){setPolicy(this.value)};
-q('#pd').value=new Date().toISOString().slice(0,10);
+q('#pd_host').innerHTML=PSM_DMY.cell({id:'pd',value:new Date().toISOString().slice(0,10)});
 /* ---- standards ---- */
 function render(filter){
  var nq=normAr(filter||''),box=q('#stdl'),by={};
