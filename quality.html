@@ -223,6 +223,7 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
  body:has(#pwa_bar) #askFab{bottom:calc(var(--psmBot) + 56px)!important}
  #upd_bar{bottom:calc(var(--psmBot) + 12px)!important}
  body:has(#pwa_bar) #upd_bar{bottom:calc(var(--psmBot) + 62px)!important}
+ body:has(#upd_bar) #main{padding-bottom:calc(var(--psmBot) + 58px)!important}
  body:has(#pwahelp) #askFab{display:none!important}
 }
 #pwa_bar>span{flex:1 1 auto;min-width:0}
@@ -629,13 +630,19 @@ function closeOverlays(){
  document.querySelectorAll('.side,.side.open').forEach(function(x){x.classList.remove('open','show','active')});
  document.querySelectorAll('#app.side-open,#app.nav-open,body.side-open,body.nav-open').forEach(function(x){x.classList.remove('side-open','nav-open')});
 }
+/*__PSM_NAV v1 : رقم دور لكل تنقل — أي رندر قديم لسه مستني بيانات مايكتبش على صفحة جديدة */
+window.PSM_NAV=window.PSM_NAV||{seq:0};
+window.PSM_TOK=function(){return ++window.PSM_NAV.seq};
+window.PSM_STALE=function(t){return t!==window.PSM_NAV.seq};
 function go(r){
   closeOverlays();
   if(!modAllowed(r))r='home';
   {const i=navStack.lastIndexOf(r);if(i>=0)navStack.length=i+1;else{navStack.push(r);if(navStack.length>40)navStack.shift()}}
   route=r;location.hash=r;
+  /* نفضّي الشاشة فورًا: ممنوع يفضل محتوى الصفحة القديمة ظاهر تحت الصفحة الجديدة */
+  try{if(window.PSM_TOK)PSM_TOK();var _m0=$('#main');if(_m0){_m0.innerHTML='';_m0.scrollTop=0}}catch(e){}
   document.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
-  const run=()=>{const f2=PAGES[r]||PAGES.home;$('#main').scrollTop=0;f2()};
+  const run=()=>{const f2=PAGES[r]||PAGES.home;const _m=$('#main');const _tk=window.PSM_NAV?window.PSM_NAV.seq:0;if(_m)_m.scrollTop=0;setTimeout(function(){try{if(!_m||(window.PSM_STALE&&window.PSM_STALE(_tk)))return;if(_m.childElementCount===0)_m.innerHTML='<div class="card" style="padding:16px;display:flex;align-items:center;gap:10px"><span class="psm-spin"></span><span style="color:#6b7a99;font-size:13px">جارٍ التحميل…</span></div>'}catch(e){}},140);f2()};
   if(PAGES[r]){run()}else{(window.PSM_SECT||Promise.resolve()).then(run)}
 }
 const navStack=[];
@@ -1354,7 +1361,7 @@ async games(){
 :'<div style="color:var(--mut);padding:14px">لا توجد محاولات مسجلة بعد. شارك رابط اللعبة مع فريقك.</div>')+'</div>';
    window.gmXls=async()=>{try{const PX=window.PSM_XLSX;if(!PX||!PX.XB.buildSheets){alert('تعذر تحميل مكتبة التصدير — حدث الصفحة');return}
     const FACG=(flt==='all')?(isHQ()?'كل المنشآت':facName(me&&me.facility_id)):facName(flt);
-    const tb=await PX.tbx('t','نتائج لعبة اكتشف الخطأ - '+FACG+' - '+new Date().toISOString().slice(0,10),(flt==='all')?(isHQ()?'all':undefined):flt);
+    const tb=await PX.tbx('t','نتائج لعبة اكتشف الخطأ - '+FACG+' - '+PSM_DMY.todayISO(),(flt==='all')?(isHQ()?'all':undefined):flt);
     const sheets=[{sheetName:'الترتيب',title:'ترتيب لعبة اكتشف الخطأ',header:['#','اللاعب','المستشفى','النقاط','من','%','أخطاء','أسئلة %','الوقت (ثانية)','التاريخ'],widths:[6,26,26,9,8,8,10,10,13,13],rows:rank.map((x,i)=>[i+1,x.player,facName(x.facility_id),x.score,x.total,pc(x),x.found+'/'+etot(x),qacc(x)==null?'':qacc(x),x.secs==null?'':x.secs,String(x.created_at).slice(0,10)])},
      {sheetName:'الأخطاء الأكثر إهمالا',title:'الأخطاء الأكثر إهمالا في لعبة اكتشف الخطأ',header:['الغرفة','الخطأ','المعيار','عدد من فاته','النسبة %','عدد المحاولات'],widths:[26,60,16,12,10,12],rows:ml.map(m=>[m.e[0],m.e[1],m.e[2],m.n,nE?Math.round(m.n/nE*100):0,nE])}];
     PX.dlXlsx(PX.XB.buildSheets({titleLines:tb.titleLines,signers:tb.signers,logo:tb.logo,logo2:tb.logo2,hdr:tb.hdr,logoExt:tb.logoExt,colW:14,sheets:sheets}),'نتائج لعبة اكتشف الخطأ - '+FACG+'.xlsx')}catch(e){alert('تعذر تصدير الملف')}};
@@ -1493,7 +1500,7 @@ async function satCommit(){
   const ins=await sb.from('qfiles').insert({facility_id:fid,title:file.name,file_name:file.name,mime:mime,size_bytes:file.size,drive_file_id:j.id,drive_url:j.url,link_table:'sat_files',link_id:fid,category:'sat_files',details:{month:m}});
   if(ins.error)throw new Error('تم الرفع لكن تعذر تسجيل الملف');
   st.textContent='جارٍ حفظ النتائج…';
-  const det={source:'excel',audit_date:new Date().toISOString().slice(0,10),scope:'تقييم ذاتي شامل (ملف Excel)',score:parsed.total!==null?parsed.total+'%':'—',chapters:parsed.chapters,categories:parsed.cats,mismatch:parsed.mismatch,file:file.name};
+  const det={source:'excel',audit_date:PSM_DMY.todayISO(),scope:'تقييم ذاتي شامل (ملف Excel)',score:parsed.total!==null?parsed.total+'%':'—',chapters:parsed.chapters,categories:parsed.cats,mismatch:parsed.mismatch,file:file.name};
   const r2=await sb.from('audits').insert({facility_id:fid,title:'تقييم ذاتي Excel - '+pdfMTxt(m),status:'closed',details:det}).select('id').single();
   if(r2.error)throw new Error('تعذر حفظ النتائج: '+(r2.error.message||''));
   const ql=await sb.from('qfiles').update({link_table:'audits',link_id:r2.data.id}).eq('drive_file_id',j.id);
@@ -1757,7 +1764,7 @@ function trnAdd(st){
  if(st.tab==='session'){
   trnModal('📋 جلسة تدريب جديدة',
    trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
-   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:new Date().toISOString().slice(0,10)})+'</div>'+
+   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:PSM_DMY.todayISO()})+'</div>'+
    '<div class="f"><label>الموضوع</label><input id="trn_t"></div>'+
    '<div class="f"><label>المدرب</label><input id="trn_tr"></div>'+
    '<div style="background:#fff8e6;border:1.5px solid #e6c15a;border-radius:14px;padding:10px 12px;margin-bottom:12px"><div style="font-weight:800;color:#0f3270;margin-bottom:6px">📎 المرفقات (اختياري)</div>'+
@@ -1854,7 +1861,7 @@ function trnAdd(st){
   trnModal('📊 تقييم قبل / بعد',
    trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
    '<div class="f"><label>الموضوع / الجلسة</label><input id="trn_t"></div>'+
-   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:new Date().toISOString().slice(0,10)})+'</div>'+
+   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:PSM_DMY.todayISO()})+'</div>'+
    '<div class="f"><label>متوسط تقييم قبل %</label><input type="number" min="0" max="100" id="trn_pre" dir="ltr"></div>'+
    '<div class="f"><label>متوسط تقييم بعد %</label><input type="number" min="0" max="100" id="trn_post" dir="ltr"></div>'+
    '<div class="f"><label>عدد المشاركين</label><input type="number" min="0" id="trn_c" dir="ltr"></div>','trn_ok');
@@ -1874,7 +1881,7 @@ function trnAdd(st){
  }else if(st.tab==='visit'){
   trnModal('👣 زيارة متابعة ميدانية',
    trnFacSel('trn_fac',st.fac!=='all'?st.fac:'')+
-   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:new Date().toISOString().slice(0,10)})+'</div>'+
+   '<div class="f"><label>التاريخ</label>'+PSM_DMY.cell({id:'trn_d',value:PSM_DMY.todayISO()})+'</div>'+
    '<div class="f"><label>الغرض</label><input id="trn_t" placeholder="مثال: متابعة تطبيق تدريب مكافحة العدوى"></div>'+
    '<div class="f"><label>القسم / المنطقة</label><input id="trn_ar"></div>'+
    '<div class="f"><label>ملاحظات (اختياري)</label><input id="trn_no"></div>'+
@@ -2006,9 +2013,11 @@ PAGES.home=PAGES.home;
    Helper is dismissible and remembered (localStorage), no permissions, no notifications,
    and it never blocks or changes login/session behavior. */
 if('serviceWorker' in navigator){(function(){var had=!!navigator.serviceWorker.controller;
- function updBar(){if(document.getElementById('upd_bar'))return;var b=document.createElement('div');b.id='upd_bar';b.style.cssText='position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:99999;background:#0f3270;color:#fff;padding:6px 10px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;line-height:1.4;border-radius:999px;box-shadow:0 4px 14px #0004;max-width:calc(100% - 20px)';b.innerHTML='<span>🔄 فيه تحديث جديد</span><button type="button" id="upd_go" style="background:#d9a521;color:#16294d;border:0;border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px">تحديث</button><button type="button" id="upd_x" aria-label="إغلاق" style="background:transparent;color:#fff;border:1px solid #fff6;border-radius:999px;padding:2px 8px;font-size:12px">×</button>';document.body.appendChild(b);document.getElementById('upd_go').onclick=function(){location.reload()};document.getElementById('upd_x').onclick=function(){b.remove()}}
-navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)return;updBar()});
- window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(rg){var chk=function(){try{rg.update()}catch(e){}};chk();if(rg.waiting){updBar()}try{fetch('sw.js?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/psm-shell-v(\d+)/.exec(t);if(!m)return;caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(parseInt(m[1],10)>mx){updBar()}})}).catch(function(){})}catch(e){}document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,1800000)}).catch(function(){})})})()}
+ function updSeen(){try{return localStorage.getItem('psm_sw_seen')||''}catch(e){return ''}}
+ function updMark(v){try{localStorage.setItem('psm_sw_seen',v||'')}catch(e){}}
+ function updBar(v){if(document.getElementById('upd_bar'))return;v=v||'';var b=document.createElement('div');b.id='upd_bar';b.setAttribute('data-v',v);b.style.cssText='position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:99999;background:#0f3270;color:#fff;padding:6px 10px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;line-height:1.4;border-radius:999px;box-shadow:0 4px 14px #0004;max-width:calc(100% - 20px);white-space:nowrap';b.innerHTML='<span>🔄 فيه تحديث جديد</span><button type="button" id="upd_go" style="background:#d9a521;color:#16294d;border:0;border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px;white-space:nowrap">تحديث</button><button type="button" id="upd_x" aria-label="إغلاق" style="background:transparent;color:#fff;border:1px solid #fff6;border-radius:999px;padding:2px 8px;font-size:12px">×</button>';document.body.appendChild(b);document.getElementById('upd_go').onclick=function(){updMark(v);b.remove();location.reload()};document.getElementById('upd_x').onclick=function(){updMark(v);b.remove()}}
+navigator.serviceWorker.addEventListener('controllerchange',function(){try{caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(mx)updMark('v'+mx);var b=document.getElementById('upd_bar');if(b)b.remove()}).catch(function(){})}catch(e){}});
+ window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(rg){var chk=function(){try{rg.update()}catch(e){}};chk();if(rg.waiting){updBar()}try{fetch('sw.js?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/psm-shell-v(\d+)/.exec(t);if(!m)return;caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(parseInt(m[1],10)>mx){if(updSeen()!=='v'+m[1])updBar('v'+m[1])}})}).catch(function(){})}catch(e){}document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,1800000)}).catch(function(){})})})()}
 (function(){
  var deferred=null;
  var dismissed=function(){try{return localStorage.getItem('pwa_off')==='1'}catch(e){return false}}; /* dismissed once = remembered on this device, no nagging */
@@ -2232,7 +2241,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261209ar';
+  sc.src='sections.js?v=20261209as';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
