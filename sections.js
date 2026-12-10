@@ -4484,7 +4484,7 @@ try{
    +'<input id="gf_q" type="search" placeholder="ابحث بالكود أو اسم النموذج أو المعيار…" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+ink+';background:#fff">'
    +'<span id="gf_n" style="color:'+mut+';font-size:13px"></span></div>'
    +'<div id="gf_list" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>'
-   +'<div style="color:'+mut+';font-size:12px;margin:14px 0 0">\u0625\u0639\u062f\u0627\u062f \u0642\u0633\u0645 النماذج: \u062f\u064a\u0646\u0627 \u0639\u0627\u062f\u0644</div>'+'<div style="color:'+mut+';font-size:12px;margin:2px 0 0">\u0635\u062f\u0642\u0629 \u062c\u0627\u0631\u064a\u0629 \u0639\u0646 \u0648\u0627\u0644\u062f\u0649 \u0648\u0648\u0627\u0644\u062f\u062a\u0649 \u0631\u062d\u0645\u0647\u0645\u0627 \u0627\u0644\u0644\u0647</div>'
+   +'<div style="color:'+mut+';font-size:12px;margin:14px 0 0">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div>'+'<div style="color:'+mut+';font-size:12px;margin:2px 0 0">\u0635\u062f\u0642\u0629 \u062c\u0627\u0631\u064a\u0629 \u0639\u0646 \u0648\u0627\u0644\u062f\u0649 \u0648\u0648\u0627\u0644\u062f\u062a\u0649 \u0631\u062d\u0645\u0647\u0645\u0627 \u0627\u0644\u0644\u0647</div>'
    +'<div style="color:'+mut+';font-size:12px;margin-top:10px;line-height:1.8">النماذج استرشادية، ولكل مستشفى الحق في اختيار نموذج خاص به بما لا يخالف المعايير. أي تعديل على نموذج يُصدر بإصدار جديد ويُسحب القديم من التداول.</div>';
   var list=m.querySelector('#gf_list'),q=m.querySelector('#gf_q'),n=m.querySelector('#gf_n');
   function card(f){
@@ -4644,12 +4644,31 @@ try{
     +'<input id="gv_q" type="search" placeholder="ابحث بكود المعيار أو اسم الفيديو…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
     +'<span id="gv_n" style="color:'+t.mut+';font-size:13px">'+codes.length+' فيديو</span></div>'
     +'<div id="gv_list" style="display:grid;gap:8px"></div>';
+   var VCARDS=[['ACT','الأنشطة'],['ICD','الوقاية من العدوى ومكافحتها'],['MMS','إدارة الأدوية'],['PCC','الرعاية المتمركزة حول المريض'],['QPI','التحسين المستمر للأداء']];
+   var VCH='';
+   var cardsBox=document.createElement('div');
+   cardsBox.id='gv_cards';
+   cardsBox.style.cssText='display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:0 0 10px';
+   function drawVCards(){
+    cardsBox.innerHTML=VCARDS.map(function(x){
+     var on=VCH===x[0];
+     return '<button type="button" data-gv="'+x[0]+'" style="padding:0;border:1px solid #e3ebf8;border-radius:'+t.r+';background:#fff;overflow:hidden;cursor:pointer;font:inherit;text-align:right;'+(on?'box-shadow:0 0 0 3px rgba(27,79,163,.45)':'')+'">'
+      +'<img src="forms/cards/'+x[0]+'.jpg" alt="'+x[1]+'" loading="lazy" style="display:block;width:100%;aspect-ratio:3.5/1;object-fit:cover">'
+      +'<div style="padding:6px 8px 8px;color:#16294d;font-size:12.5px;line-height:1.4">'+x[1]+'</div></button>';
+    }).join('');
+   }
+   cardsBox.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button[data-gv]'):null;if(!b)return;
+    var k=b.getAttribute('data-gv');VCH=(VCH===k?'':k);drawVCards();draw(q.value);
+   });
    var list=p.querySelector('#gv_list'),q=p.querySelector('#gv_q'),n=p.querySelector('#gv_n');
+   p.insertBefore(cardsBox,list);
+   drawVCards();
    var PAGE=30,shown=PAGE;
    function draw(term,keep){
     if(!keep)shown=PAGE;
     var raw=(term||'').trim(),tl=raw.toLowerCase();
-    var all=codes.filter(function(c){var o=v[c]||{};if(!tl)return true;
+    var all=codes.filter(function(c){var o=v[c]||{};if(VCH&&String(c).slice(0,3)!==VCH)return false;if(!tl)return true;
       return c.toLowerCase().indexOf(tl)>=0||String(o.title||'').indexOf(raw)>=0;});
     var rows=all.slice(0,shown);
     n.textContent=(tl?(all.length+' من '+codes.length):String(codes.length))+' فيديو'+(all.length>rows.length?' — ظاهر '+rows.length:'');
@@ -5013,19 +5032,24 @@ try{
    +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">'
    +'<input id="gf_q" type="search" placeholder="ابحث بالكود أو اسم النموذج أو المعيار أو رقم الصفحة…" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
    +'<span id="gf_n" style="color:'+t.mut+';font-size:13px"></span></div>'
-   +'<div id="gf_ch" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch"></div>'
+   +'<div id="gf_ch" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));padding:2px 0 12px"></div>'
    +'<div id="gf_list" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>'
    +'<div id="gf_more" style="text-align:center;margin:14px 0 0"></div>'
-   +'<div style="color:'+t.mut+';font-size:12px;margin:14px 0 0">\u0625\u0639\u062f\u0627\u062f \u0642\u0633\u0645 النماذج: \u062f\u064a\u0646\u0627 \u0639\u0627\u062f\u0644</div>'
+   +'<div style="color:'+t.mut+';font-size:12px;margin:14px 0 0">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div>'
    +'<div style="color:'+t.mut+';font-size:12px;margin:2px 0 0">\u0635\u062f\u0642\u0629 \u062c\u0627\u0631\u064a\u0629 \u0639\u0646 \u0648\u0627\u0644\u062f\u0649 \u0648\u0648\u0627\u0644\u062f\u062a\u0649 \u0631\u062d\u0645\u0647\u0645\u0627 \u0627\u0644\u0644\u0647</div>'
    +'<div style="color:'+t.mut+';font-size:12px;margin-top:10px;line-height:1.8">النماذج استرشادية، ولكل مستشفى الحق في اختيار نموذج خاص به بما لا يخالف المعايير. أي تعديل على نموذج يُصدر بإصدار جديد ويُسحب القديم من التداول.</div>';
   var list=m.querySelector('#gf_list'),q=m.querySelector('#gf_q'),n=m.querySelector('#gf_n'),chBox=m.querySelector('#gf_ch'),more=m.querySelector('#gf_more'),sub=m.querySelector('#gf_sub');
-  function chip(k,label,cnt,on){
-   return '<button type="button" data-ch="'+esc(k)+'" class="btn sm'+(on?'':' ghost')+'" style="white-space:nowrap;font-size:13px;flex:none">'+esc(label)+' <span style="opacity:.7">'+cnt+'</span></button>';
+  function gcard(code,ar,cnt,on,img){
+   var ring=on?'box-shadow:0 0 0 3px rgba(27,79,163,.45);border-color:'+t.blue:'';
+   return '<button type="button" data-ch="'+esc(code)+'" style="padding:0;border:1px solid #e3ebf8;border-radius:'+t.r+';background:#fff;overflow:hidden;cursor:pointer;text-align:right;font:inherit;'+ring+'">'
+    +(img?'<img src="'+esc(img)+'" alt="'+esc(ar)+'" loading="lazy" style="display:block;width:100%;aspect-ratio:3.5/1;object-fit:cover;background:#eef3fb">':'')
+    +'<div style="padding:8px 10px 10px"><div style="color:'+t.blue+';font-size:13px;font-weight:700">'+esc(code)+'</div>'
+    +'<div style="color:'+t.ink+';font-size:13px;line-height:1.5;margin-top:2px">'+esc(ar)+'</div>'
+    +'<div style="color:'+t.mut+';font-size:12px;margin-top:4px">'+cnt+' نموذج</div></div></button>';
   }
   function drawChips(){
-   var h=chip('','كل النماذج',DATA.forms.length,!CUR);
-   for(var i=0;i<CH.length;i++){h+=chip(CH[i].code,CH[i].code+' · '+CH[i].ar,CH[i].n,CUR===CH[i].code)}
+   var h=gcard('','كل النماذج',DATA.forms.length,!CUR,'');
+   for(var i=0;i<CH.length;i++){var c=CH[i];h+=gcard(c.code,c.ar,c.n,CUR===c.code,'forms/cards/'+c.code+'.jpg')}
    chBox.innerHTML=h;
   }
   function draw(){
