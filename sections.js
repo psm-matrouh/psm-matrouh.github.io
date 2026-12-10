@@ -727,6 +727,7 @@ function wireCodeBox(id,onPick,withAll){
  btn.onclick=()=>{if(lst.style.display==='block')lst.style.display='none';else{inp.value&&!(POLSTD||[]).some(s=>s.code===inp.value)?open(inp.value):open('');}};
 }
 PAGES.pol=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
  await loadFacs();
  if(!POLSTD)await polLoadStd();else polLoadStd();
  const {data,error}=await sb.from('policies').select('*').order('created_at',{ascending:false}).limit(1000);
@@ -739,6 +740,7 @@ PAGES.pol=async function(){
  const latest={};rows.forEach(r=>{const k=r.facility_id+'|'+polChap(r.details);if(!latest[k]||new Date(r.created_at)>new Date(latest[k].created_at))latest[k]=r});
  const st=PAGES._pol=PAGES._pol||{fac:'',code:'',q:'',last:false};
  const hq=isHQ();
+ if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('📄 السياسات والإجراءات',CAN_W()?'<button class="btn gold" id="pl_new">+ رفع سياسة</button>':'')+
   `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end">${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="pl_f"><option value="">كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}<div class="f" style="margin:0;min-width:230px"><label>الفصل</label>${codeBox('pl_cb',st.code,true)}</div><div class="f" style="margin:0;flex:1;min-width:160px"><label>بحث</label><input id="pl_q" placeholder="عنوان السياسة أو الكود" value="${esc(st.q)}"></div><label style="font-size:13px"><input type="checkbox" id="pl_l" ${st.last?'checked':''}> الأحدث فقط</label></div><div id="pl_t"></div>`;
  const draw=()=>{
@@ -792,6 +794,7 @@ function canEditRow(r){
  return !!(me&&r.created_by===me.id&&r.created_at&&cairoDay(r.created_at)===cairoDay(new Date()));
 }
 PAGES.cs=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
  await loadFacs();
  const hq=isHQ();
  const st=PAGES._cs=PAGES._cs||{month:PSM_DMY.curMonth(),fac:hq?'all':me.facility_id};
@@ -815,6 +818,7 @@ PAGES.cs=async function(){
   <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>اللجنة</th><th>النسبة</th><th>الاجتماع القادم</th><th>التوصيات المنفذة / الإجمالي</th><th>المحضر</th><th></th></tr></thead><tbody>${COMMS.map((c,i)=>{const r=byKey[st.fac+'|'+st.month+'|'+c[0]],d=(r&&r.details)||{};return `<tr><td>${c[1]}</td><td>${csBadge(ps[i])}</td><td>${esc(d.next_meeting||'-')}</td><td>${r?esc((d.implemented??'-')+' / '+(d.total??'-')):'-'}</td><td>${r&&FM[r.id]?(!CAN_MIN()?'<span style="color:#1e8449">✔ تم رفع المحضر</span>':dlb('تحميل المحضر'+(FM[r.id].length>1?' ('+FM[r.id].length+')':''),'data-m="'+c[0]+'"')):(r?'<span style="color:#c0392b">لا يوجد محضر</span>':'-')}</td><td>${(CAN_W()&&(!r||canEditRow(r)))?`<button class="btn sm ghost" data-c="${c[0]}">${r?'تعديل':'إدخال'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const p=csAvg(COMMS.map(c=>csPct(byKey[st.fac+'|'+m+'|'+c[0]])));return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${csCol(p)};height:14px;border-radius:6px"></div></div><span style="width:45px">${csBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
+ if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('📋 تقييم أداء اللجان','<button class="btn sm ghost" id="cs_exp">تصدير Excel (xlsx) للشهر</button> <button class="btn sm ghost" id="cs_prn">طباعة / PDF</button>')+
   `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label>${PSM_DMY.month({id:'cs_m',value:st.month})}</div><div class="f" style="margin:0"><label>إلى شهر (للفترة، اختياري)</label>${PSM_DMY.month({id:'cs_m2',value:st.to||''})}</div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="cs_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
   '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. التقييم: 0 غير مطابق، 1 مطابق جزئيا، 2 مطابق. النسبة 80% فأكثر أخضر، 50% إلى أقل من 80% أصفر، أقل من 50% أحمر.</div>'+body;
@@ -909,6 +913,7 @@ const kPct=(n,d)=>(n===null||n===undefined||n===''||d===null||d===undefined||d==
 const kCol=p=>p===null?'#999':p>=80?'#1a8f4c':p>=50?'#c9a100':'#c0392b';
 const kBadge=p=>p===null?'<span style="color:#999">لم يُسجل</span>':`<b style="color:${kCol(p)}">${p}%</b>`;
 PAGES.psikpi=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
  await loadFacs();
  const hq=isHQ();
  const st=PAGES._kpi=PAGES._kpi||{month:PSM_DMY.curMonth(),fac:hq?'all':me.facility_id};
@@ -936,6 +941,7 @@ PAGES.psikpi=async function(){
   <div class="card" style="margin-top:10px"><b>ملفات الشهر</b><div style="margin-top:8px">${KF.length?KF.map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0"><span style="word-break:break-all">${esc(x.file_name||x.title)}</span>${CAN_MIN()?dlb('تحميل','data-k="'+i+'"'):'<span style="color:#1e8449">✔ ملف مرفوع</span>'}</div>`).join(''):'<span style="color:#667">لا توجد ملفات لهذا الشهر</span>'}</div></div>
   <div class="card" style="margin-top:10px"><b>التطور الشهري</b>${months.length?months.map(m=>{const ps=KPIS.map(k=>{const r=map[key(st.fac,m,k[0])];return r?kPct(r.num,r.den):null}).filter(x=>x!==null);const p=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*10)/10:null;return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:70px">${m}</span><div style="flex:1;background:#edf2fb;border-radius:6px;height:14px"><div style="width:${p||0}%;background:${kCol(p)};height:14px;border-radius:6px"></div></div><span style="width:60px">${kBadge(p)}</span></div>`}).join(''):'<p>لا توجد بيانات بعد</p>'}</div>`;
  }
+ if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=kpPrintHead(st)+title('📊 مؤشرات سلامة المرضى','<button class="btn sm ghost" id="kp_exp">تصدير Excel (xlsx) للشهر</button> <button class="btn sm ghost" id="kp_prn">طباعة / PDF</button>')+
   `<div class="card" style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:end"><div class="f" style="margin:0"><label>الشهر</label>${PSM_DMY.month({id:'kp_m',value:st.month})}</div><div class="f" style="margin:0"><label>إلى شهر (للفترة، اختياري)</label>${PSM_DMY.month({id:'kp_m2',value:st.to||''})}</div>${hq?`<div class="f" style="margin:0"><label>المنشأة</label><select id="kp_f"><option value="all" ${st.fac==='all'?'selected':''}>كل المنشآت</option>${facs.map(f=>`<option value="${f.id}" ${f.id===st.fac?'selected':''}>${esc(f.name_ar)}</option>`).join('')}</select></div>`:''}</div>`+
   '<div class="err" style="margin:0 0 10px">ممنوع كتابة أي بيانات مرضى. النسبة = البسط ÷ المقام. اللون: 80% فأكثر أخضر، 50% إلى أقل من 80% أصفر، أقل من 50% أحمر.</div>'+body;
@@ -989,18 +995,20 @@ PAGES.psikpi=async function(){
 };
 /* ---- Drive space (master_admin, or super_admin with the 'space' module) ---- */
 PAGES.space=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
  const ok=!!(me&&((typeof modAllowed==='function')?modAllowed('space'):(me.role==='master_admin')));
  if(!ok){$('#main').innerHTML=title('💾 مساحة التخزين','')+'<div class="err">غير مسموح لك بهذه الصفحة</div>';return}
  const tk=async f=>{let s=(await sb.auth.getSession()).data.session;if(!s||f||(s.expires_at&&s.expires_at*1000-Date.now()<120000)){try{const r=await sb.auth.refreshSession();if(r&&r.data&&r.data.session)s=r.data.session}catch(e){}}return s?s.access_token:''};
  const post=async o=>{const call=async f=>{const t=await tk(f);if(!t)return{ok:false,e:'auth'};const r=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:t},o))});return r.json()};let d=await call(false);if(d&&d.ok===false&&d.e==='auth')d=await call(true);return d};
  const fb=n=>{n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'};
  const K='psm_sp_v1';
- const waitCard=()=>{ $('#main').innerHTML=title('💾 مساحة التخزين','')+'<div class="card" id="sp_wait"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="psm-spin"></span><b>بنجيب بيانات التخزين…</b></div><div class="psm-prog"><i id="sp_p"></i></div><div id="sp_t" style="font-size:12.5px;color:#6b7a99;margin-top:8px">بنجهّز الطلب…</div></div>';};
+ const waitCard=()=>{ if(window.PSM_STALE&&window.PSM_STALE(__tok))return; $('#main').innerHTML=title('💾 مساحة التخزين','')+'<div class="card" id="sp_wait"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="psm-spin"></span><b>بنجيب بيانات التخزين…</b></div><div class="psm-prog"><i id="sp_p"></i></div><div id="sp_t" style="font-size:12.5px;color:#6b7a99;margin-top:8px">بنجهّز الطلب…</div></div>';};
  const draw=(d)=>{
  const months=Object.keys(d.months).sort().reverse();
  const files=(d.files||[]).slice().sort(function(a,b){return (b.month+'-'+b.hospital+'-'+b.name).localeCompare(a.month+'-'+a.hospital+'-'+a.name)});
  const pct=d.limit?Math.min(100,Math.round(d.used/d.limit*100)):0;
  let tf=0,tb=0;months.forEach(m=>{tf+=d.months[m].files;tb+=d.months[m].bytes});
+ if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('💾 مساحة التخزين','')+
   `<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:18px;flex-wrap:wrap"><div><small>المستخدم من المساحة</small><div style="font-size:20px;font-weight:800">${fb(d.used)}</div></div><div><small>الحد الكلي</small><div style="font-size:20px;font-weight:800">${fb(d.limit)}</div></div><div><small>ملفات المنصة</small><div style="font-size:20px;font-weight:800">${fb(tb)} (${tf} ملف)</div></div></div><div style="height:10px;background:#edf2fb;border-radius:6px;margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>=90?'#c0392b':pct>=70?'#e0a800':'#2e9e5b'}"></div></div><small>${pct}% مستخدم</small></div>`+
   '<div class="err" style="margin:0 0 10px">الحذف ينقل الملفات المحددة فقط إلى سلة المحذوفات ولا يحذف أي شيء نهائياً، ولا يحرر المساحة إلا بعد تفريغ سلة المحذوفات.</div>'+
@@ -1038,7 +1046,7 @@ PAGES.space=async function(){
  if(!fresh){try{d=await post({op:'sp_list'})}catch(e){d=null}}
  if(_spiv)clearInterval(_spiv);
  if(d&&d.ok){try{localStorage.setItem(K,JSON.stringify({at:Date.now(),d:d}))}catch(e){}draw(d)}
- else if(!had){const em=(d&&d.e==='auth')?'انتهت صلاحية الجلسة. حدّث الصفحة وأعد المحاولة، وإذا تكرر سجّل الدخول من جديد.':(d&&d.e?' ('+esc(d.e)+')':'');$('#main').innerHTML=title('💾 مساحة التخزين','')+'<div class="err">تعذر تحميل بيانات المساحة '+em+'</div>';}
+ else if(!had){if(window.PSM_STALE&&window.PSM_STALE(__tok))return; const em=(d&&d.e==='auth')?'انتهت صلاحية الجلسة. حدّث الصفحة وأعد المحاولة، وإذا تكرر سجّل الدخول من جديد.':(d&&d.e?' ('+esc(d.e)+')':'');$('#main').innerHTML=title('💾 مساحة التخزين','')+'<div class="err">تعذر تحميل بيانات المساحة '+em+'</div>';}
 
 };
 try{const GM=(0,eval)('MODS');if(Array.isArray(GM)&&!GM.some(m=>m[0]==='space'))GM.push(['space','💾','مساحة التخزين'])}catch(e){}
@@ -1415,6 +1423,8 @@ async function resUI(st){
 function xrB2U(b){if(!b)return '';try{let s='';const n=b.length;for(let i=0;i<n;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,Math.min(n,i+8192)));return 'data:image/jpeg;base64,'+btoa(s)}catch(e){return ''}}
 function xrWhen(s){return arDT(s)}
 function xrWhenOld(s){try{return new Date(s).toLocaleString('en-GB',{timeZone:'Africa/Cairo',hour12:false}).slice(0,17)}catch(e){return String(s||'').slice(0,16)}}
+/* اليوم بتوقيت القاهرة، مش UTC */
+function psmTodayISO(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function xrDay(s){return arDT(s,true)}
 function arDT(s,dayOnly){try{var d=new Date(s);if(isNaN(d.getTime()))return String(s||'');var iso=d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});if(dayOnly)return PSM_DMY.ar(iso);var tm=d.toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour12:false}).slice(0,5);return PSM_DMY.ar(iso)+' · '+tm}catch(e){return String(s||'').slice(0,10)}}
 function xrN(v){return (v===null||v===undefined)?'—':String(v)}
@@ -1479,7 +1489,7 @@ function xrMeta(rs,rows){
  if(rs.f2)fp.push('من '+rs.f2);
  if(rs.t2)fp.push('إلى '+rs.t2);
  if(rs.nm)fp.push('الاسم يحتوي: '+rs.nm);
- return {title:rs.title,code:rs.code,from:dates[0]||'—',to:dates[dates.length-1]||'—',filters:fp.length?fp.join(' · '):'كل النتائج',today:xrDay(new Date().toISOString())};
+ return {title:rs.title,code:rs.code,from:dates[0]||'—',to:dates[dates.length-1]||'—',filters:fp.length?fp.join(' · '):'كل النتائج',today:xrDay(psmTodayISO())};
 }
 function xrEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
 function xrPages(A,M,LG){
@@ -1838,6 +1848,7 @@ PAGES.tests=async function(){
  });
 };
 PAGES.rep=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
  await loadFacs();
  const hq=isHQ();const now=new Date();
  const st=PAGES._rep=PAGES._rep||{tab:'gen',fac:hq?(facs.find(f=>f.status!=='archived')||facs[0]).id:me.facility_id,y:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1};
@@ -1851,6 +1862,7 @@ PAGES.rep=async function(){
   <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${tabs.map(t=>`<button class="btn sm ${st.tab===t[0]?'gold':'ghost'}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div></div>`;
  const draw=()=>PAGES.rep();
  const body=document.createElement('div');
+ if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('🗂️ التقارير','')+hdr;
  $('#main').appendChild(body);
  $('#rp_fac').onchange=e=>{st.fac=e.target.value;draw()};$('#rp_y').onchange=e=>{st.y=+e.target.value;draw()};$('#rp_q').onchange=e=>{st.q=+e.target.value;draw()};
@@ -1971,6 +1983,7 @@ async function run(mode){
 }
 const _p=PAGES.psikpi;
 PAGES.psikpi=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
  await _p.apply(this,arguments);
  try{
   if(!isHQ()||!PAGES._kpi||PAGES._kpi.fac!=='all')return;
@@ -2219,11 +2232,13 @@ async function repAll(recs,m1,m2,mode){
  return mode==='prn'?prnRun(go):go();
 }
 PAGES.pe=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
  await loadFacs();
  const st=PAGES._pe=PAGES._pe||{month:PSM_DMY.curMonth()};
  const sup=hq();
+ if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('🤝 إشراك المرضى',(me&&me.role!=='viewer'?'<button class="btn gold" id="pe_up">📊 رفع ملف إشراك المرضى (Excel)</button>':''))+'<div class="card">جاري التحميل...</div>';
- let recs=[];try{recs=await peLoad()}catch(e){$('#main').innerHTML=title('🤝 إشراك المرضى','')+'<div class="err">تعذر التحميل</div>';return}
+ let recs=[];try{recs=await peLoad()}catch(e){if(window.PSM_STALE&&window.PSM_STALE(__tok))return;$('#main').innerHTML=title('🤝 إشراك المرضى','')+'<div class="err">تعذر التحميل</div>';return}
  const fl=sup?facs.filter(f=>f.status!=='archived'):facs.filter(f=>f.id===me.facility_id);
  const nm=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:''};
  const mrecs=recs.filter(r=>r.details.month===st.month);
@@ -2240,6 +2255,7 @@ PAGES.pe=async function(){
  h+='<div class="card" style="margin-top:10px"><b>'+(sup?'تقارير كل المستشفيات':'تقارير')+'</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0"><label>من شهر</label>'+PSM_DMY.month({id:'pe_r1',value:st.month})+'</div><div class="f" style="margin:0"><label>إلى شهر (اختياري)</label>'+PSM_DMY.month({id:'pe_r2',value:''})+'</div>'+(sup?'<button class="btn gold" id="pe_ap">تقرير شامل (PDF)</button><button class="btn ghost" id="pe_ax">تقرير شامل (Excel)</button>':'')+'</div></div>';
  const files=await (async()=>{let q=sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(100);if(!sup&&me&&me.facility_id)q=q.eq('facility_id',me.facility_id);const r=await q;return r.data||[]})();
  h+='<div class="card" style="margin-top:10px"><b>ملفات إشراك المرضى المرفوعة</b><div style="margin-top:8px">'+(files.length?files.map((f,i)=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span style="word-break:break-all">'+esc(f.file_name||f.title)+' <small style="color:#889">'+esc(nm(f.facility_id))+(f.details&&f.details.month?' · '+esc(f.details.month):'')+'</small></span>'+(sup?'<button class="dlb" data-fi="'+i+'">تحميل</button><button class="dlx" data-fd="'+f.id+'" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>':'<small style="color:#889">✔ ملف مرفوع</small>')+'</div>').join(''):'<span style="color:#889">لا توجد ملفات مرفوعة بعد</span>')+'</div></div>';
+ if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('🤝 إشراك المرضى',(me&&me.role!=='viewer'?'<button class="btn gold" id="pe_up">📊 رفع ملف إشراك المرضى (Excel)</button>':''))+h;
  const u=$('#pe_up');if(u)u.onclick=peUpModal;
  $('#pe_m').onchange=e=>{if(e.target.value){st.month=e.target.value;st.fac=null;PAGES.pe()}};
@@ -3155,6 +3171,7 @@ async function open(){
 window.PEEV={open:open,_S:S};
 const _pe=PAGES.pe;
 PAGES.pe=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
  await _pe.apply(this,arguments);
  try{
   if(typeof modAllowed==='function'&&!modAllowed('pe'))return;
@@ -3398,7 +3415,8 @@ async function peBoard(){
  await draw();
 }
 const _peBoardBase=PAGES.pe;
-PAGES.pe=async function(){await _peBoardBase.apply(this,arguments);try{await peBoard()}catch(e){const h=document.getElementById('pk_pe_files');if(h)h.insertAdjacentHTML('beforeend','<div style="color:#b00;padding:8px">'+String(e&&e.message||e)+'</div>')}};
+PAGES.pe=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */await _peBoardBase.apply(this,arguments);try{await peBoard()}catch(e){const h=document.getElementById('pk_pe_files');if(h)h.insertAdjacentHTML('beforeend','<div style="color:#b00;padding:8px">'+String(e&&e.message||e)+'</div>')}};
 
 })();
 /* ---- تقرير التقييم الذاتي لكل مستشفى (individual SAT report) ----
@@ -3929,13 +3947,16 @@ PAGES.aud=async function(){
   var a=document.createElement('a');a.href=png;a.download=name;document.body.appendChild(a);a.click();a.remove();
  }
  PAGES.svy=async function(){
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
   var host=$('#main');
   host.innerHTML=title('📝 استبيانات الدورات التدريبية','<button class="btn gold" id="svy_new">+ استبيان جديد</button>')+
    '<div style="font-size:12px;color:#5a6b85;margin:0 0 10px">استبيان واحد لكل دورة تدريبية، يُفتح بعد آخر يوم ويُغلق في اليوم التالي. يُسجَّل مع كل رد اسم المشارك ومنشأته.</div>'+
    '<div id="svy_list"><div class="card">جارٍ التحميل…</div></div>';
   document.getElementById('svy_new').onclick=function(){openForm(null)};
   var r=await listSurveys();
+  if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
   var box=document.getElementById('svy_list');
+  if(!box)return;
   if(r.err||r.state!=='ok'){box.innerHTML='<div class="card">تعذر تحميل الاستبيانات: '+esc(r.err||r.state||'')+'</div>';return}
   var items=r.items||[];
   if(!items.length){box.innerHTML='<div class="card" style="font-size:13px;color:#6b7a99">لا توجد استبيانات بعد. اضغط «+ استبيان جديد» لتسجيل دورة وأيامها ومحاضريها.</div>';return}
@@ -4910,4 +4931,19 @@ try{
   var mo=new MutationObserver(function(){clearTimeout(tt);tt=setTimeout(fix,400)});
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){try{console.error("GAHAR_QUIZ",e)}catch(_){}}
+})();
+
+
+/*__PSM_NAVGUARD v1 : التنقل السريع مايسيبش محتوى صفحة قديمة على الشاشة.
+   كل نداء صفحة بياخد رقم دور؛ أي رندر قديم لسه مستني بيانات بيتلغي قبل ما يكتب. */
+(function(){
+try{
+ var P=(0,eval)('PAGES'); if(!P) return;
+ Object.keys(P).forEach(function(k){
+  var f=P[k];
+  if(typeof f!=='function'||f.__ng) return;
+  var w=function(){ try{ if(window.PSM_TOK) window.PSM_TOK(); }catch(e){} return f.apply(this,arguments); };
+  w.__ng=1; P[k]=w;
+ });
+}catch(e){try{console.error('PSM_NAVGUARD',e)}catch(_){}}
 })();
