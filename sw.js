@@ -2,9 +2,11 @@
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
    v33: true stale-while-revalidate - serve cache instantly, refresh in the
    background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117819';
+const CACHE = 'psm-shell-v117820';
 const SHELL = [
   'quality.html',
+  'app.js?v=20261210a',
+  'splash-logo.webp',
   'sections.js',
   'gahar_map.js',
   'ach.js',
