@@ -4429,7 +4429,7 @@ try{
  function load(){
   if(DATA)return Promise.resolve(DATA);
   if(LOAD)return LOAD;
-  LOAD=fetch(dver('gahar-data.json'),{cache:'force-cache'}).then(function(r){return r.json()}).then(function(j){DATA=j;return j}).catch(function(e){LOAD=null;throw e});
+  LOAD=fetch('gahar-data.json',{cache:'force-cache'}).then(function(r){return r.json()}).then(function(j){DATA=j;return j}).catch(function(e){LOAD=null;throw e});
   return LOAD;
  }
  function showNative(){
@@ -4866,7 +4866,7 @@ try{
  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
  var D=null,L=null;
  function load(){if(D)return Promise.resolve(D);if(L)return L;
-  L=fetch(dver('gahar-rm.json'),{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(j){D=j;return j}).catch(function(e){L=null;throw e});
+  L=fetch('gahar-rm.json',{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(j){D=j;return j}).catch(function(e){L=null;throw e});
   return L}
  function page(){
   var m=document.getElementById('main');if(!m)return;
@@ -5117,7 +5117,7 @@ try{
  function load(){
   if(DATA)return Promise.resolve(DATA);
   if(LOAD)return LOAD;
-  LOAD=fetch(dver('gahar-forms-292.json'),{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(j){
+  LOAD=fetch('gahar-forms-292.json',{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(j){
     DATA=j;CH=j.meta.chapters||[];return j;
   }).catch(function(e){LOAD=null;throw e});
   return LOAD;
