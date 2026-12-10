@@ -86,7 +86,7 @@ function lobbyScreen(st){
    +'<p class="sub">٥ قضايا × ٦ دقايق. خليكم قاعدين مع بعض — إجابة واحدة للفريق كله.</p>'+stepsHTML(0,'lobby')+'</div>';
 }
 function caseScreen(st,paused){
-  const c=CASES.cases[st.room.case_idx];
+  const c=CASES.cases[st.room.case_idx-1];
   if(!c){APP.innerHTML='<div class="card">القضية مش موجودة</div>';return}
   const total=MK.CASE_SECONDS;
   const diag=(c.q2?c.q2.options:CASES.diagnoses);
@@ -129,7 +129,7 @@ function submitted(st){
    +'<p class="sub">استنوا المضيف يعرض الحكم و السبب.</p>'+stepsHTML(st.room.case_idx,'reveal')+'</div>';
 }
 function revealScreen(st){
-  const c=CASES.cases[st.room.case_idx];const a=st.answer;
+  const c=CASES.cases[st.room.case_idx-1];const a=st.answer;
   const nm=k=>{const v=CASES.verdicts.concat(CASES.diagnoses,CASES.courts).find(x=>x.k===k);return v?v.ar:k};
   const diagAr=c.q2?c.q2.options.find(o=>o.k===c.q2.correct).ar:CASES.diagnoses.find(d=>d.k===c.diagnosis).ar;
   APP.innerHTML='<div class="brand"><b>⚖️ محكمة التدريب</b><span>'+esc(st.team.name)+'</span></div>'
