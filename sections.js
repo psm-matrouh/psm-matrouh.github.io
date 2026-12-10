@@ -4791,47 +4791,17 @@ try{
     +'<input id="gv_q" type="search" placeholder="ابحث بكود المعيار أو اسم الفيديو…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
     +'<span id="gv_n" style="color:'+t.mut+';font-size:13px">'+codes.length+' فيديو</span></div>'
     +'<div id="gv_list" style="display:grid;gap:8px"></div>';
-   var VCARDS=[['ACT','الأنشطة'],['ICD','الوقاية من العدوى ومكافحتها'],['MMS','إدارة الأدوية'],['PCC','الرعاية المتمركزة حول المريض'],['QPI','التحسين المستمر للأداء']];
-   var VCH='';
-   var cardsBox=document.createElement('div');
-   cardsBox.id='gv_cards';
-   cardsBox.style.cssText='display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:0 0 10px';
-   function drawVCards(){
-    cardsBox.innerHTML=VCARDS.map(function(x){
-     var on=VCH===x[0];
-     return '<button type="button" data-gv="'+x[0]+'" style="padding:0;border:1px solid #e3ebf8;border-radius:'+t.r+';background:#fff;overflow:hidden;cursor:pointer;font:inherit;text-align:right;'+(on?'box-shadow:0 0 0 3px rgba(27,79,163,.45)':'')+'">'
-      +'<img src="forms/cards/'+x[0]+'.jpg" alt="'+x[1]+'" loading="lazy" style="display:block;width:100%;aspect-ratio:3.5/1;object-fit:cover">'
-      +'<div style="padding:6px 8px 8px;color:#16294d;font-size:12.5px;line-height:1.4">'+x[1]+'</div></button>';
-    }).join('');
-   }
-   cardsBox.addEventListener('click',function(e){
-    var b=e.target.closest?e.target.closest('button[data-gv]'):null;if(!b)return;
-    var k=b.getAttribute('data-gv');VCH=(VCH===k?'':k);drawVCards();draw(q.value);
-   });
    var list=p.querySelector('#gv_list'),q=p.querySelector('#gv_q'),n=p.querySelector('#gv_n');
-   p.insertBefore(cardsBox,list);
-   drawVCards();
-   var PAGE=30,shown=PAGE;
-   function draw(term,keep){
-    if(!keep)shown=PAGE;
+   function draw(term){
     var raw=(term||'').trim(),tl=raw.toLowerCase();
-    var all=codes.filter(function(c){var o=v[c]||{};if(VCH&&String(c).slice(0,3)!==VCH)return false;if(!tl)return true;
+    var all=codes.filter(function(c){var o=v[c]||{};if(!tl)return true;
       return c.toLowerCase().indexOf(tl)>=0||String(o.title||'').indexOf(raw)>=0;});
-    var rows=all.slice(0,shown);
-    n.textContent=((tl||VCH)?(all.length+' من '+codes.length):String(codes.length))+' فيديو'+(all.length>rows.length?' — ظاهر '+rows.length:'');
+    n.textContent=(tl?(all.length+' من '+codes.length):String(codes.length))+' فيديو';
     list.innerHTML='';
-    rows.forEach(function(c){
+    all.forEach(function(c){
      var o=v[c]||{},ch=String(c).slice(0,3);
      list.appendChild(rowBtn(c,(CH[ch]||ch)+' · '+(o.title||''),function(){player(o.url,(o.title||c))}));
     });
-    if(all.length>rows.length){
-     var more=document.createElement('button');
-     more.type='button';more.className='btn ghost';
-     more.style.cssText='margin-top:6px';
-     more.textContent='شوف المزيد ('+(all.length-rows.length)+' فاضل)';
-     more.onclick=function(){shown+=PAGE;draw(q.value,true)};
-     list.appendChild(more);
-    }
    }
    q.oninput=function(){draw(q.value)};
    draw('');
@@ -4853,8 +4823,7 @@ try{
      var b=document.createElement('button');
      b.type='button';
      b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:14px;font:inherit;color:'+t.ink+'';
-     b.innerHTML='<img src="forms/cards/'+esc(code)+'.jpg" alt="" loading="lazy" onerror="this.remove()" style="display:block;width:100%;aspect-ratio:3.5/1;object-fit:cover;border-radius:12px;margin-bottom:8px">'
-      +'<div style="color:'+t.blue+';font-size:13px;font-weight:700">'+esc(code)+'</div>'
+     b.innerHTML='<div style="color:'+t.blue+';font-size:13px;font-weight:700">'+esc(code)+'</div>'
       +'<div style="font-size:14px;font-weight:700;margin:4px 0">'+esc(CH[code]||code)+'</div>'
       +'<div style="color:'+t.mut+';font-size:12px">'+list.length+' فيديو</div>';
      b.onclick=function(){renderUnits(p,code)};
