@@ -1624,30 +1624,39 @@ PAGES.sys=async function(){
  const pset=(p,t)=>{const e=document.getElementById('sy_p');if(e)e.style.width=p+'%';const q=document.getElementById('sy_t');if(q)q.textContent=t};
  const ago=t=>{if(!t)return null;const h=(Date.now()-new Date(t).getTime())/36e5;return h<1?Math.max(1,Math.round(h*60))+' دقيقة':h<48?Math.round(h)+' ساعة':Math.round(h/24)+' يوم'},hrs=t=>t?(Date.now()-new Date(t).getTime())/36e5:1e9;
  const row=(ok,name,val,note)=>'<tr><td style="width:34px;font-size:20px">'+(ok===true?'🟢':ok===false?'🔴':'🟡')+'</td><td style="font-weight:700">'+name+'</td><td>'+val+'</td><td style="color:#6b7a99;font-size:12.5px">'+(note||'')+'</td></tr>';
+ /* كل خطوة ليها مهلة: قبل كده لو أي طلب اتعلّق كانت الشاشة تقف عند 40% وما تكملش */
+ const withTO=(p,ms)=>{let t;return Promise.race([Promise.resolve(p).then(v=>{clearTimeout(t);return v},e=>{clearTimeout(t);throw e}),new Promise((_,rj)=>{t=setTimeout(()=>rj(new Error('انتهت المهلة '+Math.round(ms/1000)+' ث')),ms)})])};
+ const fetchTO=(url,ms,opt)=>{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms);return fetch(url,Object.assign({cache:'no-store'},opt||{},{signal:ac.signal})).then(r=>{clearTimeout(t);return r},e=>{clearTimeout(t);if(e&&e.name==='AbortError'){const x=new Error('انتهت المهلة '+Math.round(ms/1000)+' ث');throw x}throw e})};
  const out=[];
- let t0=Date.now(),st=null,err=null;
- try{const r=await sb.rpc('sys_status');if(r.error)err=r.error.message;else st=r.data}catch(e){err=String(e)}
- const ms=Date.now()-t0;
- out.push(row(!err,'قاعدة البيانات (Supabase)',err?('لا تستجيب: '+esc(err)):('تعمل — زمن الرد '+ms+' م.ث'),'لو توقّف المشروع المجاني، يلزم استرجاعه من لوحة Supabase (استعادة النسخة الاحتياطية)'));
- pset(40,'الموقع (GitHub Pages)…');
- let site=null;try{const r=await fetch('quality.html',{method:'HEAD',cache:'no-store'});site=r.ok}catch(e){site=false}
- out.push(row(site,'الموقع (GitHub Pages)',site?'يعمل':'لا يستجيب',''));
- if(st){
-  const mb=Math.round(st.db_bytes/1048576),pc=Math.round(mb/5);
-  out.push(row(pc<70?true:pc<90?null:false,'حجم قاعدة البيانات',mb+' MB من 500 MB ('+pc+'%)','أكبر الجداول: '+(st.top||[]).map(x=>esc(x.name)+' '+Math.round(x.bytes/1048576*10)/10+'MB').join('، ')));
-  out.push(row(true,'الجداول / المستخدمون',st.tables+' جدول — '+st.users+' مستخدم',''));
-  const b=(st.beats||{}).backup,bm=(st.beats||{}).backup_manual;
-  const last=[b&&b.at,bm&&bm.at].filter(Boolean).sort().pop();
-  out.push(row(last?hrs(last)<8*24:null,'آخر نسخة احتياطية',last?('منذ '+ago(last)):'لم تُسجل بعد في هذه الشاشة',(last?('آخر نسخة أسبوعية: '+fmtTS(last)):'لا توجد نسخة أسبوعية مسجّلة بعد. النسخ بيتحفظ في مجلد PSM-Data-Backups على Drive.')));
- }
- pset(70,'النسخ الاحتياطي والفحص الدوري…');
  try{
-  const r=await fetch('https://api.github.com/repos/psm-matrouh/psm-matrouh.github.io/actions/workflows/keepalive.yml/runs?per_page=5');
-  const j=await r.json();const w=(j.workflow_runs||[]);const l=w[0];
-  if(l){const age=hrs(l.updated_at);out.push(row(l.conclusion==='success'&&age<30,'فحص التشغيل الدوري (مرتين يوميًا)',(l.conclusion==='success'?'آخر فحص ناجح':'آخر فحص: '+esc(l.conclusion||l.status))+' — منذ '+ago(l.updated_at),'GitHub Actions — يرسل إيميل لصاحب الحساب عند الفشل'))}
-  else out.push(row(null,'فحص التشغيل الدوري','لا توجد نتائج بعد',''));
- }catch(e){out.push(row(null,'فحص التشغيل الدوري','تعذر قراءة النتيجة',''))}
- pset(100,'تم');
+  let t0=Date.now(),st=null,err=null;
+  try{const r=await withTO(sb.rpc('sys_status'),15000);if(r.error)err=r.error.message;else st=r.data}catch(e){err=String((e&&e.message)||e)}
+  const ms=Date.now()-t0;
+  out.push(row(!err,'قاعدة البيانات (Supabase)',err?('لا تستجيب: '+esc(err)):('تعمل — زمن الرد '+ms+' م.ث'),'لو توقّف المشروع المجاني، يلزم استرجاعه من لوحة Supabase (استعادة النسخة الاحتياطية)'));
+  pset(40,'الموقع (GitHub Pages)…');
+  let site=null,siteNote='';
+  try{const r=await fetchTO('sw.js?ping='+Date.now(),7000);site=!!r.ok}catch(e){site=false;siteNote=esc(String((e&&e.message)||e))}
+  out.push(row(site,'الموقع (GitHub Pages)',site?'يعمل':'لا يستجيب',siteNote));
+  if(st){
+   const mb=Math.round(st.db_bytes/1048576),pc=Math.round(mb/5);
+   out.push(row(pc<70?true:pc<90?null:false,'حجم قاعدة البيانات',mb+' MB من 500 MB ('+pc+'%)','أكبر الجداول: '+(st.top||[]).map(x=>esc(x.name)+' '+Math.round(x.bytes/1048576*10)/10+'MB').join('، ')));
+   out.push(row(true,'الجداول / المستخدمون',st.tables+' جدول — '+st.users+' مستخدم',''));
+   const b=(st.beats||{}).backup,bm=(st.beats||{}).backup_manual;
+   const last=[b&&b.at,bm&&bm.at].filter(Boolean).sort().pop();
+   out.push(row(last?hrs(last)<8*24:null,'آخر نسخة احتياطية',last?('منذ '+ago(last)):'لم تُسجل بعد في هذه الشاشة',(last?('آخر نسخة أسبوعية: '+fmtTS(last)):'لا توجد نسخة أسبوعية مسجّلة بعد. النسخ بيتحفظ في مجلد PSM-Data-Backups على Drive.')));
+  }
+  pset(70,'النسخ الاحتياطي والفحص الدوري…');
+  try{
+   const r=await fetchTO('https://api.github.com/repos/psm-matrouh/psm-matrouh.github.io/actions/workflows/keepalive.yml/runs?per_page=5',10000);
+   const j=await r.json();const w=(j.workflow_runs||[]);const l=w[0];
+   if(l){const age=hrs(l.updated_at);out.push(row(l.conclusion==='success'&&age<30,'فحص التشغيل الدوري (مرتين يوميًا)',(l.conclusion==='success'?'آخر فحص ناجح':'آخر فحص: '+esc(l.conclusion||l.status))+' — منذ '+ago(l.updated_at),'GitHub Actions — يرسل إيميل لصاحب الحساب عند الفشل'))}
+   else out.push(row(null,'فحص التشغيل الدوري','لا توجد نتائج بعد',''));
+  }catch(e){out.push(row(null,'فحص التشغيل الدوري','تعذر قراءة النتيجة: '+esc(String((e&&e.message)||e)),''))}
+  pset(100,'تم');
+ }catch(e){
+  out.push(row(null,'فحص الشاشة','تعذر إكمال الفحص: '+esc(String((e&&e.message)||e)),''));
+  pset(100,'تم');
+ }
  var _syB=document.getElementById('sy_b');if(!_syB||!_syB.isConnected)return;
  _syB.innerHTML='<table class="t"><tbody>'+out.join('')+'</tbody></table><div style="font-size:12px;color:#6b7a99;margin-top:10px">الخطة المجانية لا تضمن عدم التوقف. أحمر = يحتاج تدخل. أصفر = غير معروف.</div>';
 };
