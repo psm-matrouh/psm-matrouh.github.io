@@ -18,7 +18,7 @@
 <link rel="icon" href="logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gahar_map.js?v=20261209w"></script>
+<script src="gahar_map.js?v=20261209ax"></script>
 <script src="dmy.js?v=20261209ao"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
@@ -336,8 +336,8 @@ const isHQ=()=>me&&['master_admin','super_admin'].includes(me.role);
 const canAdminFac=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const canAudit=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
-const OFFICER_DEFAULT=['gahar','inc','capa','risk','aud','pol','trn','cs','psikpi','rep','games'];
-const allKeys=()=>MODS.filter(m=>m[0]!=='perm').map(m=>m[0]);
+const OFFICER_DEFAULT=['gahar','inc','capa','risk','aud','pol','trn','cs','psikpi','rep','games','frm','ip'];
+const allKeys=()=>MODS.filter(m=>m[0]!=='perm').map(m=>m[0]).concat(['frm','ip']);
 const modListOf=u=>Array.isArray(u.modules)?u.modules:((u.role==='master_admin'||u.role==='super_admin')?allKeys():OFFICER_DEFAULT);
 function modAllowed(k){
   if(!me)return false;
@@ -419,7 +419,7 @@ $('#lf').addEventListener('submit',async e=>{
 
 $('#fpw').addEventListener('click',e=>{e.preventDefault();forgotPw()});
 function forgotPw(){
-  openModal('<h3>نسيت كلمة المرور</h3><p style="color:var(--mut);font-size:14px;margin-bottom:14px">اكتب اسم المستخدم اللي بتدخل بيه. لو الإيميل مسجل عند مسؤول النظام، هيوصلك رابط عليه.</p><div class="f"><label>اسم المستخدم</label><input id="fu" dir="ltr" autocomplete="off" placeholder="username"></div><p style="color:var(--mut);font-size:12.5px;margin:-6px 0 12px">تغيير كلمة المرور بيتم عن طريق الماستر أو السوبر.</p><div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs" type="button">ابعت رابط الاستعادة</button><button class="btn ghost" type="button" onclick="closeModal()">رجوع للدخول</button></div><p style="color:var(--mut);font-size:12.5px;margin-top:12px">الرابط صالح 30 دقيقة وبيشتغل مرة واحدة.</p>');
+  openModal('<h3>نسيت كلمة المرور</h3><p style="color:var(--mut);font-size:14px;margin-bottom:14px">اكتب اسم المستخدم اللي بتدخل بيه. لو الإيميل مسجل عند مسؤول النظام، هيوصلك رابط عليه.</p><div class="f"><label>اسم المستخدم</label><input id="fu" dir="ltr" autocomplete="off" placeholder="اسم المستخدم"></div><p style="color:var(--mut);font-size:12.5px;margin:-6px 0 12px">تغيير كلمة المرور بيتم عن طريق الماستر أو السوبر.</p><div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs" type="button">ابعت رابط الاستعادة</button><button class="btn ghost" type="button" onclick="closeModal()">رجوع للدخول</button></div><p style="color:var(--mut);font-size:12.5px;margin-top:12px">الرابط صالح 30 دقيقة وبيشتغل مرة واحدة.</p>');
   $('#fs').onclick=async()=>{
     const un=$('#fu').value.trim().toLowerCase();
     if(!un){$('#fe').textContent='اكتب اسم المستخدم';return}
@@ -642,7 +642,7 @@ function go(r){
   /* نفضّي الشاشة فورًا: ممنوع يفضل محتوى الصفحة القديمة ظاهر تحت الصفحة الجديدة */
   try{if(window.PSM_TOK)PSM_TOK();var _m0=$('#main');if(_m0){_m0.innerHTML='';_m0.scrollTop=0}}catch(e){}
   document.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
-  const run=()=>{const f2=PAGES[r]||PAGES.home;const _m=$('#main');const _tk=window.PSM_NAV?window.PSM_NAV.seq:0;if(_m)_m.scrollTop=0;setTimeout(function(){try{if(!_m||(window.PSM_STALE&&window.PSM_STALE(_tk)))return;if(_m.childElementCount===0)_m.innerHTML='<div class="card" style="padding:16px;display:flex;align-items:center;gap:10px"><span class="psm-spin"></span><span style="color:#6b7a99;font-size:13px">جارٍ التحميل…</span></div>'}catch(e){}},140);f2()};
+  const run=()=>{const f2=PAGES[r]||PAGES.home;const _m=$('#main');if(_m){_m.scrollTop=0;try{_m.innerHTML='<div class="card" data-ph="1" style="padding:16px;display:flex;align-items:center;gap:10px"><span class="psm-spin"></span><span style="color:#6b7a99;font-size:13px">جارٍ التحميل…</span></div>'}catch(e){}}f2();if(_m){var _n=0;var _iv=setInterval(function(){try{var f=_m.firstElementChild;if(!f||(f.getAttribute&&f.getAttribute('data-ph')!=='1')||_m.childElementCount>1||++_n>40){clearInterval(_iv)}}catch(e){clearInterval(_iv)}},200)}};
   if(PAGES[r]){run()}else{(window.PSM_SECT||Promise.resolve()).then(run)}
 }
 const navStack=[];
@@ -2042,6 +2042,8 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
  }
  function show(){
   if(installed||dismissed())return;
+  /* 17: شريط التثبيت للموبايل بس */
+  try{var _mobile=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||/Mobi|Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);if(!_mobile)return}catch(e){}
   if(!me)return; /* only after login (me is a top-level let, not on window) */
   if(document.getElementById('pwa_bar')||document.getElementById('pwahelp'))return;
   var b=document.createElement('div');b.id='pwa_bar';
@@ -2170,7 +2172,7 @@ function userForm(){
   const canMod=isMaster();
   openModal(`<h3>إضافة مستخدم</h3>
   <div class="row2"><div class="f"><label>الاسم</label><input id="n_name"></div><div class="f"><label>رقم الموبايل</label><input id="n_ph" dir="ltr"></div></div>
-  <div class="f"><label>اسم المستخدم (إنجليزي، بدون مسافات)</label><input id="n_un" dir="ltr" autocomplete="off" placeholder="username"></div>
+  <div class="f"><label>اسم المستخدم (إنجليزي، بدون مسافات)</label><input id="n_un" dir="ltr" autocomplete="off" placeholder="اسم المستخدم"></div>
   <div class="f"><label>الإيميل الشخصي</label><input id="n_mail" dir="ltr" type="email" autocomplete="off" placeholder="name@gmail.com"><div style="font-size:12px;color:var(--mut);margin-top:4px">عليه هيتبعت رابط استعادة كلمة المرور لو اتنست.</div></div>
   <div class="row2"><div class="f"><label>الدور</label><select id="n_r">${roles.map(r=>`<option value="${r}" ${r==='patient_safety_officer'?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
   <div class="f"><label>المنشأة</label><select id="n_f"><option value="">بدون منشأة (المديرية)</option>${fl.map(f=>`<option value="${f.id}">${esc(f.name_ar)}</option>`).join('')}</select></div></div>
@@ -2241,7 +2243,7 @@ boot();
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261209as';
+  sc.src='sections.js?v=20261209at';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);

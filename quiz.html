@@ -136,7 +136,7 @@ border:1px solid var(--line);border-radius:18px;padding:20px 20px 26px;overflow:
 "use strict";
 const SB_URL = "https://xqmkrqonnjvspljbupbs.supabase.co";
 const SB_KEY = "sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
-const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: false } });
 const APP = document.getElementById('app');
 const QS = new URLSearchParams(location.search);
 const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
@@ -159,6 +159,27 @@ function hl(t){
 /* ---------- boot ---------- */
 (async function boot(){
   APP.innerHTML = '<div class="boot">جاري تجهيز الغرفة…</div>';
+  /* 12: شاشة المضيف لازم تسجيل دخول + صلاحية — اللاعبين ليهم صفحة تانية (quiz-play.html) مش متأثرة */
+  try{
+    var _r=await sb.auth.getSession();
+    var _sess=_r&&_r.data&&_r.data.session;
+    if(!_sess){
+      APP.innerHTML='<div style="max-width:520px;margin:40px auto;background:#fff;border:1px solid #dbe4f3;border-radius:16px;padding:22px;text-align:center;color:#16294d;font-family:Cairo,Tahoma,sans-serif">'
+        +'<div style="font-size:44px;margin-bottom:8px">🔒</div>'
+        +'<h2 style="margin:0 0 8px;font-size:20px">شاشة المضيف محتاجة تسجيل دخول</h2>'
+        +'<p style="color:#5a6b8c;font-size:14px;line-height:1.9;margin:0 0 14px">سجّل دخولك من البرنامج و بعدين ارجع للشاشة دي. دخول اللاعبين من QR أو لينك اللعب مش محتاج تسجيل.</p>'
+        +'<a href="quality.html" style="display:inline-block;background:linear-gradient(180deg,#d9a521,#c2911a);color:#16294d;border-radius:12px;padding:11px 20px;font-weight:800;text-decoration:none">سجّل الدخول</a></div>';
+      return;
+    }
+    var _p=await sb.from('profiles').select('role,status').eq('id',_sess.user.id).maybeSingle();
+    var _role=_p&&_p.data&&_p.data.role;
+    if(_role==='viewer'||(_p&&_p.data&&_p.data.status==='disabled')){
+      APP.innerHTML='<div style="max-width:520px;margin:40px auto;background:#fff;border:1px solid #dbe4f3;border-radius:16px;padding:22px;text-align:center;color:#16294d;font-family:Cairo,Tahoma,sans-serif">'
+        +'<div style="font-size:44px;margin-bottom:8px">⛔</div><h2 style="margin:0 0 8px;font-size:20px">مش عندك صلاحية تشغيل غرفة</h2>'
+        +'<p style="color:#5a6b8c;font-size:14px">حسابك للعرض بس. كلّم مسؤول النظام لو محتاج صلاحية مضيف.</p></div>';
+      return;
+    }
+  }catch(e){}
   const force = QS.get('new') === '1';
   let saved = null;
   if (!force){ try { saved = JSON.parse(localStorage.getItem('quizHost')||'null'); } catch(e){} }

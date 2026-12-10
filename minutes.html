@@ -151,7 +151,7 @@ function statusPill(s){return s==='approved'?'<span class="pill ok">معتمد �
 /* ---------- boot ---------- */
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
-  if(!session){$('#app').innerHTML='<div class="empty" style="margin:40px auto;max-width:520px">انتهت الجلسة. سجّل الدخول من البرنامج ثم ارجع لهذه الصفحة.<div style="margin-top:14px"><a href="quality.html" style="display:inline-block;background:linear-gradient(180deg,#d9a521,#c2911a);color:#16294d;border-radius:12px;padding:10px 18px;font-weight:800;text-decoration:none">← رجوع للبرنامج</a></div></div>';return}
+  if(!session){$('#app').innerHTML='<div class="empty" style="margin:40px auto;max-width:520px">انتهت الجلسة. سجّل الدخول و بعدين ارجع للصفحة دي.<div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a href="quality.html" style="display:inline-block;background:linear-gradient(180deg,#d9a521,#c2911a);color:#16294d;border-radius:12px;padding:10px 18px;font-weight:800;text-decoration:none">سجّل الدخول</a><a href="quality.html" style="display:inline-block;background:#fff;color:#16294d;border:2px solid #d5e0f2;border-radius:12px;padding:8px 16px;font-weight:700;text-decoration:none">رجوع للبرنامج</a></div></div>';return}
   const {data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
   me=p||{};isAdmin=['master_admin','super_admin'].includes(me.role);
   const {data:fs}=await sb.from('facilities').select('*').order('name_ar');
