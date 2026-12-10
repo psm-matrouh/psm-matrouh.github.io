@@ -57,7 +57,7 @@ const sb=window.supabase.createClient(SB_URL,SB_KEY);
 const QS=new URLSearchParams(location.search);
 const CODE=(QS.get('code')||'').replace(/\D/g,'').slice(0,6);
 const APP=document.getElementById('app');
-let CASES=null,TICK=null,POLL=null;
+let CASES=null,TICK=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(){try{return JSON.parse(localStorage.getItem('mkTeam_'+CODE)||'null')}catch(e){return null}},set(v){try{localStorage.setItem('mkTeam_'+CODE,JSON.stringify(v))}catch(e){}}};
 async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args);if(error)throw new Error(error.message||'rpc');return data}
@@ -72,7 +72,7 @@ function joinScreen(){
     const nm=document.getElementById('nm').value.trim();
     if(nm.length<2){document.getElementById('err').innerHTML='<span class="bad">اكتب اسم من حرفين على الأقل</span>';return}
     const b=document.getElementById('go');b.disabled=true;b.textContent='بندخل…';
-    try{const r=await rpc('mk_join',{p_code:CODE,p_name:nm});store.set(r);await refresh()}catch(e){b.disabled=false;b.textContent='دخول الغرفة';document.getElementById('err').innerHTML='<span class="bad">'+esc(e.message==='no room'?'الكود غلط أو الغرفة اتقفلت':e.message)+'</span>'}
+    try{const r=await rpc('mk_join',{p_code:CODE,p_name:nm});store.set(r);JOIN_SHOWN=false;ensurePoll();await refresh()}catch(e){b.disabled=false;b.textContent='دخول الغرفة';document.getElementById('err').innerHTML='<span class="bad">'+esc(e.message==='no room'?'الكود غلط أو الغرفة اتقفلت':e.message)+'</span>'}
   };
 }
 function stepsHTML(idx,status){
@@ -139,9 +139,11 @@ function revealScreen(st){
    +(a?'<div class="note" style="text-align:right;margin-top:12px">إجابتكم: '+esc(nm(a.verdict))+' · '+esc(nm(a.diagnosis))+' · '+esc(nm(a.court))+(a.reason?'<br>سببكم: '+esc(a.reason):'')+'</div>':'<div class="note">فريقكم مسلّمش إجابة القضية دي.</div>')
    +'</div>';
 }
+let JOIN_SHOWN=false,POLL=null;
+function ensurePoll(){if(!POLL)POLL=setInterval(refresh,2500)}
 async function refresh(){
-  if(!store.get()){joinScreen();return}
-  let st;try{st=await rpc('mk_team_state',{p_code:CODE,p_token:store.get().token})}catch(e){localStorage.removeItem('mkTeam_'+CODE);joinScreen();return}
+  if(!store.get()){if(!JOIN_SHOWN){JOIN_SHOWN=true;joinScreen()}return}
+  let st;try{st=await rpc('mk_team_state',{p_code:CODE,p_token:store.get().token})}catch(e){localStorage.removeItem('mkTeam_'+CODE);clearInterval(POLL);POLL=null;JOIN_SHOWN=true;joinScreen();return}
   const stt=st.room.status;
   if(stt==='lobby')return lobbyScreen(st);
   if(stt==='final'||stt==='end')return finalScreen(st);
@@ -160,7 +162,7 @@ function finalScreen(st){
     return}
   try{await loadCases()}catch(e){APP.innerHTML='<div class="card">مش قادر أحمّل بيانات اللعبة — راجع الاتصال.</div>';return}
   await refresh();
-  clearInterval(POLL);POLL=setInterval(refresh,2500);
+  if(store.get())ensurePoll();
 })();
 </script>
 </body>
