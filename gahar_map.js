@@ -230,7 +230,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    }
    if(host.getAttribute("data-grp")) return;
    host.setAttribute("data-grp","1");
-   fetch("gahar-videos.json",{cache:"force-cache"}).then(function(r){return r.json()}).then(function(v){
+   fetch("gahar-videos.json?v=20261210h",{cache:"force-cache"}).then(function(r){return r.json()}).then(function(v){
     v=v||{};
     var byCh={};
     Object.keys(v).forEach(function(c){var ch=(/^S2-EP/.test(c)?"S2A":/^S2-K/.test(c)?"S2B":String(c).slice(0,3));(byCh[ch]=byCh[ch]||[]).push(c)});
