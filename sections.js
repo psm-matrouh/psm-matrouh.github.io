@@ -1449,7 +1449,12 @@ const XR_CSS='@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-
  +'table.xt{width:100%;border-collapse:collapse;font-size:10.5px}table.xt th,table.xt td{border:1px solid #445;padding:4px 3px;text-align:center;vertical-align:middle}'
  +'table.xt th{background:#dfe8f7;color:#0f3270;font-size:10px}table.xt tbody tr:nth-child(even){background:#f6f8fc}'
  +'.xf{position:absolute;bottom:0;left:0;right:0;padding:7px 26px;font-size:10px;color:#6b7a99;border-top:1px solid #e4e9f5;display:flex;justify-content:space-between}'
- +'.xnote{font-size:10px;color:#6b7a99;margin-top:6px}.xempty{padding:60px 20px;text-align:center;font-size:14px;color:#6b7a99}';
+ +'.xnote{font-size:10px;color:#6b7a99;margin-top:6px}.xempty{padding:60px 20px;text-align:center;font-size:14px;color:#6b7a99}'
+ +'.xt.xt-lg{font-size:12.5px}.xt.xt-lg th,.xt.xt-lg td{padding:9px 6px}.xt.xt-lg th{font-size:11.5px}'
+ +'.xt.xt-md{font-size:12px}.xt.xt-md th,.xt.xt-md td{padding:6.5px 6px}'
+ +'.xk.xk-lg{margin:14px 0}.xk.xk-lg>div{padding:15px 6px;border-radius:13px}.xk.xk-lg b{font-size:27px}.xk.xk-lg span{font-size:11.5px;line-height:1.7}'
+ +'.xbul{font-size:12.5px;line-height:2.15}'
+ +'.xnote.xnote-b{position:absolute;bottom:44px;left:26px;right:26px;margin:0;font-size:11px;line-height:1.9;border-top:1px solid #e4e9f5;padding-top:8px}';
 async function xrFetch(rs){
  const PS=1000;let rows=[],from=0;
  for(;;){
@@ -3853,7 +3858,8 @@ PAGES.aud=async function(){
  /* ===== تقرير استبيان الدورة التدريبية: حساب موحّد + PDF + Excel ===== */
  var SV_ITEMS=[['content','وضوح المحتوى وفائدته'],['lect','وضوح شرح المحاضر'],['inter','تفاعل المحاضر والإجابة على الأسئلة'],['order','انتظام اليوم التدريبي']];
  var SV_ORD=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن'];
- function svPct(m,raw){var v=(raw===null||raw===undefined)?m:raw;return (v===null||v===undefined||isNaN(v))?'—':(Math.round(v/5*1000)/10)+'%'}
+ function svPct(m,raw){var v=(raw===null||raw===undefined)?m:raw;return (v===null||v===undefined||isNaN(v))?'—':((v/5*100).toFixed(1))+'%'}
+ function sv2(v){return (v===null||v===undefined||isNaN(v))?'—':Number(v).toFixed(2)}
  function svStars(dist){var o=[];[5,4,3,2,1].forEach(function(k){if(dist[k])o.push(k+' ★ '+dist[k])});return o.length?o.join(' · '):'—'}
  function svDayAr(i){return 'اليوم '+(SV_ORD[i]||(i+1))}
  function svRep(d,rows,meta){
@@ -3920,53 +3926,55 @@ PAGES.aud=async function(){
   var pages=[];
   /* ---------- صفحة 1: الغلاف والملخص ---------- */
   var p1=head+'<div class="xb"><b>تقرير نتائج استبيان الدورة التدريبية «'+xrEsc(title)+'»</b><span>تقييم المشاركين لأيام الدورة ومدى الاستفادة والتطبيق · التاريخ: '+(new Date()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+'</span></div>';
-  p1+='<h3 class="xs">بيانات الدورة</h3><table class="xt"><tbody>';
+  p1+='<h3 class="xs">بيانات الدورة</h3><table class="xt xt-lg"><tbody>';
   p1+='<tr><th style="width:26%">اسم الدورة</th><td style="width:24%;font-weight:700">'+xrEsc(title)+'</td><th style="width:26%">عدد أيام الدورة</th><td>'+rep.dayCount+' أيام</td></tr>';
   p1+='<tr><th>الجهة المنظمة</th><td>إدارة سلامة المرضى بمطروح — مديرية الشئون الصحية بمطروح</td><th>عدد الردود</th><td style="font-weight:700">'+rep.n+' ردًّا</td></tr>';
   p1+='<tr><th>عدد الجهات المشاركة</th><td>'+rep.facs.length+' جهة</td><th>النطاق</th><td>'+xrEsc(facLine)+'</td></tr>';
   p1+='</tbody></table>';
-  p1+='<h3 class="xs">ملخص النتائج</h3><div class="xk">'
-   +'<div class="g"><b>'+(rep.overall===null?'—':rep.overall)+'</b><span>التقييم العام للدورة (من 5) · '+svPct(rep.overall,rep.overallRaw)+'</span></div>'
-   +'<div><b>'+(rep.itemsMean===null?'—':rep.itemsMean)+'</b><span>متوسط بنود التقييم ('+(rep.dayCount*4)+' بندًا) · '+svPct(rep.itemsMean,rep.itemsRaw)+'</span></div>'
-   +'<div><b>'+rep.apply.yes+'</b><span>أفادوا بالاستفادة الكاملة من '+rep.n+' · '+(rep.n?Math.round(rep.apply.yes/rep.n*100):0)+'%</span></div>'
-   +'<div><b>'+rep.notes.length+'</b><span>ملاحظات ومقترحات مفتوحة</span></div></div>';
+  p1+='<h3 class="xs">ملخص النتائج</h3><div class="xk xk-lg">'
+   +'<div class="g"><b>'+sv2(rep.overall)+'</b><span>التقييم العام للدورة (من 5)<br>'+svPct(rep.overall,rep.overallRaw)+'</span></div>'
+   +'<div><b>'+sv2(rep.itemsMean)+'</b><span>متوسط بنود التقييم ('+(rep.dayCount*4)+' بندًا)<br>'+svPct(rep.itemsMean,rep.itemsRaw)+'</span></div>'
+   +'<div><b>'+rep.apply.yes+'</b><span>أفادوا بالاستفادة الكاملة من '+rep.n+'<br>'+(rep.n?Math.round(rep.apply.yes/rep.n*100):0)+'%</span></div>'
+   +'<div><b>'+rep.notes.length+'</b><span>ملاحظات ومقترحات مفتوحة<br>مكتوبة بالاسم والجهة</span></div></div>';
+  p1+='<h3 class="xs">متوسطات أيام الدورة</h3><table class="xt xt-lg"><thead><tr><th style="width:28%">اليوم</th><th style="width:26%">التاريخ</th><th style="width:23%">المتوسط (من 5)</th><th>النسبة</th></tr></thead><tbody>';
+  rep.days.forEach(function(pd){var mm=svMetaOf(rep,d,pd.n);p1+='<tr><td style="font-weight:700">'+svDayAr(pd.n-1)+'</td><td>'+xrEsc(svFmtDay(mm&&mm.date)||'—')+'</td><td style="font-weight:700">'+sv2(pd.avg)+'</td><td>'+svPct(pd.avg,pd.rawAvg)+'</td></tr>'});
+  p1+='</tbody></table>';
   var hl=svHiLo(rep);
-  p1+='<h3 class="xs">أبرز ما تعكسه النتائج</h3><div style="font-size:11px;line-height:2">';
+  p1+='<h3 class="xs">أبرز ما تعكسه النتائج</h3><div class="xbul">';
   if(hl){
-   p1+='<div>• أعلى بند في التقييم: '+xrEsc(hl.hi.label)+' في '+svDayAr(hl.hi.day-1)+' بمتوسط '+hl.hi.mean+' ('+svPct(hl.hi.mean,hl.hi.raw)+').</div>';
-   p1+='<div>• أقل بند: '+xrEsc(hl.lo.label)+' في '+svDayAr(hl.lo.day-1)+' بمتوسط '+hl.lo.mean+' ('+svPct(hl.lo.mean,hl.lo.raw)+')، والفارق بينهما '+(Math.round((hl.hi.mean-hl.lo.mean)*100)/100)+' درجة.</div>';
+   p1+='<div>• أعلى بند في التقييم: '+xrEsc(hl.hi.label)+' في '+svDayAr(hl.hi.day-1)+' بمتوسط '+sv2(hl.hi.mean)+' ('+svPct(hl.hi.mean,hl.hi.raw)+').</div>';
+   p1+='<div>• أقل بند: '+xrEsc(hl.lo.label)+' في '+svDayAr(hl.lo.day-1)+' بمتوسط '+sv2(hl.lo.mean)+' ('+svPct(hl.lo.mean,hl.lo.raw)+')، والفارق بينهما '+(Math.round((hl.hi.raw-hl.lo.raw)*100)/100)+' درجة.</div>';
   }
-  p1+='<div>• متوسطات الأيام: '+rep.days.map(function(x){return svDayAr(x.n-1)+' '+(x.avg===null?'—':x.avg)}).join(' · ')+'.</div>';
+  p1+='<div>• متوسطات الأيام: '+rep.days.map(function(x){return svDayAr(x.n-1)+' '+sv2(x.avg)}).join(' · ')+'.</div>';
   p1+='<div>• مدى الاستفادة والتطبيق: نعم '+rep.apply.yes+' ('+(rep.n?Math.round(rep.apply.yes/rep.n*100):0)+'%) · جزئيًا '+rep.apply.part+' ('+(rep.n?Math.round(rep.apply.part/rep.n*100):0)+'%) · لا '+rep.apply.no+'.</div>';
-  if(rep.notes.length)p1+='<div>• الملاحظات المكتوبة ('+rep.notes.length+'): '+(rep.notes.length?xrEsc(rep.notes.slice(0,3).map(function(x){return x.text}).join(' / ')):'')+(rep.notes.length>3?' …':'')+'</div>';
   p1+='</div>';
-  p1+='<div class="xnote">منهجية الاحتساب: التقييم على مقياس من 5 درجات. المتوسط = مجموع الدرجات ÷ عدد الردود. النسبة = المتوسط ÷ 5. متوسط اليوم = متوسط بنوده الأربعة. المتوسط العام لبنود التقييم = متوسط كل البنود في كل الأيام. الملاحظات معروضة كما وردت دون تصحيح لغوي.</div>';
+  p1+='<h3 class="xs">مدى الاستفادة والتطبيق في العمل</h3><table class="xt xt-lg"><thead><tr><th>الإجابة</th><th>العدد</th><th>النسبة</th></tr></thead><tbody>'
+   +'<tr><td style="font-weight:700">نعم</td><td>'+rep.apply.yes+'</td><td>'+(rep.n?((rep.apply.yes/rep.n*100).toFixed(1)):0)+'%</td></tr>'
+   +'<tr><td style="font-weight:700">جزئيًا</td><td>'+rep.apply.part+'</td><td>'+(rep.n?((rep.apply.part/rep.n*100).toFixed(1)):0)+'%</td></tr>'
+   +'<tr><td style="font-weight:700">لا</td><td>'+rep.apply.no+'</td><td>'+(rep.n?((rep.apply.no/rep.n*100).toFixed(1)):0)+'%</td></tr>'
+   +'</tbody></table>';
+  p1+='<div class="xnote xnote-b">منهجية الاحتساب: التقييم على مقياس من 5 درجات. المتوسط = مجموع الدرجات ÷ عدد الردود. النسبة = المتوسط ÷ 5. متوسط اليوم = متوسط بنوده الأربعة. المتوسط العام لبنود التقييم = متوسط كل البنود في كل الأيام. الملاحظات معروضة كما وردت دون تصحيح لغوي.</div>';
   p1+='<div class="xf"><span>'+xrEsc(foot)+'</span><span>1</span></div>';
   pages.push('<div class="pdfpage">'+p1+'</div>');
   /* ---------- صفحة 2: المتوسطات حسب الأيام ---------- */
   var p2=head+'<div class="xb"><b>المتوسطات حسب أيام الدورة</b><span>'+xrEsc(title)+' — '+rep.n+' ردًّا</span></div>';
-  p2+='<table class="xt"><thead><tr><th style="width:30%">البند</th><th style="width:12%">المتوسط (من 5)</th><th style="width:12%">النسبة</th><th>توزيع الإجابات</th></tr></thead><tbody>';
+  p2+='<table class="xt xt-lg"><thead><tr><th style="width:30%">البند</th><th style="width:12%">المتوسط (من 5)</th><th style="width:12%">النسبة</th><th>توزيع الإجابات</th></tr></thead><tbody>';
   rep.days.forEach(function(pd){
    p2+='<tr><th colspan="4" style="background:#eef3fa;text-align:center">'+svDayAr(pd.n-1)+'</th></tr>';
    pd.items.forEach(function(it){
-    p2+='<tr><td style="text-align:right;font-weight:700">'+xrEsc(it.label)+'</td><td>'+(it.mean===null?'—':it.mean)+'</td><td>'+svPct(it.mean,it.raw)+'</td><td style="font-size:10px">'+svStars(it.dist)+'</td></tr>';
+    p2+='<tr><td style="text-align:right;font-weight:700">'+xrEsc(it.label)+'</td><td>'+sv2(it.mean)+'</td><td>'+svPct(it.mean,it.raw)+'</td><td style="font-size:10px">'+svStars(it.dist)+'</td></tr>';
    });
-   p2+='<tr style="background:#fbfdff"><td style="text-align:right;font-weight:700">متوسط '+svDayAr(pd.n-1)+'</td><td style="font-weight:700">'+(pd.avg===null?'—':pd.avg)+'</td><td style="font-weight:700">'+svPct(pd.avg,pd.rawAvg)+'</td><td>—</td></tr>';
+   p2+='<tr style="background:#fbfdff"><td style="text-align:right;font-weight:700">متوسط '+svDayAr(pd.n-1)+'</td><td style="font-weight:700">'+sv2(pd.avg)+'</td><td style="font-weight:700">'+svPct(pd.avg,pd.rawAvg)+'</td><td>—</td></tr>';
   });
-  p2+='<tr style="background:#eef3fa"><td style="text-align:right;font-weight:700">المتوسط العام لبنود التقييم ('+(rep.dayCount*4)+' بندًا)</td><td style="font-weight:700">'+(rep.itemsMean===null?'—':rep.itemsMean)+'</td><td style="font-weight:700">'+svPct(rep.itemsMean,rep.itemsRaw)+'</td><td>—</td></tr>';
-  p2+='<tr style="background:#eef3fa"><td style="text-align:right;font-weight:700">التقييم العام للدورة</td><td style="font-weight:700">'+(rep.overall===null?'—':rep.overall)+'</td><td style="font-weight:700">'+svPct(rep.overall,rep.overallRaw)+'</td><td style="font-size:10px">'+svStars(rep.oDist)+'</td></tr>';
+  p2+='<tr style="background:#eef3fa"><td style="text-align:right;font-weight:700">المتوسط العام لبنود التقييم ('+(rep.dayCount*4)+' بندًا)</td><td style="font-weight:700">'+sv2(rep.itemsMean)+'</td><td style="font-weight:700">'+svPct(rep.itemsMean,rep.itemsRaw)+'</td><td>—</td></tr>';
+  p2+='<tr style="background:#eef3fa"><td style="text-align:right;font-weight:700">التقييم العام للدورة</td><td style="font-weight:700">'+sv2(rep.overall)+'</td><td style="font-weight:700">'+svPct(rep.overall,rep.overallRaw)+'</td><td style="font-size:10px">'+svStars(rep.oDist)+'</td></tr>';
   p2+='</tbody></table>';
-  p2+='<h3 class="xs">مدى الاستفادة والتطبيق في العمل</h3><table class="xt"><thead><tr><th>الإجابة</th><th>العدد</th><th>النسبة</th></tr></thead><tbody>'
-   +'<tr><td>نعم</td><td>'+rep.apply.yes+'</td><td>'+(rep.n?Math.round(rep.apply.yes/rep.n*1000)/10:0)+'%</td></tr>'
-   +'<tr><td>جزئيًا</td><td>'+rep.apply.part+'</td><td>'+(rep.n?Math.round(rep.apply.part/rep.n*1000)/10:0)+'%</td></tr>'
-   +'<tr><td>لا</td><td>'+rep.apply.no+'</td><td>'+(rep.n?Math.round(rep.apply.no/rep.n*1000)/10:0)+'%</td></tr>'
-   +'</tbody></table>';
   p2+='<div class="xf"><span>'+xrEsc(foot)+'</span><span>2</span></div>';
   pages.push('<div class="pdfpage">'+p2+'</div>');
   /* ---------- صفحة 3: الملاحظات ---------- */
   var p3=head+'<div class="xb"><b>الملاحظات المكتوبة كما وردت من المشاركين</b><span>'+rep.notes.length+' ملاحظة</span></div>';
   if(rep.notes.length){
-   p3+='<table class="xt"><thead><tr><th style="width:5%">م</th><th style="width:9%">اليوم</th><th style="width:14%">المحور</th><th>الملاحظة</th><th style="width:20%">المشارك</th><th style="width:17%">الجهة</th></tr></thead><tbody>';
+   p3+='<table class="xt xt-lg"><thead><tr><th style="width:5%">م</th><th style="width:9%">اليوم</th><th style="width:14%">المحور</th><th>الملاحظة</th><th style="width:20%">المشارك</th><th style="width:17%">الجهة</th></tr></thead><tbody>';
    rep.notes.forEach(function(x,i){
     p3+='<tr><td>'+(i+1)+'</td><td>'+xrEsc(x.day)+'</td><td>'+xrEsc(x.axis)+'</td><td style="text-align:right">'+xrEsc(x.text)+'</td><td>'+xrEsc(x.name)+'</td><td>'+xrEsc(x.fac)+'</td></tr>';
    });
@@ -3976,10 +3984,10 @@ PAGES.aud=async function(){
   pages.push('<div class="pdfpage">'+p3+'</div>');
   /* ---------- صفحة 4: المشاركون والتوقيعات ---------- */
   var p4=head+'<div class="xb"><b>المشاركون في الاستبيان ('+rep.parts.length+' مشاركًا)</b><span>'+xrEsc(facLine)+'</span></div>';
-  p4+='<table class="xt"><thead><tr><th style="width:6%">م</th><th>الاسم</th><th style="width:40%">جهة العمل</th></tr></thead><tbody>';
+  p4+='<table class="xt xt-md"><thead><tr><th style="width:6%">م</th><th>الاسم</th><th style="width:40%">جهة العمل</th></tr></thead><tbody>';
   rep.parts.forEach(function(x,i){p4+='<tr><td>'+(i+1)+'</td><td style="text-align:right">'+xrEsc(x.name)+'</td><td style="text-align:right">'+xrEsc(x.fac)+'</td></tr>'});
   p4+='</tbody></table>';
-  p4+='<div style="display:flex;gap:10px;margin-top:26px;font-size:11px;text-align:center">'
+  p4+='<div style="display:flex;gap:10px;margin-top:30px;font-size:11.5px;text-align:center">'
    +'<div style="flex:1">مسئول التدريب<div style="margin-top:34px;border-top:1px solid #445;padding-top:4px">الاسم / التوقيع</div></div>'
    +'<div style="flex:1">مدير إدارة سلامة المرضى<div style="margin-top:34px;border-top:1px solid #445;padding-top:4px">الاسم / التوقيع</div></div>'
    +'<div style="flex:1">مدير مديرية الشئون الصحية بمطروح<div style="margin-top:34px;border-top:1px solid #445;padding-top:4px">الاسم / التوقيع</div></div>'
@@ -4000,6 +4008,7 @@ PAGES.aud=async function(){
  function svPrint(d,rows,cur,meta){
   svPdfGo(d,svPick(rows||[],cur),cur).catch(function(e){alert('تعذر تجهيز ملف PDF: '+((e&&e.message)||e))});
  }
+ function svZ2(sh,addr){var c=sh&&sh[addr];if(c&&typeof c.v==='number')c.z='0.00'}
  function exportXlsx(d,rows,cur){
   try{
    var rr=svPick(rows||[],cur);
@@ -4017,13 +4026,14 @@ PAGES.aud=async function(){
     ['النسبة من الدرجة الكاملة — العام',svPct(rep.overall,rep.overallRaw),'','النسبة من الدرجة الكاملة — البنود',svPct(rep.itemsMean,rep.itemsRaw)],
     ['','','','',''],
     ['مدى الاستفادة والتطبيق','العدد','النسبة','',''],
-    ['نعم',rep.apply.yes,(rep.n?Math.round(rep.apply.yes/rep.n*1000)/10:0)+'%','',''],
-    ['جزئيًا',rep.apply.part,(rep.n?Math.round(rep.apply.part/rep.n*1000)/10:0)+'%','',''],
-    ['لا',rep.apply.no,(rep.n?Math.round(rep.apply.no/rep.n*1000)/10:0)+'%','',''],
+    ['نعم',rep.apply.yes,(rep.n?((rep.apply.yes/rep.n*100).toFixed(1)):0)+'%','',''],
+    ['جزئيًا',rep.apply.part,(rep.n?((rep.apply.part/rep.n*100).toFixed(1)):0)+'%','',''],
+    ['لا',rep.apply.no,(rep.n?((rep.apply.no/rep.n*100).toFixed(1)):0)+'%','',''],
     ['','','','',''],
     ['متوسطات الأيام','','','','']];
    rep.days.forEach(function(pd){s1.push([svDayAr(pd.n-1),pd.avg===null?'—':pd.avg,svPct(pd.avg,pd.rawAvg),'',''])});
    var sh1=XLSX.utils.aoa_to_sheet(s1);sh1['!cols']=[{wch:34},{wch:26},{wch:10},{wch:30},{wch:14}];
+   s1.forEach(function(r,i){var k=String(r[0]||'');if(k.indexOf('التقييم العام')===0||k.indexOf('متوسط بنود')===0||k.indexOf('اليوم ')===0)svZ2(sh1,'B'+(i+1));if(String(r[3]||'').indexOf('متوسط بنود')===0)svZ2(sh1,'E'+(i+1))});
    XLSX.utils.book_append_sheet(wb,sh1,'ملخص');
    rep.days.forEach(function(pd){
     var a=[['استبيان الدورة التدريبية «'+title+'»'],['عدد الردود: '+rep.n+'  —  '+svDayAr(pd.n-1)],[],
@@ -4033,6 +4043,7 @@ PAGES.aud=async function(){
     var mm=svMetaOf(rep,d,pd.n);
     if(mm&&(mm.date||mm.topic||mm.lecturer)){a.push([]);a.push(['التاريخ',svFmtDay(mm.date)||'—','الموضوع',mm.topic||'—','المحاضر',mm.lecturer||'']);}
     var sh=XLSX.utils.aoa_to_sheet(a);sh['!cols']=[{wch:5},{wch:34},{wch:9},{wch:9},{wch:9},{wch:9},{wch:9},{wch:14},{wch:10}];
+    for(var _r=4;_r<=a.length;_r++)svZ2(sh,'H'+_r);
     XLSX.utils.book_append_sheet(wb,sh,svDayAr(pd.n-1));
    });
    var n1=[['الملاحظات المكتوبة كما وردت من المشاركين'],[],
