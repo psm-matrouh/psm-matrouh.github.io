@@ -107,9 +107,10 @@ function caseScreen(st,paused){
    +'<div class="q">٥) اكتبوا سطرين: ليه اخترتوا المحكمة دي؟</div><textarea id="rs" maxlength="400" placeholder="بكلام الفريق…"></textarea>'
    +'<button class="btn" id="sub"'+(paused?' disabled':'')+'>تسليم إجابة الفريق</button><div class="note" id="err">'+(paused?'الوقت موقّف — التسليم يرجع لما المضيف يكمّل.':'الإجابة واحدة ومش بتتعدل بعد التسليم.')+'</div></div>';
   ['#q1','#q2','#q3','#q4'].forEach(bindPick);
+  CUR=st;RKEY='case|'+st.room.case_idx;
   const t0=st.room.case_started?new Date(st.room.case_started).getTime():Date.now();
   clearInterval(TICK);
-  const upd=()=>{const end=st.room.paused_at?new Date(st.room.paused_at).getTime():Date.now();const left=Math.max(0,total-Math.floor((end-t0)/1000));const m=String(Math.floor(left/60)).padStart(2,'0'),s2=String(left%60).padStart(2,'0');
+  const upd=()=>{const sq=CUR||st;const end=sq.room.paused_at?new Date(s2.room.paused_at).getTime():Date.now();const left=Math.max(0,total-Math.floor((end-t0)/1000));const m=String(Math.floor(left/60)).padStart(2,'0'),s2=String(left%60).padStart(2,'0');
     const v=document.getElementById('tmv'),t=document.getElementById('tm');if(!v)return;v.textContent=m+':'+s2;if(left<=30)t.classList.add('hot')};
   upd();if(!paused)TICK=setInterval(upd,500);
   document.getElementById('sub').onclick=async()=>{
@@ -118,7 +119,7 @@ function caseScreen(st,paused){
     const miss=[];if(!a.verdict)miss.push('الحكم');if(a.evidence===null)miss.push('الحجة');if(!a.diagnosis)miss.push('نوع المشكلة');if(!a.court)miss.push('المحكمة');
     if(miss.length){document.getElementById('err').innerHTML='<span class="bad">ناقص: '+miss.join('، ')+'</span>';return}
     const b=document.getElementById('sub');b.disabled=true;b.textContent='بنسلّم…';
-    try{await rpc('mk_submit',{p_code:CODE,p_token:store.get().token,p_case_idx:st.room.case_idx,p_verdict:a.verdict,p_evidence:Number(a.evidence),p_diagnosis:a.diagnosis,p_court:a.court,p_reason:a.reason});
+    try{await rpc('mk_submit',{p_code:CODE,p_token:store.get().token,p_case_idx:(CUR||st).room.case_idx,p_verdict:a.verdict,p_evidence:Number(a.evidence),p_diagnosis:a.diagnosis,p_court:a.court,p_reason:a.reason});
       clearInterval(TICK);submitted(st)}catch(e){b.disabled=false;b.textContent='تسليم إجابة الفريق';document.getElementById('err').innerHTML='<span class="bad">'+esc(e.message==='closed'?'الوقت خلص أو المضيف قفل القضية':'مش قادر أسلّم — جرّب تاني')+'</span>'}
   };
 }
@@ -139,7 +140,7 @@ function revealScreen(st){
    +(a?'<div class="note" style="text-align:right;margin-top:12px">إجابتكم: '+esc(nm(a.verdict))+' · '+esc(nm(a.diagnosis))+' · '+esc(nm(a.court))+(a.reason?'<br>سببكم: '+esc(a.reason):'')+'</div>':'<div class="note">فريقكم مسلّمش إجابة القضية دي.</div>')
    +'</div>';
 }
-let JOIN_SHOWN=false,POLL=null;
+let JOIN_SHOWN=false,POLL=null,CUR=null,RKEY='';
 function ensurePoll(){if(!POLL)POLL=setInterval(refresh,2500)}
 async function refresh(){
   if(!store.get()){if(!JOIN_SHOWN){JOIN_SHOWN=true;joinScreen()}return}
@@ -147,8 +148,19 @@ async function refresh(){
   const stt=st.room.status;
   if(stt==='lobby')return lobbyScreen(st);
   if(stt==='final'||stt==='end')return finalScreen(st);
-  if(stt==='paused'){ if(st.answer) return submitted(st); return caseScreen(st,true) }
-  if(stt==='case'){ if(st.answer) return submitted(st); return caseScreen(st) }
+  if(stt==='paused'||stt==='case'){
+    if(st.answer) return submitted(st);
+    const paused=stt==='paused';
+    const k='case|'+st.room.case_idx;
+    if(k===RKEY&&document.getElementById('q1')){
+      /* نفس القضية: نحدّث الحالة بس، من غير إعادة رسم تمسح اختيار الفريق */
+      CUR=st;
+      const sb=document.getElementById('sub');if(sb)sb.disabled=paused;
+      const er=document.getElementById('err');if(er)er.innerHTML=paused?'الوقت موقّف — التسليم يرجع لما المضيف يكمّل.':'الإجابة واحدة ومش بتتعدل بعد التسليم.';
+      return;
+    }
+    return caseScreen(st,paused);
+  }
   if(stt==='reveal')return revealScreen(st);
 }
 function finalScreen(st){
