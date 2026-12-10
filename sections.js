@@ -3936,8 +3936,8 @@ PAGES.aud=async function(){
    +'<div><b>'+sv2(rep.itemsMean)+'</b><span>متوسط بنود التقييم ('+(rep.dayCount*4)+' بندًا)<br>'+svPct(rep.itemsMean,rep.itemsRaw)+'</span></div>'
    +'<div><b>'+rep.apply.yes+'</b><span>أفادوا بالاستفادة الكاملة من '+rep.n+'<br>'+(rep.n?Math.round(rep.apply.yes/rep.n*100):0)+'%</span></div>'
    +'<div><b>'+rep.notes.length+'</b><span>ملاحظات ومقترحات مفتوحة<br>مكتوبة بالاسم والجهة</span></div></div>';
-  p1+='<h3 class="xs">متوسطات أيام الدورة</h3><table class="xt xt-lg"><thead><tr><th style="width:28%">اليوم</th><th style="width:26%">التاريخ</th><th style="width:23%">المتوسط (من 5)</th><th>النسبة</th></tr></thead><tbody>';
-  rep.days.forEach(function(pd){var mm=svMetaOf(rep,d,pd.n);p1+='<tr><td style="font-weight:700">'+svDayAr(pd.n-1)+'</td><td>'+xrEsc(svFmtDay(mm&&mm.date)||'—')+'</td><td style="font-weight:700">'+sv2(pd.avg)+'</td><td>'+svPct(pd.avg,pd.rawAvg)+'</td></tr>'});
+  p1+='<h3 class="xs">متوسطات أيام الدورة</h3><table class="xt xt-lg"><thead><tr><th style="width:40%">اليوم</th><th style="width:30%">المتوسط (من 5)</th><th>النسبة</th></tr></thead><tbody>';
+  rep.days.forEach(function(pd){p1+='<tr><td style="font-weight:700">'+svDayAr(pd.n-1)+'</td><td style="font-weight:700">'+sv2(pd.avg)+'</td><td>'+svPct(pd.avg,pd.rawAvg)+'</td></tr>'});
   p1+='</tbody></table>';
   var hl=svHiLo(rep);
   p1+='<h3 class="xs">أبرز ما تعكسه النتائج</h3><div class="xbul">';
