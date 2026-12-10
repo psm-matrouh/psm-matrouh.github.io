@@ -4834,17 +4834,17 @@ try{
    if(!ch){
     var byCh={};all.forEach(function(u){if(u.ch==='SER')return;(byCh[u.ch]=byCh[u.ch]||[]).push(u)});
     var order=ORD.concat(Object.keys(byCh).filter(function(k){return ORD.indexOf(k)<0}));
-    p.innerHTML='<div style="color:'+t.mut+';font-size:13px;margin:0 0 10px">'+all.length+' فيديو على '+Object.keys(byCh).length+' فصلًا.</div><div id="gu_grid" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))"></div>';
+    p.innerHTML='<div style="color:'+t.mut+';font-size:13px;margin:0 0 10px">'+all.length+' فيديو على '+Object.keys(byCh).length+' فصلًا.</div><div id="gu_grid" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));align-items:start;align-content:start"></div>';
     var g=p.querySelector('#gu_grid');
     order.forEach(function(code){
      var list=byCh[code];if(!list)return;
-     var b=document.createElement('button');
-     b.type='button';
-     b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:14px;font:inherit;color:'+t.ink+'';
+     var b=document.createElement('div');
+     b.setAttribute('role','button');b.tabIndex=0;
+     b.style.cssText='cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:10px;font:inherit;color:'+t.ink+';display:block;align-self:start;height:auto;box-sizing:border-box';
      b.innerHTML='<img src="gahar-cover-'+esc(code)+'.jpg" alt="" loading="lazy" onerror="this.remove()" style="display:block;width:100%;aspect-ratio:3.5/1;height:auto;object-fit:cover;border-radius:10px;margin:0 0 8px">'
-      +'<div style="color:'+t.blue+';font-size:13px;font-weight:700">'+esc(code)+'</div>'
-      +'<div style="font-size:14px;font-weight:700;margin:4px 0">'+esc(CH[code]||code)+'</div>'
-      +'<div style="color:'+t.mut+';font-size:12px">'+list.length+' فيديو</div>';
+      +'<div style="margin:0;padding:0 2px 2px;display:flex;justify-content:space-between;align-items:baseline;gap:8px">'
+      +'<b style="color:#0f3270;font-size:14px">'+esc(CH[code]||code)+' <span style="color:#1b4fa3;font-size:13px;font-weight:700">· '+esc(code)+'</span></b>'
+      +'<span style="color:#6b7a99;font-size:12px">'+list.length+' فيديو</span></div>';
      b.onclick=function(){renderUnits(p,code)};
      g.appendChild(b);
     });
