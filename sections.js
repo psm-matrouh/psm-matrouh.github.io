@@ -4779,7 +4779,7 @@ try{
   box.id='rm_series';
   box.style.cssText='margin:18px 0 0';
   box.innerHTML='<div style="color:'+t.ink+';font-size:15px;font-weight:700;margin:0 0 4px">السلسلة التدريبية — ١٢ حلقة</div>'
-   +'<div style="color:'+t.mut+';font-size:12px;margin:0 0 2px">إعداد قسم إدارة المخاطر: دينا عادل</div>'
+   +'<div style="color:'+t.mut+';font-size:12px;margin:0 0 2px">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div>'
    +'<div style="color:'+t.mut+';font-size:12px;margin:0 0 10px">صدقة جارية عن والدى ووالدتى رحمهما الله</div>'
    +'<div id="rm_play2"></div><div id="rm_list2" style="display:grid;gap:8px"><div style="color:'+t.mut+';font-size:13px">جارٍ التحميل…</div></div>';
   m.appendChild(box);
@@ -4825,7 +4825,7 @@ try{
   var html=function(){
    return '<div style="display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap"><div style="font-weight:800;font-size:18px;color:#0f3270">🎯 اختبار الإبلاغ عن الأحداث العارضة (OVR)</div><div style="font-size:13px;color:#6b7280">اختبار جهار الرسمي — ٢٥ سؤال</div></div>'
    +'<div style="background:#fff;border:1px solid #dbe4f3;border-radius:16px;padding:10px;box-shadow:0 2px 10px #0f32700d"><iframe src="'+EMBED+'" title="اختبار الإبلاغ عن الأحداث العارضة" allow="fullscreen; autoplay" allowfullscreen loading="lazy" style="width:100%;height:min(78vh,760px);min-height:420px;border:0;border-radius:12px;display:block;background:#f6f7fa"></iframe></div>'
-   +'<div style="margin-top:12px;text-align:center;font-size:13px;color:#0f3270;line-height:1.9"><div style="font-weight:700">إعداد: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+   +'<div style="margin-top:12px;text-align:center;font-size:13px;color:#0f3270;line-height:1.9"><div style="font-weight:700">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
   };
   P.tests=async function(){
    await orig.apply(this,arguments);
@@ -4849,7 +4849,7 @@ try{
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
-  var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+  var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
   var P=(0,eval)("PAGES");
   if(P&&typeof P.games==="function"&&!P.games.__wg){
    var og=P.games;
@@ -4877,7 +4877,7 @@ try{
   function cred(k){
    var d=document.createElement("div");d.className="gx_credit";d.setAttribute("data-k",k);
    d.style.cssText="margin:18px 0 4px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270";
-   d.innerHTML='<div style="font-weight:700">إعداد قسم '+LAB[k]+': '+NAME+'</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div>';
+   d.innerHTML='<div style="font-weight:700">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div>';
    return d;
   }
   function fix(){
@@ -4898,7 +4898,7 @@ try{
 (function(){
  try{
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
-  var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+  var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
   var P=(0,eval)("PAGES");
   if(P&&typeof P.games==="function"&&!P.games.__wg){
    var og=P.games;
@@ -4935,7 +4935,7 @@ try{
   function cred(k){
    var d=document.createElement("div");d.className="gx_credit";d.setAttribute("data-k",k);
    d.style.cssText="margin:18px 0 4px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270";
-   d.innerHTML='<div style="font-weight:700">إعداد قسم '+LAB[k]+': '+NAME+'</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div>';
+   d.innerHTML='<div style="font-weight:700">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div>';
    return d;
   }
   function fix(){
@@ -4965,4 +4965,106 @@ try{
   w.__ng=1; P[k]=w;
  });
 }catch(e){try{console.error('PSM_NAVGUARD',e)}catch(_){}}
+})();
+
+/*__GAHAR_FORMS v17 : 292 forms + 18-chapter index, every file local in the repo*/
+(function(){
+try{
+ var PAGES=(0,eval)('PAGES');
+ var SB='allow-scripts allow-same-origin allow-popups allow-forms';
+ var DATA=null,LOAD=null,CH=null,TERM='',CUR='',SHOW=40;
+ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function V(n){var v=getComputedStyle(document.documentElement).getPropertyValue(n);return (v||'').trim()}
+ function tok(){return {blue:V('--blue')||'#1b4fa3',mut:V('--mut')||'#6b7a99',ink:V('--ink')||'#16294d',r:V('--r')||'18px'}}
+ function load(){
+  if(DATA)return Promise.resolve(DATA);
+  if(LOAD)return LOAD;
+  LOAD=fetch('gahar-forms-292.json',{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(j){
+    DATA=j;CH=j.meta.chapters||[];return j;
+  }).catch(function(e){LOAD=null;throw e});
+  return LOAD;
+ }
+ function rows(term,ch){
+  var t=(term||'').trim().toLowerCase();
+  return (DATA?DATA.forms:[]).filter(function(f){
+    if(ch&&f.ch!==ch)return false;
+    if(!t)return true;
+    return (f.c+' '+f.ar+' '+f.std+' '+f.chr+' '+(f.keep||'')+' '+f.pg).toLowerCase().indexOf(t)>=0;
+  });
+ }
+ function card(f,t){
+  return '<div style="background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:12px;display:flex;flex-direction:column;gap:8px">'
+   +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
+   +'<b style="color:'+t.blue+';font-size:13px">'+esc(f.c)+'</b>'
+   +'<span style="color:'+t.mut+';font-size:12px">صفحة '+esc(f.pg)+'</span></div>'
+   +'<div style="color:'+t.ink+';font-size:14px;font-weight:700;line-height:1.5">'+esc(f.ar)+'</div>'
+   +'<div style="color:'+t.mut+';font-size:12px;line-height:1.7">المعيار <b style="color:'+t.ink+'">'+esc(f.std)+'</b> · '+esc(f.chr)+'<br>جهة الحفظ: '+esc(f.keep||'—')+' · مدة الحفظ: '+esc(f.ret||'—')+'</div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">'
+   +'<button type="button" class="btn sm" data-prev="'+esc(f.c)+'">عرض النموذج</button>'
+   +'<a class="btn sm ghost" style="text-decoration:none" href="'+esc(f.doc)+'" download>تحميل Word</a>'
+   +'<a class="btn sm ghost" style="text-decoration:none" href="'+esc(f.exp)+'" download>تحميل الشرح</a>'
+   +'</div></div>';
+ }
+ function page(){
+  var m=document.getElementById('main');if(!m)return;
+  var t=tok();
+  m.innerHTML='<div class="h1" style="margin:10px 0 4px;font-weight:700">مكتبة النماذج</div>'
+   +'<div id="gf_sub" style="color:'+t.mut+';font-size:13px;margin:0 0 12px">جارٍ تحميل الفهرس…</div>'
+   +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">'
+   +'<input id="gf_q" type="search" placeholder="ابحث بالكود أو اسم النموذج أو المعيار أو رقم الصفحة…" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
+   +'<span id="gf_n" style="color:'+t.mut+';font-size:13px"></span></div>'
+   +'<div id="gf_ch" style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch"></div>'
+   +'<div id="gf_list" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>'
+   +'<div id="gf_more" style="text-align:center;margin:14px 0 0"></div>'
+   +'<div style="color:'+t.mut+';font-size:12px;margin:14px 0 0">\u0625\u0639\u062f\u0627\u062f \u0642\u0633\u0645 النماذج: \u062f\u064a\u0646\u0627 \u0639\u0627\u062f\u0644</div>'
+   +'<div style="color:'+t.mut+';font-size:12px;margin:2px 0 0">\u0635\u062f\u0642\u0629 \u062c\u0627\u0631\u064a\u0629 \u0639\u0646 \u0648\u0627\u0644\u062f\u0649 \u0648\u0648\u0627\u0644\u062f\u062a\u0649 \u0631\u062d\u0645\u0647\u0645\u0627 \u0627\u0644\u0644\u0647</div>'
+   +'<div style="color:'+t.mut+';font-size:12px;margin-top:10px;line-height:1.8">النماذج استرشادية، ولكل مستشفى الحق في اختيار نموذج خاص به بما لا يخالف المعايير. أي تعديل على نموذج يُصدر بإصدار جديد ويُسحب القديم من التداول.</div>';
+  var list=m.querySelector('#gf_list'),q=m.querySelector('#gf_q'),n=m.querySelector('#gf_n'),chBox=m.querySelector('#gf_ch'),more=m.querySelector('#gf_more'),sub=m.querySelector('#gf_sub');
+  function chip(k,label,cnt,on){
+   return '<button type="button" data-ch="'+esc(k)+'" class="btn sm'+(on?'':' ghost')+'" style="white-space:nowrap;font-size:13px;flex:none">'+esc(label)+' <span style="opacity:.7">'+cnt+'</span></button>';
+  }
+  function drawChips(){
+   var h=chip('','كل النماذج',DATA.forms.length,!CUR);
+   for(var i=0;i<CH.length;i++){h+=chip(CH[i].code,CH[i].code+' · '+CH[i].ar,CH[i].n,CUR===CH[i].code)}
+   chBox.innerHTML=h;
+  }
+  function draw(){
+   var rs=rows(TERM,CUR);
+   n.textContent=rs.length+' نموذج';
+   var slice=rs.slice(0,SHOW);
+   list.innerHTML=slice.map(function(f){return card(f,t)}).join('')||'<div style="color:'+t.mut+'">لا نتائج</div>';
+   more.innerHTML=rs.length>SHOW?'<button type="button" id="gf_morebtn" class="btn sm ghost">عرض المزيد ('+(rs.length-SHOW)+')</button>':'';
+   var mb=more.querySelector('#gf_morebtn');
+   if(mb)mb.onclick=function(){SHOW+=60;draw()};
+  }
+  function preview(code){
+   var f=null,i;for(i=0;i<DATA.forms.length;i++){if(DATA.forms[i].c===code){f=DATA.forms[i];break}}
+   if(!f)return;
+   m.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 10px">'
+    +'<button type="button" id="gf_back" class="btn sm ghost" style="cursor:pointer">→ رجوع إلى النماذج</button>'
+    +'<div style="color:'+t.ink+';font-size:14px;font-weight:700">'+esc(f.c)+' · '+esc(f.ar)+'</div>'
+    +'<span style="display:flex;gap:6px"><a class="btn sm" style="text-decoration:none" href="'+esc(f.doc)+'" download>تحميل Word</a>'
+    +'<a class="btn sm ghost" style="text-decoration:none" href="'+esc(f.exp)+'" download>تحميل الشرح</a></span></div>'
+    +'<iframe src="'+esc(f.prev)+'" sandbox="'+SB+'" referrerpolicy="no-referrer" title="'+esc(f.ar)+'" style="width:100%;height:calc(100vh - 250px);min-height:420px;border:1px solid #e3ebf8;border-radius:'+t.r+';background:#fff"></iframe>';
+   m.querySelector('#gf_back').onclick=function(){page()};
+  }
+  chBox.addEventListener('click',function(e){
+   var b=e.target.closest?e.target.closest('button[data-ch]'):null;if(!b)return;
+   CUR=b.getAttribute('data-ch')||'';SHOW=40;drawChips();draw();
+  });
+  list.addEventListener('click',function(e){
+   var b=e.target.closest?e.target.closest('button[data-prev]'):null;if(!b)return;
+   preview(b.getAttribute('data-prev'));
+  });
+  q.oninput=function(){TERM=q.value;SHOW=40;draw()};
+  load().then(function(){
+   sub.textContent=DATA.forms.length+' نموذج استرشادي في '+CH.length+' بابًا، ولكل نموذج ملف شرحه. الملفات بصيغة Word قابلة للتعديل.';
+   drawChips();draw();
+  }).catch(function(e){
+   sub.innerHTML='<span style="color:#b42318">تعذر تحميل فهرس النماذج — تأكد من الاتصال ثم أعد المحاولة.</span>';
+   try{console.error('GAHAR_FORMS17',e)}catch(_){}
+  });
+ }
+ PAGES.frm=function(){try{page()}catch(e){try{console.error('GAHAR_FORMS17',e)}catch(_){}}};
+}catch(e){try{console.error('GAHAR_FORMS17',e)}catch(_){}}
 })();

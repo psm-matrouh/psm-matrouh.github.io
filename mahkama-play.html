@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>محكمة التدريب · الفريق</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="mahkama.js"></script>
+<style>
+:root{--navy:#06121f;--gold:#f7c85a;--teal:#2ed3c6;--ink:#eef4ff;--mut:#9cb3cf;--line:rgba(255,255,255,.12);--bad:#ef5b6b;--ok:#37d17f}
+*{box-sizing:border-box}
+body{margin:0;font-family:Cairo,system-ui,Tahoma,sans-serif;background:radial-gradient(900px 500px at 20% 0%,rgba(35,110,190,.32),transparent 60%),linear-gradient(160deg,#06121f,#0a1d31);color:var(--ink);min-height:100vh;padding:14px 12px 24px}
+.wrap{max-width:520px;margin:0 auto}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.brand b{font-size:15px;color:var(--gold)}
+.brand span{font-size:12px;color:var(--mut)}
+.card{background:rgba(8,22,38,.86);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+h1{font-size:22px;margin:0 0 6px}
+p.sub{color:var(--mut);font-size:13px;line-height:1.8;margin:0 0 12px}
+input,select,textarea{width:100%;font-family:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);margin-bottom:10px}
+textarea{min-height:78px;resize:vertical;font-size:15px}
+.btn{width:100%;border:0;border-radius:14px;padding:14px;font-family:inherit;font-weight:900;font-size:17px;cursor:pointer;background:linear-gradient(180deg,#ffd97a,#f0b53c);color:#3a2600}
+.btn:disabled{filter:grayscale(.6);opacity:.55;cursor:not-allowed}
+.hero{width:100%;border-radius:14px;display:block;margin-bottom:10px}
+.ev{background:rgba(247,200,90,.1);border:1px solid rgba(247,200,90,.45);border-radius:14px;padding:12px;color:#ffe9b8;font-size:15px;line-height:1.9;font-weight:700}
+.q{font-size:16px;font-weight:800;margin:14px 0 8px;line-height:1.7}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(255,255,255,.04);font-size:15px;line-height:1.6;cursor:pointer}
+.opt.on{border-color:var(--gold);background:rgba(247,200,90,.13)}
+.opt i{width:20px;height:20px;border-radius:50%;border:2px solid var(--mut);flex:none}
+.opt.on i{border-color:var(--gold);background:var(--gold)}
+.timer{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;background:rgba(6,18,31,.95);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;font-weight:800}
+.timer b{color:var(--gold);font-size:20px}
+.timer.hot b{color:var(--bad)}
+.steps{display:flex;gap:6px;margin-bottom:10px}
+.steps span{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.14)}
+.steps span.done{background:var(--ok)}.steps span.now{background:var(--gold)}
+.note{font-size:12.5px;color:var(--mut);line-height:1.8;text-align:center;margin-top:10px}
+.ok{color:var(--ok);font-weight:800}
+.bad{color:var(--bad);font-weight:800}
+.strip{display:flex;gap:6px;margin-bottom:10px}
+.strip .cell{flex:1;border-radius:10px;padding:6px 3px;text-align:center;font-size:11px;font-weight:800;line-height:1.35;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--mut)}
+.strip .cell.done{background:rgba(55,209,127,.15);border-color:rgba(55,209,127,.45);color:#c6f7db}
+.strip .cell.now{background:rgba(247,200,90,.18);border-color:rgba(247,200,90,.6);color:#ffe9b8}
+.pausebn{background:rgba(247,200,90,.16);border:1px solid rgba(247,200,90,.6);border-radius:12px;padding:10px 12px;color:#ffe9b8;font-weight:800;font-size:14px;margin-bottom:10px;text-align:center}
+.reveal{background:rgba(46,211,198,.1);border:1px solid rgba(46,211,198,.4);border-radius:14px;padding:12px;font-size:14.5px;line-height:1.9}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card">جارٍ التحميل…</div></div>
+<script>
+const SB_URL='https://xqmkrqonnjvspljbupbs.supabase.co', SB_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+const QS=new URLSearchParams(location.search);
+const CODE=(QS.get('code')||'').replace(/\D/g,'').slice(0,6);
+const APP=document.getElementById('app');
+let CASES=null,TICK=null,POLL=null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(){try{return JSON.parse(localStorage.getItem('mkTeam_'+CODE)||'null')}catch(e){return null}},set(v){try{localStorage.setItem('mkTeam_'+CODE,JSON.stringify(v))}catch(e){}}};
+async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args);if(error)throw new Error(error.message||'rpc');return data}
+async function loadCases(){ if(CASES)return CASES; const r=await fetch('mahkama-cases.json',{cache:'force-cache'}); CASES=await r.json(); return CASES; }
+function joinScreen(){
+  const sug=['مستشفى مطروح العام','مستشفى الحمام المركزي','مستشفى سيوة المركزي','مستشفى الأطفال التخصصي','مستشفى مارينا المركزي','مستشفى السلوم المركزي','مستشفى الضبعة المركزي','مستشفى النجيلة المركزي'];
+  APP.innerHTML='<div class="brand"><b>⚖️ محكمة التدريب</b><span>كود الغرفة '+esc(CODE)+'</span></div>'
+   +'<div class="card"><h1>اكتب اسم فريقك</h1><p class="sub">الاسم حر — أسماء المستشفيات دي مجرد اقتراحات. اسم الفريق بس اللي بيتسجل، مش أسماء المشاركين.</p>'
+   +'<input id="nm" list="sug" placeholder="اسم الفريق" autocomplete="off"><datalist id="sug">'+sug.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'
+   +'<button class="btn" id="go">دخول الغرفة</button><div class="note" id="err"></div></div>';
+  document.getElementById('go').onclick=async()=>{
+    const nm=document.getElementById('nm').value.trim();
+    if(nm.length<2){document.getElementById('err').innerHTML='<span class="bad">اكتب اسم من حرفين على الأقل</span>';return}
+    const b=document.getElementById('go');b.disabled=true;b.textContent='بندخل…';
+    try{const r=await rpc('mk_join',{p_code:CODE,p_name:nm});store.set(r);await refresh()}catch(e){b.disabled=false;b.textContent='دخول الغرفة';document.getElementById('err').innerHTML='<span class="bad">'+esc(e.message==='no room'?'الكود غلط أو الغرفة اتقفلت':e.message)+'</span>'}
+  };
+}
+function stepsHTML(idx,status){
+  const nm=(CASES&&CASES.cases)?CASES.cases.map(c=>c.ar):['','','','',''];
+  let h='<div class="strip">';
+  for(let i=0;i<5;i++){const cls=(status==='final'||i<idx)?'done':(i===idx?'now':'');h+='<div class="cell '+cls+'">'+(i+1)+'<br>'+esc(nm[i]||'')+'</div>'}
+  return h+'</div>'}
+function lobbyScreen(st){
+  APP.innerHTML='<div class="brand"><b>⚖️ محكمة التدريب</b><span>'+esc(st.team.name)+'</span></div>'
+   +'<div class="card" style="text-align:center"><div style="font-size:44px">⏳</div><h1>مستنيين المضيف يفتح القضية الأولى</h1>'
+   +'<p class="sub">٥ قضايا × ٦ دقايق. خليكم قاعدين مع بعض — إجابة واحدة للفريق كله.</p>'+stepsHTML(0,'lobby')+'</div>';
+}
+function caseScreen(st,paused){
+  const c=CASES.cases[st.room.case_idx];
+  if(!c){APP.innerHTML='<div class="card">القضية مش موجودة</div>';return}
+  const total=MK.CASE_SECONDS;
+  const diag=(c.q2?c.q2.options:CASES.diagnoses);
+  APP.innerHTML=(paused?'<div class="pausebn">⏸ المضيف وقف الوقت مؤقتًا — استنوا شوية</div>':'')
+   +'<div class="timer'+(paused?' hot':'')+'" id="tm"><span>'+(paused?'موقّف':'الوقت الباقي')+'</span><b id="tmv">--:--</b></div>'
+   +'<div class="brand"><b>⚖️ محكمة التدريب</b><span>'+esc(st.team.name)+' · القضية '+c.i+' من ٥</span></div>'
+   +stepsHTML(c.i-1,'case')
+   +'<div class="card"><img class="hero" src="'+esc(c.img)+'" alt=""><h1 style="margin-top:4px">القضية '+c.i+' — '+esc(c.ar)+'</h1>'
+   +'<div class="ev">📁 الدليل داخل الظرف: '+esc(c.evidence)+'</div>'
+   +'<div class="q">١) الحكم: هل الظرف ده مذنب؟</div><div class="opts" id="q1">'
+   +CASES.verdicts.map(v=>'<label class="opt" data-k="'+v.k+'"><i></i><span>'+esc(v.ar)+'</span></label>').join('')+'</div>'
+   +'<div class="q">٢) أقوى حجة من الدليل</div><div class="opts" id="q2">'
+   +c.evidence_options.map((t,i)=>'<label class="opt" data-k="'+i+'"><i></i><span>'+esc(t)+'</span></label>').join('')+'</div>'
+   +'<div class="q">٣) '+(c.q2?esc(c.q2.q):'إيه نوع المشكلة؟')+'</div><div class="opts" id="q3">'
+   +diag.map(v=>'<label class="opt" data-k="'+v.k+'"><i></i><span>'+esc(v.ar)+'</span></label>').join('')+'</div>'
+   +'<div class="q">٤) فين تتحاكم؟</div><div class="opts" id="q4">'
+   +CASES.courts.map(v=>'<label class="opt" data-k="'+v.k+'"><i></i><span>'+esc(v.ar)+'</span></label>').join('')+'</div>'
+   +'<div class="q">٥) اكتبوا سطرين: ليه اخترتوا المحكمة دي؟</div><textarea id="rs" maxlength="400" placeholder="بكلام الفريق…"></textarea>'
+   +'<button class="btn" id="sub"'+(paused?' disabled':'')+'>تسليم إجابة الفريق</button><div class="note" id="err">'+(paused?'الوقت موقّف — التسليم يرجع لما المضيف يكمّل.':'الإجابة واحدة ومش بتتعدل بعد التسليم.')+'</div></div>';
+  ['#q1','#q2','#q3','#q4'].forEach(bindPick);
+  const t0=st.room.case_started?new Date(st.room.case_started).getTime():Date.now();
+  clearInterval(TICK);
+  const upd=()=>{const end=st.room.paused_at?new Date(st.room.paused_at).getTime():Date.now();const left=Math.max(0,total-Math.floor((end-t0)/1000));const m=String(Math.floor(left/60)).padStart(2,'0'),s2=String(left%60).padStart(2,'0');
+    const v=document.getElementById('tmv'),t=document.getElementById('tm');if(!v)return;v.textContent=m+':'+s2;if(left<=30)t.classList.add('hot')};
+  upd();if(!paused)TICK=setInterval(upd,500);
+  document.getElementById('sub').onclick=async()=>{
+    const g=id=>{const el=document.querySelector(id+' .opt.on');return el?el.dataset.k:null};
+    const a={verdict:g('#q1'),evidence:g('#q2'),diagnosis:g('#q3'),court:g('#q4'),reason:document.getElementById('rs').value.trim()};
+    const miss=[];if(!a.verdict)miss.push('الحكم');if(a.evidence===null)miss.push('الحجة');if(!a.diagnosis)miss.push('نوع المشكلة');if(!a.court)miss.push('المحكمة');
+    if(miss.length){document.getElementById('err').innerHTML='<span class="bad">ناقص: '+miss.join('، ')+'</span>';return}
+    const b=document.getElementById('sub');b.disabled=true;b.textContent='بنسلّم…';
+    try{await rpc('mk_submit',{p_code:CODE,p_token:store.get().token,p_case_idx:st.room.case_idx,p_verdict:a.verdict,p_evidence:Number(a.evidence),p_diagnosis:a.diagnosis,p_court:a.court,p_reason:a.reason});
+      clearInterval(TICK);submitted(st)}catch(e){b.disabled=false;b.textContent='تسليم إجابة الفريق';document.getElementById('err').innerHTML='<span class="bad">'+esc(e.message==='closed'?'الوقت خلص أو المضيف قفل القضية':'مش قادر أسلّم — جرّب تاني')+'</span>'}
+  };
+}
+function bindPick(sel){document.querySelectorAll(sel+' .opt').forEach(o=>o.onclick=()=>{document.querySelectorAll(sel+' .opt').forEach(x=>x.classList.remove('on'));o.classList.add('on')})}
+function submitted(st){
+  APP.innerHTML='<div class="brand"><b>⚖️ محكمة التدريب</b><span>'+esc(st.team.name)+'</span></div>'
+   +'<div class="card" style="text-align:center"><div style="font-size:44px">✅</div><h1>اتسلّمت إجابة الفريق</h1>'
+   +'<p class="sub">استنوا المضيف يعرض الحكم و السبب.</p>'+stepsHTML(st.room.case_idx,'reveal')+'</div>';
+}
+function revealScreen(st){
+  const c=CASES.cases[st.room.case_idx];const a=st.answer;
+  const nm=k=>{const v=CASES.verdicts.concat(CASES.diagnoses,CASES.courts).find(x=>x.k===k);return v?v.ar:k};
+  const diagAr=c.q2?c.q2.options.find(o=>o.k===c.q2.correct).ar:CASES.diagnoses.find(d=>d.k===c.diagnosis).ar;
+  APP.innerHTML='<div class="brand"><b>⚖️ محكمة التدريب</b><span>'+esc(st.team.name)+'</span></div>'
+   +'<div class="card"><h1>حكم القضية '+c.i+' — '+esc(c.ar)+'</h1><img class="hero" src="'+esc(c.img)+'" alt="">'
+   +'<div class="reveal"><b>الحكم الصح:</b> '+esc(CASES.verdicts.find(v=>v.k===c.verdict).ar)+' · '+esc(diagAr)+' · '+esc(CASES.courts.find(x=>x.k===c.court).ar)
+   +'<br><br><b>ليه:</b> '+esc(c.why)+'</div>'
+   +(a?'<div class="note" style="text-align:right;margin-top:12px">إجابتكم: '+esc(nm(a.verdict))+' · '+esc(nm(a.diagnosis))+' · '+esc(nm(a.court))+(a.reason?'<br>سببكم: '+esc(a.reason):'')+'</div>':'<div class="note">فريقكم مسلّمش إجابة القضية دي.</div>')
+   +'</div>';
+}
+async function refresh(){
+  if(!store.get()){joinScreen();return}
+  let st;try{st=await rpc('mk_team_state',{p_code:CODE,p_token:store.get().token})}catch(e){localStorage.removeItem('mkTeam_'+CODE);joinScreen();return}
+  const stt=st.room.status;
+  if(stt==='lobby')return lobbyScreen(st);
+  if(stt==='final'||stt==='end')return finalScreen(st);
+  if(stt==='paused'){ if(st.answer) return submitted(st); return caseScreen(st,true) }
+  if(stt==='case'){ if(st.answer) return submitted(st); return caseScreen(st) }
+  if(stt==='reveal')return revealScreen(st);
+}
+function finalScreen(st){
+  APP.innerHTML='<div class="brand"><b>⚖️ محكمة التدريب</b><span>'+esc(st.team.name)+'</span></div>'
+   +'<div class="card" style="text-align:center"><div style="font-size:44px">🏁</div><h1>خلصت المحكمة</h1>'
+   +'<p class="sub">شوفوا شاشة المضيف للنتيجة النهائية و تحليل الاحتياج التدريبي.</p>'+stepsHTML(5,'final')+'</div>';
+}
+(async function boot(){
+  if(!/^\d{6}$/.test(CODE)){APP.innerHTML='<div class="card"><h1>محتاج كود الغرفة</h1><p class="sub">امسح الـQR اللي على شاشة المضيف، أو اكتب الكود.</p><input id="c6" inputmode="numeric" maxlength="6" placeholder="6 أرقام"><button class="btn" id="c6b">دخول</button></div>';
+    document.getElementById('c6b').onclick=()=>{const v=document.getElementById('c6').value.replace(/\D/g,'');if(v.length===6)location.search='?code='+v};
+    return}
+  try{await loadCases()}catch(e){APP.innerHTML='<div class="card">مش قادر أحمّل بيانات اللعبة — راجع الاتصال.</div>';return}
+  await refresh();
+  clearInterval(POLL);POLL=setInterval(refresh,2500);
+})();
+</script>
+</body>
+</html>

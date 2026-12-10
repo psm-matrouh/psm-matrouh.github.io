@@ -123,7 +123,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
   var EMBED="https://wayground.com/embed/quiz/6b1855b5ae335954dc348411";
   var CH={"APP":"الملاحق","S2A":"إزاي تعدّي المعيار","S2B":"مؤشرات الأداء","APC":"شروط الاعتماد ومتطلباته","PCC":"الثقافة المحورية حول المريض","ACT":"الوصول واستمرارية الرعاية","ICD":"تقديم الرعاية المتكاملة","CSS":"خدمات الرعاية الحرجة والخاصة","DAS":"الخدمات التشخيصية والمساندة","SAS":"الجراحة والتخدير والتهدئة","MMS":"إدارة الأدوية وسلامتها","EFS":"سلامة المنشأة والبيئة والطوارئ","IPC":"مكافحة العدوى","OGM":"التنظيم والإدارة","CAI":"التقييم والمشاركة المجتمعية","WFM":"القوى العاملة","IMT":"إدارة المعلومات والتقنية","QPI":"الجودة وتحسين الأداء","RSK":"إدارة المخاطر","REF":"وثائق مرجعية","ATH":"المستشفيات الأكاديمية والتعليمية","GSR":"جسر — متطلبات السلامة العامة","IRS":"الإبلاغ عن الأحداث العارضة","SIP":"معايير السلامة والصحة المهنية","FRM":"النماذج"};
   var ORD=["APC","PCC","ACT","ICD","CSS","DAS","SAS","MMS","EFS","IPC","OGM","CAI","WFM","IMT","QPI","RSK","REF","ATH","GSR","SIP","APP","S2A","S2B"];
-  var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+  var CRED='<div style="margin-top:14px;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function num(c){var m=String(c).match(/(\d+)$/);return m?+m[1]:0}
   var P=(0,eval)("PAGES");
@@ -159,7 +159,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    if(on&&on.getAttribute("data-gx"))return on.getAttribute("data-gx");
    return lastK;
   }
-  var LEAD={v:'إعداد وتقديم: '+NAME,u:NAME+' مسؤول التدريب بإدارة سلامة المرضى'};
+  var LEAD={v:'إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى',u:'إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى'};
   var SADAQA='صدقة جارية عن والدى ووالدتى رحمهما الله';
   function credHtml(k){
    var lead=LEAD[k]||'';
@@ -171,7 +171,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    d.innerHTML=credHtml(k);
    return d;
   }
-  var RM_OLD="إعداد قسم إدارة المخاطر: دينا عادل",RM_NEW="دينا عادل، مسؤول التدريب بإدارة سلامة المرضى";
+  var RM_OLD="إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى",RM_NEW="دينا عادل، مسؤول التدريب بإدارة سلامة المرضى";
   function fixRm(){
    try{
     var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n;
@@ -497,7 +497,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      m.innerHTML=head
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><button type="button" id="pj_back" class="btn sm ghost" style="cursor:pointer">→ خطط التحسين</button></div>'
       +'<div id="pj_list" style="background:#fff;border:1px solid #e3ebf8;border-radius:16px;padding:12px"><div style="padding:10px;color:#556">بجيب المشاريع…</div></div>'
-      +'<div style="margin-top:14px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد و تقديم</div><div style="font-weight:700">دينا عادل</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
+      +'<div style="margin-top:14px;text-align:center;font-size:13px;line-height:1.9;color:#0f3270"><div style="font-weight:700">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div><div style="color:#6b7280">صدقة جارية عن والدى ووالدتى رحمهما الله</div></div>';
      var b=document.getElementById("pj_back"); if(b) b.onclick=function(){try{PG.capa()}catch(e){}};
      var host=document.getElementById("pj_list"); if(!host) return;
      fetch("https://math6-lessons-eg.github.io/gahar/ip.json?v=2&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
