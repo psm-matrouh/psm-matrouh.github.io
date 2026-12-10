@@ -134,6 +134,7 @@ border:1px solid var(--line);border-radius:18px;padding:20px 20px 26px;overflow:
 .strip .cell.done{background:rgba(55,209,127,.15);border-color:rgba(55,209,127,.45);color:#c6f7db}
 .strip .cell.now{background:rgba(247,200,90,.18);border-color:rgba(247,200,90,.62);color:#ffe9b8;box-shadow:0 0 0 2px rgba(247,200,90,.16)}
 .casewrap{position:relative;z-index:1;min-height:100vh;padding:16px 24px 26px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+@media (max-width:900px){.casewrap{grid-template-columns:minmax(0,1fr)!important;padding:12px 12px 22px}.cside{position:static}.strip .cell{font-size:10.5px;padding:6px 2px}}
 .cmain{min-width:0}
 .cside{position:sticky;top:12px}
 .mkhero{width:100%;border-radius:16px;display:block;border:1px solid var(--line);margin-bottom:10px}
@@ -483,6 +484,13 @@ function answersHtml(){
   }).join('');
 }
 
+document.addEventListener('change', async (ev) => {
+  const sel = ev.target && ev.target.closest ? ev.target.closest('#ansList select[data-team]') : null;
+  if (!sel) return;
+  try { await rpc('mk_reason_point', { p_code:S.code, p_token:S.token, p_team:sel.dataset.team, p_case_idx:S.caseIdx, p_pts:Number(sel.value) }); }
+  catch(e){ alert('مش قادر أسجّل نقطة السبب.'); }
+});
+
 function paintCase(){
   const c = CASES.cases[S.caseIdx-1];
   if (!c){ APP.innerHTML = '<div class="boot">الظرف مش موجود.</div>'; return; }
@@ -525,12 +533,7 @@ function paintCase(){
     else { if (confirm('نقفل الظرف ونعرض الحكم؟')) hostSet('reveal'); }
   };
   document.getElementById('endBtn').onclick = () => { if (confirm('ننهي اللعبة ونعرض النتيجة النهائية؟')) hostSet('final'); };
-  document.querySelectorAll('#ansList select[data-team]').forEach(sel => {
-    sel.onchange = async () => {
-      try { await rpc('mk_reason_point', { p_code:S.code, p_token:S.token, p_team:sel.dataset.team, p_case_idx:S.caseIdx, p_pts:Number(sel.value) }); await refresh(); }
-      catch(e){ alert('مش قادر أسجّل نقطة السبب.'); }
-    };
-  });
+
   if (reveal){
     const cb = document.getElementById('closeBtn');
     if (S.caseIdx >= CASES.cases.length) cb.textContent = 'النتيجة النهائية';
