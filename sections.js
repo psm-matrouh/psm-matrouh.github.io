@@ -1623,6 +1623,7 @@ PAGES.sys=async function(){
  var _syRe=document.getElementById('sy_re');if(_syRe)_syRe.onclick=()=>PAGES.sys();
  const pset=(p,t)=>{const e=document.getElementById('sy_p');if(e)e.style.width=p+'%';const q=document.getElementById('sy_t');if(q)q.textContent=t};
  const ago=t=>{if(!t)return null;const h=(Date.now()-new Date(t).getTime())/36e5;return h<1?Math.max(1,Math.round(h*60))+' دقيقة':h<48?Math.round(h)+' ساعة':Math.round(h/24)+' يوم'},hrs=t=>t?(Date.now()-new Date(t).getTime())/36e5:1e9;
+ const fts=iso=>{try{const d=new Date(iso);const p2=n=>(n<10?'0':'')+n;return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+p2(d.getHours())+':'+p2(d.getMinutes())}catch(e){return String(iso||'')}};
  const row=(ok,name,val,note)=>'<tr><td style="width:34px;font-size:20px">'+(ok===true?'🟢':ok===false?'🔴':'🟡')+'</td><td style="font-weight:700">'+name+'</td><td>'+val+'</td><td style="color:#6b7a99;font-size:12.5px">'+(note||'')+'</td></tr>';
  /* كل خطوة ليها مهلة: قبل كده لو أي طلب اتعلّق كانت الشاشة تقف عند 40% وما تكملش */
  const withTO=(p,ms)=>{let t;return Promise.race([Promise.resolve(p).then(v=>{clearTimeout(t);return v},e=>{clearTimeout(t);throw e}),new Promise((_,rj)=>{t=setTimeout(()=>rj(new Error('انتهت المهلة '+Math.round(ms/1000)+' ث')),ms)})])};
@@ -1643,7 +1644,7 @@ PAGES.sys=async function(){
    out.push(row(true,'الجداول / المستخدمون',st.tables+' جدول — '+st.users+' مستخدم',''));
    const b=(st.beats||{}).backup,bm=(st.beats||{}).backup_manual;
    const last=[b&&b.at,bm&&bm.at].filter(Boolean).sort().pop();
-   out.push(row(last?hrs(last)<8*24:null,'آخر نسخة احتياطية',last?('منذ '+ago(last)):'لم تُسجل بعد في هذه الشاشة',(last?('آخر نسخة أسبوعية: '+fmtTS(last)):'لا توجد نسخة أسبوعية مسجّلة بعد. النسخ بيتحفظ في مجلد PSM-Data-Backups على Drive.')));
+   out.push(row(last?hrs(last)<8*24:null,'آخر نسخة احتياطية',last?('منذ '+ago(last)):'لم تُسجل بعد في هذه الشاشة',(last?('آخر نسخة أسبوعية: '+fts(last)):'لا توجد نسخة أسبوعية مسجّلة بعد. النسخ بيتحفظ في مجلد PSM-Data-Backups على Drive.')));
   }
   pset(70,'النسخ الاحتياطي والفحص الدوري…');
   try{
