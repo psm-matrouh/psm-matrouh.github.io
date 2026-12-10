@@ -3850,80 +3850,204 @@ PAGES.aud=async function(){
   document.getElementById('svy_p').onclick=function(){svPrint(d,rows,cur,meta)};
  }
  function svPick(rows,cur){return cur?rows.filter(function(r){return svFacOf(r)===cur}):rows}
- function exportXlsx(d,rows,cur){
-  try{
-   var wb=XLSX.utils.book_new();
-   var meta=(d.days_meta||[]);
-   var rr=svPick(rows||[],cur);
-   var agg=rr.length?svAgg(rr):null;
-   var a=[['نتائج استبيان الدورة التدريبية'],['الدورة',d.title||''],['المنشأة',cur||'كل المنشآت'],['عدد الردود',agg?agg.n:(d.n||0)],['التقييم العام للدورة',agg?num(agg.overall):num(d.overall)],[]];
-   a.push(['اليوم','التاريخ','موضوع المحاضرة','اسم المحاضر','عدد التقييمات','المحتوى','المحاضر','التفاعل','الانتظام','تقييم اليوم']);
-   if(agg){
-    agg.days.forEach(function(x){var m=meta.find(function(y){return +y.n===+x.n})||{};
-     a.push([x.n,m.date||'',m.topic||'',m.lecturer||'',x.c,num(x.content/x.c),num(x.lect/x.c),num(x.inter/x.c),num(x.order/x.c),num(x.avg/x.c)])});
-   }else{
-    (d.days||[]).forEach(function(x){var m=meta.find(function(y){return +y.n===+x.n})||{};
-     a.push([x.n,m.date||'',m.topic||'',m.lecturer||'',x.count,num(x.content),num(x.lect),num(x.inter),num(x.order),num(x.avg)])});
-   }
-   var ap=agg?agg.apply:(d.apply||{});
-   a.push([]);a.push(['مدى الاستفادة والتطبيق','نعم',ap['نعم']||0,'جزئيًا',ap['جزئيًا']||0,'لا',ap['لا']||0]);
-   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'النتائج');
-   if(rr.length){
-    var rb=[['بيانات الردود'],['الدورة',d.title||''],['المنشأة',cur||'كل المنشآت'],[],
-     ['الاسم','المنشأة','تاريخ الإرسال','التقييم العام','متوسط الأيام','الاستفادة والتطبيق','أهم أوجه الاستفادة','ملاحظات التطوير']];
-    rr.forEach(function(x){var aa=x.answers||{};
-     rb.push([x.name||'',svFacOf(x),String(x.on||'').slice(0,10),num(aa.overall),num(svDayAvg(x)),aa.apply||'',aa.benefit||'',aa.improve||''])});
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rb),'الردود');
-    var b=[['أهم أوجه الاستفادة'],['الاسم','المنشأة','النص']];
-    var c=[['ملاحظات ومقترحات لتطوير الدورة'],['الاسم','المنشأة','النص']];
-    var nt=[['ملاحظات أيام الدورة'],['الاسم','المنشأة','اليوم','الملاحظة']];
-    rr.forEach(function(x){
-     var aa=x.answers||{};
-     if(aa.benefit)b.push([x.name||'',svFacOf(x),String(aa.benefit)]);
-     if(aa.improve)c.push([x.name||'',svFacOf(x),String(aa.improve)]);
-     (Array.isArray(aa.days)?aa.days:[]).forEach(function(y,i){if(y&&y.note)nt.push([x.name||'',svFacOf(x),'اليوم '+(i+1),String(y.note)])});
+ /* ===== تقرير استبيان الدورة التدريبية: حساب موحّد + PDF + Excel ===== */
+ var SV_ITEMS=[['content','وضوح المحتوى وفائدته'],['lect','وضوح شرح المحاضر'],['inter','تفاعل المحاضر والإجابة على الأسئلة'],['order','انتظام اليوم التدريبي']];
+ var SV_ORD=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن'];
+ function svPct(m){return (m===null||m===undefined)?'—':(Math.round(m/5*1000)/10)+'%'}
+ function svStars(dist){var o=[];[5,4,3,2,1].forEach(function(k){if(dist[k])o.push(k+' ★ '+dist[k])});return o.length?o.join(' · '):'—'}
+ function svDayAr(i){return 'اليوم '+(SV_ORD[i]||(i+1))}
+ function svRep(d,rows,meta){
+  var rr=rows||[];
+  var days=(meta&&meta.length)?meta.length:0;
+  if(!days&&rr.length){var a0=rr[0].answers||{};days=Array.isArray(a0.days)?a0.days.length:0}
+  if(!days)days=(d&&d.days&&d.days.length)?d.days.length:1;
+  var per=[],sumAll=0,cntAll=0;
+  for(var i=0;i<days;i++){
+   var o={n:i+1,items:[],sum:0,cnt:0};
+   SV_ITEMS.forEach(function(it){
+    var dist={5:0,4:0,3:0,2:0,1:0},sm=0,c=0;
+    rr.forEach(function(r){
+     var a=r.answers||{};var ds=Array.isArray(a.days)?a.days:[];var dd=ds[i];var v=dd?Number(dd[it[0]]):NaN;
+     if(v>=1&&v<=5){dist[v]=(dist[v]||0)+1;sm+=v;c++}
     });
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(b),'الاستفادة');
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(c),'المقترحات');
-    if(nt.length>3)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(nt),'ملاحظات الأيام');
-   }else{
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['أهم أوجه الاستفادة'],['النص']].concat((d.benefit||[]).map(function(x){return [x]}))),'الاستفادة');
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ملاحظات ومقترحات'],['النص']].concat((d.improve||[]).map(function(x){return [x]}))),'المقترحات');
-   }
-   var _t=String(d.title||'').replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim();if(_t.length>55){_t=_t.slice(0,55);var _k=_t.lastIndexOf(' ');if(_k>25)_t=_t.slice(0,_k);}XLSX.writeFile(wb,('استبيان-الدورة-'+_t).replace(/[-\s]+$/,'')+'.xlsx');
-  }catch(e){alert('تعذر تصدير ملف Excel: '+(e&&e.message?e.message:e))}
+    var m=c?Math.round(sm/c*100)/100:null;
+    o.items.push({k:it[0],label:it[1],dist:dist,mean:m,cnt:c});
+    if(m!==null){o.sum+=m;o.cnt++;sumAll+=m;cntAll++}
+   });
+   o.avg=o.cnt?Math.round(o.sum/o.cnt*100)/100:null;
+   per.push(o);
+  }
+  var oDist={5:0,4:0,3:0,2:0,1:0},os=0,oc=0;
+  rr.forEach(function(r){var v=Number((r.answers||{}).overall);if(v>=1&&v<=5){oDist[v]++;os+=v;oc++}});
+  var ap={yes:0,part:0,no:0};
+  rr.forEach(function(r){var a=String((r.answers||{}).apply||'');if(a==='نعم')ap.yes++;else if(a==='جزئيًا'||a==='جزئيا')ap.part++;else if(a==='لا')ap.no++});
+  var notes=[],facs=[],parts=[];
+  rr.forEach(function(r){
+   var nm=String(r.name||'').trim(),f=svFacOf(r);
+   if(f&&facs.indexOf(f)<0)facs.push(f);
+   parts.push({name:nm,fac:f,on:r.on});
+   var a=r.answers||{};
+   (Array.isArray(a.days)?a.days:[]).forEach(function(y,i){
+    var t=String((y&&y.note)||'').trim();
+    if(t&&t!=='لايوجد')notes.push({day:'يوم '+(i+1),axis:'ملاحظة عامة',text:t,name:nm,fac:f});
+   });
+   var b=String(a.benefit||'').trim();
+   if(b&&b!=='لايوجد')notes.push({day:'—',axis:'أوجه الاستفادة',text:b,name:nm,fac:f});
+   var im=String(a.improve||'').trim();
+   if(im&&im!=='لايوجد')notes.push({day:'—',axis:'مقترحات',text:im,name:nm,fac:f});
+  });
+  facs.sort(function(a,b){return String(a).localeCompare(String(b),'ar')});
+  parts.sort(function(a,b){return String(a.name).localeCompare(String(b.name),'ar')});
+  return {n:rr.length,dayCount:days,days:per,itemsMean:cntAll?Math.round(sumAll/cntAll*100)/100:null,
+   overall:oc?Math.round(os/oc*100)/100:null,oDist:oDist,apply:ap,notes:notes,facs:facs,parts:parts,meta:meta||[]};
+ }
+ function svMetaOf(rep,d,n){var m=(rep.meta||[]).filter(function(x){return +x.n===+n})[0];return m||((d.days||[]).filter(function(x){return +x.n===+n})[0])||{}}
+ function svHiLo(rep){
+  var all=[];
+  rep.days.forEach(function(pd){pd.items.forEach(function(it){if(it.mean!==null)all.push({day:pd.n,label:it.label,mean:it.mean})})});
+  if(!all.length)return null;
+  var hi=all[0],lo=all[0];
+  all.forEach(function(x){if(x.mean>hi.mean)hi=x;if(x.mean<lo.mean)lo=x});
+  return {hi:hi,lo:lo};
+ }
+ function svPages(rep,d,cur,LG){
+  var title=String(d.title||'دورة تدريبية');
+  var facLine=cur||'كل المنشآت';
+  var foot='إدارة سلامة المرضى بمطروح — تقرير استبيان الدورة التدريبية «'+title+'» — '+(new Date()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'});
+  var head='<div class="xh"><img src="'+LG.dept+'"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'"></div>';
+  var pages=[];
+  /* ---------- صفحة 1: الغلاف والملخص ---------- */
+  var p1=head+'<div class="xb"><b>تقرير نتائج استبيان الدورة التدريبية «'+xrEsc(title)+'»</b><span>تقييم المشاركين لأيام الدورة ومدى الاستفادة والتطبيق</span></div>';
+  p1+='<h3 class="xs">بيانات الدورة</h3><table class="xt"><tbody>';
+  p1+='<tr><th style="width:26%">اسم الدورة</th><td style="width:24%;font-weight:700">'+xrEsc(title)+'</td><th style="width:26%">عدد أيام الدورة</th><td>'+rep.dayCount+' أيام</td></tr>';
+  p1+='<tr><th>الجهة المنظمة</th><td>إدارة سلامة المرضى بمطروح — مديرية الشئون الصحية بمطروح</td><th>عدد الردود</th><td style="font-weight:700">'+rep.n+' ردًّا</td></tr>';
+  p1+='<tr><th>عدد الجهات المشاركة</th><td>'+rep.facs.length+' جهة</td><th>النطاق</th><td>'+xrEsc(facLine)+'</td></tr>';
+  p1+='</tbody></table>';
+  p1+='<h3 class="xs">ملخص النتائج</h3><div class="xk">'
+   +'<div class="g"><b>'+(rep.overall===null?'—':rep.overall)+'</b><span>التقييم العام للدورة (من 5) · '+svPct(rep.overall)+'</span></div>'
+   +'<div><b>'+(rep.itemsMean===null?'—':rep.itemsMean)+'</b><span>متوسط بنود التقييم ('+(rep.dayCount*4)+' بندًا) · '+svPct(rep.itemsMean)+'</span></div>'
+   +'<div><b>'+rep.apply.yes+'</b><span>أفادوا بالاستفادة الكاملة من '+rep.n+' · '+(rep.n?Math.round(rep.apply.yes/rep.n*100):0)+'%</span></div>'
+   +'<div><b>'+rep.notes.length+'</b><span>ملاحظات ومقترحات مفتوحة</span></div></div>';
+  var hl=svHiLo(rep);
+  p1+='<h3 class="xs">أبرز ما تعكسه النتائج</h3><div style="font-size:11px;line-height:2">';
+  if(hl){
+   p1+='<div>• أعلى بند في التقييم: '+xrEsc(hl.hi.label)+' في '+svDayAr(hl.hi.day-1)+' بمتوسط '+hl.hi.mean+' ('+svPct(hl.hi.mean)+').</div>';
+   p1+='<div>• أقل بند: '+xrEsc(hl.lo.label)+' في '+svDayAr(hl.lo.day-1)+' بمتوسط '+hl.lo.mean+' ('+svPct(hl.lo.mean)+')، والفارق بينهما '+(Math.round((hl.hi.mean-hl.lo.mean)*100)/100)+' درجة.</div>';
+  }
+  p1+='<div>• متوسطات الأيام: '+rep.days.map(function(x){return svDayAr(x.n-1)+' '+(x.avg===null?'—':x.avg)}).join(' · ')+'.</div>';
+  p1+='<div>• مدى الاستفادة والتطبيق: نعم '+rep.apply.yes+' ('+(rep.n?Math.round(rep.apply.yes/rep.n*100):0)+'%) · جزئيًا '+rep.apply.part+' ('+(rep.n?Math.round(rep.apply.part/rep.n*100):0)+'%) · لا '+rep.apply.no+'.</div>';
+  if(rep.notes.length)p1+='<div>• الملاحظات المكتوبة ('+rep.notes.length+'): '+(rep.notes.length?xrEsc(rep.notes.slice(0,3).map(function(x){return x.text}).join(' / ')):'')+(rep.notes.length>3?' …':'')+'</div>';
+  p1+='</div>';
+  p1+='<div class="xnote">منهجية الاحتساب: التقييم على مقياس من 5 درجات. المتوسط = مجموع الدرجات ÷ عدد الردود. النسبة = المتوسط ÷ 5. متوسط اليوم = متوسط بنوده الأربعة. المتوسط العام لبنود التقييم = متوسط كل البنود في كل الأيام. الملاحظات معروضة كما وردت دون تصحيح لغوي.</div>';
+  p1+='<div class="xf"><span>'+xrEsc(foot)+'</span><span>1</span></div>';
+  pages.push('<div class="pdfpage">'+p1+'</div>');
+  /* ---------- صفحة 2: المتوسطات حسب الأيام ---------- */
+  var p2=head+'<div class="xb"><b>المتوسطات حسب أيام الدورة</b><span>'+xrEsc(title)+' — '+rep.n+' ردًّا</span></div>';
+  p2+='<table class="xt"><thead><tr><th style="width:30%">البند</th><th style="width:12%">المتوسط (من 5)</th><th style="width:12%">النسبة</th><th>توزيع الإجابات</th></tr></thead><tbody>';
+  rep.days.forEach(function(pd){
+   p2+='<tr><th colspan="4" style="background:#eef3fa;text-align:center">'+svDayAr(pd.n-1)+'</th></tr>';
+   pd.items.forEach(function(it){
+    p2+='<tr><td style="text-align:right;font-weight:700">'+xrEsc(it.label)+'</td><td>'+(it.mean===null?'—':it.mean)+'</td><td>'+svPct(it.mean)+'</td><td style="font-size:10px">'+svStars(it.dist)+'</td></tr>';
+   });
+   p2+='<tr style="background:#fbfdff"><td style="text-align:right;font-weight:700">متوسط '+svDayAr(pd.n-1)+'</td><td style="font-weight:700">'+(pd.avg===null?'—':pd.avg)+'</td><td style="font-weight:700">'+svPct(pd.avg)+'</td><td>—</td></tr>';
+  });
+  p2+='<tr style="background:#eef3fa"><td style="text-align:right;font-weight:700">المتوسط العام لبنود التقييم ('+(rep.dayCount*4)+' بندًا)</td><td style="font-weight:700">'+(rep.itemsMean===null?'—':rep.itemsMean)+'</td><td style="font-weight:700">'+svPct(rep.itemsMean)+'</td><td>—</td></tr>';
+  p2+='<tr style="background:#eef3fa"><td style="text-align:right;font-weight:700">التقييم العام للدورة</td><td style="font-weight:700">'+(rep.overall===null?'—':rep.overall)+'</td><td style="font-weight:700">'+svPct(rep.overall)+'</td><td style="font-size:10px">'+svStars(rep.oDist)+'</td></tr>';
+  p2+='</tbody></table>';
+  p2+='<h3 class="xs">مدى الاستفادة والتطبيق في العمل</h3><table class="xt"><thead><tr><th>الإجابة</th><th>العدد</th><th>النسبة</th></tr></thead><tbody>'
+   +'<tr><td>نعم</td><td>'+rep.apply.yes+'</td><td>'+(rep.n?Math.round(rep.apply.yes/rep.n*1000)/10:0)+'%</td></tr>'
+   +'<tr><td>جزئيًا</td><td>'+rep.apply.part+'</td><td>'+(rep.n?Math.round(rep.apply.part/rep.n*1000)/10:0)+'%</td></tr>'
+   +'<tr><td>لا</td><td>'+rep.apply.no+'</td><td>'+(rep.n?Math.round(rep.apply.no/rep.n*1000)/10:0)+'%</td></tr>'
+   +'</tbody></table>';
+  p2+='<div class="xf"><span>'+xrEsc(foot)+'</span><span>2</span></div>';
+  pages.push('<div class="pdfpage">'+p2+'</div>');
+  /* ---------- صفحة 3: الملاحظات ---------- */
+  var p3=head+'<div class="xb"><b>الملاحظات المكتوبة كما وردت من المشاركين</b><span>'+rep.notes.length+' ملاحظة</span></div>';
+  if(rep.notes.length){
+   p3+='<table class="xt"><thead><tr><th style="width:5%">م</th><th style="width:9%">اليوم</th><th style="width:14%">المحور</th><th>الملاحظة</th><th style="width:20%">المشارك</th><th style="width:17%">الجهة</th></tr></thead><tbody>';
+   rep.notes.forEach(function(x,i){
+    p3+='<tr><td>'+(i+1)+'</td><td>'+xrEsc(x.day)+'</td><td>'+xrEsc(x.axis)+'</td><td style="text-align:right">'+xrEsc(x.text)+'</td><td>'+xrEsc(x.name)+'</td><td>'+xrEsc(x.fac)+'</td></tr>';
+   });
+   p3+='</tbody></table><div class="xnote">النصوص أعلاه مكتوبة كما أدخلها المشاركون دون تصحيح لغوي أو تحرير.</div>';
+  }else{p3+='<div class="xempty">لا توجد ملاحظات مكتوبة في هذا النطاق.</div>'}
+  p3+='<div class="xf"><span>'+xrEsc(foot)+'</span><span>3</span></div>';
+  pages.push('<div class="pdfpage">'+p3+'</div>');
+  /* ---------- صفحة 4: المشاركون والتوقيعات ---------- */
+  var p4=head+'<div class="xb"><b>المشاركون في الاستبيان ('+rep.parts.length+' مشاركًا)</b><span>'+xrEsc(facLine)+'</span></div>';
+  p4+='<table class="xt"><thead><tr><th style="width:6%">م</th><th>الاسم</th><th style="width:40%">جهة العمل</th></tr></thead><tbody>';
+  rep.parts.forEach(function(x,i){p4+='<tr><td>'+(i+1)+'</td><td style="text-align:right">'+xrEsc(x.name)+'</td><td style="text-align:right">'+xrEsc(x.fac)+'</td></tr>'});
+  p4+='</tbody></table>';
+  p4+='<div style="display:flex;gap:10px;margin-top:26px;font-size:11px;text-align:center">'
+   +'<div style="flex:1">مسئول التدريب<div style="margin-top:34px;border-top:1px solid #445;padding-top:4px">الاسم / التوقيع</div></div>'
+   +'<div style="flex:1">مدير إدارة سلامة المرضى<div style="margin-top:34px;border-top:1px solid #445;padding-top:4px">الاسم / التوقيع</div></div>'
+   +'<div style="flex:1">مدير مديرية الشئون الصحية بمطروح<div style="margin-top:34px;border-top:1px solid #445;padding-top:4px">الاسم / التوقيع</div></div>'
+   +'</div>';
+  p4+='<div class="xf"><span>'+xrEsc(foot)+'</span><span>4</span></div>';
+  pages.push('<div class="pdfpage">'+p4+'</div>');
+  return pages;
+ }
+ async function svPdfGo(d,rows,cur){
+  await window.loadPdfLibs();
+  var rep=svRep(d,rows,(d.days_meta||[]));
+  var tb=await window.PSM_XLSX.tbx('t','تقرير استبيان — '+String(d.title||''),'all');
+  var LG={dept:xrB2U(tb.logo),dir:xrB2U(tb.logo2)};
+  var html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+xrEsc(String(d.title||'تقرير استبيان'))+'</title></head><body>'+svPages(rep,d,cur,LG).join('')+'</body></html>';
+  var nm=('تقرير استبيان - '+String(d.title||'دورة')).replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
+  await xrPdf(html,nm+'.pdf');
  }
  function svPrint(d,rows,cur,meta){
+  svPdfGo(d,svPick(rows||[],cur),cur).catch(function(e){alert('تعذر تجهيز ملف PDF: '+((e&&e.message)||e))});
+ }
+ function exportXlsx(d,rows,cur){
   try{
    var rr=svPick(rows||[],cur);
-   var agg=rr.length?svAgg(rr):null;
-   var body='';
-   if(rr.length){
-    body+='<table><thead><tr><th>الاسم</th><th>المنشأة</th><th>تاريخ الإرسال</th><th>التقييم العام</th><th>أيام الدورة (محتوى / محاضر / تفاعل / انتظام)</th><th>ملاحظات</th></tr></thead><tbody>';
-    rr.forEach(function(x){
-     var aa=x.answers||{},ds=Array.isArray(aa.days)?aa.days:[];
-     var per=ds.map(function(z,i){return 'ي'+(i+1)+': '+r1(num(z.content))+'/'+r1(num(z.lect))+'/'+r1(num(z.inter))+'/'+r1(num(z.order))}).join(' · ');
-     var nts=ds.filter(function(z){return z&&z.note}).map(function(z,i){return String(z.note)}).join(' | ');
-     body+='<tr><td>'+esc(x.name||'')+'</td><td>'+esc(svFacOf(x))+'</td><td>'+esc(svDate(x.on))+'</td><td>'+r1(num(aa.overall))+'</td><td style="font-size:11px">'+esc(per)+'</td><td style="font-size:11px">'+esc(nts)+'</td></tr>';
-    });
-    body+='</tbody></table>';
-   }
-   body+='<table style="margin-top:10px"><thead><tr><th>اليوم</th><th>التاريخ</th><th>عدد التقييمات</th><th>المحتوى</th><th>المحاضر</th><th>التفاعل</th><th>الانتظام</th><th>تقييم اليوم</th></tr></thead><tbody>';
-   if(agg){agg.days.forEach(function(x){var m=meta.find(function(y){return +y.n===+x.n})||{};
-    body+='<tr><td>'+x.n+'</td><td>'+esc(svDate(m.date))+'</td><td>'+x.c+'</td><td>'+r1(x.content/x.c)+'</td><td>'+r1(x.lect/x.c)+'</td><td>'+r1(x.inter/x.c)+'</td><td>'+r1(x.order/x.c)+'</td><td>'+r1(x.avg/x.c)+'</td></tr>'})}
-   else{(d.days||[]).forEach(function(x){var m=meta.find(function(y){return +y.n===+x.n})||{};
-    body+='<tr><td>'+x.n+'</td><td>'+esc(svDate(m.date))+'</td><td>'+x.count+'</td><td>'+r1(num(x.content))+'</td><td>'+r1(num(x.lect))+'</td><td>'+r1(num(x.inter))+'</td><td>'+r1(num(x.order))+'</td><td>'+r1(num(x.avg))+'</td></tr>'})}
-   body+='</tbody></table>';
-   var html='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>'+esc(d.title||'نتائج استبيان')+'</title>'+
-    '<style>body{font-family:Tahoma,Arial,sans-serif;padding:14px;color:#12233d}h2{font-size:17px;margin:0 0 4px}.m{font-size:12px;color:#5a6b85;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #c9d3e2;padding:5px 6px;text-align:right;vertical-align:top}th{background:#eef3fa}</style>'+
-    '<h2>نتائج استبيان الدورة التدريبية — '+esc(d.title||'')+'</h2><div class="m">المنشأة: '+esc(cur||'كل المنشآت')+' · عدد الردود: '+(agg?agg.n:(d.n||0))+' · التقييم العام: '+r1(agg?agg.overall:num(d.overall))+' من 5</div>'+body+'</html>';
-   var f=document.createElement('iframe');f.style.cssText='position:fixed;inset:0;width:0;height:0;border:0;opacity:0';
-   document.body.appendChild(f);
-   var w=f.contentWindow;w.document.open();w.document.write(html);w.document.close();
-   setTimeout(function(){try{w.focus();w.print()}catch(e){}setTimeout(function(){f.remove()},1200)},350);
-  }catch(e){alert('تعذر تحضير الطباعة: '+(e&&e.message?e.message:e))}
+   var rep=svRep(d,rr,(d.days_meta||[]));
+   var title=String(d.title||'دورة تدريبية');
+   var meta=rep.meta;
+   var wb=XLSX.utils.book_new();
+   var s1=[['إدارة سلامة المرضى — مديرية الشئون الصحية بمطروح'],['تقرير نتائج استبيان الدورة التدريبية «'+title+'»'],
+    ['التاريخ: '+(new Date()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})],[],
+    ['البند','القيمة','','البند','القيمة'],
+    ['اسم الدورة',title,'','عدد أيام الدورة',rep.dayCount+' أيام'],
+    ['النطاق',cur||'كل المنشآت','','عدد الردود',rep.n],
+    ['عدد الجهات المشاركة',rep.facs.length,'','عدد الملاحظات المكتوبة',rep.notes.length],
+    ['التقييم العام للدورة (من 5)',rep.overall===null?'—':rep.overall,'','متوسط بنود التقييم ('+(rep.dayCount*4)+' بندًا)',rep.itemsMean===null?'—':rep.itemsMean],
+    ['النسبة من الدرجة الكاملة — العام',svPct(rep.overall),'','النسبة من الدرجة الكاملة — البنود',svPct(rep.itemsMean)],
+    ['','','','',''],
+    ['مدى الاستفادة والتطبيق','العدد','النسبة','',''],
+    ['نعم',rep.apply.yes,(rep.n?Math.round(rep.apply.yes/rep.n*1000)/10:0)+'%','',''],
+    ['جزئيًا',rep.apply.part,(rep.n?Math.round(rep.apply.part/rep.n*1000)/10:0)+'%','',''],
+    ['لا',rep.apply.no,(rep.n?Math.round(rep.apply.no/rep.n*1000)/10:0)+'%','',''],
+    ['','','','',''],
+    ['متوسطات الأيام','','','','']];
+   rep.days.forEach(function(pd){s1.push([svDayAr(pd.n-1),pd.avg===null?'—':pd.avg,svPct(pd.avg),'',''])});
+   var sh1=XLSX.utils.aoa_to_sheet(s1);sh1['!cols']=[{wch:34},{wch:26},{wch:10},{wch:30},{wch:14}];
+   XLSX.utils.book_append_sheet(wb,sh1,'ملخص');
+   rep.days.forEach(function(pd){
+    var a=[['استبيان الدورة التدريبية «'+title+'»'],['عدد الردود: '+rep.n+'  —  '+svDayAr(pd.n-1)],[],
+     ['م','البند','5 نجوم','4 نجوم','3 نجوم','2 نجوم','1 نجمة','المتوسط (من 5)','النسبة']];
+    pd.items.forEach(function(it,i){a.push([i+1,it.label,it.dist[5]||0,it.dist[4]||0,it.dist[3]||0,it.dist[2]||0,it.dist[1]||0,it.mean===null?'—':it.mean,svPct(it.mean)])});
+    a.push(['','متوسط '+svDayAr(pd.n-1),'','','','','',pd.avg===null?'—':pd.avg,svPct(pd.avg)]);
+    var mm=svMetaOf(rep,d,pd.n);
+    if(mm&&(mm.date||mm.topic||mm.lecturer)){a.push([]);a.push(['التاريخ',svFmtDay(mm.date)||'—','الموضوع',mm.topic||'—','المحاضر',mm.lecturer||'']);}
+    var sh=XLSX.utils.aoa_to_sheet(a);sh['!cols']=[{wch:5},{wch:34},{wch:9},{wch:9},{wch:9},{wch:9},{wch:9},{wch:14},{wch:10}];
+    XLSX.utils.book_append_sheet(wb,sh,svDayAr(pd.n-1));
+   });
+   var n1=[['الملاحظات المكتوبة كما وردت من المشاركين'],[],
+    ['م','اليوم','المحور','الملاحظة','المشارك','الجهة']];
+   rep.notes.forEach(function(x,i){n1.push([i+1,x.day,x.axis,x.text,x.name,x.fac])});
+   var shn=XLSX.utils.aoa_to_sheet(n1);shn['!cols']=[{wch:5},{wch:10},{wch:16},{wch:60},{wch:28},{wch:28}];
+   XLSX.utils.book_append_sheet(wb,shn,'الملاحظات');
+   var p1=[['المشاركون في الاستبيان ('+rep.parts.length+' مشاركًا)'],[],
+    ['م','الاسم','جهة العمل','التقييم العام']];
+   rep.parts.forEach(function(x,i){p1.push([i+1,x.name,x.fac,''])});
+   var shp=XLSX.utils.aoa_to_sheet(p1);shp['!cols']=[{wch:5},{wch:30},{wch:32},{wch:14}];
+   XLSX.utils.book_append_sheet(wb,shp,'المشاركون');
+   var t=title.replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim();
+   if(t.length>55){t=t.slice(0,55);var k=t.lastIndexOf(' ');if(k>25)t=t.slice(0,k)}
+   XLSX.writeFile(wb,('تقرير استبيان - '+t).replace(/[-\s]+$/,'')+'.xlsx');
+  }catch(e){alert('تعذر تصدير ملف Excel: '+((e&&e.message)||e))}
  }
- var _svLogoP=null;
  function svLogo(){
   if(_svLogoP)return _svLogoP;
   _svLogoP=(async function(){
