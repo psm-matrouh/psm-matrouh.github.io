@@ -4792,17 +4792,33 @@ try{
    p.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">'
     +'<input id="gv_q" type="search" placeholder="ابحث بكود المعيار أو اسم الفيديو…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
     +'<span id="gv_n" style="color:'+t.mut+';font-size:13px">'+codes.length+' فيديو</span></div>'
-    +'<div id="gv_list" style="display:grid;gap:8px"></div>';
+    +'<div id="gv_list" data-grp="1" style="display:grid;gap:8px"></div>';
    var list=p.querySelector('#gv_list'),q=p.querySelector('#gv_q'),n=p.querySelector('#gv_n');
+   function chOf(c){return (/^S2-EP/.test(c)?'S2A':(/^S2-K/.test(c)?'S2B':String(c).slice(0,3)))}
    function draw(term){
     var raw=(term||'').trim(),tl=raw.toLowerCase();
     var all=codes.filter(function(c){var o=v[c]||{};if(!tl)return true;
       return c.toLowerCase().indexOf(tl)>=0||String(o.title||'').indexOf(raw)>=0;});
-    n.textContent=(tl?(all.length+' من '+codes.length):String(codes.length))+' فيديو';
-    list.innerHTML='';
-    all.forEach(function(c){
-     var o=v[c]||{},ch=String(c).slice(0,3);
-     list.appendChild(rowBtn(c,(CH[ch]||ch)+' · '+(o.title||''),function(){player(o.url,(o.title||c))}));
+    var byCh={};all.forEach(function(c){var ch=chOf(c);(byCh[ch]=byCh[ch]||[]).push(c)});
+    var order=ORD.filter(function(c){return byCh[c]}).concat(Object.keys(byCh).filter(function(c){return ORD.indexOf(c)<0}));
+    n.textContent=(tl?(all.length+' من '+codes.length):String(codes.length))+' فيديو على '+order.length+' فصلًا';
+    var h='';
+    order.forEach(function(ch){
+     var cov='gahar-cover-'+ch+'.jpg';
+     h+='<details class="gv_ch" style="background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px;margin:0 0 10px">'
+      +'<summary style="cursor:pointer;list-style:none;display:block">'
+      +'<img src="'+cov+'" alt="" loading="lazy" style="width:100%;aspect-ratio:3.5/1;height:auto;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">'
+      +'<div style="margin:0 0 2px;padding:0 2px 6px;display:flex;justify-content:space-between;align-items:baseline"><b style="color:#0f3270;font-size:14px">'+esc(CH[ch]||ch)+' <span style="color:#1b4fa3;font-size:13px;font-weight:700">· '+esc(ch)+'</span></b><span style="color:#6b7a99;font-size:12px">'+byCh[ch].length+' فيديو ▾</span></div>'
+      +'</summary><div class="gv_body" style="padding-top:8px;border-top:2px solid #e3ebf8">';
+     byCh[ch].forEach(function(c){
+      var o=v[c]||{};
+      h+='<button type="button" class="gv_row" data-u="'+esc(o.url||'')+'" data-t="'+esc(o.title||c)+'" style="text-align:right;cursor:pointer;background:#f9fbff;border:1px solid #e3ebf8;border-radius:12px;padding:10px 12px;font:inherit;display:block;width:100%;margin:0 0 8px;color:#16294d"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="color:#1b4fa3;font-size:13px">'+esc(c)+'</b><span style="color:#6b7a99;font-size:12px">'+esc(o.title||'')+'</span></div></button>';
+     });
+     h+='</div></details>';
+    });
+    list.innerHTML=h;
+    Array.prototype.forEach.call(list.querySelectorAll('.gv_row'),function(b){
+     b.onclick=function(){player(b.getAttribute('data-u'),b.getAttribute('data-t'))};
     });
    }
    q.oninput=function(){draw(q.value)};
