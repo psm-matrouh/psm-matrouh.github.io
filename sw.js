@@ -2,41 +2,20 @@
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
    v33: true stale-while-revalidate - serve cache instantly, refresh in the
    background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117818';
+const CACHE = 'psm-shell-v117819';
 const SHELL = [
   'quality.html',
   'sections.js',
-  'minutes.html',
-  'minutes_tab.js',
-  'ico-oh.png',
-  'ico-no.png',
-  'ico-ok.png',
-  'ach.js',
   'gahar_map.js',
+  'ach.js',
   'ask.js',
+  'dmy.js',
+  'minutes_tab.js',
   'manifest.webmanifest',
   'logo.jpg',
-  '2-bg-faint-v1.jpg',
-  'doc.jpg',
-  'nurse.jpg',
-  'icon-192.png',
-  'icon-512.png',
-  'icon-maskable-192.png',
-  'icon-maskable-512.png',
-  'apple-touch-icon.png',
-  'splash-1170x2532.png',
-  'splash-1179x2556.png',
-  'splash-1290x2796.png',
-  'splash-750x1334.png',
-  'survival.html',
-  '34-survival-bank.js',
-  'sn/32-hero.webp',
-  'sn/24-bg.webp',
-  'sn/22-nurse.webp',
-  'sn/30-doctor.webp',
-  'sn/26-win.webp',
-  'sn/31-lose.webp',
-  'sn/28-ward.webp',
+  'ico-ok.png',
+  'ico-no.png',
+  'ico-oh.png',
   'offline.html'
 ];
 
@@ -44,7 +23,7 @@ self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
       .then(c => Promise.all(SHELL.map(p =>
-        fetch(p, {cache: 'no-cache'})
+        fetch(p)
           .then(r => { if (r && r.ok) return c.put(p, r); })
           .catch(() => {})
       )))
