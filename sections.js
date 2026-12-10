@@ -4201,7 +4201,11 @@ PAGES.aud=async function(){
   }catch(e){}
   busy=false;
  }
- setInterval(card,2500);
+ var _ct=null;
+ function cardSoon(){if(_ct)return;_ct=setTimeout(function(){_ct=null;card()},250)}
+ try{new MutationObserver(cardSoon).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ window.addEventListener('hashchange',cardSoon);
+ card();
  /* الاستبيانات بقت بند فرعي جوه «التدريب» — مفيش بند مستقل في القايمة الرئيسية. مسار #svy باقٍ شغال للروابط المباشرة. */
 })();
 
