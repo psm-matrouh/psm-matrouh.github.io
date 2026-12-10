@@ -138,7 +138,8 @@ if(EMBED)document.body.classList.add('embed');
 function toast(m,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
 function dayAr(s){if(!s)return '';const d=new Date(s+'T00:00:00');return isNaN(d)?'':DAYS[d.getDay()]}
 function fmtDate(s){if(!s)return '';const p=String(s).slice(0,10).split('-');return p.length===3?p[2]+' / '+p[1]+' / '+p[0]:s}
-function today(){const d=new Date();return d.toISOString().slice(0,10)}
+function psmDay(d){d=d||new Date();const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function today(){return psmDay(new Date())}
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function arDigits(v){return String(v==null?'':v).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d])}
 function monthAr(iso){if(!iso)return '';const p=String(iso).slice(0,10).split('-');if(p.length!==3)return '';return MONTHS_AR[(+p[1])-1]+' '+arDigits(p[0])}
@@ -326,7 +327,7 @@ async function deps(isNew){
     ST.att=ST.roster.map(r=>({member_id:r.id,full_name:r.full_name,job_title:r.job_title,present:true}));
     ST.ag=[1,2,3,4,5].map(()=>({topic:'',item_time:'',owner:''}));
     ST.rec=[1,2,3,4,5].map(()=>({topic:'',action:'',owner:'',duration:''}));
-    if(ST.data.next_meeting_date===''){const d=new Date();d.setMonth(d.getMonth()+1);ST.data.next_meeting_date=d.toISOString().slice(0,10)}
+    if(ST.data.next_meeting_date===''){const d=new Date();d.setMonth(d.getMonth()+1);ST.data.next_meeting_date=psmDay(d)}
   }else{
     const [a,f,g,r]=await Promise.all([
       sb.from('meeting_attendees').select('*').eq('meeting_id',ST.id).order('sort_order'),
