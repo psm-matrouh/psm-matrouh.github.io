@@ -4702,7 +4702,7 @@ try{
  var CACHE={};
  function V(n){var v=getComputedStyle(document.documentElement).getPropertyValue(n);return (v||'').trim()}
  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
- var DATA_V='20261210h';
+ var DATA_V='20261210i';
  function dver(u){return u+(u.indexOf('?')<0?'?':'&')+'v='+DATA_V}
  function jget(p){if(CACHE[p])return CACHE[p];CACHE[p]=fetch(dver(p),{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).catch(function(e){CACHE[p]=null;throw e});return CACHE[p]}
  function tok(){return {blue:V('--blue')||'#1b4fa3',mut:V('--mut')||'#6b7a99',ink:V('--ink')||'#16294d',r:V('--r')||'18px'}}
@@ -4748,7 +4748,14 @@ try{
  /* ---------- المعايير ---------- */
  function renderStandards(p){
   busy(p);
-  jget('gahar-data.json').then(function(d){
+  var SEARCH=null,SP=null;
+  function corpus(){
+   if(SEARCH)return Promise.resolve(SEARCH);
+   if(SP)return SP;
+   SP=jget('gahar-search.json').then(function(j){SEARCH=j||{};return SEARCH}).catch(function(){SP=null;return SEARCH||{}});
+   return SP;
+  }
+  jget('gahar-index.json').then(function(d){
    var std=d.standards||[],t=tok();
    p.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">'
     +'<input id="gx_q" type="search" placeholder="ابحث بالكود أو الكلمة…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
@@ -4758,7 +4765,11 @@ try{
    function draw(term){
     var raw=(term||'').trim(),tl=raw.toLowerCase();
     var all=std.filter(function(s){if(!tl)return true;
-      return (s.code||'').toLowerCase().indexOf(tl)>=0||(s.ar||'').indexOf(raw)>=0||(s.sum||'').indexOf(raw)>=0||(s.pname||'').indexOf(tl)>=0;});
+      if((s.code||'').toLowerCase().indexOf(tl)>=0)return true;
+      if((s.ar||'').indexOf(raw)>=0)return true;
+      if((s.pname||'').toLowerCase().indexOf(tl)>=0)return true;
+      if(SEARCH&&(SEARCH[s.id]||'').indexOf(raw)>=0)return true;
+      return false;});
     var rows=all.slice(0,150);
     n.textContent=(tl?(all.length+' من '+std.length):String(std.length))+' معيار';
     list.innerHTML='';
@@ -4767,24 +4778,32 @@ try{
     });
    }
    function detail(s){
-    var extra='';
-    if(s.pid)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(s.pid)+'/view">السياسة (PDF)</a> ';
-    if(s.pname)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/'+encodeURIComponent(s.pname)+'">النموذج</a>';
     p.innerHTML='<div style="margin:0 0 10px"><button type="button" id="gx_back" class="btn sm ghost" style="cursor:pointer">→ رجوع</button></div>'
      +'<div style="padding:14px;border:1px solid #e3ebf8;border-radius:'+t.r+';background:#fff">'
      +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">'
      +'<b style="color:'+t.blue+';font-size:16px">'+esc(s.code)+'</b>'
      +'<span style="color:'+t.mut+';font-size:12px">'+esc(CH[s.ch]||s.ch||'')+' · ص '+esc(s.page)+'</span></div>'
      +'<div style="color:'+t.ink+';font-size:15px;font-weight:700;margin:6px 0">'+esc(s.ar)+'</div>'
-     +'<div style="color:'+t.ink+';font-size:14px;line-height:1.9;white-space:pre-wrap">'+esc(s.text||s.sum||'')+'</div>'
-     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+extra+'</div></div>';
+     +'<div id="gx_body" style="color:'+t.mut+';font-size:14px;line-height:1.9;white-space:pre-wrap">جارٍ التحميل…</div>'
+     +'<div id="gx_links" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div></div>';
     p.querySelector('#gx_back').onclick=function(){renderStandards(p)};
+    jget('gahar-std/'+encodeURIComponent(s.id)+'.json').then(function(j){
+     var el=p.querySelector('#gx_body');
+     if(el){el.style.color=t.ink;el.textContent=(j&&j.text)||'';}
+     var ln=p.querySelector('#gx_links');
+     if(ln&&j){var h='';
+      if(j.pid)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(j.pid)+'/view">السياسة (PDF)</a> ';
+      if(j.pname)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/'+encodeURIComponent(j.pname)+'">النموذج</a>';
+      ln.innerHTML=h;}
+    }).catch(function(){var el=p.querySelector('#gx_body');if(el){el.style.color=t.mut;el.textContent='تعذر تحميل نص المعيار.';}});
    }
-   q.oninput=function(){draw(q.value)};
+   q.oninput=function(){draw(q.value);if(!SEARCH)corpus().then(function(){if((q.value||'').trim())draw(q.value)})};
    draw('');
+   setTimeout(function(){try{corpus()}catch(e){}},700);
   }).catch(function(){p.innerHTML='<div style="color:'+(V('--mut')||'#6b7a99')+';padding:10px">تعذر تحميل بيانات المعايير.</div>'});
  }
- /* ---------- الفيديوهات ---------- */
+
+/* ---------- الفيديوهات ---------- */
  function renderVideos(p){
   busy(p);
   jget('gahar-videos.json').then(function(v){
