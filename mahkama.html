@@ -189,7 +189,7 @@ border:1px solid var(--line);border-radius:18px;padding:20px 20px 26px;overflow:
 "use strict";
 const SB_URL = "https://xqmkrqonnjvspljbupbs.supabase.co";
 const SB_KEY = "sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
-const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: false } });
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true } });
 const APP = document.getElementById('app');
 const QS = new URLSearchParams(location.search);
 const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
