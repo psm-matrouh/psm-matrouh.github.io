@@ -246,25 +246,6 @@ function renderQR(link){
 /* ---------- boot ---------- */
 (async function boot(){
   APP.innerHTML = '<div class="boot">جاري تجهيز الغرفة…</div>';
-  try {
-    const r = await sb.auth.getSession();
-    const sess = r && r.data && r.data.session;
-    if (!sess){
-      APP.innerHTML = '<div style="max-width:520px;margin:40px auto;background:#fff;border:1px solid #dbe4f3;border-radius:16px;padding:22px;text-align:center;color:#16294d;font-family:Cairo,Tahoma,sans-serif">'
-        + '<div style="font-size:44px;margin-bottom:8px">🔒</div><h2 style="margin:0 0 8px;font-size:20px">شاشة المضيف محتاجة تسجيل دخول</h2>'
-        + '<p style="color:#5a6b8c;font-size:14px;line-height:1.9;margin:0 0 14px">سجّل دخولك من البرنامج و بعدين ارجع للشاشة دي. دخول الفرق من الـQR أو اللينك مش محتاج تسجيل.</p>'
-        + '<a href="quality.html" style="display:inline-block;background:linear-gradient(180deg,#d9a521,#c2911a);color:#16294d;border-radius:12px;padding:11px 20px;font-weight:800;text-decoration:none">سجّل الدخول</a></div>';
-      return;
-    }
-    const p = await sb.from('profiles').select('role,status').eq('id', sess.user.id).maybeSingle();
-    const role = p && p.data && p.data.role;
-    if (role === 'viewer' || (p && p.data && p.data.status === 'disabled')){
-      APP.innerHTML = '<div style="max-width:520px;margin:40px auto;background:#fff;border:1px solid #dbe4f3;border-radius:16px;padding:22px;text-align:center;color:#16294d;font-family:Cairo,Tahoma,sans-serif">'
-        + '<div style="font-size:44px;margin-bottom:8px">⛔</div><h2 style="margin:0 0 8px;font-size:20px">مش عندك صلاحية تشغيل غرفة</h2>'
-        + '<p style="color:#5a6b8c;font-size:14px">حسابك للعرض بس. كلّم مسؤول النظام لو محتاج صلاحية مضيف.</p></div>';
-      return;
-    }
-  } catch(e){}
   try { CASES = await (await fetch('mahkama-cases.json', { cache: 'force-cache' })).json(); }
   catch(e){ APP.innerHTML = '<div class="boot">مش قادر أحمّل بيانات اللعبة — راجع الاتصال.</div>'; return; }
   const force = QS.get('new') === '1';
