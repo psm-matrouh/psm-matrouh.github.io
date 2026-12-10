@@ -4825,7 +4825,8 @@ try{
      var b=document.createElement('button');
      b.type='button';
      b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:14px;font:inherit;color:'+t.ink+'';
-     b.innerHTML='<div style="color:'+t.blue+';font-size:13px;font-weight:700">'+esc(code)+'</div>'
+     b.innerHTML='<img src="gahar-cover-'+esc(code)+'.jpg" alt="" loading="lazy" onerror="this.remove()" style="display:block;width:100%;aspect-ratio:3.5/1;height:auto;object-fit:cover;border-radius:10px;margin:0 0 8px">'
+      +'<div style="color:'+t.blue+';font-size:13px;font-weight:700">'+esc(code)+'</div>'
       +'<div style="font-size:14px;font-weight:700;margin:4px 0">'+esc(CH[code]||code)+'</div>'
       +'<div style="color:'+t.mut+';font-size:12px">'+list.length+' فيديو</div>';
      b.onclick=function(){renderUnits(p,code)};

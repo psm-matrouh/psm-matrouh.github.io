@@ -207,11 +207,13 @@ if(ok||++n>900){clearInterval(iv);if(ok){
     var m=(c.innerText||"").match(/(\d+)\s*فيديو/), cnt=m?m[1]:"";
     c.setAttribute("data-code",cd);
     if(nm){
+     var keep=c.querySelector("img");
      c.innerHTML='<div style="font-size:14px;font-weight:700;color:#16294d;line-height:1.5">'+esc(nm)
       +' <span style="color:#1b4fa3;font-size:13px;font-weight:700">· '+esc(cd)+'</span></div>'
       +'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px">'
       +(i>=0?'<span style="background:#eef3fb;color:#0f3270;border-radius:8px;padding:1px 8px;font-size:11px;font-weight:700">فصل '+(i+1)+'</span>':'<span></span>')
       +(cnt?'<span style="color:#6b7a99;font-size:12px">'+esc(cnt)+' فيديو</span>':'')+'</div>';
+     if(keep)c.insertBefore(keep,c.firstChild);
     }
    });
   }
@@ -373,6 +375,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
    var g=document.getElementById("gu_grid"); if(!g) return;
    Array.prototype.forEach.call(g.children,function(card){
     if(card.getAttribute("data-cov")) return;
+    if(card.querySelector("img")){card.setAttribute("data-cov","1");return}
     var first=card.firstElementChild;
     var code=card.getAttribute("data-code")||(first?String(first.textContent||"").trim().toUpperCase():"");
     if(!COV[code]) return;
