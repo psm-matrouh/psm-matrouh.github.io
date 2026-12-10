@@ -4671,7 +4671,7 @@ try{
     var all=codes.filter(function(c){var o=v[c]||{};if(VCH&&String(c).slice(0,3)!==VCH)return false;if(!tl)return true;
       return c.toLowerCase().indexOf(tl)>=0||String(o.title||'').indexOf(raw)>=0;});
     var rows=all.slice(0,shown);
-    n.textContent=(tl?(all.length+' من '+codes.length):String(codes.length))+' فيديو'+(all.length>rows.length?' — ظاهر '+rows.length:'');
+    n.textContent=((tl||VCH)?(all.length+' من '+codes.length):String(codes.length))+' فيديو'+(all.length>rows.length?' — ظاهر '+rows.length:'');
     list.innerHTML='';
     rows.forEach(function(c){
      var o=v[c]||{},ch=String(c).slice(0,3);
