@@ -146,7 +146,7 @@ q('#pf').onchange=async function(){
  }catch(e){msg(m,'bad','حصلت مشكلة في قراءة الملف. جرّب الصق النص.')}
 };
 q('#pt').oninput=function(){setPolicy(this.value)};
-q('#pd_host').innerHTML=PSM_DMY.cell({id:'pd',value:new Date().toISOString().slice(0,10)});
+q('#pd_host').innerHTML=PSM_DMY.cell({id:'pd',value:PSM_DMY.todayISO()});
 /* ---- standards ---- */
 function render(filter){
  var nq=normAr(filter||''),box=q('#stdl'),by={};
