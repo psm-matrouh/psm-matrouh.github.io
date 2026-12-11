@@ -172,8 +172,9 @@ if(typeof me!=='undefined'&&me)buildNav();
   var tries=0;
   (function waitSb(){
     if(!(window.sb&&window.sb.from)){ if(tries++<240) return setTimeout(waitSb,250); return }
-    /* stay off the critical path: the first screen's own numbers come first */
-    if(!window.__libDelay1){ window.__libDelay1=1; return setTimeout(waitSb,6000) }
+    /* stay off the critical path: wait until the first screen has drawn its own
+       numbers, then warm the library in the background */
+    if(!window.__libReady){ if(tries++<120 && !document.querySelector('#main .card')) return setTimeout(waitSb,500); window.__libReady=1; return setTimeout(waitSb,2000) }
     var t0=Date.now();
     Promise.all([
       window.sb.from('gahar_manuals').select('*'),
@@ -226,7 +227,7 @@ if(typeof me!=='undefined'&&me)buildNav();
   (function go(){
     var t=tok();
     if(!t){ if(tries++<40) return setTimeout(go,500); return; }
-    if(!window.__libDelay2){ window.__libDelay2=1; return setTimeout(go,6000) }
+    if(!window.__libReady2){ if(tries++<120 && !document.querySelector('#main .card')) return setTimeout(go,500); window.__libReady2=1; return setTimeout(go,2000) }
     var t0=Date.now();
     Promise.all([q(t,'gahar_manuals?select=*'),q(t,'gahar_chapters?select=*'),q(t,'gahar_standards?select=*')]).then(function(a){
       var ms=a[0]||[],ch=a[1]||[],st=a[2]||[];
