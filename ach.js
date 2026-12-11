@@ -452,23 +452,41 @@ if(typeof me!=='undefined'&&me)buildNav();
   if(!order.length) order=Object.keys(C);
   return {C:C,sel:sel,order:order};
  }
+ var SEARCH=null, SP=null;
+ /* نفس قاعدة بحث تاب «المعايير»: الكود والعنوان والشرح من gahar-search.json.
+    الملف بيتحمّل مرة واحدة، أول بحث في وضع «كل الكتب» بس. */
+ function corpus(cb){
+  if(SEARCH) return cb();
+  if(!SP){
+   SP=fetch('gahar-search.json',{cache:'force-cache'}).then(function(r){return r.ok?r.json():{}})
+    .then(function(j){SEARCH=j||{}})
+    .catch(function(){SEARCH={};SP=null;});
+  }
+  SP.then(cb,cb);
+ }
  function renderList(q){
   var gt=document.getElementById('gt'); if(!gt) return;
   var o=orderList(), C=o.C, sel=o.sel;
   q=String(q||'').trim();
   if(!q){ if(sel){ sel.value=ALL; sel.dispatchEvent(new Event('change',{bubbles:true})); } return; }
-  var needle=q.toLowerCase(), rows=[];
+  if(SEARCH===null){
+   gt.innerHTML='<div style="padding:8px 4px 10px;color:#556;font-size:13px">جارٍ البحث…</div>';
+   corpus(function(){ renderList(q); });
+   return;
+  }
+  var needle=q.toLowerCase(), rows=[], total=0;
   o.order.forEach(function(mid){
    var m=C[mid]; if(!m) return;
    var nm=mname(sel,mid);
    (m.st||[]).forEach(function(s){
-    var hay=(s.code+' '+(s.text_ar||'')).toLowerCase();
+    total++;
+    var hay=(s.code+' '+(s.text_ar||'')+' '+(SEARCH[s.code]||'')).toLowerCase();
     if(hay.indexOf(needle)>=0) rows.push({s:s,nm:nm});
    });
   });
   if(!rows.length){ gt.innerHTML='<div class="empty panel" style="padding:16px">لا نتائج لـ«'+esc(q)+'»</div>'; return; }
-  var html='<div style="padding:8px 4px 10px;color:#556;font-size:13px">نتائج البحث — '+rows.length+' معيار</div>';
-  rows.slice(0,400).forEach(function(r){
+  var html='<div style="padding:8px 4px 10px;color:#556;font-size:13px">'+rows.length+' من '+total+' معيار</div>';
+  rows.slice(0,150).forEach(function(r){
    var aud=/الأولية/.test(r.nm)?'phc':'hospital';
    html+='<div class="std">'+(window.GMAP?GMAP.codeHtml(aud,r.s):'<b>'+esc(r.s.code)+'</b>')+' '+(r.s.is_mandatory?'<span class="badge r">إلزامي</span>':'')+'<div>'+esc(r.s.text_ar||'')+'</div><div style="font-size:11px;color:#8494b3;margin-top:4px">'+esc(r.nm)+'</div></div>';
   });
