@@ -1,0 +1,83 @@
+/* PSM offline library cache (IndexedDB) v1
+   Keeps a copy of the static GAHAR library so it can be read with no network:
+     gahar-index.json      -> structure + titles (its "updated" is the version stamp)
+     gahar-search.json     -> searchable text per standard
+     gahar-std/<CODE>.json -> full text per standard
+   Nothing here touches Supabase or any account: it is the same public snapshot
+   the library already reads. */
+(function(){
+  var DB='psm_off', KV='kv', SS='std';
+  var dbp=null, building=null;
+
+  function open(){
+    if(dbp) return dbp;
+    dbp=new Promise(function(res,rej){
+      if(!('indexedDB' in window)) return rej(new Error('no-indexeddb'));
+      var r;
+      try{ r=indexedDB.open(DB,1); }catch(e){ return rej(e); }
+      r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains(KV)) d.createObjectStore(KV); if(!d.objectStoreNames.contains(SS)) d.createObjectStore(SS); };
+      r.onsuccess=function(){ res(r.result); };
+      r.onerror=function(){ rej(r.error||new Error('idb-open')); };
+    });
+    return dbp;
+  }
+  function st(name,mode){ return open().then(function(d){ return d.transaction(name,mode).objectStore(name); }); }
+  function get(name,k){
+    return st(name,'readonly').then(function(s){ return new Promise(function(res,rej){ var q=s.get(k); q.onsuccess=function(){res(q.result)}; q.onerror=function(){rej(q.error)}; }); });
+  }
+  function put(name,k,v){
+    return st(name,'readwrite').then(function(s){ return new Promise(function(res,rej){ var q=s.put(v,k); q.onsuccess=function(){res(true)}; q.onerror=function(){rej(q.error)}; }); });
+  }
+  function j(u,fresh){
+    return fetch(u,fresh?{cache:'no-store'}:undefined).then(function(r){ if(!r.ok) throw new Error(u+' HTTP '+r.status); return r.json(); });
+  }
+
+  /* build(cb): make sure the stored copy matches the published snapshot.
+     cb(done,total) is called as each standard lands. Returns
+     {idx, stamp, n, fail, cached}. */
+  function build(cb){
+    if(building){
+      return building.then(function(v){ if(cb) try{cb(v.n,v.n)}catch(e){} return v; });
+    }
+    var p=j('gahar-index.json?t='+Date.now(),true).then(function(idx){
+      if(!idx||!idx.standards||!idx.standards.length) throw new Error('bad-index');
+      return get(KV,'stamp').then(function(meta){
+        if(meta && meta.stamp===idx.updated && meta.n>0){
+          return {idx:idx, stamp:meta.stamp, n:meta.n, fail:0, cached:true};
+        }
+        return j('gahar-search.json').then(function(srch){
+          var codes=idx.standards.map(function(s){ return s.id; });
+          var i=0, done=0, fail=0;
+          function lane(){
+            if(i>=codes.length) return Promise.resolve();
+            var c=codes[i++];
+            return j('gahar-std/'+encodeURIComponent(c)+'.json')
+              .then(function(d){ return put(SS,c,d).then(function(){ done++; if(cb) try{cb(done,codes.length)}catch(e){} }); })
+              .catch(function(){ fail++; if(cb) try{cb(done,codes.length)}catch(e){} })
+              .then(lane);
+          }
+          var lanes=[]; for(var k=0;k<6;k++) lanes.push(lane());
+          return Promise.all(lanes).then(function(){
+            return put(KV,'idx',idx)
+              .then(function(){ return put(KV,'srch',srch); })
+              .then(function(){ return put(KV,'stamp',{stamp:idx.updated,n:done,fail:fail,at:new Date().toISOString()}); })
+              .then(function(){ return {idx:idx,stamp:idx.updated,n:done,fail:fail,cached:false}; });
+          });
+        });
+      });
+    });
+    building=p;
+    var clear=function(){ if(building===p) building=null; };
+    p.then(clear,clear);
+    return p;
+  }
+
+  /* load(): what the page can draw right now, with no network. */
+  function load(){
+    return Promise.all([get(KV,'idx'),get(KV,'srch'),get(KV,'stamp')]).then(function(a){
+      return {idx:a[0]||null, srch:a[1]||null, stamp:(a[2]&&a[2].stamp)||null, n:(a[2]&&a[2].n)||0};
+    });
+  }
+
+  window.PSMOFF={build:build, load:load, stdGet:function(c){ return get(SS,c); }, clear:function(){ try{ indexedDB.deleteDatabase(DB); }catch(e){} }};
+})();

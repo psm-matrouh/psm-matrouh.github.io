@@ -174,7 +174,9 @@ if(typeof me!=='undefined'&&me)buildNav();
     if(!(window.sb&&window.sb.from)){ if(tries++<240) return setTimeout(waitSb,250); return }
     /* stay off the critical path: wait until the first screen has drawn its own
        numbers, then warm the library in the background */
-    if(!window.__libReady){ if(tries++<120 && !document.querySelector('#main .card')) return setTimeout(waitSb,500); window.__libReady=1; return setTimeout(waitSb,2000) }
+    /* التحميل المسبق يبدأ عند فتح تاب المكتبة فقط، مش مع بداية التشغيل */
+    if(location.hash.indexOf('gahar')<0){ if(tries++<7200) return setTimeout(waitSb,600); return }
+    if(!window.__libReady){ if(tries++<120 && !document.querySelector('#main .card')) return setTimeout(waitSb,500); window.__libReady=1; return setTimeout(waitSb,1500) }
     var t0=Date.now();
     /* page every read: a single request stops at 1,000 rows and would silently
        drop standards from the library */
@@ -273,7 +275,8 @@ if(typeof me!=='undefined'&&me)buildNav();
   var tries=0;
   (function go(){
     if(!tok()){ if(tries++<40) return setTimeout(go,500); return; }
-    if(!window.__libReady2){ if(tries++<120 && !document.querySelector('#main .card')) return setTimeout(go,500); window.__libReady2=1; return setTimeout(go,2000) }
+    if(location.hash.indexOf('gahar')<0){ if(tries++<7200) return setTimeout(go,600); return }
+    if(!window.__libReady2){ if(tries++<120 && !document.querySelector('#main .card')) return setTimeout(go,500); window.__libReady2=1; return setTimeout(go,1500) }
     load();
   })();
 })();

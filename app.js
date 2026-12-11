@@ -216,13 +216,46 @@ async function boot(){
   if(!session){show('login');if(rh)setTimeout(()=>resetPw(rh[1]),150);return}
   /* only the profile gates the menu: role, modules and facility decide the nav.
      the facilities list fills in behind it and patches the header when it lands */
-  const pr=await sb.from('profiles').select('id,full_name,username,role,facility_id,modules,status,must_change_password,last_login').eq('id',session.user.id).maybeSingle();
-  const p=pr.data,error=pr.error;
-  if(error||!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
-  me=p;me.email=session.user.email;
-  sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
-  loadFacs().then(()=>{applyBrand();try{const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;const av=localStorage.getItem('avatar_'+(me&&me.id))||'';const url=hf&&hf.logo_url?hf.logo_url:(av==='male'?'nurse.jpg':av==='female'?'doc.jpg':'logo.jpg');document.querySelectorAll('#main .hero img').forEach(i=>{i.src=url})}catch(e){}}).catch(()=>{});
-  applyBrand();show('app');buildNav();/* PSM 2026-12-04: Botpress webchat launcher disabled - JAHAR ask pill replaces it. Re-enable by restoring this call. */go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);startSessWatch();
+  const am=(session.user.app_metadata||{});
+  const readProfile=async()=>{
+    const pr=await sb.from('profiles').select('id,full_name,username,role,facility_id,modules,status,must_change_password,last_login').eq('id',session.user.id).maybeSingle();
+    return {p:pr.data,error:pr.error};
+  };
+  const sameAs=u=>u&&me&&u.role===me.role&&u.facility_id===me.facility_id&&JSON.stringify(u.modules||null)===JSON.stringify(me.modules||null);
+  if(am.role){
+    /* التوكن نفسه بيقول الدور والوحدات: نرسم المنيو فورًا ونأكد من البروفايل في الخلفية */
+    me={id:session.user.id,full_name:'',username:'',role:am.role,modules:(am.modules===undefined?null:am.modules),facility_id:(am.facility_id||null),status:'active',email:session.user.email};
+    NAV_UNCONFIRMED=true;
+    applyBrand();show('app');buildNav();
+    const pending=location.hash.slice(1)||'home';
+    window.__pendingRoute=pending;
+    (async()=>{
+      const {p,error}=await readProfile();
+      if(error){ /* الشبكة وقعت: منسيبش الشاشة معلقة ولا بنطرد المستخدم */
+        NAV_UNCONFIRMED=false;const r=window.__pendingRoute||'home';window.__pendingRoute=null;go(r);
+        $('#le').textContent='تعذر تأكيد بيانات الحساب — راجع الاتصال';return;
+      }
+      if(!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
+      const changed=!sameAs(p);
+      me=p;me.email=session.user.email;
+      sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
+      NAV_UNCONFIRMED=false;
+      const target=window.__pendingRoute||route||'home';window.__pendingRoute=null;
+      if(changed){buildNav();applyBrand();
+        /* لو الصفحة الحالية اتقفلت: الرئيسية */
+        go((PAGES[target]&&modAllowed(target))?target:'home');
+      } else { go(target); }
+      if(p.must_change_password)setTimeout(pwPrompt,500);
+    })();
+  } else {
+    const {p,error}=await readProfile();
+    if(error||!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
+    me=p;me.email=session.user.email;
+    sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
+    applyBrand();show('app');buildNav();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);
+  }
+  loadFacs().then(()=>{applyBrand();try{const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;const av=localStorage.getItem('avatar_'+(me&&me.id))||'';const url=hf&&hf.logo_url?hf.logo_url:(av==='male'?'nurse.jpg':av==='female'?'doc.jpg':'logo.jpg');document.querySelectorAll('#main .hero img').forEach(i=>{i.src=url});if(typeof buildNav==='function'&&me&&me.full_name)buildNav()}catch(e){}}).catch(()=>{});
+  startSessWatch();
 }
 function applyBrand(){
   const f=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
@@ -313,11 +346,24 @@ function closeOverlays(){
 window.PSM_NAV=window.PSM_NAV||{seq:0};
 window.PSM_TOK=function(){return ++window.PSM_NAV.seq};
 window.PSM_STALE=function(t){return t!==window.PSM_NAV.seq};
+let NAV_UNCONFIRMED=false;
+/* مكتبة أوفلاين: نسخة ثابتة على الجهاز — تتحمّل أول ما يفتح تاب المكتبة فقط */
+function offLibWarm(){
+  if(window.__offWarm)return; window.__offWarm=1;
+  if(window.PSMOFF){try{window.PSMOFF.build(function(){})}catch(e){} return}
+  const s=document.createElement('script');s.src='offlib.js?v=20261212a';
+  s.onload=function(){try{window.PSMOFF.build(function(){})}catch(e){}};
+  s.onerror=function(){window.__offWarm=0};
+  document.head.appendChild(s);
+}
 function go(r){
+  /* قبل ما البروفايل يأكد التوكن: ممنوع أي تنقّل، بنستنى التأكيد */
+  if(NAV_UNCONFIRMED){window.__pendingRoute=r;return}
   closeOverlays();
   if(!modAllowed(r))r='home';
   {const i=navStack.lastIndexOf(r);if(i>=0)navStack.length=i+1;else{navStack.push(r);if(navStack.length>40)navStack.shift()}}
   route=r;location.hash=r;
+  if(r==='gahar'&&navigator.onLine){try{offLibWarm()}catch(e){}}
   /* نفضّي الشاشة فورًا: ممنوع يفضل محتوى الصفحة القديمة ظاهر تحت الصفحة الجديدة */
   try{if(window.PSM_TOK)PSM_TOK();var _m0=$('#main');if(_m0){_m0.innerHTML='';_m0.scrollTop=0}}catch(e){}
   document.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
@@ -1918,4 +1964,16 @@ function startSessWatch(){
   },1000);
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
+/* شريط «لا يوجد اتصال»: الشاشات اللي بتقرأ من قاعدة البيانات محتاجة نت */
+function offlineBar(){
+  let b=document.getElementById('psmOffBar');
+  if(navigator.onLine){if(b)b.remove();return}
+  if(b)return;
+  b=document.createElement('div');b.id='psmOffBar';b.setAttribute('dir','rtl');
+  b.style.cssText='position:fixed;inset-inline:0;top:0;z-index:9998;background:#8a3b12;color:#fff;font-family:Cairo,sans-serif;font-weight:700;font-size:12.5px;line-height:1.7;padding:8px 12px;text-align:center;box-shadow:0 3px 10px #0003';
+  b.textContent='لا يوجد اتصال بالإنترنت — الشاشات التي تعتمد على البيانات تحتاج اتصالاً. مكتبة المعايير تعمل من زر «تشغيل أوفلاين» في شاشة الدخول.';
+  document.body.appendChild(b);
+}
+window.addEventListener('online',offlineBar);window.addEventListener('offline',offlineBar);
+try{offlineBar()}catch(e){}
 boot();
