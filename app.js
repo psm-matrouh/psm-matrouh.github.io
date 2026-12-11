@@ -845,6 +845,44 @@ async function htmlToPdf(html,name){
  }finally{fr.remove()}
 }
 if(window.PSM_PDF_ON||/[?&]pdf=1/.test(location.search))window.htmlToPdf=htmlToPdf;
+/* ===== مكتبة GAHAR على الجهاز (IndexedDB) — تنزيل مرة واحدة ثم قراءة محلية =====
+   نفس بيانات المكتبة الثابتة (manuals/chapters/standards/measurable_elements).
+   طبقة تخزين فقط: لا تلمس أي صلاحية ولا أي استعلام. أي كتابة في المكتبة تُبطلها
+   بزر «تحديث المكتبة» أو بفحص عدد المعايير كل 12 ساعة. */
+const PSMLIB=(function(){
+  const DB='psmLib',VER=1;
+  let dp=null;
+  function open(){
+    if(dp)return dp;
+    dp=new Promise((res,rej)=>{
+      if(!('indexedDB' in window))return rej(new Error('no-idb'));
+      let r;try{r=indexedDB.open(DB,VER)}catch(e){return rej(e)}
+      r.onupgradeneeded=()=>{const d=r.result;['man','me','meta'].forEach(s=>{try{if(!d.objectStoreNames.contains(s))d.createObjectStore(s)}catch(e){}})};
+      r.onsuccess=()=>res(r.result);
+      r.onerror=()=>rej(r.error||new Error('idb'));
+    });
+    return dp;
+  }
+  function tx(store,mode,fn){
+    return open().then(d=>new Promise((res,rej)=>{
+      let t,s,q;
+      try{t=d.transaction(store,mode);s=t.objectStore(store);q=fn(s)}catch(e){return rej(e)}
+      t.oncomplete=()=>res(q&&q.result!==undefined?q.result:true);
+      t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);
+    }));
+  }
+  return {
+    getMan:id=>tx('man','readonly',s=>s.get(id)).catch(()=>null),
+    putMan:(id,rec)=>tx('man','readwrite',s=>s.put(rec,id)).catch(()=>null),
+    getMe:id=>tx('me','readonly',s=>s.get(id)).catch(()=>null),
+    putMe:(id,rec)=>tx('me','readwrite',s=>s.put(rec,id)).catch(()=>null),
+    meta:()=>tx('meta','readonly',s=>s.get('v')).catch(()=>null),
+    setMeta:o=>tx('meta','readwrite',s=>s.put(o,'v')).catch(()=>null),
+    clear:()=>Promise.all(['man','me','meta'].map(s=>tx(s,'readwrite',x=>x.clear()))).catch(()=>null)
+  };
+})();
+window.PSMLIB=PSMLIB;
+
 /* ---------- pages ---------- */
 function arPl(n,s,d,p,t){n=+n||0;return n===1?s:n===2?d:(n>=3&&n<=10)?p:(t||s)}
 const PAGES={
@@ -906,37 +944,69 @@ async perm(){
   $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel" style="overflow-x:auto"><table class="mx"><thead><tr><th>المستخدم</th>${cols.map(m=>`<th>${m[1]}<br><span style="font-size:11px;font-weight:400">${m[2]}</span></th>`).join('')}</tr></thead><tbody>${PAGES._pm.map(u=>`<tr><td style="text-align:right;white-space:nowrap"><b>${esc(u.full_name)}</b><br><span style="font-size:12px;color:var(--mut)">${esc(ROLES[u.role]||u.role||'')}${u.facility_id?' · '+esc(facName(u.facility_id)):''}</span></td>${cols.map(m=>cell(u,m[0])).join('')}</tr>`).join('')}</tbody></table></div><div id="pms" style="margin-top:8px;font-size:13px;color:var(--mut);min-height:18px"></div>`;
 },
 async gahar(){
-  let {data:ms}=await sb.from('gahar_manuals').select('*').order('facility_type');
-  if(ms)ms.sort((a,b)=>(/EOC/.test(a.version)?1:0)-(/EOC/.test(b.version)?1:0)||(a.facility_type<b.facility_type?-1:1));
-  if(!ms||!ms.length){$('#main').innerHTML=title('مكتبة معايير GAHAR')+'<div class="empty panel">لا يوجد دليل متاح لمنشأتك</div>';return}
+  /* ===== المكتبة: تُنزّل مرة واحدة على الجهاز ثم تُقرأ محليًا (IndexedDB) ===== */
+  const META=(await PSMLIB.meta())||{};
+  const setMeta=async o=>{Object.assign(META,o);try{await PSMLIB.setMeta(META)}catch(e){}};
+  let ms=Array.isArray(META.manuals)&&META.manuals.length?META.manuals.slice():null;
+  if(!ms){
+    const rm=await sb.from('gahar_manuals').select('*').order('facility_type');
+    ms=(rm&&rm.data)||[];
+    if(ms.length)await setMeta({manuals:ms});
+  }
+  ms.sort((a,b)=>(/EOC/.test(a.version)?1:0)-(/EOC/.test(b.version)?1:0)||(a.facility_type<b.facility_type?-1:1));
+  if(!ms.length){$('#main').innerHTML=title('مكتبة معايير GAHAR')+'<div class="empty panel">لا يوجد دليل متاح لمنشأتك</div>';return}
   let cur=PAGES._gm&&ms.find(m=>m.id===PAGES._gm)?PAGES._gm:ms[0].id;
   const pAll=async mk=>{let out=[];for(let f=0;;f+=1000){const r=await mk().range(f,f+999);const d=r.data||[];out=out.concat(d);if(d.length<1000)break;if(out.length>=30000){console.warn('PSM pAll: stopped at the 30,000-row cap — results may be incomplete');break}}return out};
   window._gcache=window._gcache||{};
-  let C=window._gcache[cur];
-  if(!C){
-    const loadOne=async mid=>{
-      try{
-        const ch=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',mid).order('sort_order').order('code').order('id'));
-        if(!ch.length)return {ch:[],st:[]};
-        const ids=ch.map(c=>c.id);
-        const st=await pAll(()=>sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code').order('id'));
-        return {ch:ch,st:st};
-      }catch(e){return {ch:[],st:[],err:e}}
-    };
-    const first=await loadOne(cur);
-    if(first.ch.length){C={ch:first.ch,st:first.st,me:{}};window._gcache[cur]=C}
+  const prog=(txt,pct)=>{const n=document.getElementById('glibtxt');if(n&&txt)n.textContent=txt;const w=document.getElementById('glibfill');if(w)w.style.width=Math.max(3,Math.min(100,pct||0))+'%'};
+  const fetchOne=async mid=>{
+    try{
+      const ch=await pAll(()=>sb.from('gahar_chapters').select('*').eq('manual_id',mid).order('sort_order').order('code').order('id'));
+      if(!ch.length)return {ch:[],st:[]};
+      const ids=ch.map(c=>c.id);
+      const st=await pAll(()=>sb.from('gahar_standards').select('*').in('chapter_id',ids).order('code').order('id'));
+      return {ch:ch,st:st};
+    }catch(e){return {ch:[],st:[],err:e}}
+  };
+  const saveOne=async(mid,o)=>{
+    if(!o||!o.ch||!o.ch.length)return;
+    const mem=window._gcache[mid]||{};
+    window._gcache[mid]={ch:o.ch,st:o.st,me:mem.me||{}};
+    try{await PSMLIB.putMan(mid,{ch:o.ch,st:o.st,at:Date.now()})}catch(e){}
+  };
+  const fromIdb=async mid=>{
+    if(window._gcache[mid])return true;
+    try{const r=await PSMLIB.getMan(mid);if(r&&r.ch&&r.ch.length){window._gcache[mid]={ch:r.ch,st:r.st,me:{}};return true}}catch(e){}
+    return false;
+  };
+  /* شاشة فورية بمؤشر تقدّم بدل الشاشة الفاضية (تظهر أول مرة فقط) */
+  if(!window._gcache[cur]){
+    $('#main').innerHTML=title('مكتبة معايير GAHAR')+
+     '<div class="card" id="glibbar" style="padding:14px 16px;margin-bottom:10px"><div id="glibtxt" style="font-size:13.5px;color:#22324f;font-weight:700;margin-bottom:8px">جارٍ تجهيز المكتبة…</div>'+
+     '<div style="height:8px;background:#e8eef8;border-radius:99px;overflow:hidden"><div id="glibfill" style="height:100%;width:3%;background:linear-gradient(90deg,#2f6fd6,#1b4fa3);border-radius:99px;transition:width .3s"></div></div></div>'+
+     '<div class="tree" id="gt"></div>';
+  }
+  if(!(await fromIdb(cur))){
+    prog('جارٍ تنزيل دليلك على الجهاز — مرة واحدة بس…',12);
+    const first=await fetchOne(cur);
+    if(first.ch.length){await saveOne(cur,first);prog('تم تنزيل دليلك على الجهاز.',60)}
     else{
       const others=ms.filter(mm=>mm.id!==cur);
-      const res=await Promise.all(others.map(mm=>loadOne(mm.id)));
-      for(let i=0;i<others.length;i++){if(res[i]&&res[i].ch.length){cur=others[i].id;C={ch:res[i].ch,st:res[i].st,me:{}};window._gcache[cur]=C;break}}
-      if(!C)C={ch:[],st:[],me:{}};
-      window._gcache[cur]=C;
+      let k=0;
+      for(const mm of others){
+        k++;
+        prog('جارٍ تنزيل دليل ('+k+' من '+others.length+')…',60+Math.round(35*k/Math.max(1,others.length)));
+        if(await fromIdb(mm.id))continue;
+        const o=await fetchOne(mm.id);
+        if(o.ch.length){cur=mm.id;await saveOne(mm.id,o);break}
+      }
     }
-    ms.forEach(mm=>{if(window._gcache[mm.id])return;loadOne(mm.id).then(r=>{if(r&&r.ch.length)window._gcache[mm.id]={ch:r.ch,st:r.st,me:{}}}).catch(()=>{})});
+    if(!window._gcache[cur])window._gcache[cur]={ch:[],st:[],me:{}};
   }
+  let C=window._gcache[cur];
   PAGES._gm=cur;
   $('#main').innerHTML=title('مكتبة معايير GAHAR')+
-  `<div class="bar">${ms.length>1?`<select id="gms">${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===cur?'selected':''}>${esc(m.name_ar)}${/-/.test(m.version)?'':' '+esc(m.version)}</option>`).join('')}</select>`:`<b>${esc(ms[0].name_ar)}${/-/.test(ms[0].version)?'':' '+esc(ms[0].version)}</b>`}<input id="gq" placeholder="بحث بالكود أو الكلمة" style="flex:1"></div>
+  `<div class="bar">${ms.length>1?`<select id="gms">${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===cur?'selected':''}>${esc(m.name_ar)}${/-/.test(m.version)?'':' '+esc(m.version)}</option>`).join('')}</select>`:`<b>${esc(ms[0].name_ar)}${/-/.test(ms[0].version)?'':' '+esc(ms[0].version)}</b>`}<input id="gq" placeholder="بحث بالكود أو الكلمة" style="flex:1"><button type="button" class="btn sm ghost" id="glibr" style="white-space:nowrap">↻ تحديث المكتبة</button><span id="glibst" style="font-size:12px;color:var(--mut)"></span></div>
    <div class="tree" id="gt"></div>`;
   let SHOWUN=true,QQ='';
   const sFlt=(c,q)=>C.st.filter(s=>s.chapter_id===c.id&&(SHOWUN||!s.needs_review)&&(!q||(s.code+' '+((window.GMAP&&GMAP.reqs(_aud,s.code))||[]).join(' ')+(s.text_ar||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
@@ -984,8 +1054,10 @@ async gahar(){
     const miss=all.filter(id=>!C.me[id]);
     if(!miss.length)return;
     miss.forEach(id=>C.me[id]=[]);
+    try{const cached=await PSMLIB.getMe(c.id);if(cached&&Array.isArray(cached.rows)){cached.rows.forEach(r=>{if(C.me[r.standard_id])C.me[r.standard_id].push(r)});return}}catch(e){}
     const rows=await pAll(()=>sb.from('gahar_measurable_elements').select('*').in('standard_id',miss).order('sort_order').order('code').order('id'));
     rows.forEach(r=>{if(C.me[r.standard_id])C.me[r.standard_id].push(r)});
+    try{await PSMLIB.putMe(c.id,{rows:rows,at:Date.now()})}catch(e){}
   };
   const fillChap=async(det,c)=>{
     const body=det.querySelector('.cb');
@@ -1003,6 +1075,32 @@ async gahar(){
   };
   $('#gt').addEventListener('toggle',e=>{const det=e.target;if(det.tagName==='DETAILS'&&det.open&&det.dataset.c){const c=C.ch.find(x=>x.id===det.dataset.c);if(c)fillChap(det,c)}},true);
   draw('');$('#gq').oninput=e=>draw(e.target.value);const g=$('#gms');if(g)g.onchange=e=>{PAGES._gm=e.target.value;PAGES.gahar()};
+  const rb=$('#glibr');if(rb)rb.onclick=async()=>{rb.disabled=true;rb.textContent='جارٍ التحديث…';try{await PSMLIB.clear()}catch(e){}window._gcache={};PAGES._gm=cur;PAGES.gahar()};
+  const stEl=$('#glibst');
+  /* باقي الأدلة تُنزّل في الخلفية مرة واحدة وتُخزّن، وتفتح فورًا بعد كده */
+  (async()=>{
+    const others=ms.filter(mm=>mm.id!==cur);
+    let done=0,empty=0;
+    for(const mm of others){
+      if(await fromIdb(mm.id)){done++;continue}
+      const o=await fetchOne(mm.id);
+      if(o&&o.ch&&o.ch.length){await saveOne(mm.id,o)}else{empty++}
+      done++;
+      if(stEl)stEl.textContent='تجهيز المكتبة للعمل أوفلاين: '+done+' من '+others.length;
+    }
+    if(stEl)stEl.textContent=others.length?(empty?'المكتبة محفوظة على الجهاز ('+empty+' دليل بدون معايير)':'المكتبة محفوظة على الجهاز وتفتح أوفلاين'):'';
+  })();
+  /* فحص خفيف: عدد المعايير تغيّر؟ يظهر تنبيه بزر التحديث */
+  (async()=>{
+    try{
+      if(META.checked&&Date.now()-META.checked<12*3600*1000)return;
+      const r=await sb.from('gahar_standards').select('id',{count:'exact',head:true});
+      const n=(r&&typeof r.count==='number')?r.count:null;
+      const old=META.stdN;
+      await setMeta({checked:Date.now(),stdN:n});
+      if(old!=null&&n!=null&&old!==n&&stEl)stEl.innerHTML='<b style="color:#8a6100">في تحديث للمكتبة — اضغط «\u21bb تحديث المكتبة»</b>';
+    }catch(e){}
+  })();
 },
 me(){
   $('#main').innerHTML=title('الملف الشخصي')+`<div class="panel" style="padding:18px;max-width:520px"><p><b>${esc(me.full_name)}</b></p><p style="color:var(--mut)">${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):''}</p><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><h3 style="margin-bottom:8px">الصورة الرمزية</h3><div class="f"><label>تظهر في الصفحة الرئيسية عندما لا يوجد شعار خاص بالمنشأة</label><select id="avs"><option value="">تلقائي (شعار الوزارة)</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div><hr style="margin:14px 0;border:0;border-top:1px solid #edf2fb"><p style="font-size:13px;color:var(--mut)">كلمة المرور تتغير عن طريق الماستر أو السوبر. لو محتاج كلمة مرور جديدة اطلبها منهم.</p></div>`;

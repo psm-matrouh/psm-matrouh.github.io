@@ -4,7 +4,7 @@
 (function(){
   var COMMS=[['patient_safety','لجنة سلامة المرضى'],['drug','لجنة مجلس الدواء'],['mortality','لجنة المراضة والوفيات'],['records','لجنة السجلات الطبية'],['infection','لجنة مكافحة العدوى'],['ohs','لجنة السلامة والصحة المهنية'],['pcc','لجنة الرعاية المتمركزة للمريض']];
   var CNAME={};COMMS.forEach(function(c){CNAME[c[0]]=c[1]});
-  var TAB='eval',COM='patient_safety',MFAC=null,MPICK=false,BUSY=false,ALLOW=null,ROLE=null,UID=null,PEND=0;
+  var TAB='eval',COM='patient_safety',MFAC=null,MPICK=false,BUSY=false,ALLOW=null,ROLE=null,UID=null,PEND=0,PENDC=null,PENDA=0,ROWC=null,ROWA=0;
   function esc(v){return String(v==null?'':v).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]})}
 
   function isCS(m){return !!(m.querySelector('#cs_prn')||m.querySelector('#cs_exp')||m.querySelector('#cs_m'))}
@@ -176,18 +176,25 @@
   }
   async function loadPending(){
     try{
-      if(!MFAC){PEND=0;return}
+      if(!MFAC){PEND=0;PENDC=0;PENDA=Date.now();return}
       var q=await sb.from('qfiles').select('id').eq('facility_id',MFAC).eq('status','pending');
-      PEND=(q&&q.data)?q.data.length:0;
+      PEND=(q&&q.data)?q.data.length:0;PENDC=PEND;PENDA=Date.now();
     }catch(e){PEND=0}
+  }
+  /* نفس النتيجة لمدة 10 ثواني: الشاشة بتتغيّر كتير، وكل تغيير كان بيجيب نفس البيانات من السيرفر */
+  async function pendCached(){
+    if(PENDC!==null&&Date.now()-PENDA<10000){PEND=PENDC;return PEND}
+    await loadPending();return PEND;
   }
   function pendingBadge(){
     var m=document.getElementById('main');if(!m)return;
     var bar=m.querySelector('#cs_tabs');if(!bar)return;
     var btn=bar.querySelector('[data-mtab="mins"]');if(!btn)return;
     var base='محاضر الاجتماعات';
-    if(!PEND){btn.textContent=base;return}
-    btn.textContent=base+' ('+PEND+')';
+    var want=PEND?(base+' ('+PEND+')'):base;
+    /* ما نكتبش في الشاشة إلا لو الرقم اتغيّر فعلاً — كل كتابة كانت بتشغّل المراقب تاني */
+    if(btn.textContent!==want)btn.textContent=want;
+    if(!PEND){var od=btn.querySelector('.pdot');if(od)od.remove();return}
     if(!btn.querySelector('.pdot')){var s=document.createElement('span');s.className='pdot';s.style.cssText='display:inline-block;width:9px;height:9px;border-radius:50%;background:#c62828;margin-inline-start:6px';btn.appendChild(s)}
   }
   function closeRv(){var d=document.getElementById('rvbox');if(d)d.remove()}
@@ -239,7 +246,7 @@
         signed_file_name:r.file_name||r.title||null,approved_at:now,approved_by:UID}).eq('id',hit.id);
     }
     toast('تم اعتماد الملف الجديد — الملف القديم محفوظ في السجل');
-    closeRv();await loadPending();pendingBadge();reloadFrame();
+    closeRv();ROWC=null;await loadPending();pendingBadge();reloadFrame();
   }
   async function rejectReq(id){
     if(ROLE!=='master_admin'&&ROLE!=='super_admin'){toast('الرفض للسوبر أو الماستر فقط',1);return}
@@ -249,7 +256,7 @@
     var u=await sb.from('qfiles').update({status:'rejected',decision_reason:(why||'').slice(0,300),decided_by:UID,decided_at:now}).eq('id',id);
     if(u&&u.error){toast('تعذر الرفض: '+u.error.message,1);return}
     toast('تم رفض الطلب — الملف المعتمد لم يتغير');
-    closeRv();await loadPending();pendingBadge();reloadFrame();
+    closeRv();ROWC=null;await loadPending();pendingBadge();reloadFrame();
   }
   function reloadFrame(){
     var wrap=document.getElementById('cs_mins');if(!wrap)return;
@@ -261,12 +268,14 @@
   /* علامة على سطر اللجنة في صفحة التقييم: فيه طلب استبدال بانتظار الموافقة */
   async function rowBadges(){
     try{
+      if(!onCS())return;
       var m=document.getElementById('main');if(!m)return;
       var mm=m.querySelector('#cs_m');if(!mm)return;
       var month=mm.value||'';if(!month)return;
       if(!MFAC)return;
-      var q=await sb.from('qfiles').select('id,details,status').eq('facility_id',MFAC).eq('status','pending');
-      var rows=q&&q.data?q.data:[];
+      var rows;
+      if(ROWC&&Date.now()-ROWA<10000){rows=ROWC}
+      else{var q=await sb.from('qfiles').select('id,details,status').eq('facility_id',MFAC).eq('status','pending');rows=q&&q.data?q.data:[];ROWC=rows;ROWA=Date.now()}
       var tables=m.querySelectorAll('table.t');
       for(var i=0;i<tables.length;i++){
         var tb=tables[i].querySelector('tbody');if(!tb)continue;
@@ -275,9 +284,10 @@
         var head=tables[i].querySelector('thead');
         if(!head||head.textContent.indexOf('المحضر')<0)continue;
         Array.prototype.forEach.call(trs,function(tr,idx){
-          var old=tr.querySelector('.rqbadge');if(old)old.remove();
+          var old=tr.querySelector('.rqbadge');
           var hit=rows.filter(function(r){var d=r.details||{};return d.month===month&&d.committee===COMMS[idx][0]});
-          if(!hit.length)return;
+          if(!hit.length){if(old)old.remove();return}
+          if(old)return; /* العلامة موجودة — منلمسش الشاشة تاني */
           var cell=tr.lastElementChild;if(!cell)return;
           var b=document.createElement('span');
           b.className='rqbadge';
@@ -290,12 +300,16 @@
   }
 
   var t=null;
+  function onCS(){try{var m=document.getElementById('main');return !!(m&&isCS(m))}catch(e){return false}}
   function schedule(){
     if(ALLOW!==true||BUSY)return;
+    /* لا يعمل إلا وهو فعلاً في صفحة تقييم اللجان. قبل كده كان بيشتغل في كل صفحة
+       ويطلق نفس الاستعلامين مع كل تغيير في الشاشة (حلقة استعلامات). */
+    if(!onCS())return;
     clearTimeout(t);
     t=setTimeout(function(){
       BUSY=true;
-      try{decorate();addRowButtons();loadPending().then(pendingBadge);rowBadges()}catch(e){}
+      try{decorate();addRowButtons();pendCached().then(pendingBadge);rowBadges()}catch(e){}
       BUSY=false;
     },80);
   }

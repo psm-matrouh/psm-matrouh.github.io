@@ -298,12 +298,12 @@ bdi{white-space:nowrap}
 
 
 <section id="login">
-  <form class="card" id="lf" autocomplete="off">
+  <form class="card" id="lf" autocomplete="on">
     <img class="lg" src="logo.jpg" alt="">
     <h1>إدارة سلامة المرضى بمطروح</h1>
     <p class="sub">نظام إدارة الجودة وسلامة المرضى</p>
-    <div class="f"><label for="em">اسم المستخدم</label><input id="em" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required dir="ltr" placeholder="اكتب اسم المستخدم"></div>
-    <div class="f"><label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="new-password" required dir="ltr"></div>
+    <div class="f"><label for="em">اسم المستخدم</label><input id="em" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required dir="ltr" placeholder="اكتب اسم المستخدم"></div>
+    <div class="f"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="current-password" required dir="ltr"></div>
     <button class="btn gold" id="lb" type="submit">دخول</button>
     <div class="err" id="le"></div>
     <button type="button" class="btn ghost" id="ofl" style="width:100%;margin-top:10px">تشغيل أوفلاين — مكتبة المعايير</button>
@@ -324,7 +324,7 @@ bdi{white-space:nowrap}
 <div class="modal" id="md"><div class="box" id="mb"></div></div>
 
 <script>document.addEventListener('click',function(e){var b=e.target;if(b&&b.id==='ofl'){location.href='lib.html'}},false);</script>
-<script src="app.js?v=20261212c"></script>
+<script src="app.js?v=20261212d"></script>
 <script>
 /* sections.js is fetched after the first paint; pages that live in it wait for window.PSM_SECT */
 window.PSM_SECT=new Promise(function(res){
