@@ -5,7 +5,7 @@
      bar, then SKIP_WAITING + reload.
    - Caches ONLY same-origin static files. Supabase, Drive, Apps Script and auth are
      never cached and always go to the network. */
-const VER = '20261212t';
+const VER = '20261212u';
 /* اسم الكاش ثابت: كل ملف بيتغيّر رابطه (?v=) لما يتغيّر، فالملفات القديمة بتتشال
    والملفات اللي ما اتغيرتش مش بتتنزّل تاني مع كل تحديث. */
 const CACHE = 'psm-shell-v2';

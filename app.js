@@ -920,7 +920,8 @@ async home(){
   const cnt=(t,f)=>psmGet('cnt:'+t,60000,async()=>{let q=sb.from(t).select('*',{count:'exact',head:true});if(f)q=f(q);const {count}=await q;return count??0});
   const gcnt=()=>psmGet('cnt:gahar',600000,async()=>{const r=await sb.rpc('gahar_std_count',{p_manual:'1840dcea-feab-4acd-b0d9-a3a76b7229a4'});return (r&&typeof r.data==='number')?r.data:0});
   /* draw the screen at once; the three counts fill in as they arrive */
-  const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
+  /* صفحات sections.js بتوصل بعد أول رسم: منعلمش وحدة بـ«قريباً» قبل ما نعرف فعلاً إنها ناقصة */
+  const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>(typeof PAGES[m[0]]==='function'||!window.PSM_SECT_DONE)?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';const _avc=localStorage.getItem('avatar_'+(me&&me.id))||'';const _av=hlogo||(_avc==='male'?'nurse.jpg':_avc==='female'?'doc.jpg':'logo.jpg');
   $('#main').innerHTML=`
@@ -2153,6 +2154,11 @@ function startSessWatch(){
     }else hideIdleWarn();
   },1000);
 }
+/* sections.js خلص تحميل: نعيد رسم المنيو والرئيسية بكروت صحيحة */
+window.__psmSectionsReady=function(){
+ try{if(typeof buildNav==='function'&&me)buildNav()}catch(e){}
+ try{if(me&&route==='home')go('home')}catch(e){}
+};
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 /* شريط «لا يوجد اتصال»: الشاشات اللي بتقرأ من قاعدة البيانات محتاجة نت */
 function offlineBar(){
