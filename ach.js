@@ -176,12 +176,22 @@ if(typeof me!=='undefined'&&me)buildNav();
        numbers, then warm the library in the background */
     if(!window.__libReady){ if(tries++<120 && !document.querySelector('#main .card')) return setTimeout(waitSb,500); window.__libReady=1; return setTimeout(waitSb,2000) }
     var t0=Date.now();
+    /* page every read: a single request stops at 1,000 rows and would silently
+       drop standards from the library */
+    var pAll=function(mk){var out=[];var step=1000;
+      function next(f){return mk().range(f,f+step-1).then(function(r){
+        var d=(r&&r.data)||[];out=out.concat(d);
+        if(d.length<step)return out;
+        if(out.length>=30000){try{console.warn('PSM library prefetch: stopped at the 30,000-row cap')}catch(e){}return out}
+        return next(f+step);
+      });}
+      return next(0);};
     Promise.all([
-      window.sb.from('gahar_manuals').select('*'),
-      window.sb.from('gahar_chapters').select('*'),
-      window.sb.from('gahar_standards').select('*')
+      pAll(function(){return window.sb.from('gahar_manuals').select('*')}),
+      pAll(function(){return window.sb.from('gahar_chapters').select('*')}),
+      pAll(function(){return window.sb.from('gahar_standards').select('*')})
     ]).then(function(rs){
-      var ms=(rs[0]&&rs[0].data)||[], ch=(rs[1]&&rs[1].data)||[], st=(rs[2]&&rs[2].data)||[];
+      var ms=rs[0]||[], ch=rs[1]||[], st=rs[2]||[];
       if(!ms.length||!ch.length) return;
       var byCh={}, out={}, n=0;
       ch.forEach(function(c){ (byCh[c.manual_id]=byCh[c.manual_id]||[]).push(c) });

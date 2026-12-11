@@ -552,13 +552,13 @@ function crActiveFacs(){return (typeof facs!=='undefined'&&facs?facs:[]).filter(
 async function crData(m){
  const R=crRange(m),pm=crPrevM(m);
  const q=async(t,s)=>{const r=await s;if(r.error)throw new Error('تعذر جلب البيانات: '+(r.error.message||''));return r.data||[]};
- const kpi=await q('psikpi_values',sb.from('psikpi_values').select('facility_id,month,kpi,num,den').in('month',[m,pm]));
- const cs=await q('committee_scores',sb.from('committee_scores').select('facility_id,committee,details').eq('month',m));
- const capa=await q('capa',sb.from('capa').select('facility_id,status').gte('created_at',R.rs).lt('created_at',R.re));
- const aud=await q('audits',sb.from('audits').select('facility_id,title,details,created_at').gte('created_at',R.rs).lt('created_at',R.re));
- const inc=await q('incidents',sb.from('incidents').select('facility_id').gte('details->>occurred',R.first).lt('details->>occurred',R.next));
- const trn=await q('trainings',sb.from('trainings').select('facility_id,status,details').gte('created_at',R.rs).lt('created_at',R.re));
- const pe=await q('ps_reports',sb.from('ps_reports').select('facility_id,title,details').like('title','PE-%'));
+ const kpi=await q('psikpi_values',sb.from('psikpi_values').select('facility_id,month,kpi,num,den').in('month',[m,pm]).limit(2000));
+ const cs=await q('committee_scores',sb.from('committee_scores').select('facility_id,committee,details').eq('month',m).limit(2000));
+ const capa=await q('capa',sb.from('capa').select('facility_id,status').gte('created_at',R.rs).lt('created_at',R.re).limit(5000));
+ const aud=await q('audits',sb.from('audits').select('facility_id,title,details,created_at').gte('created_at',R.rs).lt('created_at',R.re).limit(5000));
+ const inc=await q('incidents',sb.from('incidents').select('facility_id').gte('details->>occurred',R.first).lt('details->>occurred',R.next).limit(5000));
+ const trn=await q('trainings',sb.from('trainings').select('facility_id,status,details').gte('created_at',R.rs).lt('created_at',R.re).limit(5000));
+ const pe=await q('ps_reports',sb.from('ps_reports').select('facility_id,title,details').like('title','PE-%').limit(5000));
  const list=crActiveFacs().map(f=>{
   const rows=PDF_KPIS.map(k=>{const r=kpi.find(x=>x.facility_id===f.id&&x.month===m&&x.kpi===k[0]);return r?{k:k[0],name:k[1],num:r.num,den:r.den,pct:pdfPct(r.num,r.den)}:null}).filter(Boolean);
   const rec=rows.filter(r=>r.pct!==null);
@@ -863,7 +863,7 @@ async gahar(){
   if(ms)ms.sort((a,b)=>(/EOC/.test(a.version)?1:0)-(/EOC/.test(b.version)?1:0)||(a.facility_type<b.facility_type?-1:1));
   if(!ms||!ms.length){$('#main').innerHTML=title('مكتبة معايير GAHAR')+'<div class="empty panel">لا يوجد دليل متاح لمنشأتك</div>';return}
   let cur=PAGES._gm&&ms.find(m=>m.id===PAGES._gm)?PAGES._gm:ms[0].id;
-  const pAll=async mk=>{let out=[];for(let f=0;;f+=1000){const r=await mk().range(f,f+999);const d=r.data||[];out=out.concat(d);if(d.length<1000||out.length>30000)break}return out};
+  const pAll=async mk=>{let out=[];for(let f=0;;f+=1000){const r=await mk().range(f,f+999);const d=r.data||[];out=out.concat(d);if(d.length<1000)break;if(out.length>=30000){console.warn('PSM pAll: stopped at the 30,000-row cap — results may be incomplete');break}}return out};
   window._gcache=window._gcache||{};
   let C=window._gcache[cur];
   if(!C){
@@ -999,7 +999,7 @@ async games(){
   const R=$('#gm_res');R.innerHTML='<div class="card">جارٍ تحميل نتائج اللعبة…</div>';
   let rows=[];
  const GNAME={spot:'اكتشف الخطأ',gsr:'زيارة جهار المفاجئة',survival:'سلم النجاة',quiz:'تحدي سلامة المرضى'};
-  try{const r=await sb.from('game_results').select('*').order('created_at',{ascending:false}).limit(3000);if(r.error)throw r.error;rows=r.data||[]}catch(e){R.innerHTML='<div class="card" style="color:#c0392b">تعذر تحميل نتائج اللعبة</div>';return}
+  try{const r=await sb.from('game_results').select('id,player,facility_id,game,created_at,score,total,detail,secs,found').order('created_at',{ascending:false}).limit(3000);if(r.error)throw r.error;rows=r.data||[]}catch(e){R.innerHTML='<div class="card" style="color:#c0392b">تعذر تحميل نتائج اللعبة</div>';return}
   const ERR=[[["عنبر الباطنة · مطروح العام","بقعة سائلة على أرضية الممر بدون علامة تحذير","ICD.10 · EFS.07"],["عنبر الباطنة · مطروح العام","أسطوانة أكسجين ملقاة على الأرض غير مثبتة","EFS.06 · EFS.07"],["عنبر الباطنة · مطروح العام","حاوية الأدوات الحادة ممتلئة وفائضة","IPC.08 · EFS.06"],["عنبر الباطنة · مطروح العام","كيس محلول وريدي معلّق بدون ملصق بيانات","MMS.13"],["عنبر الباطنة · مطروح العام","مريض بدون سوار تعريف على المعصم","ACT.03"]],[["الطوارئ · غرفة الإنعاش · الضبعة","عربة الطوارئ مفتوحة الأدراج وبدون ختم أو قفل","MMS.05"],["الطوارئ · غرفة الإنعاش · الضبعة","جهاز الصدمات الكهربية موصول بسلك على الأرض بدون كهرباء","EFS.10 · EFS.07"],["الطوارئ · غرفة الإنعاش · الضبعة","شاش ملوّث بالدم وحقن مستعملة على صينية العمل","IPC.08 · EFS.06"],["الطوارئ · غرفة الإنعاش · الضبعة","سلة نفايات ممتلئة بشاش ملوّث بالدم بدون غطاء","EFS.06"],["الطوارئ · غرفة الإنعاش · الضبعة","ممرضة تتعامل مع عينة دم بدون قفازات","IPC.05"]],[["غرفة العمليات · مارينا","ممرضة داخل غرفة العمليات بدون كمامة وبشعر مكشوف","IPC.05 · IPC.10"],["غرفة العمليات · مارينا","حقن وأكواب دواء على الطاولة الجانبية بدون ملصقات","MMS.13"],["غرفة العمليات · مارينا","سلك كهربائي ممتد على الأرض حول طاولة العمليات","EFS.10 · EFS.07"],["غرفة العمليات · مارينا","باب غرفة العمليات مثبّت مفتوحًا على الممر","IPC.10"]],[["الصيدلية والمخزن · النجيلة","أطعمة ومشروبات داخل ثلاجة الأدوية والباب مفتوح","MMS.04"],["الصيدلية والمخزن · النجيلة","سجل درجة حرارة الثلاجة فارغ وغير مُحدَّث","MMS.04"],["الصيدلية والمخزن · النجيلة","كراتين محاليل مخزّنة مباشرة على الأرض","MMS.04"],["الصيدلية والمخزن · النجيلة","أمبولات كلوريد البوتاسيوم المركّز على رف مفتوح بدون تحذير","MMS.06"],["الصيدلية والمخزن · النجيلة","دوبامين ودوبيوتامين متشابهان في الاسم والشكل بجوار بعض","MMS.07"]],[["المعمل · الحمام","فنية المعمل تأكل بجوار عينات الدم","DAS.23 · IPC.05"],["المعمل · الحمام","أنابيب عينات دم بدون بيانات على سطح العمل","DAS.15 · ACT.03"],["المعمل · الحمام","أنبوبة زجاج مكسورة ودم مسكوب بجوار الطرد المركزي","DAS.23 · EFS.06"],["المعمل · الحمام","فني يعمل على العينات بدون قفازات","IPC.05 · DAS.23"],["المعمل · الحمام","كراتين تسد غسّالة العين الطارئة","DAS.23 · EFS.07"]],[["وحدة حديثي الولادة · الأطفال","رضّاعة بدون اسم أو تاريخ على الحضّانة","ACT.03"],["وحدة حديثي الولادة · الأطفال","زائران بملابس الشارع قرب الحضّانات","IPC.04 · IPC.05"],["وحدة حديثي الولادة · الأطفال","جهاز مراقبة بإنذار أحمر وبلا استجابة","CSS.02"],["وحدة حديثي الولادة · الأطفال","مشترك كهرباء مزدحم بالأفراد ممدود على الأرض","EFS.11 · EFS.07"]],[["التعقيم المركزي · سيوة","عبوة تعقيم ممزقة ومبتلة على الطاولة","IPC.14 · IPC.15"],["التعقيم المركزي · سيوة","أدوات ملوثة بالدم بجوار عبوات معقمة على نفس الطاولة","IPC.14"],["التعقيم المركزي · سيوة","عامل يفتح الأوتوكلاف بدون قفازات حرارية وواقي وجه","IPC.05 · EFS.07"],["التعقيم المركزي · سيوة","عبوات معقمة على الرف بدون تاريخ تعقيم أو شريط مؤشر واضح","IPC.15"]],[["المطبخ ومنطقة النفايات · النساء والتوليد","لحم نيّئ مكشوف بجوار طعام مطبوخ على نفس الرف","IPC.20"],["المطبخ ومنطقة النفايات · النساء والتوليد","عامل أغذية بدون غطاء شعر ولا قفازات","IPC.20 · IPC.05"],["المطبخ ومنطقة النفايات · النساء والتوليد","كيس النفايات الخطرة الأصفر ممتلئ وبجواره سلة بدون غطاء","EFS.06"],["المطبخ ومنطقة النفايات · النساء والتوليد","طفاية حريق محجوبة بكراتين مكدّسة","EFS.03"],["المطبخ ومنطقة النفايات · النساء والتوليد","باب الطوارئ مغلق بسلسلة وقفل","EFS.03"]]];
   let flt=hq?'all':((me&&me.facility_id)||'all');
   const draw=()=>{
