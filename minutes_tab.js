@@ -174,20 +174,18 @@
       clearTimeout(d._t);d._t=setTimeout(function(){d.style.display='none'},4200);
     }catch(e){}
   }
-    var ROWS_P=null,ROWS_T=0,ROWS_MF=null;
-  /* استعلام واحد مشترك: الشاشة كلها بتطلب نفس الطلبات المعلقة، فمنعملش أكتر من استعلام
-     واحد كل 10 ثواني — قبل كده كان بيتكرر مع كل تغيير في الشاشة. */
-  function pendingRows(force){
-    if(!MFAC){PEND=0;PENDC=0;PENDA=Date.now();ROWS_P=null;return Promise.resolve([])}
-    if(!force&&ROWS_P&&ROWS_MF===MFAC&&Date.now()-ROWS_T<10000)return ROWS_P;
-    ROWS_T=Date.now();ROWS_MF=MFAC;
-    ROWS_P=sb.from('qfiles').select('id,details,status').eq('facility_id',MFAC).eq('status','pending')
-      .then(function(q){var rows=(q&&q.data)||[];PEND=rows.length;PENDC=PEND;PENDA=Date.now();return rows})
-      .catch(function(){PEND=0;ROWS_P=null;return []});
-    return ROWS_P;
+  async function loadPending(){
+    try{
+      if(!MFAC){PEND=0;PENDC=0;PENDA=Date.now();return}
+      var q=await sb.from('qfiles').select('id').eq('facility_id',MFAC).eq('status','pending');
+      PEND=(q&&q.data)?q.data.length:0;PENDC=PEND;PENDA=Date.now();
+    }catch(e){PEND=0}
   }
-  async function loadPending(){await pendingRows(true);return PEND}
-  async function pendCached(){await pendingRows(false);return PEND}
+  /* نفس النتيجة لمدة 10 ثواني: الشاشة بتتغيّر كتير، وكل تغيير كان بيجيب نفس البيانات من السيرفر */
+  async function pendCached(){
+    if(PENDC!==null&&Date.now()-PENDA<10000){PEND=PENDC;return PEND}
+    await loadPending();return PEND;
+  }
   function pendingBadge(){
     var m=document.getElementById('main');if(!m)return;
     var bar=m.querySelector('#cs_tabs');if(!bar)return;
@@ -277,7 +275,7 @@
       if(!MFAC)return;
       var rows;
       if(ROWC&&Date.now()-ROWA<10000){rows=ROWC}
-      else{rows=await pendingRows(false);ROWC=rows;ROWA=Date.now()}
+      else{var q=await sb.from('qfiles').select('id,details,status').eq('facility_id',MFAC).eq('status','pending');rows=q&&q.data?q.data:[];ROWC=rows;ROWA=Date.now()}
       var tables=m.querySelectorAll('table.t');
       for(var i=0;i<tables.length;i++){
         var tb=tables[i].querySelector('tbody');if(!tb)continue;
@@ -311,8 +309,8 @@
     clearTimeout(t);
     t=setTimeout(function(){
       BUSY=true;
-      var fin=function(){BUSY=false};
-      try{decorate();addRowButtons();pendCached().then(pendingBadge).then(fin,fin);rowBadges().then(fin,fin)}catch(e){fin()}
+      try{decorate();addRowButtons();pendCached().then(pendingBadge);rowBadges()}catch(e){}
+      BUSY=false;
     },80);
   }
   var OBS=null,OBSTGT=null;

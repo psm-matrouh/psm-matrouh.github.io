@@ -263,37 +263,7 @@ function applyBrand(){
   if(f&&f.logo_url){im.src=f.logo_url;im.classList.add('fl')}else{im.src='logo.jpg';im.classList.remove('fl')}
   tx.innerHTML=f?'إدارة سلامة المرضى<br>'+esc(f.name_ar):'إدارة سلامة المرضى<br>بمطروح';
 }
-/* ---------- قراءة واحدة مشتركة: نفس الاستعلام لا يتكرر لو أكتر من شاشة طلبته ---------- */
-const _PSMQ=new Map();
-function psmGet(key,ttl,fn){
- const now=Date.now();const hit=_PSMQ.get(key);
- if(hit&&now-hit.at<ttl)return hit.p;
- const p=fn();_PSMQ.set(key,{at:now,p:p});
- p.catch(()=>{const h=_PSMQ.get(key);if(h&&h.p===p)_PSMQ.delete(key)});
- return p;
-}
-function psmForget(prefix){try{[..._PSMQ.keys()].forEach(k=>{if(k.indexOf(prefix)===0)_PSMQ.delete(k)})}catch(e){}}
-
-/* ---------- نسخة على الجهاز من البيانات الثابتة (منشآت) ---------- */
-const IDB_NAME='psm-local',IDB_STORE='kv';
-function idbOpen(){return new Promise((res,rej)=>{let r;try{r=indexedDB.open(IDB_NAME,1)}catch(e){rej(e);return}r.onupgradeneeded=()=>{try{r.result.createObjectStore(IDB_STORE)}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-function idbGet(k){return idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE).get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error)}))}
-function idbPut(k,v){return idbOpen().then(db=>new Promise((res,rej)=>{const tx=db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(v,k);tx.oncomplete=()=>res(1);tx.onerror=()=>rej(tx.error)}))}
-async function loadFacs(){
- if(facs.length)return facs;
- try{
-  await psmGet('fac',60000,async()=>{
-   const {data}=await sb.from('facilities').select('*').order('name_ar');
-   const list=(data||[]).filter(f=>f.status!=='archived');
-   facs=list;
-   idbPut('facs',{list:list,at:Date.now()}).catch(()=>{});
-   return list;
-  });
- }catch(e){
-  try{const c=await idbGet('facs');if(c&&c.list&&c.list.length)facs=c.list}catch(_){}
- }
- return facs;
-}
+async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=(data||[]).filter(f=>f.status!=='archived')}
 const facName=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:'—'};
 
 /* ---------- navigation ---------- */
@@ -917,11 +887,10 @@ window.PSMLIB=PSMLIB;
 function arPl(n,s,d,p,t){n=+n||0;return n===1?s:n===2?d:(n>=3&&n<=10)?p:(t||s)}
 const PAGES={
 async home(){
-  const cnt=(t,f)=>psmGet('cnt:'+t,60000,async()=>{let q=sb.from(t).select('*',{count:'exact',head:true});if(f)q=f(q);const {count}=await q;return count??0});
-  const gcnt=()=>psmGet('cnt:gahar',600000,async()=>{const r=await sb.rpc('gahar_std_count',{p_manual:'1840dcea-feab-4acd-b0d9-a3a76b7229a4'});return (r&&typeof r.data==='number')?r.data:0});
+  const cnt=async(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});if(f)q=f(q);const {count}=await q;return count??0};
+  const gcnt=async()=>{const r=await sb.rpc('gahar_std_count',{p_manual:'1840dcea-feab-4acd-b0d9-a3a76b7229a4'});return (r&&typeof r.data==='number')?r.data:0};
   /* draw the screen at once; the three counts fill in as they arrive */
-  /* صفحات sections.js بتوصل بعد أول رسم: منعلمش وحدة بـ«قريباً» قبل ما نعرف فعلاً إنها ناقصة */
-  const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>(typeof PAGES[m[0]]==='function'||!window.PSM_SECT_DONE)?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
+  const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';const _avc=localStorage.getItem('avatar_'+(me&&me.id))||'';const _av=hlogo||(_avc==='male'?'nurse.jpg':_avc==='female'?'doc.jpg':'logo.jpg');
   $('#main').innerHTML=`
@@ -1529,8 +1498,8 @@ async function trnPage(){
  if(typeof facs==='undefined'||!facs.length)await loadFacs();
  const st=PAGES._trn=PAGES._trn||{tab:'session',month:PSM_DMY.curMonth(),fac:trnSup()?'all':me.facility_id};
  const m=st.month;
- const r=await psmGet('trn:list',8000,()=>sb.from('trainings').select('*').order('created_at',{ascending:false}).limit(500));
- const fq=await psmGet('trn:files',8000,()=>sb.from('qfiles').select('*').eq('category','trn_files').order('created_at',{ascending:false}).limit(300));
+ const r=await sb.from('trainings').select('*').order('created_at',{ascending:false}).limit(500);
+ const fq=await sb.from('qfiles').select('*').eq('category','trn_files').order('created_at',{ascending:false}).limit(300);
  const all=(r.data||[]).filter(x=>st.fac==='all'||x.facility_id===st.fac);
  const files=fq.data||[];
  const fileOf=id=>files.find(f=>f.link_id===id);
@@ -1866,74 +1835,12 @@ PAGES.home=PAGES.home;
    SW caches only same-origin static shell files - never Supabase/Drive/auth/API.
    Helper is dismissible and remembered (localStorage), no permissions, no notifications,
    and it never blocks or changes login/session behavior. */
-/* ---------- PWA: تجهيز البرنامج على الجهاز + تحديث بالضغط فقط ----------
-   أول فتح: البرنامج بينزّل ملفاته مرة واحدة ويخزّنها على الجهاز، بشريط تقدّم واضح.
-   بعد كده: بيفتح من الجهاز فورًا بدون شبكة. التحديث لا يُطبَّق أبدًا لوحده:
-   بيظهر شريط صغير «فيه تحديث — اضغط للتحديث» وبيستنى الضغط. */
-if('serviceWorker' in navigator){(function(){
- var SW=navigator.serviceWorker, reg=null, reloadPending=false, sawProgress=false;
- function fmtKB(b){b=b||0;return b>=1048576?((Math.round(b/104857.6)/10)+' ميجا'):(Math.max(1,Math.round(b/1024))+' كيلو')}
- function prepBar(){
-  var b=document.getElementById('prep_bar');if(b)return b;
-  b=document.createElement('div');b.id='prep_bar';b.setAttribute('dir','rtl');
-  b.style.cssText='position:fixed;inset-inline:0;bottom:0;z-index:99998;background:#0f3270;color:#fff;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));font-size:12.5px;line-height:1.6;box-shadow:0 -4px 16px #0003';
-  b.innerHTML='<div id="prep_tx" style="font-weight:700">جارٍ تجهيز البرنامج على الجهاز…</div>'+
-   '<div style="height:6px;background:#ffffff33;border-radius:99px;overflow:hidden;margin-top:6px"><div id="prep_fill" style="height:100%;width:2%;background:linear-gradient(90deg,#f3cf6a,#d9a521);border-radius:99px;transition:width .3s"></div></div>';
-  document.body.appendChild(b);return b;
- }
- function prepShow(d){
-  sawProgress=true;
-  prepBar();
-  var total=d.coreTotal||d.total||1;
-  var done=(d.phase==='extra'||d.phase==='done')?total:(d.coreDone||d.done||0);
-  var pct=Math.max(2,Math.min(100,Math.round(done/total*100)));
-  var tx=document.getElementById('prep_tx'),fill=document.getElementById('prep_fill');
-  if(tx)tx.textContent=(d.phase==='extra'?'استكمال تجهيز باقي الصفحات… ':'جارٍ تجهيز البرنامج على الجهاز… ')+pct+'% · '+fmtKB(d.bytes)+' نزلت';
-  if(fill)fill.style.width=pct+'%';
- }
- function prepHide(){var b=document.getElementById('prep_bar');if(b)b.remove()}
- function updBar(){
-  if(document.getElementById('upd_bar'))return;
-  var b=document.createElement('div');b.id='upd_bar';b.setAttribute('dir','rtl');
-  b.style.cssText='position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));inset-inline:0;margin:0 auto;width:max-content;max-width:calc(100% - 16px);z-index:99999;background:#d9a521;color:#16294d;padding:7px 12px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;font-weight:800;border-radius:999px;box-shadow:0 4px 16px #0004';
-  b.innerHTML='<span>فيه تحديث — اضغط للتحديث</span><button type="button" id="upd_go" style="background:#0f3270;color:#fff;border:0;border-radius:999px;padding:5px 14px;font-weight:800;font-size:12.5px">تحديث</button><button type="button" id="upd_x" aria-label="إغلاق" style="background:transparent;color:#16294d;border:1px solid #16294d55;border-radius:999px;padding:3px 9px;font-size:12px">×</button>';
-  document.body.appendChild(b);
-  document.getElementById('upd_x').onclick=function(){b.remove()};
-  document.getElementById('upd_go').onclick=function(){
-   try{
-    if(reg&&reg.waiting){reloadPending=true;reg.waiting.postMessage({type:'PSM_SKIP_WAITING'});b.remove();return}
-   }catch(e){}
-   location.reload();
-  };
- }
- SW.addEventListener('message',function(e){
-  var d=e.data||{};
-  if(d.type==='psm-prep'){if(d.phase!=='core')prepHide();else prepShow(d);}
-  else if(d.type==='psm-prep-done'){prepHide();try{localStorage.setItem('psm_prepped','1')}catch(_){}}
- });
- SW.addEventListener('controllerchange',function(){if(reloadPending)location.reload()});
- function checkUpdate(){
-  if(!reg)return;
-  try{reg.update()}catch(e){}
-  setTimeout(function(){try{if(reg.waiting)updBar()}catch(e){}},1200);
- }
- window.addEventListener('load',function(){
-  setTimeout(function(){
-  SW.register('sw.js').then(function(r){
-   reg=r;
-   try{var w=r.installing||r.waiting||r.active;if(w)w.postMessage({type:'PSM_PREP_STATUS'})}catch(e){}
-   if(!navigator.serviceWorker.controller){
-    /* أول فتح: الشريط بيظهر من رسائل العامل نفسه */
-    setTimeout(function(){if(!sawProgress&&!document.getElementById('prep_bar'))prepHide()},20000);
-   }
-   setTimeout(checkUpdate,3000);
-   setTimeout(function(){try{if(r.active)r.active.postMessage({type:'PSM_PREP_EXTRA'})}catch(e){}},9000);
-   document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate()});
-   setInterval(checkUpdate,1800000);
-  }).catch(function(){});
-  },1200);
- });
-})()}
+if('serviceWorker' in navigator){(function(){var had=!!navigator.serviceWorker.controller;
+ function updSeen(){try{return localStorage.getItem('psm_sw_seen')||''}catch(e){return ''}}
+ function updMark(v){try{localStorage.setItem('psm_sw_seen',v||'')}catch(e){}}
+ function updBar(v){if(document.getElementById('upd_bar'))return;v=v||'';var b=document.createElement('div');b.id='upd_bar';b.setAttribute('data-v',v);b.style.cssText='position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:99999;background:#0f3270;color:#fff;padding:6px 10px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;line-height:1.4;border-radius:999px;box-shadow:0 4px 14px #0004;max-width:calc(100% - 20px);white-space:nowrap';b.innerHTML='<span>🔄 فيه تحديث جديد</span><button type="button" id="upd_go" style="background:#d9a521;color:#16294d;border:0;border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px;white-space:nowrap">تحديث</button><button type="button" id="upd_x" aria-label="إغلاق" style="background:transparent;color:#fff;border:1px solid #fff6;border-radius:999px;padding:2px 8px;font-size:12px">×</button>';document.body.appendChild(b);document.getElementById('upd_go').onclick=function(){updMark(v);b.remove();location.reload()};document.getElementById('upd_x').onclick=function(){updMark(v);b.remove()}}
+navigator.serviceWorker.addEventListener('controllerchange',function(){try{caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(mx)updMark('v'+mx);var b=document.getElementById('upd_bar');if(b)b.remove()}).catch(function(){})}catch(e){}});
+ window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(rg){var chk=function(){try{rg.update()}catch(e){}};chk();if(rg.waiting){updBar()}try{fetch('sw.js?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/psm-shell-v(\d+)/.exec(t);if(!m)return;caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(parseInt(m[1],10)>mx){if(updSeen()!=='v'+m[1])updBar('v'+m[1])}})}).catch(function(){})}catch(e){}document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,1800000)}).catch(function(){})})})()}
 (function(){
  var deferred=null;
  var dismissed=function(){try{return localStorage.getItem('pwa_off')==='1'}catch(e){return false}}; /* dismissed once = remembered on this device, no nagging */
@@ -1961,8 +1868,7 @@ if('serviceWorker' in navigator){(function(){
   if(installed||dismissed())return;
   /* 17: شريط التثبيت للموبايل بس */
   try{var _mobile=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||/Mobi|Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);if(!_mobile)return}catch(e){}
-  /* يظهر على شاشة الدخول كمان: كتير من الناس بيتثبتوا البرنامج قبل ما يدخلوا */
-  if(!me){var lf=document.getElementById('login');if(!lf||getComputedStyle(lf).display==='none')return}
+  if(!me)return; /* only after login (me is a top-level let, not on window) */
   if(document.getElementById('pwa_bar')||document.getElementById('pwahelp'))return;
   var b=document.createElement('div');b.id='pwa_bar';
   b.style.cssText='position:fixed;bottom:calc(var(--psmBot,0px) + 8px);right:10px;left:auto;z-index:240;background:#fff;border:1px solid #dbe4f5;border-radius:999px;box-shadow:0 6px 20px #0f327026;padding:5px 8px 5px 10px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);box-sizing:border-box;font-family:Tahoma;direction:rtl';
@@ -2155,11 +2061,6 @@ function startSessWatch(){
     }else hideIdleWarn();
   },1000);
 }
-/* sections.js خلص تحميل: نعيد رسم المنيو والرئيسية بكروت صحيحة */
-window.__psmSectionsReady=function(){
- try{if(typeof buildNav==='function'&&me)buildNav()}catch(e){}
- try{if(me&&route==='home')go('home')}catch(e){}
-};
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){clearSess();me=null;if(botLoaded){location.reload();return}show('login')}});
 /* شريط «لا يوجد اتصال»: الشاشات اللي بتقرأ من قاعدة البيانات محتاجة نت */
 function offlineBar(){

@@ -490,21 +490,7 @@ async function incPieFill(){
  const box=$('#inc_pie');if(!box)return;
  try{
   const act=facs.filter(f=>f.status!=='archived');
-  /* استعلام واحد لكل المستشفيات بدل استعلام منفصل لكل منشأة (كانت 8 رحلات ورا بعض) */
-  const rq=await psmGet('inc:byfac',30000,async function(){
-    /* صفحة PostgREST بترجع 1000 صف كحد أقصى، فبنلف على الصفحات لحد ما تخلص */
-    var out=[],off=0;
-    for(var i=0;i<8;i++){
-      var pg=await sb.from('incidents').select('facility_id').order('id').range(off,off+999);
-      var d=(pg&&pg.data)||[];
-      out=out.concat(d);
-      if(d.length<1000)break;
-      off+=1000;
-    }
-    return {data:out};
-  });
-  const byf={};((rq&&rq.data)||[]).forEach(function(r){byf[r.facility_id]=(byf[r.facility_id]||0)+1});
-  const cs=act.map(function(f){return {name:f.name_ar,n:byf[f.id]||0}});
+  const cs=await Promise.all(act.map(async f=>{const r=await sb.from('incidents').select('*',{count:'exact',head:true}).eq('facility_id',f.id);return {name:f.name_ar,n:r.count||0}}));
   const items=cs.filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
   if(!$('#inc_pie'))return;
   const tot=items.reduce((a,x)=>a+x.n,0);
