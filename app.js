@@ -1721,6 +1721,7 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
   var a=document.getElementById('pwa_bar'),b=document.getElementById('pwahelp');
   if(a)a.remove();if(b)b.remove();
   document.body.style.paddingBottom='';
+  try{document.documentElement.style.removeProperty('--psmBannerH')}catch(e){}
  }
  function show(){
   if(installed||dismissed())return;
@@ -1735,6 +1736,7 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
    '<button type="button" id="pwa_bar_go" style="flex:none;background:linear-gradient(180deg,#d9a521,#c2911a);color:#16294d;border:0;border-radius:999px;padding:5px 11px;font:800 12.5px Tahoma;cursor:pointer">تثبيت</button>'+
    '<button type="button" id="pwa_bar_x" aria-label="إغلاق" style="flex:none;background:transparent;border:0;color:#5a6b8c;font:700 15px Tahoma;cursor:pointer;padding:0 2px">✕</button>';
   document.body.appendChild(b);
+  try{var _bh=Math.ceil(b.getBoundingClientRect().height)||0;if(_bh)document.documentElement.style.setProperty('--psmBannerH',(_bh+8)+'px')}catch(e){}
   if(!document.getElementById('pwa_bar_css')){var _pc=document.createElement('style');_pc.id='pwa_bar_css';_pc.textContent='@media(max-width:820px){body{padding-bottom:118px!important}}';document.head.appendChild(_pc);}
   document.body.style.paddingBottom='54px'; /* reserve the bar height so it can never sit on top of content or buttons */
   document.getElementById('pwa_bar_x').onclick=function(){dismiss()};
@@ -1742,6 +1744,7 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
  }
  function openSheet(){
   var bar=document.getElementById('pwa_bar');if(bar)bar.remove();
+  try{document.documentElement.style.removeProperty('--psmBannerH')}catch(e){}
   var d=document.getElementById('pwahelp');
   if(!d){
    d=document.createElement('div');d.id='pwahelp';
