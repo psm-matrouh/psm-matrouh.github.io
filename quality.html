@@ -344,6 +344,38 @@ window.PSM_SECT=new Promise(function(res){
 </script>
 <script src="ach.js?v=20261212a"></script>
 <script>
+/* ملفات الرفع: نص عربي بدل «Choose File / No file chosen» الإنجليزي */
+(function(){
+ function labelFor(){
+  var t=document.createElement('label');t.className='btn sm ghost';t.style.cursor='pointer';t.textContent='اختيار ملف';return t;
+ }
+ function fix(){
+  var ins=document.querySelectorAll('input[type=file]');
+  for(var i=0;i<ins.length;i++){
+   var inp=ins[i];if(inp.getAttribute('data-psmfile'))continue;
+   inp.setAttribute('data-psmfile','1');
+   var wrap=document.createElement('div');
+   wrap.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px';
+   inp.parentNode.insertBefore(wrap,inp);
+   inp.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+   wrap.appendChild(inp);
+   var btn=labelFor();if(inp.id)btn.setAttribute('for',inp.id);
+   var nm=document.createElement('span');
+   nm.style.cssText='font-size:12.5px;color:#6b7a99';
+   nm.textContent='لم يتم اختيار ملف';
+   wrap.appendChild(btn);wrap.appendChild(nm);
+   inp.addEventListener('change',function(){
+    var f=this.files&&this.files[0];
+    nm.textContent=f?(f.name+(f.size?' · '+Math.round(f.size/1024)+' ك.ب':'')):'لم يتم اختيار ملف';
+   });
+  }
+ }
+ var t=null;
+ function soon(){clearTimeout(t);t=setTimeout(fix,150)}
+ document.addEventListener('DOMContentLoaded',function(){fix();try{new MutationObserver(soon).observe(document.body,{childList:true,subtree:true})}catch(e){}});
+})();
+</script>
+<script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
  function lab(th){var s=th.querySelector('span');var t=(s?s.textContent:th.textContent)||'';return t.replace(/\s+/g,' ').trim()}
