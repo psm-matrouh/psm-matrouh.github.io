@@ -274,9 +274,9 @@ async function permToggle(uid,key,el){
 }
 function buildNav(){
   const items=NAV.filter(n=>n[3]()&&modAllowed(n[0]));
-  $('#nav').innerHTML=items.map(n=>`<a data-r="${n[0]}"><i>${n[1]}</i>${n[2]}</a>`).join('');
+  $('#nav').innerHTML=items.map(n=>`<a data-r="${esc(n[0])}"><i>${esc(n[1])}</i>${esc(n[2])}</a>`).join('');
   const mob=items.filter(n=>MOBILE.includes(n[0])).slice(0,4);
-  $('#bot').innerHTML=mob.map(n=>`<a data-r="${n[0]}"><i>${n[1]}</i>${n[2].replace('مكتبة معايير ','')}</a>`).join('')+`<a data-r="more"><i>☰</i>المزيد</a>`;
+  $('#bot').innerHTML=mob.map(n=>`<a data-r="${esc(n[0])}"><i>${esc(n[1])}</i>${esc(n[2].replace('مكتبة معايير ',''))}</a>`).join('')+`<a data-r="more"><i>☰</i>المزيد</a>`;
   $('#who').innerHTML=`<b>${esc(me.full_name)}</b><br>${ROLES[me.role]}${me.facility_id?'<br>'+esc(facName(me.facility_id)):''}<br><button class="btn sm ghost" style="margin-top:8px" onclick="logout()">خروج</button>`;
   document.querySelectorAll('[data-r]').forEach(a=>a.onclick=()=>{
     const r=a.dataset.r;
@@ -813,7 +813,7 @@ async home(){
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';const _avc=localStorage.getItem('avatar_'+(me&&me.id))||'';const _av=hlogo||(_avc==='male'?'nurse.jpg':_avc==='female'?'doc.jpg':'logo.jpg');
   $('#main').innerHTML=`
-  <div class="hero"><img class="${avc}" src="${_av}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${_av}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'"></div>
+  <div class="hero"><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'"></div>
   <div class="cards statrow">
    ${isSuper()?`<div class="scard">${SC_ART.fac}<div class="stxt"><div class="snum">${nf}</div><div class="slbl">${arPl(nf,"منشأة","منشأتان","منشآت")}</div><div class="su"></div></div></div>
    <div class="scard">${SC_ART.usr}<div class="stxt"><div class="snum">${nu}</div><div class="slbl">${arPl(nu,"مستخدم نشط","مستخدمان نشطان","مستخدمين نشطين","مستخدمًا نشطًا")}</div><div class="su"></div></div></div>`:''}
@@ -889,7 +889,7 @@ async gahar(){
   }
   PAGES._gm=cur;
   $('#main').innerHTML=title('مكتبة معايير GAHAR')+
-  `<div class="bar">${ms.length>1?`<select id="gms">${ms.map(m=>`<option value="${m.id}" ${m.id===cur?'selected':''}>${esc(m.name_ar)}${/-/.test(m.version)?'':' '+esc(m.version)}</option>`).join('')}</select>`:`<b>${esc(ms[0].name_ar)}${/-/.test(ms[0].version)?'':' '+esc(ms[0].version)}</b>`}<input id="gq" placeholder="بحث بالكود أو الكلمة" style="flex:1"></div>
+  `<div class="bar">${ms.length>1?`<select id="gms">${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===cur?'selected':''}>${esc(m.name_ar)}${/-/.test(m.version)?'':' '+esc(m.version)}</option>`).join('')}</select>`:`<b>${esc(ms[0].name_ar)}${/-/.test(ms[0].version)?'':' '+esc(ms[0].version)}</b>`}<input id="gq" placeholder="بحث بالكود أو الكلمة" style="flex:1"></div>
    <div class="tree" id="gt"></div>`;
   let SHOWUN=true,QQ='';
   const sFlt=(c,q)=>C.st.filter(s=>s.chapter_id===c.id&&(SHOWUN||!s.needs_review)&&(!q||(s.code+' '+((window.GMAP&&GMAP.reqs(_aud,s.code))||[]).join(' ')+(s.text_ar||'')).toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
@@ -967,10 +967,10 @@ async games(){
   const myF=()=>{const el=$('#gm_f');const id=(el&&el.value)||(me&&me.facility_id)||'';const f=facs.find(x=>x.id===id);return f||null};
   const SP_URL=()=>{const f=myF();return base+'spot.html'+(f&&f.code?('?h='+encodeURIComponent(f.code)):'')};
   window.gmCopy=(k)=>{const u=k==='spot'?SP_URL():k==='survival'?base+'survival.html':k==='quiz'?base+'quiz-play.html':k==='mahkama'?base+'mahkama-play.html':base+'gsr.html';const done=()=>alert('تم نسخ رابط اللعبة. أرسله لفريقك: لا يحتاج تسجيل دخول ولا يفتح أي جزء آخر من الموقع.');try{navigator.clipboard.writeText(u).then(done,()=>prompt('انسخ الرابط:',u))}catch(e){prompt('انسخ الرابط:',u)}};
-  window.gmOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(SP_URL(),'_blank')};
-  window.svOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'survival.html','_blank')};
-  window.qzOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'quiz.html','_blank')};
-  window.mkOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'mahkama.html','_blank')};
+  window.gmOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(SP_URL(),'_blank','noopener')};
+  window.svOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'survival.html','_blank','noopener')};
+  window.qzOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'quiz.html','_blank','noopener')};
+  window.mkOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'mahkama.html','_blank','noopener')};
   const hq=isHQ();
   const fsel=hq?'<div class="card" style="padding:10px 14px;margin-bottom:12px"><b style="color:var(--navy)">المستشفى الذي يُنسب إليه رابط اللعبة:</b> <select id="gm_f" onchange="gmRefresh()" style="margin-inline-start:8px">'+facs.filter(f=>f.status!=='archived').map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>':'';
   const GAMES=[
@@ -1136,7 +1136,7 @@ function satPreview(r){
  return '<div style="text-align:center;margin:10px 0"><span style="font-size:13px;color:var(--mut)">النتيجة الإجمالية</span><br><span style="display:inline-block;margin-top:4px;padding:6px 22px;border-radius:999px;font-size:20px;font-weight:800;color:#fff;background:'+pdfCol(r.total)+'">'+(r.total===null?'—':r.total+'%')+'</span></div>'+
  '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;font-size:12px">'+['GSR','EQR','MS','PSFH'].map(k=>'<span style="background:#eef3fc;border-radius:8px;padding:3px 10px">'+k+': <b style="color:'+pdfCol(r.cats[k])+'">'+(r.cats[k]===null?'—':r.cats[k]+'%')+'</b></span>').join('')+'</div>'+
  '<div style="max-height:260px;overflow:auto;border:1px solid #edf2fb;border-radius:10px"><table style="width:100%;border-collapse:collapse">'+SAT_CH.map(row).join('')+'</table></div>'+
- (r.mismatch?'<div style="font-size:12px;color:#c9a100;margin-top:6px">تنبيه: '+r.mismatch+' فصول كانت قيمها المحفوظة غير محدثة؛ استُخدمت الأحدث.</div>':'');
+ (r.mismatch?'<div style="font-size:12px;color:#c9a100;margin-top:6px">تنبيه: '+esc(r.mismatch)+' فصول كانت قيمها المحفوظة غير محدثة؛ استُخدمت الأحدث.</div>':'');
 }
 function satUpModal(){
  if(!(me&&me.role!=='viewer'))return;
@@ -1640,12 +1640,12 @@ PAGES.kpig=async function(){
  await loadFacs();
  const M=document.getElementById('main');
  M.innerHTML=title('اكتمال المؤشرات — مستشفى × شهر')+'<div class="card">جارٍ التحميل…</div>';
- const {data,error}=await sb.from('psikpi_values').select('facility_id,month,kpi,num,den').limit(20000);
+ const now0=new Date();const ms=[];
+ for(let i=11;i>=0;i--){const d=new Date(now0.getFullYear(),now0.getMonth()-i,1);ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+ const {data,error}=await sb.from('psikpi_values').select('facility_id,month,kpi,num,den').gte('month',ms[0]).lte('month',ms[ms.length-1]).limit(20000);
  if(error){M.innerHTML=title('اكتمال المؤشرات — مستشفى × شهر')+'<div class="err">تعذر تحميل البيانات</div>';return}
  const cnt={};const sum={};(data||[]).forEach(r=>{const k=r.facility_id+'|'+r.month;cnt[k]=(cnt[k]||0)+1;const p=(r.num===null||r.num===undefined||r.num===''||r.den===null||r.den===undefined||r.den===''||+r.den===0)?null:Math.round((+r.num/+r.den)*1000)/10;if(p!==null){const a=sum[k]=sum[k]||{s:0,n:0};a.s+=p;a.n++}});
  const TOT=24;
- const now=new Date();const ms=[];
- for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
  const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
  const cell=(f,m)=>{
   const n=cnt[f+'|'+m]||0;const ok=n>=TOT;const part=n>0&&n<TOT;
