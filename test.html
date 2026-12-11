@@ -67,7 +67,7 @@ async function boot(){
   let code=new URLSearchParams(location.search).get('t');if(code){try{code=decodeURIComponent(code)}catch(e){}code=code.replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()}
   if(!code){fail('اللينك غير مكتمل. اطلب لينك الاختبار من إدارة سلامة المرضى.');return}
   A.innerHTML=head('اختبار معايير جهار','جارٍ التحميل…');
-  const r=await sb.from('test_defs').select('*').eq('code',code).eq('active',true).maybeSingle();
+  const r=await sb.rpc('test_def_public',{p_code:code});
   if(r.error||!r.data){fail('الاختبار غير موجود أو متوقف. راجع اللينك مع الإدارة. (كود: '+code+')');return}
   DEF=r.data; await loadQuestions();
   if(!QS.length){fail('لا توجد أسئلة متاحة لهذا الاختبار حاليًا.');return}
@@ -76,7 +76,7 @@ async function boot(){
 async function loadQuestions(){
   const r=await sb.rpc('test_questions',{p_code:DEF.code});
   if(r.error||!r.data)return;
-  QS=r.data.map((q,i)=>({n:i+1,std:q.std,eoc:q.eoc,q:q.q,opts:q.opts,correct:q.correct}));
+  QS=r.data.map((q,i)=>({n:i+1,std:q.std,eoc:q.eoc,q:q.q,opts:q.opts}));
 }
 function renderIntro(){
   A.innerHTML=head('اختبار معايير جهار',(SEC[DEF.section]||DEF.section)+' — '+(KIND[DEF.kind]||DEF.kind),AUD[DEF.audience]||'')+
@@ -116,9 +116,8 @@ function renderQs(){
 }
 async function submit(){
   const btn=document.getElementById('sub');btn.disabled=true;btn.textContent='جارٍ الإرسال…';
-  const answers=QS.map(q=>({std:q.std,eoc:q.eoc,q:q.q,picked:ANS[q.n]||null,correct:q.correct}));
-  const score=answers.filter(a=>a.picked===a.correct).length;
-  const r=await sb.rpc('submit_test',{p_code:DEF.code,p_name:DEF._name,p_facility:DEF._fac,p_phone:DEF._phone,p_device:(DEF._dev||devId()),p_score:score,p_total:QS.length,p_answers:answers});
+  const answers=QS.map(q=>({std:q.std,eoc:q.eoc,q:q.q,picked:ANS[q.n]||null}));
+  const r=await sb.rpc('submit_test',{p_code:DEF.code,p_name:DEF._name,p_facility:DEF._fac,p_phone:DEF._phone,p_device:(DEF._dev||devId()),p_score:0,p_total:QS.length,p_answers:answers});
   if(r.error){btn.disabled=false;btn.textContent='إرسال الاختبار';alert('تعذر الإرسال: '+r.error.message);return}
   P.style.width='100%';
   A.innerHTML=head('اختبار معايير جهار','تم استلام إجاباتك وحفظ النتيجة')+'<div class="wrap"><div class="card done"><div class="ic">✓</div><h2>تم الإرسال</h2>'+
