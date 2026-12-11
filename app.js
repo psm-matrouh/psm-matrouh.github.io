@@ -1907,7 +1907,7 @@ if('serviceWorker' in navigator){(function(){
  }
  SW.addEventListener('message',function(e){
   var d=e.data||{};
-  if(d.type==='psm-prep')prepShow(d);
+  if(d.type==='psm-prep'){if(d.phase==='ready'||d.phase==='done'||(d.done&&d.total&&d.done>=d.total))prepHide();else prepShow(d);}
   else if(d.type==='psm-prep-done'){prepHide();try{localStorage.setItem('psm_prepped','1')}catch(_){}}
  });
  SW.addEventListener('controllerchange',function(){if(reloadPending)location.reload()});
