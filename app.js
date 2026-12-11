@@ -829,13 +829,13 @@ async fac(){
   const ord=f=>/تجريبي/.test(f.name_ar)?1:0;
   const list=facs.slice().sort((a,b)=>(ord(a)-ord(b))||String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
   $('#main').innerHTML=title('المنشآت',isSuper()?'<button class="btn gold" onclick="facForm()">+ إضافة منشأة</button>':'')+
-   `<div class="fgrid">${list.map(f=>`<div class="fcard" ${isSuper()?`onclick="facForm('${f.id}')"`:''}>
+   `<div class="fgrid">${list.map(f=>`<div class="fcard" ${isSuper()?`onclick="facForm('${esc(f.id)}')"`:''}>
      <div class="flogo">${f.logo_url?`<img src="${esc(f.logo_url)}" alt="${esc(f.name_ar)}" loading="lazy">`:'<span class="flogo_none">لا يوجد لوجو</span>'}</div>
      <div class="fname">${esc(f.name_ar)}</div>
      <div class="fmeta">${esc(f.code||'')} • ${FT[f.type]||''}</div>
      ${f.status==='archived'?'<span class="badge r">مؤرشفة</span>':''}
-     ${isSuper()?`<button class="btn sm ghost" style="margin-top:8px;width:100%" onclick="event.stopPropagation();facLogo('${f.id}')">${f.logo_url?'تغيير اللوجو':'رفع لوجو'}</button>`:''}
-     ${isMaster()?(f.status==='archived'?`<button class="btn sm ghost" style="width:100%" onclick="event.stopPropagation();masterRestore('facility','${f.id}')">↩ إعادة التفعيل</button>`:`<button class="btn sm" style="width:100%;background:#b3261e;color:#fff" onclick="event.stopPropagation();masterRemove('facility','${f.id}')">🗑 إزالة</button>`):''}
+     ${isSuper()?`<button class="btn sm ghost" style="margin-top:8px;width:100%" onclick="event.stopPropagation();facLogo('${esc(f.id)}')">${f.logo_url?'تغيير اللوجو':'رفع لوجو'}</button>`:''}
+     ${isMaster()?(f.status==='archived'?`<button class="btn sm ghost" style="width:100%" onclick="event.stopPropagation();masterRestore('facility','${esc(f.id)}')">↩ إعادة التفعيل</button>`:`<button class="btn sm" style="width:100%;background:#b3261e;color:#fff" onclick="event.stopPropagation();masterRemove('facility','${esc(f.id)}')">🗑 إزالة</button>`):''}
    </div>`).join('')}</div>`;
  },
 async usr(){
@@ -844,7 +844,7 @@ async usr(){
   PAGES._us=data||[];
   $('#main').innerHTML=title('المستخدمون',isSuper()?'<button class="btn gold" onclick="userForm()">+ إضافة مستخدم</button>':'')+
   `<div class="panel"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>المنشأة</th><th>الوحدات</th><th>الحالة</th><th>آخر دخول</th></tr></thead><tbody>${
-   PAGES._us.map(u=>`<tr class="row" onclick="userEdit('${u.id}')"><td>${esc(u.full_name)}</td><td dir="ltr">${esc(u.username||'—')}</td><td>${ROLES[u.role]||u.role}</td><td>${esc(facName(u.facility_id))}</td><td>${modSummary(u)}</td><td><span class="badge ${u.status==='active'?'g':'r'}">${u.status==='active'?'نشط':'معطّل'}</span></td><td>${u.last_login?new Date(u.last_login).toLocaleString('ar-EG-u-nu-latn'):'—'}</td></tr>`).join('')}</tbody></table></div>`;
+   PAGES._us.map(u=>`<tr class="row" onclick="userEdit('${esc(u.id)}')"><td>${esc(u.full_name)}</td><td dir="ltr">${esc(u.username||'—')}</td><td>${esc(ROLES[u.role]||u.role||'')}</td><td>${esc(facName(u.facility_id))}</td><td>${modSummary(u)}</td><td><span class="badge ${u.status==='active'?'g':'r'}">${u.status==='active'?'نشط':'معطّل'}</span></td><td>${u.last_login?new Date(u.last_login).toLocaleString('ar-EG-u-nu-latn'):'—'}</td></tr>`).join('')}</tbody></table></div>`;
 },
 async perm(){
   if(!isMaster()){go('home');return}
@@ -854,9 +854,9 @@ async perm(){
   const cols=MODS.filter(m=>m[0]!=='perm');
   const cell=(u,k)=>{
     const cur=modListOf(u);
-    return `<td><input type="checkbox" ${cur.includes(k)?'checked':''} onchange="permToggle('${u.id}','${k}',this)"></td>`;
+    return `<td><input type="checkbox" ${cur.includes(k)?'checked':''} onchange="permToggle('${esc(u.id)}','${esc(k)}',this)"></td>`;
   };
-  $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel" style="overflow-x:auto"><table class="mx"><thead><tr><th>المستخدم</th>${cols.map(m=>`<th>${m[1]}<br><span style="font-size:11px;font-weight:400">${m[2]}</span></th>`).join('')}</tr></thead><tbody>${PAGES._pm.map(u=>`<tr><td style="text-align:right;white-space:nowrap"><b>${esc(u.full_name)}</b><br><span style="font-size:12px;color:var(--mut)">${ROLES[u.role]||u.role}${u.facility_id?' · '+esc(facName(u.facility_id)):''}</span></td>${cols.map(m=>cell(u,m[0])).join('')}</tr>`).join('')}</tbody></table></div><div id="pms" style="margin-top:8px;font-size:13px;color:var(--mut);min-height:18px"></div>`;
+  $('#main').innerHTML=title('مصفوفة الصلاحيات')+`<div class="panel" style="overflow-x:auto"><table class="mx"><thead><tr><th>المستخدم</th>${cols.map(m=>`<th>${m[1]}<br><span style="font-size:11px;font-weight:400">${m[2]}</span></th>`).join('')}</tr></thead><tbody>${PAGES._pm.map(u=>`<tr><td style="text-align:right;white-space:nowrap"><b>${esc(u.full_name)}</b><br><span style="font-size:12px;color:var(--mut)">${esc(ROLES[u.role]||u.role||'')}${u.facility_id?' · '+esc(facName(u.facility_id)):''}</span></td>${cols.map(m=>cell(u,m[0])).join('')}</tr>`).join('')}</tbody></table></div><div id="pms" style="margin-top:8px;font-size:13px;color:var(--mut);min-height:18px"></div>`;
 },
 async gahar(){
   let {data:ms}=await sb.from('gahar_manuals').select('*').order('facility_type');
@@ -950,7 +950,7 @@ async gahar(){
     const html=C.ch.map(c=>{
       const ss=sFlt(c,QQ);
       if(QQ&&!ss.length)return '';
-      return `<details data-c="${c.id}" ${QQ?'open':''}><summary>${esc(c.code)} – ${esc(c.name_ar||'')} <span class="badge">${ss.length}</span></summary><div class="cb"></div></details>`}).join('');
+      return `<details data-c="${esc(c.id)}" ${QQ?'open':''}><summary>${esc(c.code)} – ${esc(c.name_ar||'')} <span class="badge">${ss.length}</span></summary><div class="cb"></div></details>`}).join('');
     $('#gt').innerHTML=html||'<div class="empty panel">لم يتم تحميل معايير بعد. يتم الاستيراد من ملف Excel الرسمي للدليل.</div>';
     $('#gt').querySelectorAll('details[open]').forEach(det=>{const c=C.ch.find(x=>x.id===det.dataset.c);if(c)fillChap(det,c)});
   };
@@ -1828,14 +1828,14 @@ function userEdit(id){
   const canMod=isMaster();
   const roles=roleChoices();
   const cur=modListOf(u);
-  openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))} · ${ROLES[u.role]||u.role}</p>
+  openModal(`<h3>${esc(u.full_name)}</h3><p style="color:var(--mut);margin-bottom:10px">${esc(facName(u.facility_id))} · ${esc(ROLES[u.role]||u.role||'')}</p>
    ${canEdit?`<div class="f"><label>اسم المستخدم</label><input id="u_un" dir="ltr" autocomplete="off" value="${esc(u.username||'')}"></div>`:''}
    ${canMail?`<div class="f"><label>الإيميل الشخصي</label><input id="u_mail" dir="ltr" type="email" autocomplete="off" placeholder="name@gmail.com"><div style="font-size:12px;color:var(--mut);margin-top:4px">عليه هيتبعت رابط استعادة كلمة المرور.</div></div>`:''}
    <div class="f"><label>الدور</label><select id="u_r" ${canEdit?'':'disabled'}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
    <div class="f"><label>الحالة</label><select id="u_s" ${canEdit&&isMaster()?'':'disabled'}><option value="active" ${u.status==='active'?'selected':''}>نشط</option><option value="disabled" ${u.status==='disabled'?'selected':''}>معطّل</option></select></div>
    ${canMod?modBox('um',cur,'الوحدات المسموح بها لهذا الحساب'):''}
    ${(canEdit||canReset)?`<hr style="margin:12px 0;border:0;border-top:1px solid #edf2fb">${canReset?`<div class="f"><label>إعادة تعيين كلمة المرور (8 أحرف على الأقل)</label><input id="u_pw" dir="ltr" type="text" autocomplete="off" placeholder="كلمة مرور مؤقتة جديدة"></div><button class="btn ghost" id="urp" type="button">تغيير كلمة المرور</button> `:''}${canEdit?`<button class="btn ghost" id="urn" type="button">حفظ اسم المستخدم</button>`:''}<div class="err" id="upe"></div>`:''}
-   ${isMaster()&&u.id!==me.id&&u.role!=='master_admin'?(u.status==='disabled'?`<button class="btn ghost" type="button" onclick="masterRestore('user','${u.id}')">↩ إعادة تفعيل المستخدم</button> `:'')+`<button class="btn sm" type="button" style="background:#b3261e;color:#fff" onclick="masterRemove('user','${u.id}')">🗑 إزالة المستخدم</button>`:''}<div class="err" id="ue"></div>
+   ${isMaster()&&u.id!==me.id&&u.role!=='master_admin'?(u.status==='disabled'?`<button class="btn ghost" type="button" onclick="masterRestore('user','${esc(u.id)}')">↩ إعادة تفعيل المستخدم</button> `:'')+`<button class="btn sm" type="button" style="background:#b3261e;color:#fff" onclick="masterRemove('user','${esc(u.id)}')">🗑 إزالة المستخدم</button>`:''}<div class="err" id="ue"></div>
    <div style="display:flex;gap:8px">${canEdit?'<button class="btn gold" id="us">حفظ</button>':(canMail?'<button class="btn gold" id="us">حفظ الإيميل</button>':'')}<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>`);
   const umEl=$('#u_mail');if(umEl){sb.from('profile_emails').select('email').eq('user_id',id).maybeSingle().then(({data:ed})=>{if(ed&&ed.email)umEl.value=ed.email})}
   const rp=$('#urp');if(rp)rp.onclick=async()=>{const pw=$('#u_pw').value;if(pw.length<8){$('#upe').textContent='كلمة المرور 8 أحرف على الأقل';return}
