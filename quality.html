@@ -239,7 +239,8 @@ input[type=date],input[type=month],input[type=time],input[type=datetime-local]{d
  .modal.sheet{padding:0 0 var(--psmBot)}
  .modal.sheet .box{max-height:70vh;max-height:calc(100dvh - 24px - var(--psmBot))}
  /* install banner: a form must never sit under it - reserve its measured height */
- body:has(#pwa_bar) .modal{padding-bottom:calc(10px + var(--psmBot) + var(--psmBannerH,52px))}
+ @media(max-width:820px){body:has(#pwa_bar) .main{padding-bottom:calc(78px + var(--psmBot,0px) + var(--psmBannerH,44px))}}
+body:has(#pwa_bar) .modal{padding-bottom:calc(10px + var(--psmBot) + var(--psmBannerH,52px))}
  body:has(#pwa_bar) .modal .box{max-height:calc(100dvh - 20px - var(--psmBot) - var(--psmBannerH,52px))}
  body:has(#pwa_bar) .modal.sheet .box{max-height:calc(100dvh - 24px - var(--psmBot) - var(--psmBannerH,52px))}
 }
@@ -326,7 +327,7 @@ bdi{white-space:nowrap}
 <div class="modal" id="md"><div class="box" id="mb"></div></div>
 
 <script>document.addEventListener('click',function(e){var b=e.target;if(b&&b.id==='ofl'){location.href='lib.html'}},false);</script>
-<script src="app.js?v=20261213d"></script>
+<script src="app.js?v=20261213g"></script>
 <script>
 /* sections.js is fetched after the first paint; pages that live in it wait for window.PSM_SECT */
 window.PSM_SECT=new Promise(function(res){

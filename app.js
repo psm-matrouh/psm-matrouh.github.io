@@ -1882,7 +1882,8 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
   if(!me){var lf=document.getElementById("login");if(!lf||getComputedStyle(lf).display==="none")return}
   if(document.getElementById('pwa_bar')||document.getElementById('pwahelp'))return;
   var b=document.createElement('div');b.id='pwa_bar';
-  b.style.cssText='position:fixed;bottom:calc(var(--psmBot,0px) + 8px);right:10px;left:auto;z-index:240;background:#fff;border:1px solid #dbe4f5;border-radius:999px;box-shadow:0 6px 20px #0f327026;padding:5px 8px 5px 10px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);box-sizing:border-box;font-family:Tahoma;direction:rtl';
+  /* شريط رفيع بعرض الشاشة بيدفع المحتوى لفوق بدل ما يغطيه */
+  b.style.cssText='position:fixed;bottom:var(--psmBot,0px);left:0;right:0;width:100%;z-index:240;background:#fff;border-top:1px solid #dbe4f5;box-shadow:0 -4px 14px #0f32701f;padding:7px 12px;display:flex;align-items:center;gap:8px;box-sizing:border-box;font-family:Tahoma;direction:rtl';
   b.innerHTML='<img src="icon-192.png" alt="" style="width:24px;height:24px;border-radius:7px;flex:none">'+
    '<span style="font-size:12.5px;color:#16294d;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ثبّت التطبيق</span>'+
    '<button type="button" id="pwa_bar_go" style="flex:none;background:linear-gradient(180deg,#d9a521,#c2911a);color:#16294d;border:0;border-radius:999px;padding:5px 11px;font:800 12.5px Tahoma;cursor:pointer">تثبيت</button>'+
