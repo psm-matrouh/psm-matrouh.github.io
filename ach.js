@@ -15,7 +15,7 @@
     var order=[];
     if(sel){ for(var i=0;i<sel.options.length;i++){ var v=sel.options[i].value; if(v&&v!==ALL&&C[v]) order.push(v); } }
     if(!order.length) order=Object.keys(C);
-    if(!order.length){ gt.innerHTML='<div class="empty" style="padding:16px;color:#556">جاري تحميل الكتب…</div>'; return; }
+    if(!order.length){ gt.innerHTML='<div class="empty" style="padding:16px;color:#556">جاري تحميل الكتب…</div>'; if(window.__libLoad) window.__libLoad(renderAll); return; }
     var total=0; order.forEach(function(k){ total+=((C[k]||{}).st||[]).length; });
     var html='<div style="padding:8px 4px 10px;color:#556;font-size:13px">كل الكتب — '+total+' معيار</div>';
     order.forEach(function(mid){
@@ -223,30 +223,48 @@ if(typeof me!=='undefined'&&me)buildNav();
   function q(t,path){
     return fetch(SUPA+'/rest/v1/'+path,{headers:{apikey:APK,Authorization:'Bearer '+t},cache:'no-store'}).then(function(r){return r.ok?r.json():[]}).catch(function(){return []});
   }
-  var tries=0;
-  (function go(){
+  function build(a,t0){
+    var ms=a[0]||[],ch=a[1]||[],st=a[2]||[];
+    if(!ms.length||!ch.length){window.__libPrefetch={err:'empty',manuals:ms.length,chapters:ch.length};return 0}
+    var byCh={},stByCh={},out={},n=0;
+    ch.forEach(function(c){(byCh[c.manual_id]=byCh[c.manual_id]||[]).push(c)});
+    st.forEach(function(s){(stByCh[s.chapter_id]=stByCh[s.chapter_id]||[]).push(s)});
+    ms.forEach(function(m){
+      var cs=byCh[m.id]; if(!cs||!cs.length) return;
+      cs.sort(function(x,y){return (x.sort_order||0)-(y.sort_order||0)||String(x.code||'').localeCompare(String(y.code||''))});
+      var ss=[];cs.forEach(function(c){var z=stByCh[c.id];if(z)ss=ss.concat(z)});
+      ss.sort(function(x,y){return String(x.code||'').localeCompare(String(y.code||''))});
+      out[m.id]={ch:cs,st:ss,me:{}};n++;
+    });
+    window._gcache=window._gcache||{};
+    for(var k in out){ if(!window._gcache[k]) window._gcache[k]=out[k] }
+    try{sessionStorage.setItem(KEY,JSON.stringify(out))}catch(e){}
+    window.__libPrefetch={manuals:ms.length,chapters:ch.length,standards:st.length,cached:n,ms:Date.now()-t0};
+    return n;
+  }
+  /* on-demand load: the library screen calls this when the cache is empty, so a
+     cold open (prefetch gave up, signed in late) still fills instead of staying
+     on the loading line. Capped so a failure cannot loop. */
+  function load(cb){
+    if(window.__libLoading){ if(cb) (window.__libWaiters=window.__libWaiters||[]).push(cb); return }
     var t=tok();
-    if(!t){ if(tries++<40) return setTimeout(go,500); return; }
-    if(!window.__libReady2){ if(tries++<120 && !document.querySelector('#main .card')) return setTimeout(go,500); window.__libReady2=1; return setTimeout(go,2000) }
+    if(!t){ if((window.__libTokTries=(window.__libTokTries||0)+1)>40) return; if(cb) setTimeout(function(){load(cb)},800); return }
+    if((window.__libLoadN=(window.__libLoadN||0)+1)>3) return;
+    window.__libLoading=1;
     var t0=Date.now();
     Promise.all([q(t,'gahar_manuals?select=*'),q(t,'gahar_chapters?select=*'),q(t,'gahar_standards?select=*')]).then(function(a){
-      var ms=a[0]||[],ch=a[1]||[],st=a[2]||[];
-      if(!ms.length||!ch.length){window.__libPrefetch={err:'empty',manuals:ms.length,chapters:ch.length};return}
-      var byCh={},stByCh={},out={},n=0;
-      ch.forEach(function(c){(byCh[c.manual_id]=byCh[c.manual_id]||[]).push(c)});
-      st.forEach(function(s){(stByCh[s.chapter_id]=stByCh[s.chapter_id]||[]).push(s)});
-      ms.forEach(function(m){
-        var cs=byCh[m.id]; if(!cs||!cs.length) return;
-        cs.sort(function(x,y){return (x.sort_order||0)-(y.sort_order||0)||String(x.code||'').localeCompare(String(y.code||''))});
-        var ss=[];cs.forEach(function(c){var z=stByCh[c.id];if(z)ss=ss.concat(z)});
-        ss.sort(function(x,y){return String(x.code||'').localeCompare(String(y.code||''))});
-        out[m.id]={ch:cs,st:ss,me:{}};n++;
-      });
-      window._gcache=window._gcache||{};
-      for(var k in out){ if(!window._gcache[k]) window._gcache[k]=out[k] }
-      try{sessionStorage.setItem(KEY,JSON.stringify(out))}catch(e){}
-      window.__libPrefetch={manuals:ms.length,chapters:ch.length,standards:st.length,cached:n,ms:Date.now()-t0};
-    });
+      build(a,t0); window.__libLoading=0;
+      var w=window.__libWaiters||[]; window.__libWaiters=[];
+      if(cb) w.push(cb);
+      w.forEach(function(f){try{f()}catch(e){}});
+    }).catch(function(){ window.__libLoading=0; });
+  }
+  window.__libLoad=load;
+  var tries=0;
+  (function go(){
+    if(!tok()){ if(tries++<40) return setTimeout(go,500); return; }
+    if(!window.__libReady2){ if(tries++<120 && !document.querySelector('#main .card')) return setTimeout(go,500); window.__libReady2=1; return setTimeout(go,2000) }
+    load();
   })();
 })();
 
@@ -266,7 +284,7 @@ if(typeof me!=='undefined'&&me)buildNav();
     var order=[];
     if(sel){ for(var i=0;i<sel.options.length;i++){ var v=sel.options[i].value; if(v&&v!==ALL&&C[v]) order.push(v); } }
     if(!order.length) order=Object.keys(C);
-    if(!order.length){ gt.innerHTML='<div class="empty" style="padding:16px;color:#556">جاري تحميل الكتب…</div>'; return; }
+    if(!order.length){ gt.innerHTML='<div class="empty" style="padding:16px;color:#556">جاري تحميل الكتب…</div>'; if(window.__libLoad) window.__libLoad(renderAll); return; }
     var total=0; order.forEach(function(k){ total+=((C[k]||{}).st||[]).length; });
     var html='<div style="padding:8px 4px 10px;color:#556;font-size:13px">كل الكتب — '+total+' معيار</div>';
     order.forEach(function(mid){
