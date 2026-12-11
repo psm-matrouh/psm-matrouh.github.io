@@ -263,6 +263,16 @@ function applyBrand(){
   if(f&&f.logo_url){im.src=f.logo_url;im.classList.add('fl')}else{im.src='logo.jpg';im.classList.remove('fl')}
   tx.innerHTML=f?'إدارة سلامة المرضى<br>'+esc(f.name_ar):'إدارة سلامة المرضى<br>بمطروح';
 }
+/* قراءة واحدة مشتركة: نفس الاستعلام لا يتكرر لو أكتر من شاشة طلبته في نفس اللحظة */
+const _PSMQ=new Map();
+function psmGet(key,ttl,fn){
+ const now=Date.now(),hit=_PSMQ.get(key);
+ if(hit&&now-hit.at<ttl)return hit.p;
+ const p=fn();_PSMQ.set(key,{at:now,p:p});
+ p.catch(()=>{const h=_PSMQ.get(key);if(h&&h.p===p)_PSMQ.delete(key)});
+ return p;
+}
+function psmForget(prefix){try{[..._PSMQ.keys()].forEach(k=>{if(k.indexOf(prefix)===0)_PSMQ.delete(k)})}catch(e){}}
 async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=(data||[]).filter(f=>f.status!=='archived')}
 const facName=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:'—'};
 
@@ -1498,8 +1508,8 @@ async function trnPage(){
  if(typeof facs==='undefined'||!facs.length)await loadFacs();
  const st=PAGES._trn=PAGES._trn||{tab:'session',month:PSM_DMY.curMonth(),fac:trnSup()?'all':me.facility_id};
  const m=st.month;
- const r=await sb.from('trainings').select('*').order('created_at',{ascending:false}).limit(500);
- const fq=await sb.from('qfiles').select('*').eq('category','trn_files').order('created_at',{ascending:false}).limit(300);
+ const r=await psmGet('trn:list',8000,()=>sb.from('trainings').select('*').order('created_at',{ascending:false}).limit(500));
+ const fq=await psmGet('trn:files',8000,()=>sb.from('qfiles').select('*').eq('category','trn_files').order('created_at',{ascending:false}).limit(300));
  const all=(r.data||[]).filter(x=>st.fac==='all'||x.facility_id===st.fac);
  const files=fq.data||[];
  const fileOf=id=>files.find(f=>f.link_id===id);
