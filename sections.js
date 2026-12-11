@@ -1167,7 +1167,7 @@ async function satBoard(){
  const PER=4;
  const draw=async()=>{
   bd.innerHTML='<div style="color:#889">جاري التحميل...</div>';pg.innerHTML='';
-  const r=await sb.from('qfiles').select('*').eq('link_table','sat_files').order('created_at',{ascending:false}).limit(2000);
+  const r=await psmGet('aud:files',8000,async()=>await sb.from('qfiles').select('*').eq('link_table','sat_files').order('created_at',{ascending:false}).limit(2000));
   const all=r.data||[];
   const monthOf=f=>((f.details&&f.details.month)||String(f.created_at||'').slice(0,7)||'');
   const bym={};all.forEach(f=>{const m=monthOf(f);if(!m)return;(bym[m]=bym[m]||[]).push(f)});
@@ -2038,7 +2038,7 @@ const CT=['GSR','EQR','MS','PSFH'],CTC=['c0392b','1b4fa3','d9a521','1a8f4c'];
 const mo=c=>new Date(c).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}).slice(0,7);
 const PAL=['1b4fa3','d9a521','1a8f4c','c0392b','7b3fa0','16a2b8','e67e22','6c757d'];
 async function build(m1,m2){
- const r=await sb.from('audits').select('facility_id,title,details,created_at').order('created_at',{ascending:false}).limit(5000);
+ const r=await psmGet('aud:board',8000,async()=>await sb.from('audits').select('facility_id,title,details,created_at').order('created_at',{ascending:false}).limit(5000));
  if(r.error)throw new Error('load');
  const rows=(r.data||[]).filter(a=>a.details&&a.details.source==='excel');
  const ms=rangeMonths(m1,(m2&&m2>m1)?m2:m1);
@@ -3494,7 +3494,7 @@ async function decorate(){
  const main=document.getElementById('main');if(!main)return;
  const tbl=main.querySelector('table.t');if(!tbl||tbl.dataset.satx)return;
  tbl.dataset.satx='1';
- const r=await sb.from('audits').select('id,facility_id,title,details,created_at').order('created_at',{ascending:false}).limit(300);
+ const r=await psmGet('aud:report',8000,async()=>await sb.from('audits').select('id,facility_id,title,details,created_at').order('created_at',{ascending:false}).limit(300));
  const recs={};(r.data||[]).forEach(x=>{if(x.details&&x.details.source==='excel')recs[x.id]=x});
  if(!Object.keys(recs).length)return;
  const hr=tbl.querySelector('thead tr');if(hr){const t=document.createElement('th');t.textContent='تقرير';hr.appendChild(t)}
