@@ -1894,7 +1894,7 @@ if('serviceWorker' in navigator){(function(){
  function updBar(){
   if(document.getElementById('upd_bar'))return;
   var b=document.createElement('div');b.id='upd_bar';b.setAttribute('dir','rtl');
-  b.style.cssText='position:fixed;top:0;inset-inline:0;z-index:99999;background:#d9a521;color:#16294d;padding:7px 12px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;font-weight:800;box-shadow:0 3px 12px #0002';
+  b.style.cssText='position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));inset-inline:0;margin:0 auto;width:max-content;max-width:calc(100% - 16px);z-index:99999;background:#d9a521;color:#16294d;padding:7px 12px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;font-weight:800;border-radius:999px;box-shadow:0 4px 16px #0004';
   b.innerHTML='<span>فيه تحديث — اضغط للتحديث</span><button type="button" id="upd_go" style="background:#0f3270;color:#fff;border:0;border-radius:999px;padding:5px 14px;font-weight:800;font-size:12.5px">تحديث</button><button type="button" id="upd_x" aria-label="إغلاق" style="background:transparent;color:#16294d;border:1px solid #16294d55;border-radius:999px;padding:3px 9px;font-size:12px">×</button>';
   document.body.appendChild(b);
   document.getElementById('upd_x').onclick=function(){b.remove()};
@@ -1920,6 +1920,7 @@ if('serviceWorker' in navigator){(function(){
   SW.register('sw.js').then(function(r){
    reg=r;
    if(r.waiting)updBar();
+   try{var w=r.installing||r.active;if(w)w.postMessage({type:'PSM_PREP_STATUS'})}catch(e){}
    if(!navigator.serviceWorker.controller){
     /* أول فتح: الشريط بيظهر من رسائل العامل نفسه */
     setTimeout(function(){if(!sawProgress&&!document.getElementById('prep_bar'))prepHide()},20000);

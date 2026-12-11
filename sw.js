@@ -5,8 +5,10 @@
      bar, then SKIP_WAITING + reload.
    - Caches ONLY same-origin static files. Supabase, Drive, Apps Script and auth are
      never cached and always go to the network. */
-const VER = '20261212p';
-const CACHE = 'psm-shell-v2-' + VER;
+const VER = '20261212q';
+/* اسم الكاش ثابت: كل ملف بيتغيّر رابطه (?v=) لما يتغيّر، فالملفات القديمة بتتشال
+   والملفات اللي ما اتغيرتش مش بتتنزّل تاني مع كل تحديث. */
+const CACHE = 'psm-shell-v2';
 
 /* phase 1 = the shell the login screen and every in-app page needs */
 const CORE = [
@@ -83,6 +85,19 @@ async function grab(cache, url) {
   return buf.byteLength;
 }
 
+const KEEP = {};
+CORE.concat(EXTRA).forEach(function (u) { KEEP[u] = 1; });
+async function prune(cache) {
+  try {
+    const keys = await cache.keys();
+    for (const k of keys) {
+      const u = new URL(k.url);
+      const rel = u.pathname.replace(self.location.pathname.replace(/[^/]*$/, ''), '') + u.search;
+      if (u.search.indexOf('v=') >= 0 && !KEEP[rel]) await cache.delete(k);
+    }
+  } catch (e) {}
+}
+
 async function precache(list) {
   const cache = await caches.open(CACHE);
   for (let i = 0; i < list.length; i++) {
@@ -110,6 +125,7 @@ self.addEventListener('install', function (e) {
            an update (there is an active worker): wait for the user to tap the update bar */
         if (!self.registration.active) return self.skipWaiting();
       })
+      .then(function () { return caches.open(CACHE).then(prune); })
       .then(function () {
         PROG.phase = 'ready';
         tell({ type: 'psm-prep-done', phase: 'core', bytes: PROG.bytes, done: PROG.done, total: PROG.total });
