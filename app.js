@@ -867,7 +867,7 @@ const PSMLIB=(function(){
     return open().then(d=>new Promise((res,rej)=>{
       let t,s,q;
       try{t=d.transaction(store,mode);s=t.objectStore(store);q=fn(s)}catch(e){return rej(e)}
-      t.oncomplete=()=>res(q&&q.result!==undefined?q.result:true);
+      t.oncomplete=()=>res(q?q.result:true);
       t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);
     }));
   }
