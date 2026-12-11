@@ -112,7 +112,7 @@ const QS = new URLSearchParams(location.search);
 const HOSP = ["مستشفى مطروح العام","مستشفى الضبعة المركزي","مستشفى مارينا المركزي","مستشفى النجيلة المركزي",
               "مستشفى الحمام المركزي","مستشفى سيوة المركزي","مستشفى النساء والتوليد","مستشفى الأطفال التخصصي"];
 let HOSPL = null;   /* أسماء المستشفيات من قاعدة البيانات (تتطابق مع جدول النتائج) */
-const QIMG = {1:'q1.jpg',2:'q2.jpg',3:'q3.jpg',4:'q4.jpg',5:'q5.jpg',6:'1-q6.jpg',7:'17-q7.jpg',8:'16-q8.jpg',9:'4-q9.jpg',10:'5-q10.jpg',11:'6-q11.jpg',12:'7-q12.jpg',13:'8-q13.jpg',14:'9-q14.jpg',15:'10-q15.jpg',16:'11-q16.jpg',17:'12-q17.jpg',18:'13-q18.jpg',19:'14-q19.jpg',20:'15-q20.jpg'};
+const QIMG = {1:'q1.webp',2:'q2.webp',3:'q3.webp',4:'q4.webp',5:'q5.webp',6:'1-q6.webp',7:'17-q7.webp',8:'16-q8.webp',9:'4-q9.webp',10:'5-q10.webp',11:'6-q11.webp',12:'7-q12.webp',13:'8-q13.webp',14:'9-q14.webp',15:'10-q15.webp',16:'11-q16.webp',17:'12-q17.webp',18:'13-q18.webp',19:'14-q19.webp',20:'15-q20.webp'};
 let code = (QS.get('c')||'').replace(/\D/g,'').slice(0,6);
 let me = null, room = null, players = [], myAns = null, sending = false, ch = null, tickT = null, pollT = null, lastKey = '';
 
@@ -269,7 +269,7 @@ function paintQuestion(){
     note = `<div class="note ok">تم استلام إجابتك · استنى باقي اللاعبين</div>`;
   }
   APP.innerHTML = `
-  <div class="qtop"><img src="${QIMG[q.qid] || 'sn/28-ward.webp'}" alt="">
+  <div class="qtop"><img src="${QIMG[q.qid] || 'sn/28-ward.webp'}" alt="" width="1200" height="675" decoding="async" fetchpriority="high">
     <div class="hud">
       <div class="timer" id="tm"><i><span id="tls">${q.secs}</span></i></div>
       <div class="who"><div><b>${esc(me.name)}</b><small>${esc(me.hosp)}</small></div><div class="av">${initial(me.name)}</div></div>
