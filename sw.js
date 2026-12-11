@@ -99,7 +99,10 @@ self.addEventListener('fetch', e => {
 
   // App code (html/js): instant from cache, revalidated in background so a new
   // deploy reaches users on the next load without slowing this one.
+  // Versioned requests (?v=...) get a new URL on every deploy, so serving them
+  // cache-first cannot hide a deploy; unversioned ones stay network-first.
   if (NETFIRST.some(p => url.pathname.endsWith(p))) {
+    if (/[?&]v=/.test(url.search)) { e.respondWith(swr(e)); return; }
     e.respondWith(netFirst(e));
     return;
   }
