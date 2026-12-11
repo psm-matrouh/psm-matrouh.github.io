@@ -215,8 +215,8 @@ async function boot(){
   const rh=location.hash.match(/^#reset=([a-f0-9]{64})$/);
   if(!session){show('login');if(rh)setTimeout(()=>resetPw(rh[1]),150);return}
   const [pr,fr]=await Promise.all([
-    sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle(),
-    sb.from('facilities').select('*').order('name_ar')]);
+    sb.from('profiles').select('id,full_name,username,role,facility_id,modules,status,must_change_password,last_login').eq('id',session.user.id).maybeSingle(),
+    sb.from('facilities').select('id,name_ar,code,type,status,logo_url').order('name_ar').limit(100)]);
   const p=pr.data,error=pr.error;
   if(fr&&fr.data)facs=fr.data.filter(f=>f.status!=='archived');
   if(error||!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
@@ -840,7 +840,7 @@ async fac(){
  },
 async usr(){
   await loadFacs();
-  const {data}=await sb.from('profiles').select('*').order('full_name');
+  const {data}=await sb.from('profiles').select('id,full_name,username,role,facility_id,modules,status,last_login').order('full_name');
   PAGES._us=data||[];
   $('#main').innerHTML=title('المستخدمون',isSuper()?'<button class="btn gold" onclick="userForm()">+ إضافة مستخدم</button>':'')+
   `<div class="panel"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>المنشأة</th><th>الوحدات</th><th>الحالة</th><th>آخر دخول</th></tr></thead><tbody>${
@@ -849,8 +849,8 @@ async usr(){
 async perm(){
   if(!isMaster()){go('home');return}
   await loadFacs();
-  const {data}=await sb.from('profiles').select('*').order('full_name');
-  PAGES._pm=data||[];
+  if(!PAGES._us){const {data}=await sb.from('profiles').select('id,full_name,username,role,facility_id,modules,status,last_login').order('full_name');PAGES._us=data||[]}
+  PAGES._pm=PAGES._us;
   const cols=MODS.filter(m=>m[0]!=='perm');
   const cell=(u,k)=>{
     const cur=modListOf(u);
