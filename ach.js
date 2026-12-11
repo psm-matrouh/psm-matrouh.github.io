@@ -172,6 +172,8 @@ if(typeof me!=='undefined'&&me)buildNav();
   var tries=0;
   (function waitSb(){
     if(!(window.sb&&window.sb.from)){ if(tries++<240) return setTimeout(waitSb,250); return }
+    /* stay off the critical path: the first screen's own numbers come first */
+    if(!window.__libDelay1){ window.__libDelay1=1; return setTimeout(waitSb,6000) }
     var t0=Date.now();
     Promise.all([
       window.sb.from('gahar_manuals').select('*'),
@@ -224,6 +226,7 @@ if(typeof me!=='undefined'&&me)buildNav();
   (function go(){
     var t=tok();
     if(!t){ if(tries++<40) return setTimeout(go,500); return; }
+    if(!window.__libDelay2){ window.__libDelay2=1; return setTimeout(go,6000) }
     var t0=Date.now();
     Promise.all([q(t,'gahar_manuals?select=*'),q(t,'gahar_chapters?select=*'),q(t,'gahar_standards?select=*')]).then(function(a){
       var ms=a[0]||[],ch=a[1]||[],st=a[2]||[];
