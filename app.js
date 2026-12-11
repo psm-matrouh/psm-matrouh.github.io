@@ -1065,14 +1065,10 @@ PAGES.kfu=async function(){
  const rs=m+'-01T00:00:00'+off(mm),re=ny+'-'+String(nm).padStart(2,'0')+'-01T00:00:00'+off(nm);
  const mtxt=(typeof pdfMTxt==='function')?pdfMTxt(m):m;
  M.innerHTML=title('متابعة الأقسام — '+mtxt)+'<div class="card">جارٍ التحميل…</div>';
- const rng=t=>sb.from(t).select('facility_id').gte('created_at',rs).lt('created_at',re).limit(5000);
- const [kR,cR,iR,caR,rR,aR,pR,tR]=await Promise.all([
-  sb.from('psikpi_values').select('facility_id').eq('month',m).limit(20000),
-  sb.from('committee_scores').select('facility_id').eq('month',m).limit(5000),
-  rng('incidents'),rng('capa'),rng('risks'),rng('audits'),rng('policies'),rng('trainings')]);
- const err=[kR,cR,iR,caR,rR,aR,pR,tR].some(x=>x.error);
- const cnt=d=>{const o={};(d||[]).forEach(r=>{o[r.facility_id]=(o[r.facility_id]||0)+1});return o};
- const C={psi:cnt(kR.data),cs:cnt(cR.data),inc:cnt(iR.data),capa:cnt(caR.data),risk:cnt(rR.data),aud:cnt(aR.data),pol:cnt(pR.data),trn:cnt(tR.data)};
+ /* counts come from one server-side aggregate: no rows travel to the phone */
+ const kc=await sb.rpc('kfu_counts',{p_month:m,p_from:rs,p_to:re});
+ const err=!!kc.error;const D=(kc.data&&typeof kc.data==='object')?kc.data:{};
+ const C={psi:D.psi||{},cs:D.cs||{},inc:D.inc||{},capa:D.capa||{},risk:D.risk||{},aud:D.aud||{},pol:D.pol||{},trn:D.trn||{}};
  const COLS=[['psi','مؤشرات سلامة المرضى',24],['cs','تقييم اللجان',7],['inc','OVR',1],['capa','خطط التحسين',1],['risk','المخاطر',1],['aud','SAT',1],['pol','السياسات',1],['trn','التدريب',1]];
  const fl=facs.filter(f=>f.status!=='archived').slice().sort((a,b)=>String(a.name_ar).localeCompare(String(b.name_ar),'ar'));
  const cell=(f,c)=>{const n=C[c[0]][f.id]||0;const ok=n>=c[2];
