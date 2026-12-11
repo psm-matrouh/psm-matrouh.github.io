@@ -713,10 +713,12 @@ async function polLoadStd(){
  return POLSTD;
 }
 function codeBox(id,val,withAll){
- return `<div class="cbx" id="${id}" style="position:relative"><div style="display:flex;gap:4px"><input class="cbx_i" autocomplete="off" placeholder="${withAll?'كل الفصول':'اختر الفصل'}" value="${esc(val||'')}" style="flex:1"><button type="button" class="btn sm ghost cbx_b" style="padding:0 10px">▼</button></div><div class="cbx_l" style="display:none;position:absolute;z-index:60;right:0;left:0;max-height:260px;overflow:auto;background:#fff;border:1px solid #cfd8ea;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15)"></div></div>`;
+ const ph=withAll?'كل الفصول':'اختر الفصل',dv=val||(withAll?ph:'');
+ return `<div class="cbx" id="${id}" style="position:relative"><div style="display:flex"><input class="cbx_i" autocomplete="off" placeholder="${ph}" value="${esc(dv)}" data-ph="${esc(withAll?ph:'')}" style="flex:1;border-radius:0 8px 8px 0"><button type="button" class="btn sm ghost cbx_b" style="padding:0 12px;min-height:44px;border-radius:8px 0 0 8px;margin:0">▼</button></div><div class="cbx_l" style="display:none;position:absolute;z-index:60;right:0;left:0;max-height:260px;overflow:auto;background:#fff;border:1px solid #cfd8ea;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15)"></div></div>`;
 }
 function wireCodeBox(id,onPick,withAll){
  const root=document.getElementById(id),inp=root.querySelector('.cbx_i'),lst=root.querySelector('.cbx_l'),btn=root.querySelector('.cbx_b');
+ const PH=inp.dataset.ph||'',phOn=()=>{if(PH&&!inp.value.trim())inp.value=PH};
  const draw=q=>{
   q=(q||'').trim().toLowerCase();let h='',last='',n=0;
   if(withAll)h+=`<div class="cbx_o" data-c="" style="padding:7px 10px;cursor:pointer;color:#667">كل الفصول</div>`;
@@ -726,12 +728,12 @@ function wireCodeBox(id,onPick,withAll){
   });
   if(!n)h+='<div style="padding:10px;color:#889">لا توجد نتائج</div>';
   lst.innerHTML=h;
-  lst.querySelectorAll('.cbx_o').forEach(o=>o.onmousedown=e=>{e.preventDefault();const c=o.dataset.c;inp.value=c;lst.style.display='none';onPick(c)});
+  lst.querySelectorAll('.cbx_o').forEach(o=>o.onmousedown=e=>{e.preventDefault();const c=o.dataset.c;inp.value=c;lst.style.display='none';if(!c)phOn();onPick(c)});
  };
  const open=q=>{draw(q);lst.style.display='block'};
- inp.onfocus=()=>open('');
+ inp.onfocus=()=>{if(PH&&inp.value===PH)inp.value='';open('')};
  inp.oninput=()=>{open(inp.value);const ex=(POLSTD||[]).find(s=>s.code.toLowerCase()===inp.value.trim().toLowerCase());onPick(ex?ex.code:'')};
- inp.onblur=()=>setTimeout(()=>{lst.style.display='none';const ex=(POLSTD||[]).find(s=>s.code.toLowerCase()===inp.value.trim().toLowerCase());if(ex)inp.value=ex.code;else if(!withAll||inp.value.trim()){}},150);
+ inp.onblur=()=>setTimeout(()=>{lst.style.display='none';const ex=(POLSTD||[]).find(s=>s.code.toLowerCase()===inp.value.trim().toLowerCase());if(ex)inp.value=ex.code;else if(!withAll||inp.value.trim()){};phOn()},150);
  btn.onclick=()=>{if(lst.style.display==='block')lst.style.display='none';else{inp.value&&!(POLSTD||[]).some(s=>s.code===inp.value)?open(inp.value):open('');}};
 }
 PAGES.pol=async function(){
