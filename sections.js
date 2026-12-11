@@ -4349,7 +4349,8 @@ try{
   });
   m.appendChild(bar);m.appendChild(lib);m.appendChild(host);
   show('lib');
-  setTimeout(function(){try{ensure('h','المعايير')}catch(e){}},1200);
+  /* مفيش تحميل مسبق لإطار «جهار في جيبك»: كان بياخد 4.2 ثانية مع فتح المكتبة
+     والإطار بيتحمّل دلوقتي أول ما المستخدم يفتح تاب المعايير/الفيديوهات/الوحدات */
  };
 }catch(e){try{console.error('GAHAR_TABS',e)}catch(_){}}
 })();
