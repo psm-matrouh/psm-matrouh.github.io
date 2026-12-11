@@ -1528,8 +1528,8 @@ async function trnPage(){
  if(typeof facs==='undefined'||!facs.length)await loadFacs();
  const st=PAGES._trn=PAGES._trn||{tab:'session',month:PSM_DMY.curMonth(),fac:trnSup()?'all':me.facility_id};
  const m=st.month;
- const r=await sb.from('trainings').select('*').order('created_at',{ascending:false}).limit(500);
- const fq=await sb.from('qfiles').select('*').eq('category','trn_files').order('created_at',{ascending:false}).limit(300);
+ const r=await psmGet('trn:list',8000,()=>sb.from('trainings').select('*').order('created_at',{ascending:false}).limit(500));
+ const fq=await psmGet('trn:files',8000,()=>sb.from('qfiles').select('*').eq('category','trn_files').order('created_at',{ascending:false}).limit(300));
  const all=(r.data||[]).filter(x=>st.fac==='all'||x.facility_id===st.fac);
  const files=fq.data||[];
  const fileOf=id=>files.find(f=>f.link_id===id);
@@ -1917,10 +1917,10 @@ if('serviceWorker' in navigator){(function(){
   setTimeout(function(){try{if(reg.waiting)updBar()}catch(e){}},1200);
  }
  window.addEventListener('load',function(){
+  setTimeout(function(){
   SW.register('sw.js').then(function(r){
    reg=r;
-   if(r.waiting)updBar();
-   try{var w=r.installing||r.active;if(w)w.postMessage({type:'PSM_PREP_STATUS'})}catch(e){}
+   try{var w=r.installing||r.waiting||r.active;if(w)w.postMessage({type:'PSM_PREP_STATUS'})}catch(e){}
    if(!navigator.serviceWorker.controller){
     /* أول فتح: الشريط بيظهر من رسائل العامل نفسه */
     setTimeout(function(){if(!sawProgress&&!document.getElementById('prep_bar'))prepHide()},20000);
@@ -1930,6 +1930,7 @@ if('serviceWorker' in navigator){(function(){
    document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate()});
    setInterval(checkUpdate,1800000);
   }).catch(function(){});
+  },1200);
  });
 })()}
 (function(){
