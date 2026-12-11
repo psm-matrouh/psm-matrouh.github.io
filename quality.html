@@ -348,7 +348,7 @@ window.PSM_SECT=new Promise(function(res){
  function lab(th){var s=th.querySelector('span');var t=(s?s.textContent:th.textContent)||'';return t.replace(/\s+/g,' ').trim()}
  function mobify(){
   if(innerWidth>640)return;
-  if(!/^#(perm|kfu|kpig)/.test(location.hash))return;
+  if(!/^#(perm|kfu|kpig|usr|space)/.test(location.hash))return;
   var main=document.getElementById('main');if(!main)return;
   [].slice.call(main.querySelectorAll('table')).forEach(function(t){
    if(t.dataset.mob==='1')return;
