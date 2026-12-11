@@ -22,11 +22,11 @@
 @font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/cairo-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+08A0-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFF,U+1EE00-1EEFF}
 @font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/cairo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
-<script defer src="vendor/supabase-2.min.js?v=20261212s"></script>
-<script defer src="gahar_map.js?v=20261212s"></script>
-<script defer src="dmy.js?v=20261212s"></script>
-<script defer src="app.js?v=20261212s"></script>
-<script defer src="ach.js?v=20261212s"></script>
+<script defer src="vendor/supabase-2.min.js?v=20261212t"></script>
+<script defer src="gahar_map.js?v=20261212t"></script>
+<script defer src="dmy.js?v=20261212t"></script>
+<script defer src="app.js?v=20261212t"></script>
+<script defer src="ach.js?v=20261212t"></script>
 <style>
 /* opening splash (offline-safe, pure CSS) */
 #splash{position:fixed;inset:0;z-index:99999;background:#0f3270;animation:spOut .35s ease .95s forwards}
@@ -336,7 +336,7 @@ bdi{white-space:nowrap}
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261212s';
+  sc.src='sections.js?v=20261212t';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
