@@ -4938,7 +4938,7 @@ try{
     var b=document.createElement('button');
     b.type='button';
     b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:10px 12px;font:inherit;color:'+t.ink+';display:block;width:100%';
-    var rcov='gahar-risk-'+String(x.code||'').replace(/[^A-Za-z0-9]/g,'')+'.jpg';
+    var rcov='gahar-risk-'+String(x.code||'').replace(/[^A-Za-z0-9]/g,'')+'.webp';
     b.innerHTML='<img src="'+rcov+'" alt="" loading="lazy" style="width:100%;height:96px;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">'
      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
      +'<b style="color:'+t.blue+';font-size:13px">'+esc(x.code)+'</b>'
@@ -4984,7 +4984,7 @@ try{
     var b=document.createElement('button');
     b.type='button';
     b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:10px 12px;font:inherit;color:'+t.ink+';display:block;width:100%';
-    var rcov='gahar-risk-'+String(x.code||'').replace(/[^A-Za-z0-9]/g,'')+'.jpg';
+    var rcov='gahar-risk-'+String(x.code||'').replace(/[^A-Za-z0-9]/g,'')+'.webp';
     b.innerHTML='<img src="'+rcov+'" alt="" loading="lazy" style="width:100%;height:96px;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">'
      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
      +'<b style="color:'+t.blue+';font-size:13px">'+esc(x.code)+'</b>'

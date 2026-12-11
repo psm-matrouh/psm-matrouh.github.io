@@ -419,7 +419,7 @@ if(ok||++n>900){clearInterval(iv);if(ok){
      b.setAttribute("data-covr","1");
      if(b.querySelector("img")) return;
      var img=document.createElement("img");
-     img.src="gahar-risk-RM"+m[1]+".jpg"; img.alt=""; img.loading="lazy";
+     img.src="gahar-risk-RM"+m[1]+".webp"; img.alt=""; img.loading="lazy"; img.decoding="async";
      img.style.cssText="width:100%;aspect-ratio:3.5/1;height:auto;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px";
      img.onerror=function(){this.remove()};
      b.insertBefore(img,b.firstChild);
