@@ -703,7 +703,8 @@ async function upload(table,rec){
 }
 /*POLBLOCK*/
 /* ---- policies: upload a policy file against a hospital + GAHAR standard code (versions kept) ---- */
-let POLSTD=null;
+/* الفصول الـ16 معروفة أصلًا: منسيبش الفلتر فاضي لحد ما الأسماء توصل من السيرفر */
+let POLSTD=POLCH.map(c=>({code:c,text:'',chap:c,chapName:''}));
 const POLCH=['APC','PCC','ACT','ICD','CSS','DAS','SAS','MMS','EFS','IPC','OGM','CAI','WFM','IMT','QPI','ATH'];
 const polChap=d=>String((d&&(d.standard_code||d.code))||'').split('.')[0].trim().toUpperCase();
 async function polLoadStd(){
