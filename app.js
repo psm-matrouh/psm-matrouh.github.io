@@ -214,15 +214,14 @@ async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   const rh=location.hash.match(/^#reset=([a-f0-9]{64})$/);
   if(!session){show('login');if(rh)setTimeout(()=>resetPw(rh[1]),150);return}
-  const [pr,fr]=await Promise.all([
-    sb.from('profiles').select('id,full_name,username,role,facility_id,modules,status,must_change_password,last_login').eq('id',session.user.id).maybeSingle(),
-    sb.from('facilities').select('id,name_ar,code,type,status,logo_url').order('name_ar').limit(100)]);
+  /* only the profile gates the menu: role, modules and facility decide the nav.
+     the facilities list fills in behind it and patches the header when it lands */
+  const pr=await sb.from('profiles').select('id,full_name,username,role,facility_id,modules,status,must_change_password,last_login').eq('id',session.user.id).maybeSingle();
   const p=pr.data,error=pr.error;
-  if(fr&&fr.data)facs=fr.data.filter(f=>f.status!=='archived');
   if(error||!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
   me=p;me.email=session.user.email;
   sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
-  if(!(fr&&fr.data))await loadFacs();
+  loadFacs().then(()=>{applyBrand();try{const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;const av=localStorage.getItem('avatar_'+(me&&me.id))||'';const url=hf&&hf.logo_url?hf.logo_url:(av==='male'?'nurse.jpg':av==='female'?'doc.jpg':'logo.jpg');document.querySelectorAll('#main .hero img').forEach(i=>{i.src=url})}catch(e){}}).catch(()=>{});
   applyBrand();show('app');buildNav();/* PSM 2026-12-04: Botpress webchat launcher disabled - JAHAR ask pill replaces it. Re-enable by restoring this call. */go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);startSessWatch();
 }
 function applyBrand(){
@@ -808,21 +807,25 @@ async home(){
   const gcnt=async()=>{let ch=null;{const r=await sb.from('gahar_chapters').select('id').eq('manual_id','1840dcea-feab-4acd-b0d9-a3a76b7229a4');ch=r.data||[]}
    if(!ch.length){const {data:m}=await sb.from('gahar_manuals').select('id').ilike('name_ar','%معايير المستشفيات%').limit(1);if(m&&m.length){const r2=await sb.from('gahar_chapters').select('id').eq('manual_id',m[0].id);ch=r2.data||[]}}
    if(!ch.length)return 0;const {count}=await sb.from('gahar_standards').select('*',{count:'exact',head:true}).in('chapter_id',ch.map(c=>c.id));return count??0};
-  const [nf,nu,ns]=await Promise.all([cnt('facilities',q=>q.neq('status','archived')),cnt('profiles',q=>q.eq('status','active')),gcnt()]);
+  /* draw the screen at once; the three counts fill in as they arrive */
   const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';const _avc=localStorage.getItem('avatar_'+(me&&me.id))||'';const _av=hlogo||(_avc==='male'?'nurse.jpg':_avc==='female'?'doc.jpg':'logo.jpg');
   $('#main').innerHTML=`
   <div class="hero"><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'"></div>
   <div class="cards statrow">
-   ${isSuper()?`<div class="scard">${SC_ART.fac}<div class="stxt"><div class="snum">${nf}</div><div class="slbl">${arPl(nf,"منشأة","منشأتان","منشآت")}</div><div class="su"></div></div></div>
-   <div class="scard">${SC_ART.usr}<div class="stxt"><div class="snum">${nu}</div><div class="slbl">${arPl(nu,"مستخدم نشط","مستخدمان نشطان","مستخدمين نشطين","مستخدمًا نشطًا")}</div><div class="su"></div></div></div>`:''}
-   <div class="scard">${SC_ART.std}<div class="stxt"><div class="snum">${ns}</div><div class="slbl">${ns>10||ns===1?"معيارًا":ns===2?"معياران":"معايير"} في كتاب المستشفيات 2025</div><div class="su"></div></div></div>
+   ${isSuper()?`<div class="scard">${SC_ART.fac}<div class="stxt"><div class="snum" data-n="fac">⋯</div><div class="slbl" data-l="fac">منشآت</div><div class="su"></div></div></div>
+   <div class="scard">${SC_ART.usr}<div class="stxt"><div class="snum" data-n="usr">⋯</div><div class="slbl" data-l="usr">مستخدمون نشطون</div><div class="su"></div></div></div>`:''}
+   <div class="scard">${SC_ART.std}<div class="stxt"><div class="snum" data-n="std">⋯</div><div class="slbl" data-l="std">معايير في كتاب المستشفيات 2025</div><div class="su"></div></div></div>
   </div>
   ${isMaster()?`<div style="margin:0 0 12px"><button class="btn gold" id="bkbtn" onclick="backupNow()">⬇ نسخة احتياطية الآن</button> <span id="bks" style="font-size:13px;color:var(--mut)"></span></div>`:''}
   ${me.role!=='patient_safety_officer'?'<div style="margin:0 0 14px"><button class="btn gold" onclick="reportModal()">📄 التقرير الشهري PDF</button></div>':''}
   <h3 style="margin:6px 0 10px;color:var(--navy)">الوحدات</h3>
   <div class="mods">${tiles}</div>`;
+  const put=(k,v,lbl)=>{const m=document.querySelector('#main .snum[data-n="'+k+'"]');if(m)m.textContent=v;const l=document.querySelector('#main .slbl[data-l="'+k+'"]');if(l&&lbl)l.textContent=lbl};
+  cnt('facilities',q=>q.neq('status','archived')).then(v=>put('fac',v,arPl(v,"منشأة","منشأتان","منشآت"))).catch(()=>{});
+  cnt('profiles',q=>q.eq('status','active')).then(v=>put('usr',v,arPl(v,"مستخدم نشط","مستخدمان نشطان","مستخدمين نشطين","مستخدمًا نشطًا"))).catch(()=>{});
+  gcnt().then(v=>put('std',v,(v>10||v===1?"معيارًا":v===2?"معياران":"معايير")+' في كتاب المستشفيات 2025')).catch(()=>{});
 },
 async fac(){
   await loadFacs();
