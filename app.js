@@ -1877,8 +1877,9 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
  function show(){
   if(installed||dismissed())return;
   /* 17: شريط التثبيت للموبايل بس */
-  try{var _mobile=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||/Mobi|Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);if(!_mobile)return}catch(e){}
-  if(!me)return; /* only after login (me is a top-level let, not on window) */
+  try{var _mobile=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||/Mobi|Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);if(!_mobile&&window.innerWidth>820)return}catch(e){}
+  /* يظهر على شاشة الدخول كمان: الناس بتثبت البرنامج قبل ما تدخل */
+  if(!me){var lf=document.getElementById("login");if(!lf||getComputedStyle(lf).display==="none")return}
   if(document.getElementById('pwa_bar')||document.getElementById('pwahelp'))return;
   var b=document.createElement('div');b.id='pwa_bar';
   b.style.cssText='position:fixed;bottom:calc(var(--psmBot,0px) + 8px);right:10px;left:auto;z-index:240;background:#fff;border:1px solid #dbe4f5;border-radius:999px;box-shadow:0 6px 20px #0f327026;padding:5px 8px 5px 10px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);box-sizing:border-box;font-family:Tahoma;direction:rtl';
