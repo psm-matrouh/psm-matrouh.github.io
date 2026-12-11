@@ -393,7 +393,7 @@ function paintLobby(){
       </div>
       <button class="big" id="startBtn" ${S.teams.length ? '' : 'disabled'}>ابدأ الظرف الأول</button>
       <div class="foot">الظروف الخمسة: الجهل · التراخي · العُدّة · الغياب · الميزانية</div>
-      <div class="credit">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى<br>صدقة جارية عن والدى ووالدتى رحمهما الله</div>
+      <div class="credit">صدقة جارية عن والدى ووالدتى رحمهما الله</div>
       <button class="mini" id="newRoom">فتح غرفة جديدة بكود جديد</button>
     </div>
   </div>`;
@@ -503,7 +503,6 @@ function paintCase(){
       ${reveal ? '<div class="lbl" style="margin:14px 0 8px">إجابات الفرق — الظرف ده</div><div id="ansList">'+answersHtml()+'</div>' : ''}
     </div>
     <div class="cside card"><div id="sideBody">${sideHtml()}</div>
-      <div class="credit">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div>
     </div>
   </div>`;
   const pb = document.getElementById('pauseBtn');
@@ -586,7 +585,7 @@ function paintFinal(){
         <p class="sub" style="font-size:13px">تقرير PDF فيه إجابات كل فريق، الحكم الصح لكل ظرف، والسبب المكتوب.</p>
         <button class="big" id="pdfBtn">تحميل تقرير PDF</button>
         <button class="mini" id="newBtn">غرفة جديدة</button>
-        <div class="credit">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى<br>صدقة جارية عن والدى ووالدتى رحمهما الله</div>
+        <div class="credit">صدقة جارية عن والدى ووالدتى رحمهما الله</div>
       </div>
     </div>
   </div>`;
@@ -650,7 +649,7 @@ function reportHTML(){
   + '<div class="sec"><h3>تحليل الاحتياج التدريبي</h3><table><thead><tr><th>المحور</th><th style="width:60px">النسبة</th><th>الوزن</th></tr></thead><tbody>'+axisRows+'</tbody></table>'
   + '<h4>التوصيات</h4><ul>'+recList+'</ul><div class="vd">'+esc(vline)+'</div>'
   + '<div style="font-size:11px;color:#556">طريقة الحساب: ١٥ حكم + ١٥ دليل + ٣٥ تشخيص + ٢٥ محكمة + ١٠ سرعة = ١٠٠ نقطة لكل ظرف. تحليل الاحتياج محسوب على إجابة الأغلبية في كل ظرف: التشخيص = نقطة كاملة على محوره، ومحكمة التدريب = نصف نقطة معرفة، ومحكمة الإدارة = نصف نقطة متابعة، والاثنان معًا = ربع نقطة لكل واحد.</div></div>'
-  + '<div class="ft">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى<br>صدقة جارية عن والدى ووالدتى رحمهما الله</div>'
+  + '<div class="ft">صدقة جارية عن والدى ووالدتى رحمهما الله</div>'
   + '</body></html>';
 }
 function openReport(){
