@@ -1,121 +1,196 @@
-/* PSM Matrouh service worker - caches ONLY the static app shell.
-   Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
-   v33: true stale-while-revalidate - serve cache instantly, refresh in the
-   background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117833';
-const SHELL = [
+/* PSM Matrouh service worker — offline-first app shell.
+   - First open: downloads the whole app shell once, with a visible progress report
+     to the page ("جاري تجهيز البرنامج"), then serves it instantly from the device.
+   - Updates never apply mid-work: a new version waits until the user taps the update
+     bar, then SKIP_WAITING + reload.
+   - Caches ONLY same-origin static files. Supabase, Drive, Apps Script and auth are
+     never cached and always go to the network. */
+const VER = '20261212p';
+const CACHE = 'psm-shell-v2-' + VER;
+
+/* phase 1 = the shell the login screen and every in-app page needs */
+const CORE = [
   'quality.html',
-  'app.js?v=20261212e',
-  'splash-logo.webp',
-  'sections.js',
-  'gahar_map.js',
-  'ach.js',
-  'ask.js',
-  'dmy.js',
-  'minutes_tab.js',
+  'offline.html',
+  'lib.html',
   'manifest.webmanifest',
+  'vendor/supabase-2.min.js?v=' + VER,
+  'gahar_map.js?v=' + VER,
+  'dmy.js?v=' + VER,
+  'app.js?v=' + VER,
+  'ach.js?v=' + VER,
+  'sections.js?v=' + VER,
+  'minutes_tab.js',
+  'offlib.js?v=20261212a',
+  'fonts/cairo-arabic.woff2',
+  'fonts/cairo-latin.woff2',
   'logo.jpg',
+  'splash-logo.webp',
+  '1-login-bg-A2-desktop-b98c741f.jpg',
   'ico-ok.png',
   'ico-no.png',
   'ico-oh.png',
-  'offline.html',
-  'lib.html',
-  'offlib.js?v=20261212a'
+  'icon-192.png',
+  'apple-touch-icon.png'
 ];
 
-self.addEventListener('install', e => {
+/* phase 2 = the standalone pages (games, minutes, forms). Best effort, in the
+   background, so the first open is not held up by them. */
+const EXTRA = [
+  'index.html',
+  'minutes.html',
+  'attendance.html',
+  'survey.html',
+  'quiz.html',
+  'quiz-play.html',
+  'mahkama.html',
+  'mahkama-play.html',
+  'mahkama.js',
+  'mahkama-cases.json',
+  'gsr.html',
+  't.html',
+  'survival.html',
+  'spot.html',
+  'spot2.html',
+  'test.html',
+  'policy.html',
+  'minutes_docx.js',
+  'policy-report.js',
+  'policy-demo.js',
+  'ask.js',
+  '34-survival-bank.js',
+  '35-survival-bank.js',
+  'gsr-img.js'
+];
+
+const PROG = { phase: 'idle', done: 0, total: CORE.length + EXTRA.length, bytes: 0, coreDone: 0, coreTotal: CORE.length };
+
+function tell(msg) {
+  try {
+    self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then(function (cs) {
+      cs.forEach(function (c) { try { c.postMessage(msg); } catch (e) {} });
+    });
+  } catch (e) {}
+}
+
+async function grab(cache, url) {
+  const req = new Request(url, { cache: 'no-cache', credentials: 'same-origin' });
+  const res = await fetch(req);
+  if (!res || !res.ok) throw new Error('bad ' + url + ' ' + (res && res.status));
+  const buf = await res.arrayBuffer();
+  const copy = new Response(buf, { status: res.status, statusText: res.statusText, headers: res.headers });
+  await cache.put(url, copy);
+  return buf.byteLength;
+}
+
+async function precache(list) {
+  const cache = await caches.open(CACHE);
+  for (let i = 0; i < list.length; i++) {
+    const url = list[i];
+    try {
+      const hit = await cache.match(url);
+      if (!hit) {
+        PROG.bytes += await grab(cache, url);
+      }
+    } catch (e) {
+      /* a missing optional file must not break the install */
+    }
+    PROG.done++;
+    if (list === CORE) PROG.coreDone = PROG.done;
+    tell({ type: 'psm-prep', phase: PROG.phase, done: PROG.done, total: PROG.total, bytes: PROG.bytes, coreDone: PROG.coreDone, coreTotal: PROG.coreTotal });
+  }
+}
+
+self.addEventListener('install', function (e) {
+  PROG.phase = 'core';
   e.waitUntil(
-    caches.open(CACHE)
-      .then(c => Promise.all(SHELL.map(p =>
-        fetch(p)
-          .then(r => { if (r && r.ok) return c.put(p, r); })
-          .catch(() => {})
-      )))
-      .then(() => self.skipWaiting())
+    precache(CORE)
+      .then(function () {
+        /* first install: nothing to replace, take over at once.
+           an update (there is an active worker): wait for the user to tap the update bar */
+        if (!self.registration.active) return self.skipWaiting();
+      })
+      .then(function () {
+        PROG.phase = 'ready';
+        tell({ type: 'psm-prep-done', phase: 'core', bytes: PROG.bytes, done: PROG.done, total: PROG.total });
+      })
+      .catch(function () { PROG.phase = 'ready'; })
   );
 });
 
-self.addEventListener('activate', e => {
+self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
+      .then(function (keys) {
+        return Promise.all(keys.filter(function (k) { return k !== CACHE && k.indexOf('psm-shell') === 0; }).map(function (k) { return caches.delete(k); }));
+      })
+      .then(function () { return self.clients.claim(); })
   );
 });
 
-// Network-first for the app's own code files: a new deploy must reach the user
-// on the very next load, not one load later. Falls back to cache when offline.
-const NETFIRST = ['gahar_map.js','minutes_tab.js','minutes.html','minutes_docx.js','sections.js','ach.js','quiz.html','quiz-play.html','mahkama.html','mahkama-play.html','mahkama.js','mahkama-cases.json'];
-function netFirst(e) {
-  return fetch(e.request, {cache: 'no-cache'}).then(res => {
-    if (res && res.ok) {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-    }
-    return res;
-  }).catch(() => caches.match(e.request).then(hit => hit || caches.match('offline.html')));
-}
+self.addEventListener('message', function (e) {
+  const d = e.data || {};
+  if (d.type === 'PSM_SKIP_WAITING') { self.skipWaiting(); return; }
+  if (d.type === 'PSM_PREP_STATUS') {
+    tell({ type: 'psm-prep', phase: PROG.phase, done: PROG.done, total: PROG.total, bytes: PROG.bytes, coreDone: PROG.coreDone, coreTotal: PROG.coreTotal });
+    return;
+  }
+  if (d.type === 'PSM_PREP_EXTRA') {
+    if (PROG.phase === 'extra' || PROG.phase === 'done') return;
+    PROG.phase = 'extra';
+    precache(EXTRA).then(function () {
+      PROG.phase = 'done';
+      tell({ type: 'psm-prep-done', phase: 'extra', bytes: PROG.bytes, done: PROG.done, total: PROG.total });
+    }).catch(function () { PROG.phase = 'done'; });
+  }
+});
 
-// Stale-while-revalidate: return the cached copy immediately when present so
-// page open stays instant, and ALWAYS revalidate in the background; waitUntil
-// keeps the worker alive until the cache refresh completes.
-function swr(e, matchOpts, extraPut) {
-  const net = fetch(e.request, {cache: 'no-cache'}).then(res => {
-    if (res && res.ok) {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-      if (extraPut) caches.open(CACHE).then(c => c.put(extraPut, res.clone())).catch(() => {});
-    }
-    return res;
-  }).catch(() => null);
-  e.waitUntil(net);
-  return caches.match(e.request, matchOpts || undefined)
-    .then(hit => hit || net.then(res => res || caches.match('offline.html')));
-}
+const SHELLSET = {};
+CORE.concat(EXTRA).forEach(function (u) { SHELLSET[u.split('?')[0]] = 1; });
 
-self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-  // Only ever touch same-origin GET requests; everything else goes straight to network.
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+self.addEventListener('fetch', function (e) {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;   /* Supabase / Drive / CDN: never touched */
 
-  // Page navigations: instant from cache when present, refreshed in background;
-  // offline fallback page when there is no network and no cache.
-  if (e.request.mode === 'navigate') {
-    // The page HTML must come from the same deploy as the scripts it loads, so
-    // navigations go to the network first and only fall back to the cached copy
-    // when offline. Only a real quality.html navigation may fill the app-shell key
-    // (QA 2026-12-04: quality.html opened on the GSR game screen).
-    const isAppShell = url.pathname.endsWith('/quality.html');
+  /* page navigations: fresh HTML when online (so a deploy is picked up), cached copy offline */
+  if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(e.request, {cache: 'no-cache'}).then(res => {
-        if (res && res.ok && isAppShell) {
+      fetch(req, { cache: 'no-cache' }).then(function (res) {
+        if (res && res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then(c => c.put('quality.html', copy)).catch(() => {});
+          caches.open(CACHE).then(function (c) { c.put(url.pathname.endsWith('/quality.html') ? 'quality.html' : req, copy); }).catch(function () {});
         }
         return res;
-      }).catch(() => caches.match(e.request, {ignoreSearch: true})
-        .then(hit => hit || caches.match('quality.html') || caches.match('offline.html')))
+      }).catch(function () {
+        return caches.match(req, { ignoreSearch: true })
+          .then(function (hit) { return hit || caches.match('quality.html') || caches.match('offline.html'); });
+      })
     );
     return;
   }
 
-  // App code (html/js): instant from cache, revalidated in background so a new
-  // deploy reaches users on the next load without slowing this one.
-  // Versioned requests (?v=...) get a new URL on every deploy, so serving them
-  // cache-first cannot hide a deploy; unversioned ones stay network-first.
-  if (NETFIRST.some(p => url.pathname.endsWith(p))) {
-    if (/[?&]v=/.test(url.search)) { e.respondWith(swr(e)); return; }
-    e.respondWith(netFirst(e));
+  const path = url.pathname.replace(/^.*\//, '');
+  const key = url.pathname.replace(self.location.pathname.replace(/[^/]*$/, ''), '');
+
+  /* app shell: instant from the device, refreshed in the background */
+  if (SHELLSET[key] || SHELLSET[path]) {
+    e.respondWith(
+      caches.match(req, { ignoreSearch: false }).then(function (hit) {
+        const net = fetch(req).then(function (res) {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
+          }
+          return res;
+        }).catch(function () { return null; });
+        if (hit) { e.waitUntil(net); return hit; }
+        return net.then(function (res) { return res || caches.match('offline.html'); });
+      })
+    );
     return;
   }
-
-  if (/\.(js|html)$/.test(url.pathname)) {
-    e.respondWith(swr(e));
-    return;
-  }
-
-  // Static shell files (images etc): same stale-while-revalidate.
-  if (SHELL.some(p => url.pathname.endsWith(p)) || url.pathname.startsWith(self.location.pathname.replace(/[^/]*$/, ''))) {
-    e.respondWith(swr(e));
-  }
+  /* anything else on our own origin: plain network, no interception */
 });

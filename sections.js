@@ -490,7 +490,10 @@ async function incPieFill(){
  const box=$('#inc_pie');if(!box)return;
  try{
   const act=facs.filter(f=>f.status!=='archived');
-  const cs=await Promise.all(act.map(async f=>{const r=await sb.from('incidents').select('*',{count:'exact',head:true}).eq('facility_id',f.id);return {name:f.name_ar,n:r.count||0}}));
+  /* استعلام واحد لكل المستشفيات بدل استعلام منفصل لكل منشأة (كانت 8 رحلات ورا بعض) */
+  const rq=await psmGet('inc:byfac',30000,()=>sb.from('incidents').select('facility_id').limit(20000));
+  const byf={};((rq&&rq.data)||[]).forEach(function(r){byf[r.facility_id]=(byf[r.facility_id]||0)+1});
+  const cs=act.map(function(f){return {name:f.name_ar,n:byf[f.id]||0}});
   const items=cs.filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
   if(!$('#inc_pie'))return;
   const tot=items.reduce((a,x)=>a+x.n,0);

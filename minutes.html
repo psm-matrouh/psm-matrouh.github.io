@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تسجيل محاضر الاجتماع</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="fonts.css?v=20261212p" rel="stylesheet">
 <style>
 :root{--blue:#1b4fa3;--blue2:#2f6fd6;--navy:#0f3270;--gold:#d9a521;--gold2:#f3cf6a;--bg:#f3f7fd;--ink:#16294d;--mut:#6b7a99;--ok:#1f9d63;--warn:#e0a100;--bad:#d64545}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -727,7 +727,7 @@ function docHtml(o){
   const agRows=pad(ag,Math.max(ag.length,1)).map((x,i)=>`<tr><td class="c w40">${x?i+1:''}</td><td>${x?esc(x.topic||''):''}</td><td>${x?esc(x.item_time||''):''}</td><td>${x?esc(x.owner||''):''}</td></tr>`).join('');
   const recRows=pad(rec,Math.max(rec.length,1)).map((x,i)=>`<tr><td class="c w40">${x?i+1:''}</td><td>${x?esc(x.topic||''):''}</td><td>${x?esc(x.action||''):''}</td><td>${x?esc(x.owner||''):''}</td><td>${x?esc(x.duration||''):''}</td></tr>`).join('');
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محضر ${esc(CNAME[m.committee]||'')} — ${esc(m.meeting_no)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="fonts.css?v=20261212p" rel="stylesheet">
 <style>
 @page{size:A4;margin:1.55cm 1.45cm}
 body{font-family:'Cairo',Tahoma,sans-serif;font-size:10.5pt;color:#000;margin:0;padding:0.14cm 0.16cm}
