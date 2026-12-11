@@ -804,9 +804,7 @@ function arPl(n,s,d,p,t){n=+n||0;return n===1?s:n===2?d:(n>=3&&n<=10)?p:(t||s)}
 const PAGES={
 async home(){
   const cnt=async(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});if(f)q=f(q);const {count}=await q;return count??0};
-  const gcnt=async()=>{let ch=null;{const r=await sb.from('gahar_chapters').select('id').eq('manual_id','1840dcea-feab-4acd-b0d9-a3a76b7229a4');ch=r.data||[]}
-   if(!ch.length){const {data:m}=await sb.from('gahar_manuals').select('id').ilike('name_ar','%معايير المستشفيات%').limit(1);if(m&&m.length){const r2=await sb.from('gahar_chapters').select('id').eq('manual_id',m[0].id);ch=r2.data||[]}}
-   if(!ch.length)return 0;const {count}=await sb.from('gahar_standards').select('*',{count:'exact',head:true}).in('chapter_id',ch.map(c=>c.id));return count??0};
+  const gcnt=async()=>{const r=await sb.rpc('gahar_std_count',{p_manual:'1840dcea-feab-4acd-b0d9-a3a76b7229a4'});return (r&&typeof r.data==='number')?r.data:0};
   /* draw the screen at once; the three counts fill in as they arrive */
   const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>typeof PAGES[m[0]]==='function'?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
