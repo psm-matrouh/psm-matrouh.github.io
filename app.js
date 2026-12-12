@@ -237,7 +237,7 @@ async function boot(){
       }
       if(!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
       const changed=!sameAs(p);
-      me=p;me.email=session.user.email;
+      me=p;me.email=session.user.email;try{window.__psmLoadSections&&window.__psmLoadSections()}catch(e){}
       sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
       NAV_UNCONFIRMED=false;
       const target=window.__pendingRoute||route||'home';window.__pendingRoute=null;
@@ -250,7 +250,7 @@ async function boot(){
   } else {
     const {p,error}=await readProfile();
     if(error||!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
-    me=p;me.email=session.user.email;
+    me=p;me.email=session.user.email;try{window.__psmLoadSections&&window.__psmLoadSections()}catch(e){}
     sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
     applyBrand();show('app');buildNav();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);
   }

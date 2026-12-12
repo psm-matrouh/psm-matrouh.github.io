@@ -329,19 +329,28 @@ bdi{white-space:nowrap}
 <div class="modal" id="md"><div class="box" id="mb"></div></div>
 
 <script>document.addEventListener('click',function(e){var b=e.target;if(b&&b.id==='ofl'){location.href='lib.html'}},false);</script>
-<script src="app.js?v=20261213p"></script>
+<script src="app.min.js?v=20261213q"></script>
 <script>
 /* sections.js is fetched after the first paint; pages that live in it wait for window.PSM_SECT */
 window.PSM_SECT=new Promise(function(res){
+ var started=false;
  function ld(){
+  if(started)return;started=true;
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261213p';
+  sc.src='sections.min.js?v=20261213q';
   sc.onload=function(){window.PSM_SECT_DONE=1;try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}try{window.__psmSectionsReady&&window.__psmSectionsReady()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
  }
- if(document.readyState==='complete')setTimeout(ld,120);
- else window.addEventListener('load',function(){setTimeout(ld,120)});
+ window.__psmLoadSections=ld;
+ /* على شاشة الدخول مفيش داعي ننزّل sections.js: بيتحمّل بعد الدخول أو لو فيه مسار مباشر */
+ function start(){
+  var lg=document.getElementById('login'),ap=document.getElementById('app');
+  var inApp=ap&&getComputedStyle(ap).display!=='none'&&(!lg||getComputedStyle(lg).display==='none');
+  if(inApp||location.hash.length>1)ld();
+ }
+ if(document.readyState==='complete')setTimeout(start,120);
+ else window.addEventListener('load',function(){setTimeout(start,120)});
 });
 </script>
 <script src="ach.js?v=20261212a"></script>

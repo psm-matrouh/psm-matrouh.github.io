@@ -5,9 +5,9 @@
 const CACHE = 'psm-shell-v117836';
 const SHELL = [
   'quality.html',
-  'app.js?v=20261213p',
+  'app.min.js?v=20261213q',
   'splash-logo.webp',
-  'sections.js',
+  'sections.min.js',
   'gahar_map.js',
   'ach.js',
   'ask.js',
@@ -45,7 +45,7 @@ self.addEventListener('activate', e => {
 
 // Network-first for the app's own code files: a new deploy must reach the user
 // on the very next load, not one load later. Falls back to cache when offline.
-const NETFIRST = ['gahar_map.js','minutes_tab.js','minutes.html','minutes_docx.js','sections.js','ach.js','quiz.html','quiz-play.html','mahkama.html','mahkama-play.html','mahkama.js','mahkama-cases.json'];
+const NETFIRST = ['gahar_map.js','minutes_tab.js','minutes.html','minutes_docx.js','sections.min.js','ach.js','quiz.html','quiz-play.html','mahkama.html','mahkama-play.html','mahkama.js','mahkama-cases.json'];
 function netFirst(e) {
   return fetch(e.request, {cache: 'no-cache'}).then(res => {
     if (res && res.ok) {
