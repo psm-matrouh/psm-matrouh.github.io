@@ -485,7 +485,7 @@ async function buildReport(fid,m){
   const today=PSM_DMY.disp(PSM_DMY.todayISO());
   const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
   const band=t=>'<div style="background:linear-gradient(135deg,#0f3270,#1b4fa3);color:#fff;padding:16px 26px;display:flex;align-items:center;gap:13px;border-bottom:4px solid '+GOLD+'">'+
-   (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover">':'')+
+   (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover" loading="lazy" decoding="async">':'')+
    '<div style="flex:1"><div style="font-size:19px;font-weight:800">'+t+'</div><div style="font-size:13px;color:#cfe0ff">'+esc(fname)+' — شهر '+pdfMTxt(m)+'</div></div></div>';
   const foot=(i,n)=>'<div style="position:absolute;bottom:0;left:0;right:0;padding:9px 26px;font-size:11px;color:#6b7a99;border-top:1px solid #edf2fb;display:flex;justify-content:space-between"><span>إدارة سلامة المرضى — محافظة مطروح</span><span>صفحة '+i+' من '+n+'</span></div>';
   const satX=(audR.data||[]).find(r=>r.details&&r.details.source==='excel');
@@ -496,8 +496,8 @@ async function buildReport(fid,m){
   /* page 1: cover */
   const pg1='<div class="pdfpage" style="background:linear-gradient(160deg,#0f3270 0%,#1b4fa3 70%,#2f6fd6 100%)">'+
    '<div style="position:absolute;top:26px;bottom:26px;left:26px;right:26px;border:3px solid '+GOLD+';border-radius:26px;display:flex;flex-direction:column;align-items:center;padding:44px 40px;box-sizing:border-box;text-align:center;color:#fff">'+
-   (logoD?'<img src="'+logoD+'" style="width:140px;height:140px;border-radius:50%;border:4px solid '+GOLD2+';object-fit:cover;background:#fff">':'')+
-   (facLogoD?'<img src="'+facLogoD+'" style="width:76px;height:76px;border-radius:16px;border:2px solid '+GOLD2+';object-fit:cover;background:#fff;margin-top:14px">':'')+
+   (logoD?'<img src="'+logoD+'" style="width:140px;height:140px;border-radius:50%;border:4px solid '+GOLD2+';object-fit:cover;background:#fff" loading="lazy" decoding="async">':'')+
+   (facLogoD?'<img src="'+facLogoD+'" style="width:76px;height:76px;border-radius:16px;border:2px solid '+GOLD2+';object-fit:cover;background:#fff;margin-top:14px" loading="lazy" decoding="async">':'')+
    '<div style="font-size:17px;margin-top:18px">محافظة مطروح — مديرية الشؤون الصحية</div>'+
    '<div style="font-size:15px;color:'+GOLD2+';font-weight:700">إدارة سلامة المرضى</div>'+
    '<div style="font-size:33px;font-weight:800;margin:24px 0 4px">التقرير الشهري لسلامة المرضى</div>'+
@@ -640,7 +640,7 @@ async function crData(m){
 }
 function crBand(t,sub,logoD){const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
  return '<div style="background:linear-gradient(135deg,#0f3270,#1b4fa3);color:#fff;padding:16px 26px;display:flex;align-items:center;gap:13px;border-bottom:4px solid '+GOLD+'">'+
-  (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover;background:#fff">':'')+
+  (logoD?'<img src="'+logoD+'" style="width:46px;height:46px;border-radius:50%;border:2px solid '+GOLD2+';object-fit:cover;background:#fff" loading="lazy" decoding="async">':'')+
   '<div style="flex:1"><div style="font-size:19px;font-weight:800">'+t+'</div><div style="font-size:13px;color:#cfe0ff">'+sub+'</div></div></div>'}
 function crFoot(i,n){return '<div style="position:absolute;bottom:0;left:0;right:0;padding:9px 26px;font-size:11px;color:#6b7a99;border-top:1px solid #edf2fb;display:flex;justify-content:space-between"><span>إدارة سلامة المرضى — محافظة مطروح</span><span>صفحة '+i+' من '+n+'</span></div>'}
 function crStat(l,v,c){return '<div style="flex:1;min-width:120px;background:#fff;border:1.5px solid #e4e9f5;border-radius:14px;padding:8px 10px;text-align:center"><div style="font-size:20px;font-weight:800;color:'+c+'">'+v+'</div><div style="font-size:11.5px;color:#6b7a99;margin-top:2px">'+l+'</div></div>'}
@@ -658,7 +658,7 @@ function crPages(D,logoD,logoS){
  const chips=[['المستشفيات',String(D.list.length)],['أحداث OVR',String(totOvr)],['مستشفيات سجّلت مؤشرات',withKpi+'/'+D.list.length],['تقييم ذاتي',String(withSat)],['إشراك المرضى',String(withPe)]];
  pages.push('<div class="pdfpage" style="background:linear-gradient(160deg,#0f3270 0%,#1b4fa3 70%,#2f6fd6 100%)">'+
   '<div style="position:absolute;top:26px;bottom:26px;left:26px;right:26px;border:3px solid '+GOLD+';border-radius:26px;display:flex;flex-direction:column;align-items:center;padding:44px 40px;box-sizing:border-box;text-align:center;color:#fff">'+
-  (logoD?'<img src="'+logoD+'" style="width:130px;height:130px;border-radius:50%;border:4px solid '+GOLD2+';object-fit:cover;background:#fff">':'')+
+  (logoD?'<img src="'+logoD+'" style="width:130px;height:130px;border-radius:50%;border:4px solid '+GOLD2+';object-fit:cover;background:#fff" loading="lazy" decoding="async">':'')+
   '<div style="font-size:16px;margin-top:16px">محافظة مطروح — مديرية الشؤون الصحية</div>'+
   '<div style="font-size:14px;color:'+GOLD2+';font-weight:700">إدارة سلامة المرضى</div>'+
   '<div style="font-size:30px;font-weight:800;margin:20px 0 4px">التقرير الشهري المجمّع لسلامة المرضى</div>'+
@@ -904,7 +904,7 @@ async home(){
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';const _avc=localStorage.getItem('avatar_'+(me&&me.id))||'';const _av=hlogo||(_avc==='male'?'nurse.jpg':_avc==='female'?'doc.jpg':'logo.jpg');
   $('#main').innerHTML=`
-  <div class="hero"><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'"></div>
+  <div class="hero"><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'" loading="lazy" decoding="async"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'" loading="lazy" decoding="async"></div>
   <div class="cards statrow">
    ${isSuper()?`<div class="scard">${SC_ART.fac}<div class="stxt"><div class="snum" data-n="fac">⋯</div><div class="slbl" data-l="fac">منشآت</div><div class="su"></div></div></div>
    <div class="scard">${SC_ART.usr}<div class="stxt"><div class="snum" data-n="usr">⋯</div><div class="slbl" data-l="usr">مستخدمون نشطون</div><div class="su"></div></div></div>`:''}
@@ -1981,7 +1981,7 @@ function facForm(id){
   <div class="row2"><div class="f"><label>الكود</label><input id="f_code" dir="ltr" value="${esc(f.code||'')}"></div>
   <div class="f"><label>النوع</label><select id="f_type" ${id?'disabled':''}><option value="hospital" ${f.type==='hospital'?'selected':''}>مستشفى</option><option value="phc" ${f.type==='phc'?'selected':''}>وحدة رعاية أولية</option></select></div></div>
   <div class="row2"><div class="f"><label>المدينة أو المركز</label><input id="f_city" value="${esc(f.city||'')}"></div><div class="f"><label>عدد الأسرّة</label><input id="f_beds" type="number" min="0" value="${f.beds??''}"></div></div>
-  ${id?`<div class="f"><label>شعار المنشأة (PNG أو JPG، حتى 1 ميجا)</label><div style="display:flex;align-items:center;gap:12px"><img id="f_lp" src="${esc(f.logo_url||'logo.jpg')}" style="width:56px;height:56px;border-radius:50%;border:2px solid var(--gold2);object-fit:cover;background:#fff"><input id="f_lg" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn ghost" type="button" id="f_lx">حذف الشعار</button></div></div>`:''}
+  ${id?`<div class="f"><label>شعار المنشأة (PNG أو JPG، حتى 1 ميجا)</label><div style="display:flex;align-items:center;gap:12px"><img id="f_lp" src="${esc(f.logo_url||'logo.jpg')}" style="width:56px;height:56px;border-radius:50%;border:2px solid var(--gold2);object-fit:cover;background:#fff" loading="lazy" decoding="async"><input id="f_lg" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn ghost" type="button" id="f_lx">حذف الشعار</button></div></div>`:''}
   <div class="f"><label>الحالة</label><select id="f_st" ${isMaster()?'':'disabled'}><option value="active" ${f.status==='active'?'selected':''}>نشطة</option><option value="suspended" ${f.status==='suspended'?'selected':''}>موقوفة</option>${f.status==='archived'?'<option value="archived" selected>مؤرشفة</option>':''}</select></div>
   <div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
   $('#fs').onclick=async()=>{

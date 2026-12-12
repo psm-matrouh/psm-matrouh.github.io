@@ -225,7 +225,7 @@ function shell(){
   if(EMBED){$('#app').innerHTML='<main class="main" id="main"></main>';return}
   $('#app').innerHTML=`<div class="app">
   <aside class="side">
-    <div class="brand"><img src="${esc(fac&&fac.logo_url||'logo.jpg')}" alt=""><b>إدارة سلامة المرضى<span>${esc(fac?fac.name_ar:'')}</span></b></div>
+    <div class="brand"><img src="${esc(fac&&fac.logo_url||'logo.jpg')}" alt="" loading="lazy" decoding="async"><b>إدارة سلامة المرضى<span>${esc(fac?fac.name_ar:'')}</span></b></div>
     <nav id="nav"></nav>
     <div class="who"><b>${esc(me.full_name||'')}</b><br>${esc(me.role==='patient_safety_officer'?'مسؤول سلامة المرضى':me.role==='super_admin'?'مدير عام':me.role==='master_admin'?'مدير النظام':'')}${fac?' — '+esc(fac.name_ar):''}</div>
   </aside>
@@ -718,7 +718,7 @@ function dateBidi(s){const v=fmtDate(s);return v?'<span dir="ltr" style="unicode
 function docHtml(o){
   const {m,att,fol,ag,rec}=o;
   const pres=att.filter(x=>x.present),abs=att.filter(x=>!x.present);
-  const logo=fac&&fac.logo_url?`<img src="${esc(fac.logo_url)}" style="height:64px">`:'';
+  const logo=fac&&fac.logo_url?`<img src="${esc(fac.logo_url)}" style="height:64px" loading="lazy" decoding="async">`:'';
   const pad=(arr,n)=>{const a=arr.slice();while(a.length<n)a.push(null);return a};
   const P=Math.max(pres.length,1),A=Math.max(abs.length,1);
   const attRows=pad(pres,Math.max(P,1)).map((x,i)=>`<tr><td class="c w40">${x?i+1:''}</td><td>${x?esc(x.full_name):''}</td><td>${x?esc(x.job_title||''):''}</td><td></td></tr>`).join('');
@@ -754,7 +754,7 @@ td,th{border:1px solid #000;padding:2px 4px;font-size:10pt;vertical-align:middle
 <div class="fr"></div>
 <table class="sheet"><thead><tr><td>
 <table class="hd"><tr>
- <td style="width:18%;text-align:center"><img src="${DEPT_LOGO}" style="height:64px"></td>
+ <td style="width:18%;text-align:center"><img src="${DEPT_LOGO}" style="height:64px" loading="lazy" decoding="async"></td>
  <td class="t" style="width:64%"><div>محافظة مطروح</div><div>مديرية الشئون الصحية</div><div style="font-size:12pt">${esc(fac?fac.name_ar:'')}</div><div>فريق سلامة المرضى وجودة الرعاية الصحية</div></td>
  <td style="width:18%;text-align:center">${logo}</td>
 </tr></table>

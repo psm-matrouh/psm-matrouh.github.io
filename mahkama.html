@@ -386,7 +386,7 @@ function paintLobby(){
   const codeTxt = S.code.replace(/^(\d{3})(\d{3})$/, '$1 $2');
   APP.innerHTML = `
   <div class="lobby">
-    <div class="hero"><img src="sn/32-hero.webp" alt=""></div>
+    <div class="hero"><img src="sn/32-hero.webp" alt="" loading="lazy" decoding="async"></div>
     <div class="panel">
       <div class="eyebrow">إدارة سلامة المرضى بمطروح · نظام إدارة الجودة وسلامة المرضى</div>
       <h1>محكمة التدريب</h1>
@@ -510,7 +510,7 @@ function paintCase(){
           <button class="ghost" id="endBtn">إنهاء اللعبة</button>
         </div>
       </div>
-      <img class="mkhero" src="${esc(c.img)}" alt="">
+      <img class="mkhero" src="${esc(c.img)}" alt="" loading="lazy" decoding="async">
       <h2 class="qtext" style="font-size:26px;text-align:right;margin:0 0 8px">القضية ${c.i} — ${esc(c.ar)}</h2>
       <div class="evbox"><b>الدليل داخل الظرف:</b> ${esc(c.evidence)}</div>
       ${correctLine}

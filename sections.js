@@ -421,7 +421,7 @@ function prnRender(P){
  const maxc=Math.max.apply(null,sheets.map(x=>(x.header||[]).length));
  const fs=maxc>20?11.5:maxc>12?10:11;const _wide=maxc>20;const _land=o.landscape===true||maxc>5;
  const tbl=x=>'<table class="d"><thead><tr>'+(x.header||[]).map(h=>'<th>'+esc(cell(h))+'</th>').join('')+'</tr></thead><tbody>'+((x.rows||[]).length?x.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(cell(c))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+Math.max(1,(x.header||[]).length)+'">لا توجد بيانات</td></tr>')+'</tbody></table>';
- const head='<div class="hd"><img src="'+prnB2U(o.logo)+'" alt=""><div class="ht">'+(o.titleLines||[]).map(esc).join('<br>')+'</div><img src="'+prnB2U(o.logo2)+'" alt=""></div>';
+ const head='<div class="hd"><img src="'+prnB2U(o.logo)+'" alt="" loading="lazy" decoding="async"><div class="ht">'+(o.titleLines||[]).map(esc).join('<br>')+'</div><img src="'+prnB2U(o.logo2)+'" alt="" loading="lazy" decoding="async"></div>';
  const sg=(o.signers&&o.signers.length)?'<div class="sg">'+o.signers.map(x=>'<div><b>'+esc(x)+'</b><div class="ln">التوقيع: ....................</div></div>').join('')+'</div>':'';
  const body=sheets.map((x,i)=>'<div class="sec'+(i?' pb':'')+'"><div class="sh">'+esc(x.title||'')+'</div>'+tbl(x)+(i===sheets.length-1?sg:'')+'</div>'+(i===0?((o.charts||(o.chart?[o.chart]:[])).map(c=>'<div class="sec pb chartsec">'+prnChart(c,x)+'</div>').join('')):'')).join('');
  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'+(_wide?'<meta name="psm-w" content="1300">':'')+'<title>'+esc(o.title||sheets[0].title||'تقرير')+'</title><style>@page{size:A4 '+(_land?'landscape':'portrait')+';margin:8mm}'+(_wide?'.d{table-layout:fixed}.d th,.d td{padding:2px 3px;word-break:break-word}.d tr>*:first-child{width:150px;min-width:150px}':'.chart,.chartsec{page-break-inside:avoid;break-inside:avoid}')+'*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:'+fs+'px;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.ht{text-align:center;font-weight:700;line-height:1.7;font-size:12px}h1{text-align:center;font-size:17px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:4px 0 10px;border-bottom:3px solid #d9a521}.sec.pb{page-break-before:always}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px;page-break-after:avoid;font-size:13px}table.d{width:100%;max-width:100%;border-collapse:collapse;margin:3px 0;table-layout:auto}table.d th,table.d td{border:1px solid #556;padding:3px 4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-word;overflow-wrap:anywhere}table.d th{background:#dfe8f7}tr{page-break-inside:avoid}table.d tbody tr:nth-child(even){background:#f6f8fc}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid;font-size:12px}.sg>div{flex:1}.ln{margin-top:26px;color:#555}table.pg{width:100%;border:0}table.pg>thead{display:table-header-group}table.pg td.pc{border:0;padding:0}</style></head><body><table class="pg"><thead><tr><td class="pc">'+head+'</td></tr></thead><tbody><tr><td class="pc">'+(o.title?'<h1>'+esc(o.title)+'</h1>':'')+body+'</td></tr></tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
@@ -524,7 +524,7 @@ async function incAggXls(mode){
    const tbl=(h,rows)=>'<table><thead><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr'+(i===rows.length-1?' class="tt"':'')+'>'+r.map(c=>'<td>'+esc(String(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
    const sec=(t,h,rows,pb)=>'<div class="sec'+(pb?' pb':'')+'"><div class="sh">'+t+'</div>'+tbl(h,rows)+'</div>';
    const sg='<div class="sg"><div><b>مسؤول سلامة المرضى</b><div class="ln">التوقيع: ....................</div></div><div><b>مدير إدارة سلامة المرضى</b><div class="ln">التوقيع: ....................</div></div><div><b>مدير مديرية مطروح</b><div class="ln">التوقيع: ....................</div></div></div>';
-   const head='<div class="hd"><img src="'+base+'logo.jpg" alt=""><div class="ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="data:image/jpeg;base64,'+DIR_LOGO_B64+'" alt=""></div>';
+   const head='<div class="hd"><img src="'+base+'logo.jpg" alt="" loading="lazy" decoding="async"><div class="ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="data:image/jpeg;base64,'+DIR_LOGO_B64+'" alt="" loading="lazy" decoding="async"></div>';
    const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير OVR مجمع - كل المنشآت</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:11.5px;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.ht{text-align:center;font-weight:700;line-height:1.7}h1{text-align:center;font-size:18px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:4px 0 10px;border-bottom:3px solid #d9a521}.sec{margin:10px 0}.sec.pb{page-break-before:always}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px;page-break-after:avoid}table{width:100%;max-width:100%;border-collapse:collapse;margin:3px 0;table-layout:auto}th,td{border:1px solid #556;padding:3px 4px;text-align:center;word-break:break-word;overflow-wrap:anywhere}th{background:#dfe8f7}tr{page-break-inside:avoid}tbody tr:nth-child(even){background:#f6f8fc}tr.tt td{font-weight:700;background:#e9eefb}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid}.sg>div{flex:1}.ln{margin-top:26px;color:#555}</style></head><body>'+
     '<table style="border:0;width:100%"><thead><tr><td style="border:0;padding:0;background:none">'+head+'</td></tr></thead><tbody><tr><td style="border:0;padding:0;background:none"><h1>تقرير مجمع للأحداث العارضة (OVR) بجميع المنشآت</h1>'+
     '<div class="sec" style="page-break-inside:avoid"><div class="sh">حصة كل مستشفى من الأحداث العارضة</div><div style="display:flex;gap:30px;align-items:center;justify-content:center;margin:10px 0"><div style="width:260px">'+pieSvg(shareItems,260)+'</div><div style="font-size:12.5px">'+pieLegend(shareItems)+'</div></div></div>'+sec('الأحداث العارضة مجمعة بالمنشأة',thead,frows,true)+sec('الأحداث العارضة مجمعة بالشهر - جميع المنشآت',['الشهر',...INC_TYPES.map(x=>x[1]),'الإجمالي'],mrows,true)+sec('الأحداث العارضة مجمعة بالنوع - جميع المنشآت',['النوع','العدد','النسبة %'],trows.map(r=>[r[0],r[1],r[2]+'%']),true)+sg+
@@ -598,7 +598,7 @@ function qfAsk(mo,hosp){
   const e2=v=>String(v==null?'':v).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
   const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="text-align:center;margin-bottom:8px"><img src="ico-oh.png?v=20261206ao" alt="" style="width:104px;height:104px;display:inline-block;object-fit:contain"></div><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف الملف نهائيًا. متأكد؟</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
+  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="text-align:center;margin-bottom:8px"><img src="ico-oh.png?v=20261206ao" alt="" style="width:104px;height:104px;display:inline-block;object-fit:contain" loading="lazy" decoding="async"></div><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف الملف نهائيًا. متأكد؟</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
   document.body.appendChild(d);
   const done=v=>{try{d.remove()}catch(e){};res(v)};
   d.querySelector('#qf_ok').onclick=()=>done(true);
@@ -664,7 +664,7 @@ async function viewFile(f){
   const j=await res.json();if(!j.ok){alert(j.e==='role'?'غير مسموح لك بفتح هذا الملف':'تعذر فتح الملف');return}
   const bin=atob(j.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([u8],{type:j.mime}));
-  openModal(`<h3>${esc(j.name||'')}</h3><img id="vf_img" src="${url}" style="max-width:100%;border-radius:8px"><p><a class="dlb" href="${url}" download="${esc(j.name||'file')}">${DLI}<span>تحميل</span></a></p>`);
+  openModal(`<h3>${esc(j.name||'')}</h3><img id="vf_img" src="${url}" style="max-width:100%;border-radius:8px" loading="lazy" decoding="async"><p><a class="dlb" href="${url}" download="${esc(j.name||'file')}">${DLI}<span>تحميل</span></a></p>`);
  }catch(e){alert('تعذر فتح الملف')}
 }
 async function putFile(table,rec,f,msg,cat){
@@ -1298,7 +1298,7 @@ const RH={capa:['م','اسم المستشفى','الخطة التصحيحية م
 const REP_SEC={capa:'أولًا: الالتزام بتنفيذ الخطط الموضوعة',trn:'ثانيًا: الالتزام بتدريب العاملين طبقًا للخطة الموضوعة',team:'ثالثًا: تحديث فريق سلامة المرضى بالمستشفى',proj:'رابعًا: متابعة مشاريع التحسين',risk5:'خامسًا: تحديد مسؤول مخاطر بكل من المديرية والإدارة',risk:'سادسًا: التقييم الدوري للمخاطر في المستشفيات',kp:'سابعًا: المؤشرات'};
 function repHead(d,logoUrl){
  const fl=(facs.find(x=>x.id===d.fac)||{}).logo_url||logoUrl||'';
- return `<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px"><img src="${logoUrl||''}" alt="" style="height:78px;max-width:120px;object-fit:contain"><div style="text-align:center;font-weight:700;line-height:1.7">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى<div style="color:#0f3270;font-size:14px;margin-top:4px">${esc(facName(d.fac))}</div></div><img src="${fl}" alt="" style="height:78px;max-width:120px;object-fit:contain" onerror="this.onerror=null;this.src='${logoUrl||''}'"></div>`;
+ return `<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px"><img src="${logoUrl||''}" alt="" style="height:78px;max-width:120px;object-fit:contain" loading="lazy" decoding="async"><div style="text-align:center;font-weight:700;line-height:1.7">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى<div style="color:#0f3270;font-size:14px;margin-top:4px">${esc(facName(d.fac))}</div></div><img src="${fl}" alt="" style="height:78px;max-width:120px;object-fit:contain" onerror="this.onerror=null;this.src='${logoUrl||''}'" loading="lazy" decoding="async"></div>`;
 }
 function repHtml(d,logoUrl){
  const M=d.manual,S=d.sets,mdl=repModel(d);
@@ -1337,7 +1337,7 @@ function kpPrintHead(st){
  const f=facs.find(x=>x.id===st.fac)||{};const fl=st.fac==='all'?'data:image/jpeg;base64,'+DIR_LOGO_B64:(f.logo_url||lg);
  const nm=st.fac==='all'?'مؤشرات سلامة المرضى بالمستشفيات':f.name_ar||'';
  const mt=st.to&&st.to>st.month?'من '+mTxt(st.month)+' إلى '+mTxt(st.to):'عن شهر '+mTxt(st.month);
- return `<style>.kpph{display:none}@media print{#main>*{display:none!important}#main>.kpph,#main>.kpt{display:block!important}.side,.bpFabWrapper,#pwa,.pwa{display:none!important}html,body{height:auto!important;overflow:visible!important}.main,#main{position:static!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}.kpph{margin-bottom:6px}}</style><div class="kpph"><div style="display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px"><img src="${lg}" alt="" style="height:78px;max-width:120px;object-fit:contain"><div style="text-align:center;font-weight:700;line-height:1.7">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى<div style="color:#0f3270;font-size:14px;margin-top:4px">${esc(nm)}</div><div style="font-size:13px">مؤشرات سلامة المرضى ${mt}</div></div><img src="${fl}" alt="" style="height:78px;max-width:120px;object-fit:contain" onerror="this.onerror=null;this.src='${lg}'"></div></div>`;
+ return `<style>.kpph{display:none}@media print{#main>*{display:none!important}#main>.kpph,#main>.kpt{display:block!important}.side,.bpFabWrapper,#pwa,.pwa{display:none!important}html,body{height:auto!important;overflow:visible!important}.main,#main{position:static!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}.kpph{margin-bottom:6px}}</style><div class="kpph"><div style="display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px"><img src="${lg}" alt="" style="height:78px;max-width:120px;object-fit:contain" loading="lazy" decoding="async"><div style="text-align:center;font-weight:700;line-height:1.7">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى<div style="color:#0f3270;font-size:14px;margin-top:4px">${esc(nm)}</div><div style="font-size:13px">مؤشرات سلامة المرضى ${mt}</div></div><img src="${fl}" alt="" style="height:78px;max-width:120px;object-fit:contain" onerror="this.onerror=null;this.src='${lg}'" loading="lazy" decoding="async"></div></div>`;
 }
 async function repXls(d){
  const PX=window.PSM_XLSX,mdl=repModel(d),M=d.manual;
@@ -1508,7 +1508,7 @@ function xrMeta(rs,rows){
 }
 function xrEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
 function xrPages(A,M,LG){
- const head=(sub)=>'<div class="xh"><img src="'+LG.dept+'"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'"></div>'+(sub||'');
+ const head=(sub)=>'<div class="xh"><img src="'+LG.dept+'" loading="lazy" decoding="async"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'" loading="lazy" decoding="async"></div>'+(sub||'');
  const pages=[];
  const facPages=xrChunk(A.facs,18);
  const kpi='<div class="xk">'
@@ -1877,7 +1877,7 @@ PAGES.tests=async function(){
    x.save();x.beginPath();x.arc(S/2,S/2,L/2,0,Math.PI*2);x.clip();x.drawImage(im,lx,lx,L,L);x.restore();
    const png=cv.toDataURL('image/png');
    const ov=document.createElement('div');ov.id='qr_ov';ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,40,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px';
-   ov.innerHTML=`<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;text-align:center"><div style="font-weight:700;margin-bottom:8px">رمز QR للاختبار ${esc(cd)}</div><img id="qr_img" src="${png}" style="width:100%;max-width:340px;border:1px solid #e3e8f0;border-radius:10px"><div style="font-size:11px;direction:ltr;word-break:break-all;color:#667;margin:8px 0">${esc(url)}</div><div style="display:flex;gap:8px;justify-content:center"><a class="btn gold" id="qr_dl" download="QR-${esc(cd)}.png" href="${png}">تنزيل PNG</a><button class="btn ghost" id="qr_x">إغلاق</button></div></div>`;
+   ov.innerHTML=`<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;text-align:center"><div style="font-weight:700;margin-bottom:8px">رمز QR للاختبار ${esc(cd)}</div><img id="qr_img" src="${png}" style="width:100%;max-width:340px;border:1px solid #e3e8f0;border-radius:10px" loading="lazy" decoding="async"><div style="font-size:11px;direction:ltr;word-break:break-all;color:#667;margin:8px 0">${esc(url)}</div><div style="display:flex;gap:8px;justify-content:center"><a class="btn gold" id="qr_dl" download="QR-${esc(cd)}.png" href="${png}">تنزيل PNG</a><button class="btn ghost" id="qr_x">إغلاق</button></div></div>`;
    document.body.appendChild(ov);ov.querySelector('#qr_x').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
   }catch(e){alert('تعذر إنشاء رمز QR: '+e.message)}
  });
@@ -2447,7 +2447,7 @@ document.addEventListener('click',function(ev){
   bd.style.cssText='position:fixed;inset:0;background:rgba(20,10,10,.65);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
   bd.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:400px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:inherit">'
    +'<div style="background:#c0392b;color:#fff;padding:14px 18px;font-weight:800;font-size:17px">⚠ تحذير: '+(del?'حذف / إزالة':'تعديل وتغيير بيانات')+'</div>'
-   +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222"><div style="text-align:center;margin-bottom:6px"><img src="ico-oh.png?v=20261206ao" alt="" style="width:96px;height:96px;object-fit:contain"></div>'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
+   +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222"><div style="text-align:center;margin-bottom:6px"><img src="ico-oh.png?v=20261206ao" alt="" style="width:96px;height:96px;object-fit:contain" loading="lazy" decoding="async"></div>'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
    +'<div style="display:flex;gap:10px;padding:0 18px 18px"><button type="button" id="psm-w-ok" style="flex:1;padding:12px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:800;font-family:inherit;font-size:15px">'+(del?'نعم، احذف':'نعم، استبدل')+'</button><button type="button" id="psm-w-no" style="flex:1;padding:12px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:800;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
   if(b.id==='t_reset'){const ch=bd.firstChild.children;ch[0].textContent='⚠ تأكيد: تصفير التدوير';ch[1].innerHTML='سيتم تصفير التدوير لهذا القسم وهذه الفئة، فيبدأ السحب القادم من بنك الأسئلة كاملًا.<br>يُمسح فقط سجل الأسئلة المسحوبة سابقًا، ولا تُحذف أي أسئلة ولا اختبارات منشورة.<br>هل تريد المتابعة؟';bd.querySelector('#psm-w-ok').textContent='نعم، صفّر التدوير'}
   document.body.appendChild(bd);
@@ -2546,7 +2546,7 @@ document.addEventListener('click',function(ev){
   var base=baseUrl();
   var topic=esc2(det.topic||'محاضرة');
   var sd=String(det.session_date||'').slice(0,10), tm=det.session_time||'', trainer=(det.trainer||'').trim();
-  var head='<div class="attp-hd"><img class="attp-lg" src="'+((logos&&logos.l1)||(base+'logo.jpg'))+'" alt=""><div class="attp-ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img class="attp-lg" src="'+((logos&&logos.l2)||'')+'" alt=""></div>';
+  var head='<div class="attp-hd"><img class="attp-lg" src="'+((logos&&logos.l1)||(base+'logo.jpg'))+'" alt="" loading="lazy" decoding="async"><div class="attp-ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img class="attp-lg" src="'+((logos&&logos.l2)||'')+'" alt="" loading="lazy" decoding="async"></div>';
   var top='';
   if(pageNo===1){
    var f=rows.length?fmtDT(rows[0].checked_in_at):'—', l=rows.length?fmtDT(rows[rows.length-1].checked_in_at):'—';
@@ -3526,7 +3526,7 @@ PAGES.aud=async function(){
   var o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
   o.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:430px;width:100%;padding:20px 20px 16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.28);font-family:inherit">'
-   +'<img src="'+ICO[kind]+'" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:0 auto 8px">'
+   +'<img src="'+ICO[kind]+'" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:0 auto 8px" loading="lazy" decoding="async">'
    +'<div class="psm-ui-tx" style="font-size:15px;line-height:1.85;color:#1f2937;white-space:pre-line;margin-bottom:16px"></div>'
    +'<div class="psm-ui-bt" style="display:flex;gap:10px"></div></div>';
   return o;
@@ -3936,7 +3936,7 @@ PAGES.aud=async function(){
   var title=String(d.title||'دورة تدريبية');
   var facLine=cur||'كل المنشآت';
   var foot='إدارة سلامة المرضى بمطروح — تقرير استبيان الدورة التدريبية «'+title+'» — '+(new Date()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'});
-  var head='<div class="xh"><img src="'+LG.dept+'"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'"></div>';
+  var head='<div class="xh"><img src="'+LG.dept+'" loading="lazy" decoding="async"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'" loading="lazy" decoding="async"></div>';
   var pages=[];
   /* ---------- صفحة 1: الغلاف والملخص ---------- */
   var p1=head+'<div class="xb"><b>تقرير نتائج استبيان الدورة التدريبية «'+xrEsc(title)+'»</b><span>تقييم المشاركين لأيام الدورة ومدى الاستفادة والتطبيق · التاريخ: '+(new Date()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+'</span></div>';
@@ -4140,7 +4140,7 @@ PAGES.aud=async function(){
       '<div style="margin-top:6px">'+sBadge(s.state)+(s.n!=null?' <span style="font-size:12px;color:#0f3270;font-weight:700">عدد التقييمات: '+s.n+'</span>':' <span style="font-size:12px;color:#889">تُعرض النتائج بعد الإغلاق</span>')+'</div>'+
      '</div>'+
      '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:136px">'+
-      '<img id="svq_'+s.id+'" alt="QR" style="width:120px;height:120px;border:1px solid #e3e8f0;border-radius:10px;background:#fff">'+
+      '<img id="svq_'+s.id+'" alt="QR" style="width:120px;height:120px;border:1px solid #e3e8f0;border-radius:10px;background:#fff" loading="lazy" decoding="async">'+
       '<div style="font-size:10px;direction:ltr;word-break:break-all;color:#667;max-width:136px;text-align:center">'+esc(SVL(s.id))+'</div>'+
       '<button class="btn sm" data-qrdl="'+s.id+'">تحميل الـQR</button>'+
      '</div>'+
@@ -5224,7 +5224,7 @@ try{
   }
   function drawChips(){
    var h=gcard('','كل النماذج',DATA.forms.length,!CUR,'');
-   for(var i=0;i<CH.length;i++){var c=CH[i];h+=gcard(c.code,c.ar,c.n,CUR===c.code,'forms/cards/'+c.code+'.jpg')}
+   for(var i=0;i<CH.length;i++){var c=CH[i];h+=gcard(c.code,c.ar,c.n,CUR===c.code,'forms/cards/'+c.code+'.webp')}
    chBox.innerHTML=h;
    /* قسم مختار: الكروت تختفي وتظهر قائمة القسم بس، وفوقها زرار رجوع */
    chBox.style.display=CUR?'none':'grid';

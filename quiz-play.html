@@ -269,7 +269,7 @@ function paintQuestion(){
     note = `<div class="note ok">تم استلام إجابتك · استنى باقي اللاعبين</div>`;
   }
   APP.innerHTML = `
-  <div class="qtop"><img src="${QIMG[q.qid] || 'sn/28-ward.webp'}" alt="" width="1200" height="675" decoding="async" fetchpriority="high">
+  <div class="qtop"><img src="${QIMG[q.qid] || 'sn/28-ward.webp'}" alt="" width="1200" height="675" decoding="async" fetchpriority="high" loading="lazy" decoding="async">
     <div class="hud">
       <div class="timer" id="tm"><i><span id="tls">${q.secs}</span></i></div>
       <div class="who"><div><b>${esc(me.name)}</b><small>${esc(me.hosp)}</small></div><div class="av">${initial(me.name)}</div></div>

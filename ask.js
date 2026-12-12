@@ -156,7 +156,7 @@ const st=document.createElement('style'); st.textContent=css; document.head.appe
 
 let fab=document.getElementById('askFab');
 if(!fab){fab=document.createElement('button');fab.id='askFab';document.body.appendChild(fab);}
-fab.innerHTML='<img src="'+MASCOT+'" alt="">اسأل مع جهار';
+fab.innerHTML='<img src="'+MASCOT+'" alt="" loading="lazy" decoding="async">اسأل مع جهار';
 
 let panelOpen=false;
 function bpMode(){
@@ -187,11 +187,11 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt=""><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025</span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025</span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
-    <img src="${MASCOT}" alt="">
+    <img src="${MASCOT}" alt="" loading="lazy" decoding="async">
     <div style="max-width:92%"><span class="askBadge" id="askBadge"></span><div class="askBubA" id="askText"></div><div class="askLinks" id="askLinks" style="display:none"></div>
      <div class="askExports"><button type="button" class="askBtn2" id="askPdf">⬇ PDF</button><button type="button" class="askBtn2" id="askPng">⬇ صورة</button></div>
     </div>

@@ -94,7 +94,7 @@ function caseScreen(st,paused){
    +'<div class="timer'+(paused?' hot':'')+'" id="tm"><span>'+(paused?'موقّف':'الوقت الباقي')+'</span><b id="tmv">--:--</b></div>'
    +'<div class="brand"><b>⚖️ محكمة التدريب</b><span>'+esc(st.team.name)+' · القضية '+c.i+' من ٥</span></div>'
    +stepsHTML(c.i-1,'case')
-   +'<div class="card"><img class="hero" src="'+esc(c.img)+'" alt=""><h1 style="margin-top:4px">القضية '+c.i+' — '+esc(c.ar)+'</h1>'
+   +'<div class="card"><img class="hero" src="'+esc(c.img)+'" alt="" loading="lazy" decoding="async"><h1 style="margin-top:4px">القضية '+c.i+' — '+esc(c.ar)+'</h1>'
    +'<div class="ev">📁 الدليل داخل الظرف: '+esc(c.evidence)+'</div>'
    +'<div class="q">١) الحكم: هل الظرف ده مذنب؟</div><div class="opts" id="q1">'
    +CASES.verdicts.map(v=>'<label class="opt" data-k="'+v.k+'"><i></i><span>'+esc(v.ar)+'</span></label>').join('')+'</div>'
@@ -134,7 +134,7 @@ function revealScreen(st){
   const nm=k=>{const v=CASES.verdicts.concat(CASES.diagnoses,CASES.courts).find(x=>x.k===k);return v?v.ar:k};
   const diagAr=c.q2?c.q2.options.find(o=>o.k===c.q2.correct).ar:CASES.diagnoses.find(d=>d.k===c.diagnosis).ar;
   APP.innerHTML='<div class="brand"><b>⚖️ محكمة التدريب</b><span>'+esc(st.team.name)+'</span></div>'
-   +'<div class="card"><h1>حكم القضية '+c.i+' — '+esc(c.ar)+'</h1><img class="hero" src="'+esc(c.img)+'" alt="">'
+   +'<div class="card"><h1>حكم القضية '+c.i+' — '+esc(c.ar)+'</h1><img class="hero" src="'+esc(c.img)+'" alt="" loading="lazy" decoding="async">'
    +'<div class="reveal"><b>الحكم الصح:</b> '+esc(CASES.verdicts.find(v=>v.k===c.verdict).ar)+' · '+esc(diagAr)+' · '+esc(CASES.courts.find(x=>x.k===c.court).ar)
    +'<br><br><b>ليه:</b> '+esc(c.why)+'</div>'
    +(a?'<div class="note" style="text-align:right;margin-top:12px">إجابتكم: '+esc(nm(a.verdict))+' · '+esc(nm(a.diagnosis))+' · '+esc(nm(a.court))+(a.reason?'<br>سببكم: '+esc(a.reason):'')+'</div>':'<div class="note">فريقكم مسلّمش إجابة القضية دي.</div>')

@@ -95,7 +95,7 @@ const css=`
 `;
 if(!document.getElementById('achCss')){const s=document.createElement('style');s.id='achCss';s.textContent=css;document.head.appendChild(s)}
 const im=n=>`achv/${n}.jpg?v=${V}`;
-window.achZoom=src=>openModal(`<img src="${src}" style="width:100%;max-height:78vh;object-fit:contain;border-radius:14px;display:block"><button class="btn ghost" style="margin-top:10px;width:100%" onclick="closeModal()">إغلاق</button>`);
+window.achZoom=src=>openModal(`<img src="${src}" style="width:100%;max-height:78vh;object-fit:contain;border-radius:14px;display:block" loading="lazy" decoding="async"><button class="btn ghost" style="margin-top:10px;width:100%" onclick="closeModal()">إغلاق</button>`);
 PAGES.ach=function(){
   const secs=SECS.map((s,i)=>`<section class="ach-card${i%2?' alt':''}" id="ach_${s.id}">
    <div class="ach-tx"><div class="ach-n"><b>${esc(s.ic)}</b><h3>${esc(s.t)}</h3></div><p>${esc(s.p)}</p><div class="ach-tags">${s.tags.map(t=>`<span class="badge">${esc(t)}</span>`).join('')}</div></div>
