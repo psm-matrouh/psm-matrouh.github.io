@@ -95,7 +95,7 @@
       var h='<div class="card"><div class="muted" style="margin-bottom:6px">'+hits.length+' نتيجة عن «'+esc(filter)+'»</div>';
       if(!hits.length) h+='<div class="empty">لا يوجد معيار بهذا البحث.</div>';
       hits.slice(0,300).forEach(function(s){
-        h+='<a class="std" href="#'+esc(s.code)+'"><b>'+esc(s.code)+'</b><span>'+esc(s.ar||'')+'</span><div style="font-size:11.5px;color:#5b6b8c;margin-top:2px">'+esc(chName(s.ch))+'</div></a>';
+        h+='<a class="std" href="#'+esc(s.id||s.code)+'"><b>'+esc(s.code)+'</b><span>'+esc(s.ar||'')+'</span><div style="font-size:11.5px;color:#5b6b8c;margin-top:2px">'+esc(chName(s.ch))+'</div></a>';
       });
       body.innerHTML=h+'</div>';
       return;
@@ -105,7 +105,7 @@
       var ss=list.filter(function(s){return s.ch===c.code});
       if(!ss.length) return;
       h2+='<details'+(ss.length?'':'')+'><summary>'+esc(c.code)+' — '+esc(c.ar)+'<span class="cnt">'+ss.length+'</span></summary><div>';
-      ss.forEach(function(s){ h2+='<a class="std" href="#'+esc(s.code)+'"><b>'+esc(s.code)+'</b><span>'+esc(s.ar||'')+'</span></a>'; });
+      ss.forEach(function(s){ h2+='<a class="std" href="#'+esc(s.id||s.code)+'"><b>'+esc(s.code)+'</b><span>'+esc(s.ar||'')+'</span></a>'; });
       h2+='</div></details>';
     });
     body.innerHTML=h2+'</div>';
@@ -126,21 +126,29 @@
   function drawStd(code){
     view=code;
     var s=null;
-    if(idx) for(var i=0;i<idx.standards.length;i++) if(idx.standards[i].code===code){ s=idx.standards[i]; break; }
+    /* المفتاح المحفوظ هو s.id (وممكن يختلف عن الكود، زي ICD.18__1) */
+    if(idx){ for(var i=0;i<idx.standards.length;i++) if(idx.standards[i].id===code){ s=idx.standards[i]; break; }
+      if(!s) for(var j=0;j<idx.standards.length;j++) if(idx.standards[j].code===code){ s=idx.standards[j]; break; } }
+    var key=(s&&(s.id||s.code))||code;
     var head='<button class="back" id="bk" type="button">→ رجوع للقائمة</button>';
     if(!s){ body.innerHTML=head+'<div class="card"><div class="empty">المعيار غير موجود في النسخة المحفوظة.</div></div>'; bindBack(); return; }
     body.innerHTML=head+'<div class="card"><span class="code">'+esc(s.code)+'</span><h2>'+esc(s.ar||'')+'</h2><div class="chline">'+esc(chName(s.ch))+(s.page?' · صفحة '+esc(s.page):'')+'</div><div class="txt" id="tx"><div class="muted">جارٍ فتح النص…</div></div></div>';
     bindBack();
     var paint=function(d){
       var tx=$('#tx'); if(!tx) return;
-      if(d&&d.text){ tx.innerHTML=para(d.text); }
-      else if(srch&&srch[code]){ tx.innerHTML='<div class="muted" style="margin-bottom:8px">النص الكامل غير محفوظ، وهذا ملخص المعيار:</div>'+para(srch[code]); }
-      else tx.innerHTML='<div class="muted">لا يوجد نص محفوظ لهذا المعيار على الجهاز.</div>';
+      if(d&&d.text){ tx.innerHTML=para(d.text); return; }
+      var sum=(srch&&(srch[key]||srch[code]))||'';
+      if(sum){
+        /* ملخص مقتطع: من غير ما يبان كأنه النص الكامل المقطوع */
+        if(sum.length>=580) sum=sum.replace(/\s+\S*$/,'')+'…';
+        tx.innerHTML='<div class="warn" style="margin-bottom:10px">النص الكامل للمعيار ده غير محفوظ على الجهاز. اللي تحت ملخص مقتطف من أول النص، مش المعيار كامل — افتح البرنامج مرة وأنت متصل عشان ينزّل النص الكامل.</div>'+para(sum);
+      }
+      else tx.innerHTML='<div class="warn">النص الكامل لهذا المعيار غير محفوظ على الجهاز، ومفيش ملخص متاح. افتح البرنامج مرة وأنت متصل عشان ينزّل النص الكامل.</div>';
     };
-    window.PSMOFF.stdGet(code).then(function(d){
+    window.PSMOFF.stdGet(key).then(function(d){
       paint(d);
       /* لو فيه نت: نتأكد إن نص المعيار ده هو آخر نسخة منشورة، ونصلّح المحفوظ لو قديم */
-      try{ window.PSMOFF.stdFresh(code,idx&&idx.updated).then(function(f){ if(f&&(!d||!d.text||f.text!==d.text)) paint(f); }); }catch(e){}
+      try{ window.PSMOFF.stdFresh(key,idx&&idx.updated).then(function(f){ if(f&&(!d||!d.text||f.text!==d.text)) paint(f); }); }catch(e){}
     }).catch(function(){ var tx=$('#tx'); if(tx) tx.innerHTML='<div class="muted">تعذر فتح النص.</div>'; });
   }
   function bindBack(){
@@ -152,7 +160,7 @@
     if(code){
       /* وضع الضيف: أي هاش لا يخص معياراً معروفاً يرجع للقائمة، مفيش أي مسار تاني */
       var ok=false;
-      if(idx) for(var i=0;i<idx.standards.length;i++) if(idx.standards[i].code===code){ ok=true; break; }
+      if(idx) for(var i=0;i<idx.standards.length;i++) if(idx.standards[i].id===code||idx.standards[i].code===code){ ok=true; break; }
       if(!ok){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} drawList(); return; }
       drawStd(code);
     } else drawList();
