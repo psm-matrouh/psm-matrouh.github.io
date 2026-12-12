@@ -158,9 +158,11 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 .mx td,.mx th{text-align:center;font-size:12px;padding:7px 6px}.mx td:first-child,.mx th:first-child{text-align:right}
 .bot{display:none}
 @media(max-width:820px){
+ html,body{height:100%;overflow:hidden}
+ #app{height:100vh;height:100dvh}
  .side{display:none}
  .main{right:0;padding:14px 12px 72px}
- .bot{display:flex;position:absolute;bottom:0;inset-inline:0;background:#fff;border-top:3px solid var(--gold);box-shadow:0 -6px 20px #0f32702a;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+ .bot{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid var(--gold);box-shadow:0 -6px 20px #0f32702a;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
  .bot a{flex:1;text-align:center;padding:4px 2px 3px;font-size:10px;line-height:1.25;font-weight:700;color:var(--mut);cursor:pointer}
  .bot a i{display:block;font-style:normal;font-size:18px;line-height:1.15}
  .bot a.on{color:var(--blue)}
@@ -327,7 +329,7 @@ bdi{white-space:nowrap}
 <div class="modal" id="md"><div class="box" id="mb"></div></div>
 
 <script>document.addEventListener('click',function(e){var b=e.target;if(b&&b.id==='ofl'){location.href='lib.html'}},false);</script>
-<script src="app.js?v=20261213h"></script>
+<script src="app.js?v=20261213i"></script>
 <script>
 /* sections.js is fetched after the first paint; pages that live in it wait for window.PSM_SECT */
 window.PSM_SECT=new Promise(function(res){

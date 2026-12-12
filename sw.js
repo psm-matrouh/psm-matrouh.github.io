@@ -5,7 +5,7 @@
 const CACHE = 'psm-shell-v117836';
 const SHELL = [
   'quality.html',
-  'app.js?v=20261213h',
+  'app.js?v=20261213i',
   'splash-logo.webp',
   'sections.js',
   'gahar_map.js',
