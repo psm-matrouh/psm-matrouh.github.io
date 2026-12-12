@@ -93,7 +93,10 @@ $('#lf').addEventListener('submit',async e=>{
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
   try{sessionStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
+  /* بعد نجاح الدخول بنعمل تنقّل حقيقي (إعادة تحميل) بدل ما نكمل في نفس الصفحة:
+     المتصفح بيسجّل اسم المستخدم وكلمة المرور لما يشوف submit + تنقّل، مش مع submit
+     بالجافاسكريبت بس. الجلسة في sessionStorage فهيرجع مسجّل على الرئيسية. */
+  try{location.replace(location.pathname+location.search);return}catch(_e){}
   boot();
 });
 
