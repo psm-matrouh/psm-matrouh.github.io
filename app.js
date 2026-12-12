@@ -1848,8 +1848,8 @@ PAGES.home=PAGES.home;
 if('serviceWorker' in navigator){(function(){var had=!!navigator.serviceWorker.controller;
  function updSeen(){try{return localStorage.getItem('psm_sw_seen')||''}catch(e){return ''}}
  function updMark(v){try{localStorage.setItem('psm_sw_seen',v||'')}catch(e){}}
- function updBar(v){if(document.getElementById('upd_bar'))return;v=v||'';var b=document.createElement('div');b.id='upd_bar';b.setAttribute('data-v',v);b.style.cssText='position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:99999;background:#0f3270;color:#fff;padding:6px 10px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;line-height:1.4;border-radius:999px;box-shadow:0 4px 14px #0004;max-width:calc(100% - 20px);white-space:nowrap';b.innerHTML='<span>🔄 فيه تحديث جديد</span><button type="button" id="upd_go" style="background:#d9a521;color:#16294d;border:0;border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px;white-space:nowrap">تحديث</button><button type="button" id="upd_x" aria-label="إغلاق" style="background:transparent;color:#fff;border:1px solid #fff6;border-radius:999px;padding:2px 8px;font-size:12px">×</button>';document.body.appendChild(b);document.getElementById('upd_go').onclick=function(){updMark(v);b.remove();location.reload()};document.getElementById('upd_x').onclick=function(){updMark(v);b.remove()}}
-navigator.serviceWorker.addEventListener('controllerchange',function(){try{caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(mx)updMark('v'+mx);var b=document.getElementById('upd_bar');if(b)b.remove()}).catch(function(){})}catch(e){}});
+ function updBar(v){if(document.getElementById('upd_bar'))return;v=v||'';var b=document.createElement('div');b.id='upd_bar';b.setAttribute('data-v',v);b.style.cssText='position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:99999;background:#0f3270;color:#fff;padding:6px 10px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;line-height:1.4;border-radius:999px;box-shadow:0 4px 14px #0004;max-width:calc(100% - 20px);white-space:nowrap';b.innerHTML='<span>🔄 فيه تحديث جديد</span><button type="button" id="upd_go" style="background:#d9a521;color:#16294d;border:0;border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px;white-space:nowrap">تحديث</button><button type="button" id="upd_x" aria-label="إغلاق" style="background:transparent;color:#fff;border:1px solid #fff6;border-radius:999px;padding:2px 8px;font-size:12px">×</button>';document.body.appendChild(b);try{document.documentElement.classList.add('psm-updb')}catch(e){};document.getElementById('upd_go').onclick=function(){updMark(v);b.remove();try{document.documentElement.classList.remove('psm-updb')}catch(e){};location.reload()};document.getElementById('upd_x').onclick=function(){updMark(v);b.remove();try{document.documentElement.classList.remove('psm-updb')}catch(e){}}}
+navigator.serviceWorker.addEventListener('controllerchange',function(){try{caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(mx)updMark('v'+mx);var b=document.getElementById('upd_bar');if(b)b.remove();try{document.documentElement.classList.remove('psm-updb')}catch(e){}}).catch(function(){})}catch(e){}});
  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(rg){var chk=function(){try{rg.update()}catch(e){}};chk();if(rg.waiting){updBar()}try{fetch('sw.js?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/psm-shell-v(\d+)/.exec(t);if(!m)return;caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(parseInt(m[1],10)>mx){if(updSeen()!=='v'+m[1])updBar('v'+m[1])}})}).catch(function(){})}catch(e){}document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,1800000)}).catch(function(){})})})()}
 /* شريط الأدوات السفلي: ارتفاعه الحقيقي هو اللي بيحدد --psmBot (بدل الرقم الثابت 77px) */
 (function(){
@@ -1898,6 +1898,7 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
  function closeAll(){
   var a=document.getElementById('pwa_bar'),b=document.getElementById('pwahelp');
   if(a)a.remove();if(b)b.remove();
+  try{document.documentElement.classList.remove('psm-banner');document.documentElement.classList.remove('psm-help')}catch(e){}
   document.body.style.paddingBottom='';
   try{document.documentElement.style.removeProperty('--psmBannerH')}catch(e){}
  }
@@ -1917,11 +1918,13 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
    '<button type="button" id="pwa_bar_x" aria-label="إغلاق" style="flex:none;background:transparent;border:0;color:#5a6b8c;font:700 15px Tahoma;cursor:pointer;padding:0 2px">✕</button>';
   document.body.appendChild(b);
   try{var _bh=Math.ceil(b.getBoundingClientRect().height)||0;if(_bh)document.documentElement.style.setProperty('--psmBannerH',(_bh+8)+'px')}catch(e){}
+  try{document.documentElement.classList.add('psm-banner')}catch(e){}
   document.getElementById('pwa_bar_x').onclick=function(){dismiss()};
   document.getElementById('pwa_bar_go').onclick=function(){openSheet()};
  }
  function openSheet(){
   var bar=document.getElementById('pwa_bar');if(bar)bar.remove();
+  try{document.documentElement.classList.remove('psm-banner');document.documentElement.classList.add('psm-help')}catch(e){}
   try{document.documentElement.style.removeProperty('--psmBannerH')}catch(e){}
   var d=document.getElementById('pwahelp');
   if(!d){
@@ -1962,7 +1965,7 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
    }
   }
   d.innerHTML=h;
-  document.getElementById('pwa_x').onclick=function(){d.remove();show()};
+  document.getElementById('pwa_x').onclick=function(){d.remove();try{document.documentElement.classList.remove('psm-help')}catch(e){};show()};
   var g=document.getElementById('pwa_go');
   if(g)g.onclick=async function(){if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;d.remove()};
  }

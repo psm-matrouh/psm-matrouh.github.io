@@ -213,7 +213,7 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
  #pwahelp div[style*="border-top:1px solid #eef1f8"]{display:none!important}
  #pwahelp img{width:34px!important;height:34px!important}
 }
-@media(min-width:821px){#pwahelp{left:16px!important;right:auto!important;bottom:16px!important;width:380px!important;border-radius:16px!important;box-shadow:0 8px 30px #0f327040!important}body:has(#pwahelp) #main{padding-bottom:200px}}
+@media(min-width:821px){#pwahelp{left:16px!important;right:auto!important;bottom:16px!important;width:380px!important;border-radius:16px!important;box-shadow:0 8px 30px #0f327040!important}html.psm-help #main{padding-bottom:200px}}
 </style>
 
 <style id="psm-fix-dec5">
@@ -224,11 +224,11 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
 @media(max-width:820px){
  #pwa_bar{bottom:calc(var(--psmBot) + 8px)!important;z-index:240!important;padding:6px 12px!important;gap:8px!important}
  #askFab{bottom:calc(var(--psmBot) + 10px)!important;z-index:230!important}
- body:has(#pwa_bar) #askFab{bottom:calc(var(--psmBot) + 56px)!important}
+ html.psm-banner #askFab{bottom:calc(var(--psmBot) + 56px)!important}
  #upd_bar{bottom:calc(var(--psmBot) + 12px)!important}
- body:has(#pwa_bar) #upd_bar{bottom:calc(var(--psmBot) + 62px)!important}
- body:has(#upd_bar) #main{padding-bottom:calc(var(--psmBot) + 58px)!important}
- body:has(#pwahelp) #askFab{display:none!important}
+ html.psm-banner #upd_bar{bottom:calc(var(--psmBot) + 62px)!important}
+ html.psm-updb #main{padding-bottom:calc(var(--psmBot) + 58px)!important}
+ html.psm-help #askFab{display:none!important}
 }
 #pwa_bar>span{flex:1 1 auto;min-width:0}
 #pwa_bar #pwa_bar_x{min-width:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center}
@@ -241,10 +241,10 @@ input[type=date],input[type=month],input[type=time],input[type=datetime-local]{d
  .modal.sheet{padding:0 0 var(--psmBot)}
  .modal.sheet .box{max-height:70vh;max-height:calc(100dvh - 24px - var(--psmBot))}
  /* install banner: a form must never sit under it - reserve its measured height */
- @media(max-width:820px){body:has(#pwa_bar) .main{bottom:calc(var(--psmBot,0px) + var(--psmBannerH,44px));padding-bottom:20px}}
-body:has(#pwa_bar) .modal{padding-bottom:calc(10px + var(--psmBot) + var(--psmBannerH,52px))}
- body:has(#pwa_bar) .modal .box{max-height:calc(100dvh - 20px - var(--psmBot) - var(--psmBannerH,52px))}
- body:has(#pwa_bar) .modal.sheet .box{max-height:calc(100dvh - 24px - var(--psmBot) - var(--psmBannerH,52px))}
+ @media(max-width:820px){html.psm-banner .main{bottom:calc(var(--psmBot,0px) + var(--psmBannerH,44px));padding-bottom:20px}}
+html.psm-banner .modal{padding-bottom:calc(10px + var(--psmBot) + var(--psmBannerH,52px))}
+ html.psm-banner .modal .box{max-height:calc(100dvh - 20px - var(--psmBot) - var(--psmBannerH,52px))}
+ html.psm-banner .modal.sheet .box{max-height:calc(100dvh - 24px - var(--psmBot) - var(--psmBannerH,52px))}
 }
 .modal .box .mclose{margin-bottom:0}
 .mfoot{position:sticky;bottom:-20px;z-index:6;background:#fff;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 0 6px;margin-top:6px;box-shadow:0 -8px 16px #0f327012}
@@ -329,7 +329,7 @@ bdi{white-space:nowrap}
 <div class="modal" id="md"><div class="box" id="mb"></div></div>
 
 <script>document.addEventListener('click',function(e){var b=e.target;if(b&&b.id==='ofl'){location.href='lib.html'}},false);</script>
-<script src="app.js?v=20261213m"></script>
+<script src="app.js?v=20261213n"></script>
 <script>
 /* sections.js is fetched after the first paint; pages that live in it wait for window.PSM_SECT */
 window.PSM_SECT=new Promise(function(res){
