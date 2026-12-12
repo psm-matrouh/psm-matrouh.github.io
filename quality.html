@@ -336,6 +336,7 @@ window.PSM_SECT=new Promise(function(res){
  var started=false;
  function ld(){
   if(started)return;started=true;
+  var gm=document.createElement('script');gm.src='gahar_map.js?v=20261213e';document.body.appendChild(gm);
   var sc=document.createElement('script');
   sc.src='sections.min.js?v=20261213q';
   sc.onload=function(){window.PSM_SECT_DONE=1;try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}try{window.__psmSectionsReady&&window.__psmSectionsReady()}catch(e){}res(1)};
