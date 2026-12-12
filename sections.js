@@ -4834,9 +4834,10 @@ try{
      var ln=p.querySelector('#gx_links');
      if(ln&&j){var h='';
       if(j.pid)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(j.pid)+'/view">السياسة (PDF)</a> ';
-      /* النموذج بس للمعايير اللي لها نموذج فعلي (frm:true) — تلات معايير.
-         الباقي pname بتاعه اسم ملف سياسة مش منشور على السيرفر، فكان بيدي 404. */
-      if(j.frm===true&&j.pname)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/'+encodeURIComponent(j.pname)+'">النموذج</a>';
+      /* النموذج من مكتبتنا: forms/<CH>-<n>-01.docx مبني من كود المعيار.
+         (قبل كده كان بيدّي 404 لأن pname اسم ملف مش منشور على موقع الزميلة.) */
+      var pm=String(s.code||'').split('.');
+      if(pm.length===2)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="'+encodeURI('forms/'+pm[0]+'-'+pm[1]+'-01.docx')+'" download>النموذج</a>';
       ln.innerHTML=h;}
     }).catch(function(){var el=p.querySelector('#gx_body');if(el){el.style.color=t.mut;el.textContent='تعذر تحميل نص المعيار.';}});
    }
