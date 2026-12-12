@@ -268,7 +268,7 @@ const _PSMQ=new Map();
 function psmGet(key,ttl,fn){
  const now=Date.now(),hit=_PSMQ.get(key);
  if(hit&&now-hit.at<ttl)return hit.p;
- const p=fn();_PSMQ.set(key,{at:now,p:p});
+ const p=Promise.resolve(fn());_PSMQ.set(key,{at:now,p:p}); /* باني استعلامات supabase عنده then بس من غير catch */
  p.catch(()=>{const h=_PSMQ.get(key);if(h&&h.p===p)_PSMQ.delete(key)});
  return p;
 }
