@@ -805,17 +805,22 @@ function canEditRow(r){
 }
 PAGES.cs=async function(){
   var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
- await loadFacs();
  const hq=isHQ();
  const st=PAGES._cs=PAGES._cs||{month:PSM_DMY.curMonth(),fac:hq?'all':me.facility_id};
  if(!hq)st.fac=me.facility_id;
- const {data,error}=await sb.from('committee_scores').select('*').limit(5000);
+ /* المنشآت + تقييمات اللجان + ملفات المحاضر مستقلة: بالتوازي بدل التتالي */
+ const [,csRes,qfRes]=await Promise.all([
+  loadFacs(),
+  sb.from('committee_scores').select('*').limit(5000),
+  sb.from('qfiles').select('*').eq('link_table','committee_scores').order('created_at',{ascending:false}).limit(2000)
+ ]);
+ const data=csRes.data,error=csRes.error;
  const all=data||[];
  const byKey={};all.forEach(r=>byKey[r.facility_id+'|'+r.month+'|'+r.committee]=r);
  const visFacs=hq?facs:facs.filter(f=>f.id===me.facility_id);
  const monthRows=all.filter(r=>r.month===st.month);
  const FM={};
- if(monthRows.length){const fq=await sb.from('qfiles').select('*').eq('link_table','committee_scores').in('link_id',monthRows.map(r=>r.id)).order('created_at',{ascending:false});(fq.data||[]).forEach(x=>(FM[x.link_id]=FM[x.link_id]||[]).push(x))}
+ if(monthRows.length){const ids=new Set(monthRows.map(r=>r.id));(qfRes.data||[]).forEach(x=>{if(ids.has(x.link_id))(FM[x.link_id]=FM[x.link_id]||[]).push(x)})}
  let body='';
  if(error)body='<div class="err">تعذر التحميل</div>';
  else if(st.fac==='all'){
@@ -1086,7 +1091,7 @@ async function planUp(kind,fid,month,f){
   return {ok:true};
  }catch(e){return {ok:false,e:'net'}}
 }
-async function planMount(kind){
+async function planMount(kind,pf){
  const k=PLANK[kind];const main=$('#main');
  const list=isHQ()?facs:facs.filter(f=>me&&f.id===me.facility_id);
  if(!list.length)return;
@@ -1104,9 +1109,9 @@ async function planMount(kind){
  const top=main.querySelector('.top');
  if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
  const fs=host.querySelector('.pk_fac'),mo=host.querySelector('.pk_mon'),fi=host.querySelector('.pk_file'),bt=host.querySelector('.pk_btn'),er=host.querySelector('.pk_err'),ls=host.querySelector('.pk_list');
- const draw=async()=>{
+ const draw=async(usePf)=>{
   ls.innerHTML='<div style="color:#889">جاري التحميل...</div>';
-  const q=await sb.from('qfiles').select('*').eq('link_table',kind).eq('facility_id',fs.value).order('created_at',{ascending:false}).limit(100);
+  const q=(usePf&&pf)?await pf:await sb.from('qfiles').select('*').eq('link_table',kind).eq('facility_id',fs.value).order('created_at',{ascending:false}).limit(100);
   const rows=q.data||[];
   ls.innerHTML=rows.length?rows.map(f=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span>${esc(f.file_name||f.title)} <small style="color:#889">${PSM_DMY.disp(f.created_at)}</small></span>${canDlPlan()?`<button class="dlb" data-f="${f.id}">تحميل</button><button class="dlx" data-x="${f.id}" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>`:'<small style="color:#889">التحميل للمستر والسوبر أدمن</small>'}</div>`).join(''):'<div style="color:#889">لا توجد ملفات مرفوعة بعد</div>';
   ls.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=rows.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
@@ -1122,10 +1127,17 @@ async function planMount(kind){
   bt.disabled=false;er.textContent=r.ok?'تم رفع الملف':(r.dup?r.e:('تعذر الرفع ('+(r.e||'')+')'));
   if(r.ok){fi.value='';draw()}
  };
- await draw();
+ await draw(true);
 }
 const _capaBase=PAGES.capa;
-PAGES.capa=async function(){await _capaBase();await planMount('capa_files')};
+PAGES.capa=async function(){
+ await loadFacs(); /* محفوظة من الدخول — من غير طلب جديد */
+ const list=isHQ()?facs:facs.filter(f=>me&&f.id===me.facility_id);
+ const def=(me&&me.facility_id)||(list[0]&&list[0].id);
+ /* ملفات الخطط تبدأ فورًا بالتوازي مع استعلام الخطط نفسه */
+ const pf=def?sb.from('qfiles').select('*').eq('link_table','capa_files').eq('facility_id',def).order('created_at',{ascending:false}).limit(100):null;
+ await _capaBase();await planMount('capa_files',pf);
+};
 const _audBase=PAGES.aud;
 PAGES.aud=async function(){await _audBase();await satBoard()};
 
@@ -2271,12 +2283,14 @@ async function repAll(recs,m1,m2,mode){
 }
 PAGES.pe=async function(){
   var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
- await loadFacs();
+ const pFacs=loadFacs();
+ const pRecs=peLoad(); /* مستقل عن المنشآت: بالتوازي */
  const st=PAGES._pe=PAGES._pe||{month:PSM_DMY.curMonth()};
+ await pFacs;
  const sup=hq();
  if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('🤝 إشراك المرضى',(me&&me.role!=='viewer'?'<button class="btn gold" id="pe_up">📊 رفع ملف إشراك المرضى (Excel)</button>':''))+'<div class="card">جاري التحميل...</div>';
- let recs=[];try{recs=await peLoad()}catch(e){if(window.PSM_STALE&&window.PSM_STALE(__tok))return;$('#main').innerHTML=title('🤝 إشراك المرضى','')+'<div class="err">تعذر التحميل</div>';return}
+ let recs=[];try{recs=await pRecs}catch(e){if(window.PSM_STALE&&window.PSM_STALE(__tok))return;$('#main').innerHTML=title('🤝 إشراك المرضى','')+'<div class="err">تعذر التحميل</div>';return}
  const fl=sup?facs.filter(f=>f.status!=='archived'):facs.filter(f=>f.id===me.facility_id);
  const nm=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:''};
  const mrecs=recs.filter(r=>r.details.month===st.month);
@@ -2291,15 +2305,11 @@ PAGES.pe=async function(){
   '<div style="overflow:auto;margin-top:8px"><table class="t"><thead><tr>'+PEH.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+d.stds.map(s=>'<tr><td>'+esc(s.c)+'</td><td>'+esc(s.t)+'</td><td>'+s.n+' / '+s.k+'</td><td><b style="color:'+COL(s.p)+'">'+(s.p===null?'NA':s.p+'%')+'</b></td><td>'+ST(s.p)+'</td></tr>').join('')+'</tbody></table></div></div>';
  }
  h+='<div class="card" style="margin-top:10px"><b>'+(sup?'تقارير كل المستشفيات':'تقارير')+'</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0"><label>من شهر</label>'+PSM_DMY.month({id:'pe_r1',value:st.month})+'</div><div class="f" style="margin:0"><label>إلى شهر (اختياري)</label>'+PSM_DMY.month({id:'pe_r2',value:''})+'</div>'+(sup?'<button class="btn gold" id="pe_ap">تقرير شامل (PDF)</button><button class="btn ghost" id="pe_ax">تقرير شامل (Excel)</button>':'')+'</div></div>';
- const files=await (async()=>{let q=sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(100);if(!sup&&me&&me.facility_id)q=q.eq('facility_id',me.facility_id);const r=await q;return r.data||[]})();
- h+='<div class="card" style="margin-top:10px"><b>ملفات إشراك المرضى المرفوعة</b><div style="margin-top:8px">'+(files.length?files.map((f,i)=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span style="word-break:break-all">'+esc(f.file_name||f.title)+' <small style="color:#889">'+esc(nm(f.facility_id))+(f.details&&f.details.month?' · '+esc(f.details.month):'')+'</small></span>'+(sup?'<button class="dlb" data-fi="'+i+'">تحميل</button><button class="dlx" data-fd="'+f.id+'" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>':'<small style="color:#889">✔ ملف مرفوع</small>')+'</div>').join(''):'<span style="color:#889">لا توجد ملفات مرفوعة بعد</span>')+'</div></div>';
  if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('🤝 إشراك المرضى',(me&&me.role!=='viewer'?'<button class="btn gold" id="pe_up">📊 رفع ملف إشراك المرضى (Excel)</button>':''))+h;
  const u=$('#pe_up');if(u)u.onclick=peUpModal;
  $('#pe_m').onchange=e=>{if(e.target.value){st.month=e.target.value;st.fac=null;PAGES.pe()}};
  document.querySelectorAll('#main button[data-v]').forEach(b=>b.onclick=()=>{st.fac=b.dataset.v;PAGES.pe()});
- document.querySelectorAll('#main button[data-fi]').forEach(b=>b.onclick=()=>satDl(files[+b.dataset.fi]));
- document.querySelectorAll('#main button[data-fd]').forEach(b=>b.onclick=async e=>{e.preventDefault();if(await qfDel(b.dataset.fd))PAGES.pe()});
  if(sel&&sup&&$('#pe_hp')){$('#pe_hp').onclick=()=>repHosp(sel,'prn');$('#pe_hx').onclick=()=>repHosp(sel,'xl')}
  const rr=()=>{const a=$('#pe_r1').value,b=$('#pe_r2').value;if(!a){alert('اختر الشهر');return null}return [a,b]};
  const ap=$('#pe_ap');if(ap){ap.onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'prn')};$('#pe_ax').onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'xl')}}
@@ -3364,7 +3374,7 @@ async function fix(file,u8,name){
 }
 window.PEXL={fix:fix};
 /* ---- PE uploaded-files board: same shape as the SAT files board ---- */
-async function peBoard(){
+async function peBoard(pf){
  const main=$('#main'); if(!main) return;
  [].slice.call(main.querySelectorAll('.card')).forEach(c=>{ if(c.id!=='pk_pe_files'&&c.textContent.indexOf('ملفات إشراك المرضى المرفوعة')>=0) c.remove(); });
  const old=document.getElementById('pk_pe_files'); if(old) old.remove();
@@ -3393,9 +3403,9 @@ async function peBoard(){
  if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
  const fs=host.querySelector('.pb_fac'),fr=host.querySelector('.pb_from'),to=host.querySelector('.pb_to'),bd=host.querySelector('.pb_board'),pg=host.querySelector('.pb_pg');
  const PER=4;
- const draw=async()=>{
+ const draw=async(usePf)=>{
   bd.innerHTML='<div style="color:#889">جاري التحميل...</div>';pg.innerHTML='';
-  const r=await sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(2000);
+  const r=(usePf&&pf)?await pf:await sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(2000);
   const all=r.data||[];
   const monthOf=f=>((f.details&&f.details.month)||String(f.created_at||'').slice(0,7)||'');
   const bym={};all.forEach(f=>{const m=monthOf(f);if(!m)return;(bym[m]=bym[m]||[]).push(f)});
@@ -3450,11 +3460,13 @@ async function peBoard(){
  fs.onchange=()=>{st.fac=fs.value;st.pg=0;draw()};
  fr.onchange=()=>{if(fr.value){st.from=fr.value;st.pg=0;draw()}};
  to.onchange=()=>{if(to.value){st.to=to.value;st.pg=0;draw()}};
- await draw();
+ await draw(true);
 }
 const _peBoardBase=PAGES.pe;
 PAGES.pe=async function(){
-  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */await _peBoardBase.apply(this,arguments);try{await peBoard()}catch(e){const h=document.getElementById('pk_pe_files');if(h)h.insertAdjacentHTML('beforeend','<div style="color:#b00;padding:8px">'+String(e&&e.message||e)+'</div>')}};
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
+  const pf=sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(2000); /* بالتوازي مع تقييمات الشهر */
+  await _peBoardBase.apply(this,arguments);try{await peBoard(pf)}catch(e){const h=document.getElementById('pk_pe_files');if(h)h.insertAdjacentHTML('beforeend','<div style="color:#b00;padding:8px">'+String(e&&e.message||e)+'</div>')}};
 
 })();
 /* ---- تقرير التقييم الذاتي لكل مستشفى (individual SAT report) ----

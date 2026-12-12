@@ -134,7 +134,7 @@ function facLogo(id){const i=document.createElement('input');i.type='file';i.acc
   const url=sb.storage.from('facility-logos').getPublicUrl(path).data.publicUrl;
   const r=await sb.from('facilities').update({logo_url:url}).eq('id',id);
   if(r.error){alert('تعذر الحفظ');return}
-  await loadFacs();applyBrand();PAGES.fac()};
+  await loadFacs(true);applyBrand();PAGES.fac()};
  i.click()}
 
 const RM_AR={qfiles:'ملف',profiles:'مستخدم',committee_scores:'تقييم لجان',incidents:'حادث',nonconformities:'عدم مطابقة',capa:'خطة تحسين',kpis:'مؤشر',kpi_values:'قيمة مؤشر',psikpi_values:'قيمة مؤشر',risks:'خطر',audits:'تقييم داخلي',policies:'سياسة',trainings:'تدريب',committees:'لجنة',departments:'قسم',departments_head:'قسم يرأسه',user_facilities:'ربط منشأة'};
@@ -155,14 +155,14 @@ async function masterRemove(kind,id){
  $('#rmok').onclick=async()=>{const b=$('#rmok');b.disabled=true;
   const x=await sb.rpc('master_remove',{kind:kind,target:id});
   if(x.error){b.disabled=false;$('#rme').textContent=/own account/.test(x.error.message)?'لا يمكنك إزالة حسابك أنت':/forbidden/.test(x.error.message)?'غير مسموح':'تعذر التنفيذ';return}
-  closeModal();await loadFacs();go(kind==='user'?'usr':'fac')}
+  closeModal();await loadFacs(true);go(kind==='user'?'usr':'fac')}
 }
 async function masterRestore(kind,id){
  if(!isMaster())return;
  const x=await sb.rpc('master_restore',{kind:kind,target:id});
  if(x.error){alert('تعذر التنفيذ');return}
- closeModal();await loadFacs();go(kind==='user'?'usr':'fac')}
-async function logout(){clearSess();await sb.auth.signOut({scope:'local'});me=null;show('login')}
+ closeModal();await loadFacs(true);go(kind==='user'?'usr':'fac')}
+async function logout(){psmForget('fac:');clearSess();await sb.auth.signOut({scope:'local'});me=null;show('login')}
 
 let botLoaded=false;
 function sizeFab(){
@@ -273,7 +273,11 @@ function psmGet(key,ttl,fn){
  return p;
 }
 function psmForget(prefix){try{[..._PSMQ.keys()].forEach(k=>{if(k.indexOf(prefix)===0)_PSMQ.delete(k)})}catch(e){}}
-async function loadFacs(){const {data}=await sb.from('facilities').select('*').order('name_ar');facs=(data||[]).filter(f=>f.status!=='archived')}
+/* قائمة المنشآت: استعلام واحد مشترك ومحفوظ للجلسة — قبل كده كل تنقّل بينزّلها من جديد */
+async function loadFacs(force){
+ if(force)psmForget('fac:');
+ return psmGet('fac:list',600000,async()=>{const {data}=await sb.from('facilities').select('*').order('name_ar');facs=(data||[]).filter(f=>f.status!=='archived');return facs});
+}
 const facName=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:'—'};
 
 /* ---------- navigation ---------- */
@@ -1997,7 +2001,7 @@ function facForm(id){
     let r;if(id)r=await sb.from('facilities').update(row).eq('id',id);else{row.type=$('#f_type').value;r=await sb.from('facilities').insert(row).select('id').single()}
     if(r.error){$('#fe').textContent=r.error.message.includes('duplicate')?'الكود مستخدم من قبل':'تعذر الحفظ';return}
     if(!id&&r.data&&r.data.id){try{const s2=(await sb.auth.getSession()).data.session;if(s2)await fetch('https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'mkdir',token:s2.access_token,facility_id:r.data.id})}).then(r2=>r2.json()).then(d2=>{if(!d2||!d2.ok)console.warn('mkdir',d2)}).catch(()=>{})}catch(e){}}
-    window._rmLogo=false;await loadFacs();applyBrand();closeModal();PAGES.fac();
+    window._rmLogo=false;await loadFacs(true);applyBrand();closeModal();PAGES.fac();
   };
   window._rmLogo=false;const lx=$('#f_lx');if(lx)lx.onclick=()=>{window._rmLogo=true;$('#f_lp').src='logo.jpg';$('#f_lg').value=''};
 }
