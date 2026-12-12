@@ -1853,8 +1853,9 @@ navigator.serviceWorker.addEventListener('controllerchange',function(){try{cache
  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(rg){var chk=function(){try{rg.update()}catch(e){}};chk();if(rg.waiting){updBar()}try{fetch('sw.js?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/psm-shell-v(\d+)/.exec(t);if(!m)return;caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(parseInt(m[1],10)>mx){if(updSeen()!=='v'+m[1])updBar('v'+m[1])}})}).catch(function(){})}catch(e){}document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,1800000)}).catch(function(){})})})()}
 (function(){
  var deferred=null;
- var dismissed=function(){try{return localStorage.getItem('pwa_off')==='1'}catch(e){return false}}; /* dismissed once = remembered on this device, no nagging */
- var dismiss=function(){try{localStorage.setItem('pwa_off','1')}catch(e){};closeAll()};
+ var SNOOZE_MS=72*60*60*1000; /* إغلاق مؤقت: الشريط يغيب 72 ساعة ويرجع لو التطبيق مش مثبّت */
+ var dismissed=function(){try{var v=localStorage.getItem('pwa_off');if(!v)return false;if(v==='1'){localStorage.removeItem('pwa_off');return false}var t=parseInt(v,10)||0;if(!t)return false;if(Date.now()-t<SNOOZE_MS)return true;localStorage.removeItem('pwa_off');return false}catch(e){return false}};
+ var dismiss=function(){try{localStorage.setItem('pwa_off',String(Date.now()))}catch(e){};closeAll()};
  var ua=navigator.userAgent||'';
  var isIOS=/iphone|ipad|ipod/i.test(ua);
  var isAndroid=/android/i.test(ua);
