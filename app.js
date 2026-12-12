@@ -1851,6 +1851,28 @@ if('serviceWorker' in navigator){(function(){var had=!!navigator.serviceWorker.c
  function updBar(v){if(document.getElementById('upd_bar'))return;v=v||'';var b=document.createElement('div');b.id='upd_bar';b.setAttribute('data-v',v);b.style.cssText='position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:99999;background:#0f3270;color:#fff;padding:6px 10px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:12px;line-height:1.4;border-radius:999px;box-shadow:0 4px 14px #0004;max-width:calc(100% - 20px);white-space:nowrap';b.innerHTML='<span>🔄 فيه تحديث جديد</span><button type="button" id="upd_go" style="background:#d9a521;color:#16294d;border:0;border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px;white-space:nowrap">تحديث</button><button type="button" id="upd_x" aria-label="إغلاق" style="background:transparent;color:#fff;border:1px solid #fff6;border-radius:999px;padding:2px 8px;font-size:12px">×</button>';document.body.appendChild(b);document.getElementById('upd_go').onclick=function(){updMark(v);b.remove();location.reload()};document.getElementById('upd_x').onclick=function(){updMark(v);b.remove()}}
 navigator.serviceWorker.addEventListener('controllerchange',function(){try{caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(mx)updMark('v'+mx);var b=document.getElementById('upd_bar');if(b)b.remove()}).catch(function(){})}catch(e){}});
  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(rg){var chk=function(){try{rg.update()}catch(e){}};chk();if(rg.waiting){updBar()}try{fetch('sw.js?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/psm-shell-v(\d+)/.exec(t);if(!m)return;caches.keys().then(function(ks){var mx=0;ks.forEach(function(k){var mm=/psm-shell-v(\d+)/.exec(k);if(mm)mx=Math.max(mx,parseInt(mm[1],10))});if(parseInt(m[1],10)>mx){if(updSeen()!=='v'+m[1])updBar('v'+m[1])}})}).catch(function(){})}catch(e){}document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,1800000)}).catch(function(){})})})()}
+/* شريط الأدوات السفلي: ارتفاعه الحقيقي هو اللي بيحدد --psmBot (بدل الرقم الثابت 77px) */
+(function(){
+ function fitBot(){
+  try{
+   var b=document.getElementById('bot'),de=document.documentElement;if(!b)return;
+   var h=Math.round(b.getBoundingClientRect().height);
+   if(h>0)de.style.setProperty('--psmBot',h+'px');else de.style.removeProperty('--psmBot');
+  }catch(e){}
+ }
+ window.psmFitBot=fitBot;
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fitBot);else fitBot();
+ window.addEventListener('load',fitBot);
+ window.addEventListener('resize',fitBot);
+ window.addEventListener('orientationchange',function(){setTimeout(fitBot,150);setTimeout(fitBot,500)});
+ try{
+  if(window.ResizeObserver){
+   var ro=new ResizeObserver(function(){fitBot()});
+   var ob=function(){var b=document.getElementById('bot');if(b)ro.observe(b)};
+   ob();document.addEventListener('DOMContentLoaded',ob);
+  }
+ }catch(e){}
+})();
 (function(){
  var deferred=null;
  var SNOOZE_MS=72*60*60*1000; /* إغلاق مؤقت: الشريط يغيب 72 ساعة ويرجع لو التطبيق مش مثبّت */
