@@ -328,7 +328,7 @@ bdi{white-space:nowrap}
 <div class="modal" id="md"><div class="box" id="mb"></div></div>
 
 <script>document.addEventListener('click',function(e){var b=e.target;if(b&&b.id==='ofl'){location.href='lib.html'}},false);</script>
-<script src="app.min.js?v=20261212u"></script>
+<script src="app.min.js?v=20261212v"></script>
 <script>
 /* sections.js is fetched after the first paint; pages that live in it wait for window.PSM_SECT */
 window.PSM_SECT=new Promise(function(res){
@@ -337,7 +337,7 @@ window.PSM_SECT=new Promise(function(res){
   if(started)return;started=true;
   var gm=document.createElement('script');gm.src='gahar_map.js?v=20261213e';document.body.appendChild(gm);
   var sc=document.createElement('script');
-  sc.src='sections.min.js?v=20261212t';
+  sc.src='sections.min.js?v=20261212v';
   sc.onload=function(){window.PSM_SECT_DONE=1;try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}try{window.__psmSectionsReady&&window.__psmSectionsReady()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);

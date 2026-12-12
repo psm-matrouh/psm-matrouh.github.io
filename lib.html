@@ -66,7 +66,7 @@
 <main>
   <div id="body"><div class="card"><div class="empty">جارٍ تجهيز المكتبة…</div></div></div>
 </main>
-<script src="offlib.js?v=20261212a"></script>
+<script src="offlib.js?v=20261212b"></script>
 <script>
 (function(){
   var $=function(s){return document.querySelector(s)};
@@ -131,11 +131,16 @@
     if(!s){ body.innerHTML=head+'<div class="card"><div class="empty">المعيار غير موجود في النسخة المحفوظة.</div></div>'; bindBack(); return; }
     body.innerHTML=head+'<div class="card"><span class="code">'+esc(s.code)+'</span><h2>'+esc(s.ar||'')+'</h2><div class="chline">'+esc(chName(s.ch))+(s.page?' · صفحة '+esc(s.page):'')+'</div><div class="txt" id="tx"><div class="muted">جارٍ فتح النص…</div></div></div>';
     bindBack();
-    window.PSMOFF.stdGet(code).then(function(d){
+    var paint=function(d){
       var tx=$('#tx'); if(!tx) return;
       if(d&&d.text){ tx.innerHTML=para(d.text); }
       else if(srch&&srch[code]){ tx.innerHTML='<div class="muted" style="margin-bottom:8px">النص الكامل غير محفوظ، وهذا ملخص المعيار:</div>'+para(srch[code]); }
       else tx.innerHTML='<div class="muted">لا يوجد نص محفوظ لهذا المعيار على الجهاز.</div>';
+    };
+    window.PSMOFF.stdGet(code).then(function(d){
+      paint(d);
+      /* لو فيه نت: نتأكد إن نص المعيار ده هو آخر نسخة منشورة، ونصلّح المحفوظ لو قديم */
+      try{ window.PSMOFF.stdFresh(code,idx&&idx.updated).then(function(f){ if(f&&(!d||!d.text||f.text!==d.text)) paint(f); }); }catch(e){}
     }).catch(function(){ var tx=$('#tx'); if(tx) tx.innerHTML='<div class="muted">تعذر فتح النص.</div>'; });
   }
   function bindBack(){

@@ -45,13 +45,13 @@
         if(meta && meta.stamp===idx.updated && meta.n>0){
           return {idx:idx, stamp:meta.stamp, n:meta.n, fail:0, cached:true};
         }
-        return j('gahar-search.json').then(function(srch){
+        return j('gahar-search.json?v='+encodeURIComponent(idx.updated),true).then(function(srch){
           var codes=idx.standards.map(function(s){ return s.id; });
           var i=0, done=0, fail=0;
           function lane(){
             if(i>=codes.length) return Promise.resolve();
             var c=codes[i++];
-            return j('gahar-std/'+encodeURIComponent(c)+'.json')
+            return j('gahar-std/'+encodeURIComponent(c)+'.json?v='+encodeURIComponent(idx.updated),true)
               .then(function(d){ return put(SS,c,d).then(function(){ done++; if(cb) try{cb(done,codes.length)}catch(e){} }); })
               .catch(function(){ fail++; if(cb) try{cb(done,codes.length)}catch(e){} })
               .then(lane);
@@ -79,5 +79,13 @@
     });
   }
 
-  window.PSMOFF={build:build, load:load, stdGet:function(c){ return get(SS,c); }, clear:function(){ try{ indexedDB.deleteDatabase(DB); }catch(e){} }};
+  /* stdFresh: نسخة الشبكة لنفس المعيار (لو متصل) — بتحفظها وتعيدها، عشان أي تحديث
+     للبيانات يوصل من غير ما نعتمد على طابع الفهرس لوحده. */
+  function stdFresh(c,stamp){
+    if(!navigator.onLine) return Promise.resolve(null);
+    return j('gahar-std/'+encodeURIComponent(c)+'.json?v='+encodeURIComponent(stamp||'')+'&t='+Date.now(),true)
+      .then(function(d){ if(!d||!d.text) return null; return put(SS,c,d).then(function(){ return d; }); })
+      .catch(function(){ return null; });
+  }
+  window.PSMOFF={build:build, load:load, stdGet:function(c){ return get(SS,c); }, stdFresh:stdFresh, clear:function(){ try{ indexedDB.deleteDatabase(DB); }catch(e){} }};
 })();

@@ -368,7 +368,7 @@ let NAV_UNCONFIRMED=false;
 function offLibWarm(){
   if(window.__offWarm)return; window.__offWarm=1;
   if(window.PSMOFF){try{window.PSMOFF.build(function(){})}catch(e){} return}
-  const s=document.createElement('script');s.src='offlib.js?v=20261212a';
+  const s=document.createElement('script');s.src='offlib.js?v=20261212b';
   s.onload=function(){try{window.PSMOFF.build(function(){})}catch(e){}};
   s.onerror=function(){window.__offWarm=0};
   document.head.appendChild(s);

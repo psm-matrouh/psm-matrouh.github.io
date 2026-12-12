@@ -4733,9 +4733,17 @@ try{
  var CACHE={};
  function V(n){var v=getComputedStyle(document.documentElement).getPropertyValue(n);return (v||'').trim()}
  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
- var DATA_V='20261210i';
- function dver(u){return u+(u.indexOf('?')<0?'?':'&')+'v='+DATA_V}
- function jget(p){if(CACHE[p])return CACHE[p];CACHE[p]=fetch(dver(p),{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).catch(function(e){CACHE[p]=null;throw e});return CACHE[p]}
+ var DATA_V='20261212k';            /* نسخة ملفات المكتبة — تتبدّل مع كل تحديث بيانات */
+ var LIBV=DATA_V;                    /* بعد قراءة الفهرس بتتحول لطابع البيانات نفسه */
+ function dver(u){return u+(u.indexOf('?')<0?'?':'&')+'v='+LIBV}
+ /* ملفات المكتبة بتتجاب من الشبكة الأول (no-store) والكاش احتياطي للأوفلاين:
+    قبل كده كانت cache-first بـ?v ثابت، فأي تصحيح في بيانات المعايير ماكانش بيوصل للجهاز. */
+ function jget(p){
+  if(CACHE[p])return CACHE[p];
+  var lib=(p.indexOf('gahar-')===0);
+  CACHE[p]=fetch(dver(p),lib?{cache:'no-store'}:{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).catch(function(e){CACHE[p]=null;throw e});
+  return CACHE[p];
+ }
  function tok(){return {blue:V('--blue')||'#1b4fa3',mut:V('--mut')||'#6b7a99',ink:V('--ink')||'#16294d',r:V('--r')||'18px'}}
  function panel(){
   var m=document.getElementById('main');if(!m)return null;
@@ -4787,6 +4795,8 @@ try{
    return SP;
   }
   jget('gahar-index.json').then(function(d){
+   /* طابع الفهرس هو نسخة البيانات: أي تغيير فيه يغيّر روابط كل ملفات المعايير */
+   if(d&&d.updated&&d.updated!==LIBV){LIBV=d.updated;CACHE={};}
    var std=d.standards||[],t=tok();
    p.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">'
     +'<input id="gx_q" type="search" placeholder="ابحث بالكود أو الكلمة…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'

@@ -2,10 +2,10 @@
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
    v33: true stale-while-revalidate - serve cache instantly, refresh in the
    background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117839';
+const CACHE = 'psm-shell-v117840';
 const SHELL = [
   'quality.html',
-  'app.min.js?v=20261212u',
+  'app.min.js?v=20261212v',
   'splash-logo.webp',
   'sections.min.js',
   'gahar_map.js',
@@ -20,7 +20,7 @@ const SHELL = [
   'ico-oh.png',
   'offline.html',
   'lib.html',
-  'offlib.js?v=20261212a'
+  'offlib.js?v=20261212b'
 ];
 
 self.addEventListener('install', e => {
@@ -54,6 +54,20 @@ function netFirst(e) {
     }
     return res;
   }).catch(() => caches.match(e.request).then(hit => hit || caches.match('offline.html')));
+}
+
+// Library data (index, search text, per-standard files): network first when online so a
+// library update lands on the device immediately, cache as the offline fallback.
+// (Before: cache-first, so a device that had built the library kept the OLD text even
+// after the data was corrected on the server — the reader showed truncated standards.)
+function libData(e) {
+  return fetch(e.request, {cache: 'no-store'}).then(res => {
+    if (res && res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+    }
+    return res;
+  }).catch(() => caches.match(e.request).then(hit => hit || new Response('null', {status: 504, headers: {'Content-Type': 'application/json'}})));
 }
 
 // Stale-while-revalidate: return the cached copy immediately when present so
@@ -106,6 +120,11 @@ self.addEventListener('fetch', e => {
   if (NETFIRST.some(p => url.pathname.endsWith(p))) {
     if (/[?&]v=/.test(url.search)) { e.respondWith(swr(e)); return; }
     e.respondWith(netFirst(e));
+    return;
+  }
+
+  if (url.pathname.indexOf('/gahar-') >= 0) {
+    e.respondWith(libData(e));
     return;
   }
 
