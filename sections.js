@@ -1135,7 +1135,7 @@ PAGES.capa=async function(){
  const list=isHQ()?facs:facs.filter(f=>me&&f.id===me.facility_id);
  const def=(me&&me.facility_id)||(list[0]&&list[0].id);
  /* ملفات الخطط تبدأ فورًا بالتوازي مع استعلام الخطط نفسه */
- const pf=def?sb.from('qfiles').select('*').eq('link_table','capa_files').eq('facility_id',def).order('created_at',{ascending:false}).limit(100):null;
+ const pf=def?sb.from('qfiles').select('*').eq('link_table','capa_files').eq('facility_id',def).order('created_at',{ascending:false}).limit(100).then(r=>r).catch(()=>({data:[]})):null; /* .then يبدأ الطلب فورًا */
  await _capaBase();await planMount('capa_files',pf);
 };
 const _audBase=PAGES.aud;
@@ -3465,7 +3465,7 @@ async function peBoard(pf){
 const _peBoardBase=PAGES.pe;
 PAGES.pe=async function(){
   var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
-  const pf=sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(2000); /* بالتوازي مع تقييمات الشهر */
+  const pf=sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(2000).then(r=>r).catch(()=>({data:[]})); /* .then يبدأ الطلب فورًا — بالتوازي مع تقييمات الشهر */
   await _peBoardBase.apply(this,arguments);try{await peBoard(pf)}catch(e){const h=document.getElementById('pk_pe_files');if(h)h.insertAdjacentHTML('beforeend','<div style="color:#b00;padding:8px">'+String(e&&e.message||e)+'</div>')}};
 
 })();
