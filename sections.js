@@ -5207,6 +5207,7 @@ try{
    +'<input id="gf_q" type="search" placeholder="ابحث بالكود أو اسم النموذج أو المعيار أو رقم الصفحة…" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
    +'<span id="gf_n" style="color:'+t.mut+';font-size:13px"></span></div>'
    +'<div id="gf_ch" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));padding:2px 0 12px"></div>'
+   +'<div id="gf_bar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px"></div>'
    +'<div id="gf_list" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>'
    +'<div id="gf_more" style="text-align:center;margin:14px 0 0"></div>'
    +'<div style="color:'+t.mut+';font-size:12px;margin:14px 0 0">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div>'
@@ -5225,6 +5226,19 @@ try{
    var h=gcard('','كل النماذج',DATA.forms.length,!CUR,'');
    for(var i=0;i<CH.length;i++){var c=CH[i];h+=gcard(c.code,c.ar,c.n,CUR===c.code,'forms/cards/'+c.code+'.jpg')}
    chBox.innerHTML=h;
+   /* قسم مختار: الكروت تختفي وتظهر قائمة القسم بس، وفوقها زرار رجوع */
+   chBox.style.display=CUR?'none':'grid';
+   var bar=m.querySelector('#gf_bar');
+   if(bar){
+    if(CUR){
+     var cn='';for(var j=0;j<CH.length;j++){if(CH[j].code===CUR){cn=CH[j].ar;break}}
+     bar.style.display='flex';
+     bar.innerHTML='<button type="button" id="gf_backall" class="btn sm ghost" style="cursor:pointer">→ رجوع لكل الأقسام</button>'
+      +'<span style="color:'+t.ink+';font-size:14px;font-weight:700">'+esc(CUR+(cn?' · '+cn:''))+'</span>';
+     var bb=bar.querySelector('#gf_backall');
+     if(bb)bb.onclick=function(){CUR='';SHOW=40;drawChips();draw();try{m.scrollTop=0}catch(_){}};
+    }else{bar.style.display='none';bar.innerHTML=''}
+   }
   }
   function draw(){
    var rs=rows(TERM,CUR);
@@ -5249,6 +5263,7 @@ try{
   chBox.addEventListener('click',function(e){
    var b=e.target.closest?e.target.closest('button[data-ch]'):null;if(!b)return;
    CUR=b.getAttribute('data-ch')||'';SHOW=40;drawChips();draw();
+   try{m.scrollTop=0}catch(_){}
   });
   list.addEventListener('click',function(e){
    var b=e.target.closest?e.target.closest('button[data-prev]'):null;if(!b)return;
