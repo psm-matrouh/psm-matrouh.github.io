@@ -349,7 +349,8 @@ if(ok||++n>900){clearInterval(iv);if(ok){
       if(p.s)h+='<div style="font-size:12px;line-height:1.9;color:#42506b;white-space:pre-line;max-height:110px;overflow:auto">'+esc(p.s)+'</div>';
       var links="";
       if(p.p)links+='<a class="btn sm ghost" style="text-decoration:none;margin-top:6px;display:inline-block" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(p.p)+'/view">السياسة PDF</a> ';
-      if(p.n)links+='<a class="btn sm ghost" style="text-decoration:none;margin-top:6px;display:inline-block" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/'+encodeURIComponent(p.n)+'">النموذج</a>';
+      var _pf=String(code||'').split('.');
+      if(_pf.length===2)links+='<a class="btn sm ghost" style="text-decoration:none;margin-top:6px;display:inline-block" target="_blank" rel="noopener noreferrer" href="'+encodeURI('forms/preview/'+_pf[0]+'-'+_pf[1]+'-01.html')+'">النموذج</a>';
       box.innerHTML=h+links;
      } else {
       box.innerHTML='<div style="font-size:12px;color:#6b7a99">لا توجد سياسة داخلية مسجّلة لهذا المعيار.</div>';

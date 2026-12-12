@@ -4506,7 +4506,9 @@ try{
    function detail(s){
     var extra='';
     if(s.pid)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(s.pid)+'/view">السياسة (PDF)</a> ';
-    if(s.frm)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/preview/'+esc(s.frm)+'.html">النموذج</a>';
+    /* النموذج من مكتبتنا: forms/preview/<CH>-<n>-01.html (كل الكودات عندها ملف) */
+    var _pm=String(s.code||'').split('.');
+    if(_pm.length===2)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="'+encodeURI('forms/preview/'+_pm[0]+'-'+_pm[1]+'-01.html')+'">النموذج</a>';
     panel.innerHTML='<div style="margin:0 0 10px"><button type="button" id="gx_back" class="btn sm ghost" style="cursor:pointer">→ رجوع</button></div>'
      +'<div class="panel" style="padding:14px;border:1px solid #e3ebf8;border-radius:'+r+';background:#fff">'
      +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">'
@@ -4837,7 +4839,7 @@ try{
       /* النموذج من مكتبتنا: forms/<CH>-<n>-01.docx مبني من كود المعيار.
          (قبل كده كان بيدّي 404 لأن pname اسم ملف مش منشور على موقع الزميلة.) */
       var pm=String(s.code||'').split('.');
-      if(pm.length===2)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="'+encodeURI('forms/'+pm[0]+'-'+pm[1]+'-01.docx')+'" download>النموذج</a>';
+      if(pm.length===2)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="'+encodeURI('forms/preview/'+pm[0]+'-'+pm[1]+'-01.html')+'">النموذج</a>';
       ln.innerHTML=h;}
     }).catch(function(){var el=p.querySelector('#gx_body');if(el){el.style.color=t.mut;el.textContent='تعذر تحميل نص المعيار.';}});
    }
