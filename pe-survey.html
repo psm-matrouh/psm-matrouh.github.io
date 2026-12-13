@@ -1,0 +1,226 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>استبيان توعية المرضى · سلامة المرضى بمطروح</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#eef3fa;font-family:Tahoma,Arial,sans-serif;color:#12233d;
+ padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(34px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:560px;margin:0 auto}
+.head{background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border-radius:16px;padding:15px 17px;box-shadow:0 8px 22px #0f327033}
+.head h1{margin:0 0 5px;font-size:18px}
+.head .sub{font-size:12.5px;opacity:.92;line-height:1.7}
+.card{background:#fff;border-radius:16px;padding:14px 15px;margin-top:12px;box-shadow:0 4px 16px #0f327014}
+.card h3{margin:0 0 10px;font-size:15px;color:#0f3270}
+.fl{margin-bottom:10px}
+.fl:last-child{margin-bottom:0}
+.fl label{display:block;font-size:12.5px;font-weight:700;color:#3b4a6b;margin-bottom:5px}
+.fl label em{font-style:normal;color:#8a99ad;font-weight:400;font-size:11.5px}
+input[type=text],input[type=number],select{width:100%;padding:11px 12px;border:1px solid #cdd8e8;border-radius:12px;font:inherit;font-size:15px;background:#fbfdff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tg{border:1.6px solid #cdd8e8;border-radius:12px;padding:11px 6px;background:#fff;text-align:center;font-size:14px;font-weight:700;color:#3b4a6b;cursor:pointer;user-select:none}
+.tg small{display:block;font-size:10.5px;font-weight:400;color:#8a99ad;margin-top:3px}
+.tg.on{border-color:#1b4fa3;background:#eef4ff;color:#0f3270}
+.resp{display:flex;align-items:center;justify-content:space-between;background:#eef9f3;border-radius:11px;padding:9px 12px;margin-top:10px;font-size:13px;color:#177a4d;font-weight:700}
+.resp b{font-size:16px}
+.q{border-top:1px solid #eef2f8;padding-top:11px;margin-top:11px}
+.q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.qt{font-size:13.5px;font-weight:700;line-height:1.6;margin-bottom:8px}
+.qt i{font-style:normal;color:#1b4fa3;margin-inline-end:5px}
+.orow{display:flex;align-items:center;gap:8px;padding:5px 0}
+.otx{flex:1;font-size:12.5px;line-height:1.45;color:#33436b}
+.num{width:64px;flex:0 0 64px;text-align:center;font-size:15px;font-weight:700;padding:9px 4px}
+.pc{width:52px;flex:0 0 52px;text-align:center;font-size:12px;font-weight:700;color:#1b4fa3;background:#eef4ff;border-radius:8px;padding:7px 0}
+.qsum{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:#177a4d;background:#eef9f3;border-radius:9px;padding:6px 10px;margin-top:7px}
+.qsum.bad{background:#fdeaea;color:#a42222}
+button{width:100%;margin-top:14px;padding:15px;border:0;border-radius:13px;font:700 16px Tahoma;
+ background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+.msg{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:13.5px;line-height:1.8;display:none}
+.msg.bad{display:block;background:#fdeaea;color:#a42222}
+.msg.info{display:block;background:#eef4ff;color:#1b4fa3}
+.msg.ok{display:block;background:#e6f6ec;color:#1c7a44}
+.big{padding:22px 4px;text-align:center}
+.big .ic{font-size:44px;line-height:1}
+.big h2{margin:10px 0 8px;font-size:19px;color:#a12020}
+.big.ok h2{color:#1c7a44}
+.big p{margin:0;font-size:13.5px;line-height:1.85;color:#4a5878}
+.foot{margin-top:14px;font-size:11.5px;color:#8a99ad;text-align:center;line-height:1.8}
+</style>
+<div class="wrap">
+ <div class="head">
+  <h1>استبيان توعية المرضى</h1>
+  <div class="sub">إدارة سلامة المرضى — مديرية الشئون الصحية بمطروح<br>حملة «365 يوم سلامة»</div>
+ </div>
+ <div id="app">
+  <div class="card" id="top">
+   <div class="fl">
+    <label>نوع الجهة <em>(مطلوب)</em></label>
+    <div class="types">
+     <div class="tg on" data-t="hospital">مستشفى</div>
+     <div class="tg" data-t="unit">وحدة صحية<small>وحدة رعاية أولية</small></div>
+    </div>
+   </div>
+   <div class="fl"><label>اسم الجهة <em>(اكتبه زي ما هو متسجل)</em></label><input type="text" id="nm" maxlength="120" autocomplete="off" placeholder="مثال: مطروح العام"></div>
+   <div class="fl"><label>الشهر</label><select id="mo"></select></div>
+   <div class="g2">
+    <div class="fl"><label>إجمالي المستهدف</label><input type="number" id="tg" min="0" max="100000" inputmode="numeric" placeholder="0"></div>
+    <div class="fl"><label>عدد المستجيبين</label><input type="number" id="rs" min="1" max="100000" inputmode="numeric" placeholder="0"></div>
+   </div>
+   <div class="resp"><span id="rtxt">نسبة الاستجابة</span><b id="rval">—</b></div>
+  </div>
+  <div class="card" id="qs"><h3>أعداد الإجابات</h3><div id="qbox"></div></div>
+  <div class="card">
+   <button id="send">إرسال الاستمارة</button>
+   <div class="msg" id="msg"></div>
+  </div>
+  <div class="foot">كل جهة تسجل مرة واحدة في الشهر. الأعداد اللي بتدخلها بتظهر لإدارة سلامة المرضى بس، ومحدش بيشوف إجابات جهة تانية.</div>
+ </div>
+</div>
+<script>
+var SBURL="https://xqmkrqonnjvspljbupbs.supabase.co",KEY="sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
+var Q=[
+ ["ما هو المقصود بسلامة المرضى؟",["سلامة المرضى هي الحد من الضرر الذي يمكن تجنبه المرتبط بالرعاية","سرعة تقديم الخدمة","نظافة المستشفى","لا أعرف"]],
+ ["ممارسات سلامة المرضى تشمل من؟",["المريض فقط","المريض و ذويه","المريض و مقدمي الرعاية الصحية","المريض وذويه ومقدمي الرعاية الصحية وجميع العاملين بالمنشأة الصحية"]],
+ ["هل سمعت أو عرفت عن حملة 365 يوم سلامة من قبل؟",["نعم","لا","غير متأكد"]],
+ ["من المسؤؤل عن سلامة المريض؟",["الفريق الطبي فقط","المريض وأسرته فقط","مسؤولية مشتركة بين الفريق الطبي والمريض وأسرته","لا أعرف"]],
+ ["هل تعرف كيف يمكن لك أو لأسرتك المساعدة في منع الأخطاء أثناء الرعاية الصحية؟",["نعم","لا","إلى حد ما"]]
+];
+var TYPE="hospital",ANS=[];
+function q(s){return document.querySelector(s)}
+function qa(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
+function say(c,t){var m=q("#msg");m.className="msg "+c;m.textContent=t}
+function num(v){var n=parseInt(String(v==null?"":v).replace(/[^0-9]/g,""),10);return isNaN(n)?null:n}
+function pct(c,n){if(!n)return 0;return Math.round(c*1000/n)/10}
+function fmt(x){var s=String(x);return (s.indexOf(".")>=0?s.replace(/\.0$/,""):s)+"٪"}
+
+/* تطبيع الاسم — لازم يكون نفس المنطق في تاب فادي */
+var AR_D="٠١٢٣٤٥٦٧٨٩",AR_P="۰۱۲۳۴۵۶۷۸۹";
+function normName(s){
+ var t=String(s==null?"":s);
+ t=t.replace(/[\u064B-\u0652\u0670\u0640]/g,"");
+ t=t.replace(/[أإآٱ]/g,"ا").replace(/[ىي]/g,"ي").replace(/ة/g,"ه");
+ t=t.replace(/[٠-٩]/g,function(d){return String(AR_D.indexOf(d))});
+ t=t.replace(/[۰-۹]/g,function(d){return String(AR_P.indexOf(d))});
+ t=t.replace(/\s+/g," ").trim();
+ return t;
+}
+function entityKey(type,name){
+ var n=normName(name);
+ n=n.replace(/^(مستشفي|مستشفى|وحده صحيه|وحده صحية|وحده|وحدة)\s+/,"");
+ n=n.replace(/\s+(المركزي|المركزي)$/,"");
+ n=n.replace(/\s+/g," ").trim();
+ return (type==="unit"?"unit:":"hospital:")+n;
+}
+
+function monthList(){
+ var out=[],d=new Date(),MN=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+ for(var i=0;i<3;i++){
+  var y=d.getFullYear(),m=d.getMonth()-i;while(m<0){m+=12;y--}
+  out.push({v:y+"-"+(m<10?"0":"")+(m+1),l:MN[m]+" "+y});
+ }
+ return out;
+}
+function buildMonths(){
+ var ms=monthList(),h="";
+ ms.forEach(function(o,i){h+='<option value="'+o.v+'"'+(i===0?" selected":"")+'>'+o.l+'</option>'});
+ q("#mo").innerHTML=h;
+}
+function buildQuestions(){
+ var h="";
+ Q.forEach(function(item,qi){
+  ANS.push(item[1].map(function(){return ""}));
+  h+='<div class="q"><div class="qt"><i>س'+(qi+1)+'</i>'+item[0]+'</div>';
+  item[1].forEach(function(op,oi){
+   h+='<div class="orow"><span class="otx">'+op+'</span><input class="num" type="number" inputmode="numeric" min="0" data-q="'+qi+'" data-o="'+oi+'" placeholder="0"><span class="pc" id="pc-'+qi+'-'+oi+'">—</span></div>';
+  });
+  h+='<div class="qsum" id="qs-'+qi+'"><span>مجموع السؤال</span><span>0</span></div></div>';
+ });
+ q("#qbox").innerHTML=h;
+ qa(".num").forEach(function(inp){
+  inp.oninput=function(){
+   var qi=+inp.dataset.q,oi=+inp.dataset.o;
+   ANS[qi][oi]=inp.value;
+   refresh(qi);
+  };
+ });
+}
+function refresh(qi){
+ var n=num(q("#rs").value);
+ Q.forEach(function(item,idx){
+  if(qi!==undefined&&idx!==qi)return;
+  var sum=0;
+  item[1].forEach(function(op,oi){
+   var v=num(ANS[idx][oi])||0;sum+=v;
+   q("#pc-"+idx+"-"+oi).textContent=n?fmt(pct(v,n)):"—";
+  });
+  var el=q("#qs-"+idx);
+  el.querySelector("span:last-child").textContent="مجموع السؤال = "+sum+(n?(" من "+n):"");
+  el.className="qsum"+(n&&sum!==n?" bad":"");
+ });
+ var t=num(q("#tg").value),r=n;
+ q("#rval").textContent=(t&&r)?fmt(pct(r,t)):"—";
+ q("#rtxt").textContent=(t&&r)?("نسبة الاستجابة ("+r+" من "+t+")"):"نسبة الاستجابة";
+}
+function setType(t){
+ TYPE=t;
+ qa(".tg").forEach(function(e){e.classList.toggle("on",e.dataset.t===t)});
+}
+function exists(key,month){
+ return fetch(SBURL+"/rest/v1/rpc/pe_survey_exists",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+KEY},body:JSON.stringify({p_key:key,p_month:month})})
+  .then(function(r){if(!r.ok)return false;return r.text()}).then(function(t){return t==="true"});
+}
+function dupScreen(name,month){
+ q("#app").innerHTML='<div class="card big"><div class="ic">⚠️</div><h2>الجهة دي سجلت قبل كده</h2>'+
+  '<p>استمارة «'+(TYPE==="unit"?"وحدة صحية":"مستشفى")+' '+name+'» وصلت خلاص عن شهر '+month+'.<br>'+
+  'كل جهة بتسجل مرة واحدة في الشهر، والتكرار بيتحسب لكل نوع لوحده — يعني «وحدة صحية '+name+'» تعتبر جهة تانية ومسموح لها.</p></div>'+
+  '<div class="card"><h3>لو الاسم مش صح</h3><div style="font-size:13px;line-height:1.9;color:#4a5878">رجّع للصفحة وعدّل الاسم وابعت تاني. لو انت جهة تانية بتحاول تسجل، كلم إدارة سلامة المرضى.</div>'+
+  '<button id="back">رجوع للاستمارة</button></div>';
+ q("#back").onclick=function(){location.reload()};
+}
+function thanks(){
+ q("#app").innerHTML='<div class="card big ok"><div class="ic">✅</div><h2>تم استلام الاستمارة</h2>'+
+  '<p>شكرًا. الأعداد وصلت لإدارة سلامة المرضى، وظهرت في تقرير الشهر.<br>بعد الإرسال مفيش تعديل — لو فيه غلط كلم إدارة سلامة المرضى.</p></div>';
+}
+function send(){
+ var nm=(q("#nm").value||"").trim();
+ var month=q("#mo").value;
+ var t=num(q("#tg").value),r=num(q("#rs").value);
+ if(!nm){say("bad","يُرجى كتابة اسم الجهة.");return}
+ if(nm.length<2){say("bad","اسم الجهة قصير جدًا.");return}
+ if(!month){say("bad","يُرجى اختيار الشهر.");return}
+ if(t===null){say("bad","يُرجى كتابة إجمالي المستهدف.");return}
+ if(!r){say("bad","يُرجى كتابة عدد المستجيبين.");return}
+ if(r>t){say("bad","عدد المستجيبين أكبر من إجمالي المستهدف — راجع الأرقام.");return}
+ for(var i=0;i<Q.length;i++){
+  var sum=0;ANS[i].forEach(function(v){sum+=num(v)||0});
+  if(sum!==r){say("bad","مجموع أعداد السؤال "+(i+1)+" = "+sum+" ولازم يساوي عدد المستجيبين "+r+".");return}
+ }
+ var key=entityKey(TYPE,nm);
+ var btn=q("#send");btn.disabled=true;say("info","جارٍ التحقق والإرسال…");
+ exists(key,month).then(function(has){
+  if(has){btn.disabled=false;q("#msg").className="msg";dupScreen(nm,month);return}
+  var body={entity_type:TYPE,entity_name:nm,entity_key:key,month:month,target:t,respondents:r,
+   counts:ANS.map(function(a){return a.map(function(v){return num(v)||0})}),
+   user_agent:(navigator.userAgent||"").slice(0,300)};
+  return fetch(SBURL+"/rest/v1/pe_survey_submissions",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+KEY,"Prefer":"return=minimal"},body:JSON.stringify(body)})
+   .then(function(res){
+    if(res.status===201||res.status===204){thanks();return}
+    return res.text().then(function(txt){
+     btn.disabled=false;
+     if(res.status===409||/duplicate key/.test(txt)){dupScreen(nm,month);return}
+     say("bad","تعذر إرسال الاستمارة. جرّب تاني، ولو المشكلة فضلت كلم إدارة سلامة المرضى.");
+    });
+   });
+ }).catch(function(){btn.disabled=false;say("bad","تعذر الاتصال. تحقق من الإنترنت وحاول تاني.")});
+}
+(function boot(){
+ buildMonths();buildQuestions();
+ qa(".tg").forEach(function(e){e.onclick=function(){setType(e.dataset.t)}});
+ q("#tg").oninput=function(){refresh()};
+ q("#rs").oninput=function(){refresh()};
+ q("#send").onclick=send;
+ refresh();
+})();
+</script>
+</html>
