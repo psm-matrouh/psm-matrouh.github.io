@@ -421,7 +421,7 @@ function prnRender(P){
  const maxc=Math.max.apply(null,sheets.map(x=>(x.header||[]).length));
  const fs=maxc>20?11.5:maxc>12?10:11;const _wide=maxc>20;const _land=o.landscape===true||maxc>5;
  const tbl=x=>'<table class="d"><thead><tr>'+(x.header||[]).map(h=>'<th>'+esc(cell(h))+'</th>').join('')+'</tr></thead><tbody>'+((x.rows||[]).length?x.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(cell(c))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+Math.max(1,(x.header||[]).length)+'">لا توجد بيانات</td></tr>')+'</tbody></table>';
- const head='<div class="hd"><img src="'+prnB2U(o.logo)+'" alt="" loading="lazy" decoding="async"><div class="ht">'+(o.titleLines||[]).map(esc).join('<br>')+'</div><img src="'+prnB2U(o.logo2)+'" alt="" loading="lazy" decoding="async"></div>';
+ const head='<div class="hd"><img src="'+prnB2U(o.logo)+'" alt=""><div class="ht">'+(o.titleLines||[]).map(esc).join('<br>')+'</div><img src="'+prnB2U(o.logo2)+'" alt=""></div>';
  const sg=(o.signers&&o.signers.length)?'<div class="sg">'+o.signers.map(x=>'<div><b>'+esc(x)+'</b><div class="ln">التوقيع: ....................</div></div>').join('')+'</div>':'';
  const body=sheets.map((x,i)=>'<div class="sec'+(i?' pb':'')+'"><div class="sh">'+esc(x.title||'')+'</div>'+tbl(x)+(i===sheets.length-1?sg:'')+'</div>'+(i===0?((o.charts||(o.chart?[o.chart]:[])).map(c=>'<div class="sec pb chartsec">'+prnChart(c,x)+'</div>').join('')):'')).join('');
  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'+(_wide?'<meta name="psm-w" content="1300">':'')+'<title>'+esc(o.title||sheets[0].title||'تقرير')+'</title><style>@page{size:A4 '+(_land?'landscape':'portrait')+';margin:8mm}'+(_wide?'.d{table-layout:fixed}.d th,.d td{padding:2px 3px;word-break:break-word}.d tr>*:first-child{width:150px;min-width:150px}':'.chart,.chartsec{page-break-inside:avoid;break-inside:avoid}')+'*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:'+fs+'px;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.ht{text-align:center;font-weight:700;line-height:1.7;font-size:12px}h1{text-align:center;font-size:17px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:4px 0 10px;border-bottom:3px solid #d9a521}.sec.pb{page-break-before:always}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px;page-break-after:avoid;font-size:13px}table.d{width:100%;max-width:100%;border-collapse:collapse;margin:3px 0;table-layout:auto}table.d th,table.d td{border:1px solid #556;padding:3px 4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-word;overflow-wrap:anywhere}table.d th{background:#dfe8f7}tr{page-break-inside:avoid}table.d tbody tr:nth-child(even){background:#f6f8fc}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid;font-size:12px}.sg>div{flex:1}.ln{margin-top:26px;color:#555}table.pg{width:100%;border:0}table.pg>thead{display:table-header-group}table.pg td.pc{border:0;padding:0}</style></head><body><table class="pg"><thead><tr><td class="pc">'+head+'</td></tr></thead><tbody><tr><td class="pc">'+(o.title?'<h1>'+esc(o.title)+'</h1>':'')+body+'</td></tr></tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
@@ -524,7 +524,7 @@ async function incAggXls(mode){
    const tbl=(h,rows)=>'<table><thead><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr'+(i===rows.length-1?' class="tt"':'')+'>'+r.map(c=>'<td>'+esc(String(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
    const sec=(t,h,rows,pb)=>'<div class="sec'+(pb?' pb':'')+'"><div class="sh">'+t+'</div>'+tbl(h,rows)+'</div>';
    const sg='<div class="sg"><div><b>مسؤول سلامة المرضى</b><div class="ln">التوقيع: ....................</div></div><div><b>مدير إدارة سلامة المرضى</b><div class="ln">التوقيع: ....................</div></div><div><b>مدير مديرية مطروح</b><div class="ln">التوقيع: ....................</div></div></div>';
-   const head='<div class="hd"><img src="'+base+'logo.jpg" alt="" loading="lazy" decoding="async"><div class="ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="data:image/jpeg;base64,'+DIR_LOGO_B64+'" alt="" loading="lazy" decoding="async"></div>';
+   const head='<div class="hd"><img src="'+base+'logo.jpg" alt=""><div class="ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="data:image/jpeg;base64,'+DIR_LOGO_B64+'" alt=""></div>';
    const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير OVR مجمع - كل المنشآت</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;font-size:11.5px;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px}.hd img{height:78px;max-width:120px;object-fit:contain}.ht{text-align:center;font-weight:700;line-height:1.7}h1{text-align:center;font-size:18px;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:8px;padding:8px;margin:4px 0 10px;border-bottom:3px solid #d9a521}.sec{margin:10px 0}.sec.pb{page-break-before:always}.sh{background:#0f3270;color:#fff;padding:5px 10px;font-weight:700;border-radius:4px;margin-bottom:4px;page-break-after:avoid}table{width:100%;max-width:100%;border-collapse:collapse;margin:3px 0;table-layout:auto}th,td{border:1px solid #556;padding:3px 4px;text-align:center;word-break:break-word;overflow-wrap:anywhere}th{background:#dfe8f7}tr{page-break-inside:avoid}tbody tr:nth-child(even){background:#f6f8fc}tr.tt td{font-weight:700;background:#e9eefb}.sg{display:flex;justify-content:space-around;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid}.sg>div{flex:1}.ln{margin-top:26px;color:#555}</style></head><body>'+
     '<table style="border:0;width:100%"><thead><tr><td style="border:0;padding:0;background:none">'+head+'</td></tr></thead><tbody><tr><td style="border:0;padding:0;background:none"><h1>تقرير مجمع للأحداث العارضة (OVR) بجميع المنشآت</h1>'+
     '<div class="sec" style="page-break-inside:avoid"><div class="sh">حصة كل مستشفى من الأحداث العارضة</div><div style="display:flex;gap:30px;align-items:center;justify-content:center;margin:10px 0"><div style="width:260px">'+pieSvg(shareItems,260)+'</div><div style="font-size:12.5px">'+pieLegend(shareItems)+'</div></div></div>'+sec('الأحداث العارضة مجمعة بالمنشأة',thead,frows,true)+sec('الأحداث العارضة مجمعة بالشهر - جميع المنشآت',['الشهر',...INC_TYPES.map(x=>x[1]),'الإجمالي'],mrows,true)+sec('الأحداث العارضة مجمعة بالنوع - جميع المنشآت',['النوع','العدد','النسبة %'],trows.map(r=>[r[0],r[1],r[2]+'%']),true)+sg+
@@ -598,7 +598,7 @@ function qfAsk(mo,hosp){
   const e2=v=>String(v==null?'':v).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
   const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="text-align:center;margin-bottom:8px"><img src="ico-oh.png?v=20261206ao" alt="" style="width:104px;height:104px;display:inline-block;object-fit:contain" loading="lazy" decoding="async"></div><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف الملف نهائيًا. متأكد؟</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
+  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="text-align:center;margin-bottom:8px"><img src="ico-oh.png?v=20261206ao" alt="" style="width:104px;height:104px;display:inline-block;object-fit:contain"></div><div style="font-size:15px;line-height:1.9;color:#223">تحذير: هتحذف الملف نهائيًا. متأكد؟</div><div style="display:flex;gap:10px;margin-top:16px"><button id="qf_ok" type="button" style="background:#c0392b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700">تأكيد الحذف</button><button id="qf_no" type="button" style="background:#eef2f8;color:#223;border:0;border-radius:10px;padding:10px 16px;font-weight:700">إلغاء</button></div></div>';
   document.body.appendChild(d);
   const done=v=>{try{d.remove()}catch(e){};res(v)};
   d.querySelector('#qf_ok').onclick=()=>done(true);
@@ -664,7 +664,7 @@ async function viewFile(f){
   const j=await res.json();if(!j.ok){alert(j.e==='role'?'غير مسموح لك بفتح هذا الملف':'تعذر فتح الملف');return}
   const bin=atob(j.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([u8],{type:j.mime}));
-  openModal(`<h3>${esc(j.name||'')}</h3><img id="vf_img" src="${url}" style="max-width:100%;border-radius:8px" loading="lazy" decoding="async"><p><a class="dlb" href="${url}" download="${esc(j.name||'file')}">${DLI}<span>تحميل</span></a></p>`);
+  openModal(`<h3>${esc(j.name||'')}</h3><img id="vf_img" src="${url}" style="max-width:100%;border-radius:8px"><p><a class="dlb" href="${url}" download="${esc(j.name||'file')}">${DLI}<span>تحميل</span></a></p>`);
  }catch(e){alert('تعذر فتح الملف')}
 }
 async function putFile(table,rec,f,msg,cat){
@@ -713,12 +713,10 @@ async function polLoadStd(){
  return POLSTD;
 }
 function codeBox(id,val,withAll){
- const ph=withAll?'كل الفصول':'اختر الفصل',dv=val||(withAll?ph:'');
- return `<div class="cbx" id="${id}" style="position:relative"><div style="display:flex"><input class="cbx_i" autocomplete="off" placeholder="${ph}" value="${esc(dv)}" data-ph="${esc(withAll?ph:'')}" style="flex:1;border-radius:0 8px 8px 0"><button type="button" class="btn sm ghost cbx_b" style="padding:0 12px;min-height:44px;border-radius:8px 0 0 8px;margin:0">▼</button></div><div class="cbx_l" style="display:none;position:absolute;z-index:60;right:0;left:0;max-height:260px;overflow:auto;background:#fff;border:1px solid #cfd8ea;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15)"></div></div>`;
+ return `<div class="cbx" id="${id}" style="position:relative"><div style="display:flex;gap:4px"><input class="cbx_i" autocomplete="off" placeholder="${withAll?'كل الفصول':'اختر الفصل'}" value="${esc(val||'')}" style="flex:1"><button type="button" class="btn sm ghost cbx_b" style="padding:0 10px">▼</button></div><div class="cbx_l" style="display:none;position:absolute;z-index:60;right:0;left:0;max-height:260px;overflow:auto;background:#fff;border:1px solid #cfd8ea;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15)"></div></div>`;
 }
 function wireCodeBox(id,onPick,withAll){
  const root=document.getElementById(id),inp=root.querySelector('.cbx_i'),lst=root.querySelector('.cbx_l'),btn=root.querySelector('.cbx_b');
- const PH=inp.dataset.ph||'',phOn=()=>{if(PH&&!inp.value.trim())inp.value=PH};
  const draw=q=>{
   q=(q||'').trim().toLowerCase();let h='',last='',n=0;
   if(withAll)h+=`<div class="cbx_o" data-c="" style="padding:7px 10px;cursor:pointer;color:#667">كل الفصول</div>`;
@@ -728,12 +726,12 @@ function wireCodeBox(id,onPick,withAll){
   });
   if(!n)h+='<div style="padding:10px;color:#889">لا توجد نتائج</div>';
   lst.innerHTML=h;
-  lst.querySelectorAll('.cbx_o').forEach(o=>o.onmousedown=e=>{e.preventDefault();const c=o.dataset.c;inp.value=c;lst.style.display='none';if(!c)phOn();onPick(c)});
+  lst.querySelectorAll('.cbx_o').forEach(o=>o.onmousedown=e=>{e.preventDefault();const c=o.dataset.c;inp.value=c;lst.style.display='none';onPick(c)});
  };
  const open=q=>{draw(q);lst.style.display='block'};
- inp.onfocus=()=>{if(PH&&inp.value===PH)inp.value='';open('')};
+ inp.onfocus=()=>open('');
  inp.oninput=()=>{open(inp.value);const ex=(POLSTD||[]).find(s=>s.code.toLowerCase()===inp.value.trim().toLowerCase());onPick(ex?ex.code:'')};
- inp.onblur=()=>setTimeout(()=>{lst.style.display='none';const ex=(POLSTD||[]).find(s=>s.code.toLowerCase()===inp.value.trim().toLowerCase());if(ex)inp.value=ex.code;else if(!withAll||inp.value.trim()){};phOn()},150);
+ inp.onblur=()=>setTimeout(()=>{lst.style.display='none';const ex=(POLSTD||[]).find(s=>s.code.toLowerCase()===inp.value.trim().toLowerCase());if(ex)inp.value=ex.code;else if(!withAll||inp.value.trim()){}},150);
  btn.onclick=()=>{if(lst.style.display==='block')lst.style.display='none';else{inp.value&&!(POLSTD||[]).some(s=>s.code===inp.value)?open(inp.value):open('');}};
 }
 PAGES.pol=async function(){
@@ -805,22 +803,17 @@ function canEditRow(r){
 }
 PAGES.cs=async function(){
   var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
+ await loadFacs();
  const hq=isHQ();
  const st=PAGES._cs=PAGES._cs||{month:PSM_DMY.curMonth(),fac:hq?'all':me.facility_id};
  if(!hq)st.fac=me.facility_id;
- /* المنشآت + تقييمات اللجان + ملفات المحاضر مستقلة: بالتوازي بدل التتالي */
- const [,csRes,qfRes]=await Promise.all([
-  loadFacs(),
-  sb.from('committee_scores').select('*').limit(5000),
-  sb.from('qfiles').select('*').eq('link_table','committee_scores').order('created_at',{ascending:false}).limit(2000)
- ]);
- const data=csRes.data,error=csRes.error;
+ const {data,error}=await sb.from('committee_scores').select('*').limit(5000);
  const all=data||[];
  const byKey={};all.forEach(r=>byKey[r.facility_id+'|'+r.month+'|'+r.committee]=r);
  const visFacs=hq?facs:facs.filter(f=>f.id===me.facility_id);
  const monthRows=all.filter(r=>r.month===st.month);
  const FM={};
- if(monthRows.length){const ids=new Set(monthRows.map(r=>r.id));(qfRes.data||[]).forEach(x=>{if(ids.has(x.link_id))(FM[x.link_id]=FM[x.link_id]||[]).push(x)})}
+ if(monthRows.length){const fq=await sb.from('qfiles').select('*').eq('link_table','committee_scores').in('link_id',monthRows.map(r=>r.id)).order('created_at',{ascending:false});(fq.data||[]).forEach(x=>(FM[x.link_id]=FM[x.link_id]||[]).push(x))}
  let body='';
  if(error)body='<div class="err">تعذر التحميل</div>';
  else if(st.fac==='all'){
@@ -1091,7 +1084,7 @@ async function planUp(kind,fid,month,f){
   return {ok:true};
  }catch(e){return {ok:false,e:'net'}}
 }
-async function planMount(kind,pf){
+async function planMount(kind){
  const k=PLANK[kind];const main=$('#main');
  const list=isHQ()?facs:facs.filter(f=>me&&f.id===me.facility_id);
  if(!list.length)return;
@@ -1109,9 +1102,9 @@ async function planMount(kind,pf){
  const top=main.querySelector('.top');
  if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
  const fs=host.querySelector('.pk_fac'),mo=host.querySelector('.pk_mon'),fi=host.querySelector('.pk_file'),bt=host.querySelector('.pk_btn'),er=host.querySelector('.pk_err'),ls=host.querySelector('.pk_list');
- const draw=async(usePf)=>{
+ const draw=async()=>{
   ls.innerHTML='<div style="color:#889">جاري التحميل...</div>';
-  const q=(usePf&&pf)?await pf:await sb.from('qfiles').select('*').eq('link_table',kind).eq('facility_id',fs.value).order('created_at',{ascending:false}).limit(100);
+  const q=await sb.from('qfiles').select('*').eq('link_table',kind).eq('facility_id',fs.value).order('created_at',{ascending:false}).limit(100);
   const rows=q.data||[];
   ls.innerHTML=rows.length?rows.map(f=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span>${esc(f.file_name||f.title)} <small style="color:#889">${PSM_DMY.disp(f.created_at)}</small></span>${canDlPlan()?`<button class="dlb" data-f="${f.id}">تحميل</button><button class="dlx" data-x="${f.id}" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>`:'<small style="color:#889">التحميل للمستر والسوبر أدمن</small>'}</div>`).join(''):'<div style="color:#889">لا توجد ملفات مرفوعة بعد</div>';
   ls.querySelectorAll('button[data-f]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=rows.find(x=>x.id===b.dataset.f);if(f)await dl(f)});
@@ -1127,17 +1120,10 @@ async function planMount(kind,pf){
   bt.disabled=false;er.textContent=r.ok?'تم رفع الملف':(r.dup?r.e:('تعذر الرفع ('+(r.e||'')+')'));
   if(r.ok){fi.value='';draw()}
  };
- await draw(true);
+ await draw();
 }
 const _capaBase=PAGES.capa;
-PAGES.capa=async function(){
- await loadFacs(); /* محفوظة من الدخول — من غير طلب جديد */
- const list=isHQ()?facs:facs.filter(f=>me&&f.id===me.facility_id);
- const def=(me&&me.facility_id)||(list[0]&&list[0].id);
- /* ملفات الخطط تبدأ فورًا بالتوازي مع استعلام الخطط نفسه */
- const pf=def?sb.from('qfiles').select('*').eq('link_table','capa_files').eq('facility_id',def).order('created_at',{ascending:false}).limit(100).then(r=>r).catch(()=>({data:[]})):null; /* .then يبدأ الطلب فورًا */
- await _capaBase();await planMount('capa_files',pf);
-};
+PAGES.capa=async function(){await _capaBase();await planMount('capa_files')};
 const _audBase=PAGES.aud;
 PAGES.aud=async function(){await _audBase();await satBoard()};
 
@@ -1310,7 +1296,7 @@ const RH={capa:['م','اسم المستشفى','الخطة التصحيحية م
 const REP_SEC={capa:'أولًا: الالتزام بتنفيذ الخطط الموضوعة',trn:'ثانيًا: الالتزام بتدريب العاملين طبقًا للخطة الموضوعة',team:'ثالثًا: تحديث فريق سلامة المرضى بالمستشفى',proj:'رابعًا: متابعة مشاريع التحسين',risk5:'خامسًا: تحديد مسؤول مخاطر بكل من المديرية والإدارة',risk:'سادسًا: التقييم الدوري للمخاطر في المستشفيات',kp:'سابعًا: المؤشرات'};
 function repHead(d,logoUrl){
  const fl=(facs.find(x=>x.id===d.fac)||{}).logo_url||logoUrl||'';
- return `<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px"><img src="${logoUrl||''}" alt="" style="height:78px;max-width:120px;object-fit:contain" loading="lazy" decoding="async"><div style="text-align:center;font-weight:700;line-height:1.7">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى<div style="color:#0f3270;font-size:14px;margin-top:4px">${esc(facName(d.fac))}</div></div><img src="${fl}" alt="" style="height:78px;max-width:120px;object-fit:contain" onerror="this.onerror=null;this.src='${logoUrl||''}'" loading="lazy" decoding="async"></div>`;
+ return `<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px"><img src="${logoUrl||''}" alt="" style="height:78px;max-width:120px;object-fit:contain"><div style="text-align:center;font-weight:700;line-height:1.7">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى<div style="color:#0f3270;font-size:14px;margin-top:4px">${esc(facName(d.fac))}</div></div><img src="${fl}" alt="" style="height:78px;max-width:120px;object-fit:contain" onerror="this.onerror=null;this.src='${logoUrl||''}'"></div>`;
 }
 function repHtml(d,logoUrl){
  const M=d.manual,S=d.sets,mdl=repModel(d);
@@ -1349,7 +1335,7 @@ function kpPrintHead(st){
  const f=facs.find(x=>x.id===st.fac)||{};const fl=st.fac==='all'?'data:image/jpeg;base64,'+DIR_LOGO_B64:(f.logo_url||lg);
  const nm=st.fac==='all'?'مؤشرات سلامة المرضى بالمستشفيات':f.name_ar||'';
  const mt=st.to&&st.to>st.month?'من '+mTxt(st.month)+' إلى '+mTxt(st.to):'عن شهر '+mTxt(st.month);
- return `<style>.kpph{display:none}@media print{#main>*{display:none!important}#main>.kpph,#main>.kpt{display:block!important}.side,.bpFabWrapper,#pwa,.pwa{display:none!important}html,body{height:auto!important;overflow:visible!important}.main,#main{position:static!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}.kpph{margin-bottom:6px}}</style><div class="kpph"><div style="display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px"><img src="${lg}" alt="" style="height:78px;max-width:120px;object-fit:contain" loading="lazy" decoding="async"><div style="text-align:center;font-weight:700;line-height:1.7">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى<div style="color:#0f3270;font-size:14px;margin-top:4px">${esc(nm)}</div><div style="font-size:13px">مؤشرات سلامة المرضى ${mt}</div></div><img src="${fl}" alt="" style="height:78px;max-width:120px;object-fit:contain" onerror="this.onerror=null;this.src='${lg}'" loading="lazy" decoding="async"></div></div>`;
+ return `<style>.kpph{display:none}@media print{#main>*{display:none!important}#main>.kpph,#main>.kpt{display:block!important}.side,.bpFabWrapper,#pwa,.pwa{display:none!important}html,body{height:auto!important;overflow:visible!important}.main,#main{position:static!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}.kpph{margin-bottom:6px}}</style><div class="kpph"><div style="display:flex;align-items:center;justify-content:space-between;border-bottom:4px double #d9a521;padding-bottom:8px;margin-bottom:10px"><img src="${lg}" alt="" style="height:78px;max-width:120px;object-fit:contain"><div style="text-align:center;font-weight:700;line-height:1.7">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى<div style="color:#0f3270;font-size:14px;margin-top:4px">${esc(nm)}</div><div style="font-size:13px">مؤشرات سلامة المرضى ${mt}</div></div><img src="${fl}" alt="" style="height:78px;max-width:120px;object-fit:contain" onerror="this.onerror=null;this.src='${lg}'"></div></div>`;
 }
 async function repXls(d){
  const PX=window.PSM_XLSX,mdl=repModel(d),M=d.manual;
@@ -1520,7 +1506,7 @@ function xrMeta(rs,rows){
 }
 function xrEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
 function xrPages(A,M,LG){
- const head=(sub)=>'<div class="xh"><img src="'+LG.dept+'" loading="lazy" decoding="async"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'" loading="lazy" decoding="async"></div>'+(sub||'');
+ const head=(sub)=>'<div class="xh"><img src="'+LG.dept+'"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'"></div>'+(sub||'');
  const pages=[];
  const facPages=xrChunk(A.facs,18);
  const kpi='<div class="xk">'
@@ -1698,7 +1684,10 @@ PAGES.tests=async function(){
  }
  const KIND=[['pre','Pre-Test'],['post','Post-Test']];
  const AUD=[['hospital','المستشفيات'],['phc','وحدات الرعاية الأولية']];
- const mkId=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return (st.aud==='hospital'?'H':'P')+'-'+st.sec+'-'+p(d.getMonth()+1)+p(d.getDate())+p(d.getHours())+p(d.getMinutes())};
+ const rnd4=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s};
+ /* الكود لازم يكون فريد لكل اختبار: الوقت لوحده كان بيكرر نفس الكود لأي اختبارين
+    في نفس الدقيقة، فالحفظ كان بيرفض بـ duplicate key. ضفنا ٤ حروف عشوائية. */
+ const mkId=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return (st.aud==='hospital'?'H':'P')+'-'+st.sec+'-'+p(d.getMonth()+1)+p(d.getDate())+p(d.getHours())+p(d.getMinutes())+'-'+rnd4()};
  const code=()=>(st.exam?st.exam.id:'');
  const base=location.origin+location.pathname.replace(/[^\/]*$/,'');
  const site=cd=>base+'test.html?t='+encodeURIComponent(cd);
@@ -1786,9 +1775,29 @@ PAGES.tests=async function(){
   const tt=(st.lbl?st.lbl+' - ':'')+st.sec+(_dup?'':' '+KL[kind])+' - '+({hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'})[st.aud];
   const row={code:cd,title:tt,section:st.sec,kind:kind,audience:st.aud,n_questions:st.sel.length,questions:st.sel,active:true,exam_id:st.exam.id};
   const ex=D.find(x=>x.code===cd);if(ex){const ac=await sb.from('test_results').select('*',{count:'exact',head:true}).eq('def_code',cd);const an=(ac&&ac.count)||0;if(an>0&&!await PSM_UI.ask('⚠ الاختبار '+cd+' عليه '+an+' نتيجة مسجلة. الحفظ هيغيّر الأسئلة للمحاولات الجديدة فقط — النتائج المسجلة هتفضل كما هي. متابعة الحفظ؟')){_reenable();return}}
-  const r=ex?await sb.from('test_defs').update(row).eq('id',ex.id):await sb.from('test_defs').insert(Object.assign({created_by:me&&me.id},row));
+  /* حفظ آمن ضد التكرار:
+     - لو الكود موجود في القائمة المحمّلة عندنا: تحديث لنفس السجل.
+     - لو الإدخال اترفض بـ duplicate key: نشوف السجل في القاعدة؛ لو بتاع نفس الاختبار
+       (نفس exam_id) يبقى ده تكرار لمحاولة سابقة نجحت، فنحدّثه بدل ما نرمي خطأ.
+       لو بتاع اختبار تاني، نولّد كود جديد فريد ونجرب تاني (بدون ما نكتب فوق حد). */
+  const isDup=e=>!!e&&(e.code==='23505'||/duplicate key value/i.test(String(e.message||'')));
+  const findByCode=async c=>{const q=await sb.from('test_defs').select('id,code,exam_id').eq('code',c).limit(1);return (q&&q.data&&q.data[0])||null};
+  let r=null,usedCode=cd;
+  for(let att=0;att<4;att++){
+   const exNow=D.find(x=>x.code===usedCode);
+   if(exNow){r=await sb.from('test_defs').update(Object.assign({},row,{code:usedCode})).eq('id',exNow.id);break}
+   r=await sb.from('test_defs').insert(Object.assign({created_by:me&&me.id},row,{code:usedCode}));
+   if(!r.error)break;
+   if(!isDup(r.error))break;
+   const hit=await findByCode(usedCode);
+   if(hit&&st.exam&&hit.exam_id&&hit.exam_id===st.exam.id){
+    r=await sb.from('test_defs').update(Object.assign({},row,{code:usedCode})).eq('id',hit.id);break;
+   }
+   usedCode=st.exam.id+'-'+rnd4()+'-'+kind.toUpperCase();
+  }
   if(r.error){_reenable();st.msg='تعذر الحفظ: '+r.error.message;PAGES.tests();return}
-  st.msg='تم النشر كاختبار '+KL[kind]+' ✔ رابط الاختبار: '+site(cd)+' — تم تفريغ المسودة، وزر النشر اتقفل لحد ما تبني اختبار جديد';
+  try{const rl=await sb.from('test_defs').select('*').order('code');if(rl&&rl.data)st._defs=rl.data}catch(e){}
+  st.msg='تم النشر كاختبار '+KL[kind]+' ✔ رابط الاختبار: '+site(usedCode)+' — تم تفريغ المسودة، وزر النشر اتقفل لحد ما تبني اختبار جديد';
   st.sel=null;st.exam=null;st.editing=null;pub._busy=false;
   PAGES.tests();
  };
@@ -1838,9 +1847,12 @@ PAGES.tests=async function(){
   const nc=ex+'-'+nk.toUpperCase();
   if(st._defs===null){st.msg='جارٍ تحميل قائمة الاختبارات… جرّب بعد لحظة';PAGES.tests();return}
   if(D.find(x=>x.code===nc)){st.msg='يوجد اختبار بنفس الكود: '+nc;PAGES.tests();return}
+  /* القائمة عندنا ممكن تكون قديمة: نتأكد من القاعدة قبل الإدخال */
+  try{const cq=await sb.from('test_defs').select('id').eq('code',nc).limit(1);if(cq&&cq.data&&cq.data[0]){st.msg='يوجد اختبار بنفس الكود: '+nc;PAGES.tests();return}}catch(e){}
   const tt=String(d.title||'').replace(/Pre-Test|Post-Test|قبلي|بعدي/,nk==='post'?'Post-Test':'Pre-Test');
   const row={code:nc,title:tt===d.title?(d.title||'')+' '+(nk==='post'?'Post-Test':'Pre-Test'):tt,section:d.section,kind:nk,audience:d.audience,n_questions:d.n_questions,questions:d.questions,active:true,exam_id:ex,created_by:me&&me.id};
   const r=await sb.from('test_defs').insert(row);
+  if(!r.error){try{const rl=await sb.from('test_defs').select('*').order('code');if(rl&&rl.data)st._defs=rl.data}catch(e){}}
   st.msg=r.error?('تعذر النشر: '+r.error.message):('تم نشر اختبار جديد '+(nk==='post'?'Post-Test':'Pre-Test')+' بنفس الأسئلة، كود: '+nc+' (الاختبار القديم ونتائجه كما هي)');PAGES.tests();
  });
  document.querySelectorAll('#main button[data-op]').forEach(b=>b.onclick=()=>{window.open(site(b.dataset.op),'_blank')});
@@ -1889,7 +1901,7 @@ PAGES.tests=async function(){
    x.save();x.beginPath();x.arc(S/2,S/2,L/2,0,Math.PI*2);x.clip();x.drawImage(im,lx,lx,L,L);x.restore();
    const png=cv.toDataURL('image/png');
    const ov=document.createElement('div');ov.id='qr_ov';ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,40,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px';
-   ov.innerHTML=`<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;text-align:center"><div style="font-weight:700;margin-bottom:8px">رمز QR للاختبار ${esc(cd)}</div><img id="qr_img" src="${png}" style="width:100%;max-width:340px;border:1px solid #e3e8f0;border-radius:10px" loading="lazy" decoding="async"><div style="font-size:11px;direction:ltr;word-break:break-all;color:#667;margin:8px 0">${esc(url)}</div><div style="display:flex;gap:8px;justify-content:center"><a class="btn gold" id="qr_dl" download="QR-${esc(cd)}.png" href="${png}">تنزيل PNG</a><button class="btn ghost" id="qr_x">إغلاق</button></div></div>`;
+   ov.innerHTML=`<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;text-align:center"><div style="font-weight:700;margin-bottom:8px">رمز QR للاختبار ${esc(cd)}</div><img id="qr_img" src="${png}" style="width:100%;max-width:340px;border:1px solid #e3e8f0;border-radius:10px"><div style="font-size:11px;direction:ltr;word-break:break-all;color:#667;margin:8px 0">${esc(url)}</div><div style="display:flex;gap:8px;justify-content:center"><a class="btn gold" id="qr_dl" download="QR-${esc(cd)}.png" href="${png}">تنزيل PNG</a><button class="btn ghost" id="qr_x">إغلاق</button></div></div>`;
    document.body.appendChild(ov);ov.querySelector('#qr_x').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
   }catch(e){alert('تعذر إنشاء رمز QR: '+e.message)}
  });
@@ -2283,14 +2295,12 @@ async function repAll(recs,m1,m2,mode){
 }
 PAGES.pe=async function(){
   var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
- const pFacs=loadFacs();
- const pRecs=peLoad(); /* مستقل عن المنشآت: بالتوازي */
+ await loadFacs();
  const st=PAGES._pe=PAGES._pe||{month:PSM_DMY.curMonth()};
- await pFacs;
  const sup=hq();
  if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('🤝 إشراك المرضى',(me&&me.role!=='viewer'?'<button class="btn gold" id="pe_up">📊 رفع ملف إشراك المرضى (Excel)</button>':''))+'<div class="card">جاري التحميل...</div>';
- let recs=[];try{recs=await pRecs}catch(e){if(window.PSM_STALE&&window.PSM_STALE(__tok))return;$('#main').innerHTML=title('🤝 إشراك المرضى','')+'<div class="err">تعذر التحميل</div>';return}
+ let recs=[];try{recs=await peLoad()}catch(e){if(window.PSM_STALE&&window.PSM_STALE(__tok))return;$('#main').innerHTML=title('🤝 إشراك المرضى','')+'<div class="err">تعذر التحميل</div>';return}
  const fl=sup?facs.filter(f=>f.status!=='archived'):facs.filter(f=>f.id===me.facility_id);
  const nm=id=>{const f=facs.find(x=>x.id===id);return f?f.name_ar:''};
  const mrecs=recs.filter(r=>r.details.month===st.month);
@@ -2305,11 +2315,15 @@ PAGES.pe=async function(){
   '<div style="overflow:auto;margin-top:8px"><table class="t"><thead><tr>'+PEH.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+d.stds.map(s=>'<tr><td>'+esc(s.c)+'</td><td>'+esc(s.t)+'</td><td>'+s.n+' / '+s.k+'</td><td><b style="color:'+COL(s.p)+'">'+(s.p===null?'NA':s.p+'%')+'</b></td><td>'+ST(s.p)+'</td></tr>').join('')+'</tbody></table></div></div>';
  }
  h+='<div class="card" style="margin-top:10px"><b>'+(sup?'تقارير كل المستشفيات':'تقارير')+'</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0"><label>من شهر</label>'+PSM_DMY.month({id:'pe_r1',value:st.month})+'</div><div class="f" style="margin:0"><label>إلى شهر (اختياري)</label>'+PSM_DMY.month({id:'pe_r2',value:''})+'</div>'+(sup?'<button class="btn gold" id="pe_ap">تقرير شامل (PDF)</button><button class="btn ghost" id="pe_ax">تقرير شامل (Excel)</button>':'')+'</div></div>';
+ const files=await (async()=>{let q=sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(100);if(!sup&&me&&me.facility_id)q=q.eq('facility_id',me.facility_id);const r=await q;return r.data||[]})();
+ h+='<div class="card" style="margin-top:10px"><b>ملفات إشراك المرضى المرفوعة</b><div style="margin-top:8px">'+(files.length?files.map((f,i)=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #edf2fb;flex-wrap:wrap"><span style="word-break:break-all">'+esc(f.file_name||f.title)+' <small style="color:#889">'+esc(nm(f.facility_id))+(f.details&&f.details.month?' · '+esc(f.details.month):'')+'</small></span>'+(sup?'<button class="dlb" data-fi="'+i+'">تحميل</button><button class="dlx" data-fd="'+f.id+'" style="margin-inline-start:6px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px">حذف</button>':'<small style="color:#889">✔ ملف مرفوع</small>')+'</div>').join(''):'<span style="color:#889">لا توجد ملفات مرفوعة بعد</span>')+'</div></div>';
  if(window.PSM_STALE&&window.PSM_STALE(__tok))return;
  $('#main').innerHTML=title('🤝 إشراك المرضى',(me&&me.role!=='viewer'?'<button class="btn gold" id="pe_up">📊 رفع ملف إشراك المرضى (Excel)</button>':''))+h;
  const u=$('#pe_up');if(u)u.onclick=peUpModal;
  $('#pe_m').onchange=e=>{if(e.target.value){st.month=e.target.value;st.fac=null;PAGES.pe()}};
  document.querySelectorAll('#main button[data-v]').forEach(b=>b.onclick=()=>{st.fac=b.dataset.v;PAGES.pe()});
+ document.querySelectorAll('#main button[data-fi]').forEach(b=>b.onclick=()=>satDl(files[+b.dataset.fi]));
+ document.querySelectorAll('#main button[data-fd]').forEach(b=>b.onclick=async e=>{e.preventDefault();if(await qfDel(b.dataset.fd))PAGES.pe()});
  if(sel&&sup&&$('#pe_hp')){$('#pe_hp').onclick=()=>repHosp(sel,'prn');$('#pe_hx').onclick=()=>repHosp(sel,'xl')}
  const rr=()=>{const a=$('#pe_r1').value,b=$('#pe_r2').value;if(!a){alert('اختر الشهر');return null}return [a,b]};
  const ap=$('#pe_ap');if(ap){ap.onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'prn')};$('#pe_ax').onclick=()=>{const x=rr();if(x)repAll(recs,x[0],x[1],'xl')}}
@@ -2457,7 +2471,7 @@ document.addEventListener('click',function(ev){
   bd.style.cssText='position:fixed;inset:0;background:rgba(20,10,10,.65);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
   bd.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:400px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:inherit">'
    +'<div style="background:#c0392b;color:#fff;padding:14px 18px;font-weight:800;font-size:17px">⚠ تحذير: '+(del?'حذف / إزالة':'تعديل وتغيير بيانات')+'</div>'
-   +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222"><div style="text-align:center;margin-bottom:6px"><img src="ico-oh.png?v=20261206ao" alt="" style="width:96px;height:96px;object-fit:contain" loading="lazy" decoding="async"></div>'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
+   +'<div style="padding:18px;line-height:1.9;font-size:15px;color:#222"><div style="text-align:center;margin-bottom:6px"><img src="ico-oh.png?v=20261206ao" alt="" style="width:96px;height:96px;object-fit:contain"></div>'+(del?'أنت على وشك <b style="color:#c0392b">حذف</b> ':'أنت على وشك <b style="color:#c0392b">تعديل واستبدال</b> بيانات ')+'<b>«'+esc(what)+'»</b>.<br>'+(del?'قد لا يمكن التراجع عن هذا الإجراء.':'البيانات الحالية سيتم استبدالها بما تم إدخاله.')+'<br>هل أنت متأكد؟</div>'
    +'<div style="display:flex;gap:10px;padding:0 18px 18px"><button type="button" id="psm-w-ok" style="flex:1;padding:12px;border-radius:10px;border:0;background:#c0392b;color:#fff;font-weight:800;font-family:inherit;font-size:15px">'+(del?'نعم، احذف':'نعم، استبدل')+'</button><button type="button" id="psm-w-no" style="flex:1;padding:12px;border-radius:10px;border:1px solid #0f3270;background:#fff;color:#0f3270;font-weight:800;font-family:inherit;font-size:15px">إلغاء</button></div></div>';
   if(b.id==='t_reset'){const ch=bd.firstChild.children;ch[0].textContent='⚠ تأكيد: تصفير التدوير';ch[1].innerHTML='سيتم تصفير التدوير لهذا القسم وهذه الفئة، فيبدأ السحب القادم من بنك الأسئلة كاملًا.<br>يُمسح فقط سجل الأسئلة المسحوبة سابقًا، ولا تُحذف أي أسئلة ولا اختبارات منشورة.<br>هل تريد المتابعة؟';bd.querySelector('#psm-w-ok').textContent='نعم، صفّر التدوير'}
   document.body.appendChild(bd);
@@ -2556,7 +2570,7 @@ document.addEventListener('click',function(ev){
   var base=baseUrl();
   var topic=esc2(det.topic||'محاضرة');
   var sd=String(det.session_date||'').slice(0,10), tm=det.session_time||'', trainer=(det.trainer||'').trim();
-  var head='<div class="attp-hd"><img class="attp-lg" src="'+((logos&&logos.l1)||(base+'logo.jpg'))+'" alt="" loading="lazy" decoding="async"><div class="attp-ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img class="attp-lg" src="'+((logos&&logos.l2)||'')+'" alt="" loading="lazy" decoding="async"></div>';
+  var head='<div class="attp-hd"><img class="attp-lg" src="'+((logos&&logos.l1)||(base+'logo.jpg'))+'" alt=""><div class="attp-ht">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img class="attp-lg" src="'+((logos&&logos.l2)||'')+'" alt=""></div>';
   var top='';
   if(pageNo===1){
    var f=rows.length?fmtDT(rows[0].checked_in_at):'—', l=rows.length?fmtDT(rows[rows.length-1].checked_in_at):'—';
@@ -3374,7 +3388,7 @@ async function fix(file,u8,name){
 }
 window.PEXL={fix:fix};
 /* ---- PE uploaded-files board: same shape as the SAT files board ---- */
-async function peBoard(pf){
+async function peBoard(){
  const main=$('#main'); if(!main) return;
  [].slice.call(main.querySelectorAll('.card')).forEach(c=>{ if(c.id!=='pk_pe_files'&&c.textContent.indexOf('ملفات إشراك المرضى المرفوعة')>=0) c.remove(); });
  const old=document.getElementById('pk_pe_files'); if(old) old.remove();
@@ -3403,9 +3417,9 @@ async function peBoard(pf){
  if(top&&top.parentNode===main&&top.nextSibling)main.insertBefore(host,top.nextSibling);else main.insertBefore(host,main.firstChild);
  const fs=host.querySelector('.pb_fac'),fr=host.querySelector('.pb_from'),to=host.querySelector('.pb_to'),bd=host.querySelector('.pb_board'),pg=host.querySelector('.pb_pg');
  const PER=4;
- const draw=async(usePf)=>{
+ const draw=async()=>{
   bd.innerHTML='<div style="color:#889">جاري التحميل...</div>';pg.innerHTML='';
-  const r=(usePf&&pf)?await pf:await sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(2000);
+  const r=await sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(2000);
   const all=r.data||[];
   const monthOf=f=>((f.details&&f.details.month)||String(f.created_at||'').slice(0,7)||'');
   const bym={};all.forEach(f=>{const m=monthOf(f);if(!m)return;(bym[m]=bym[m]||[]).push(f)});
@@ -3460,13 +3474,11 @@ async function peBoard(pf){
  fs.onchange=()=>{st.fac=fs.value;st.pg=0;draw()};
  fr.onchange=()=>{if(fr.value){st.from=fr.value;st.pg=0;draw()}};
  to.onchange=()=>{if(to.value){st.to=to.value;st.pg=0;draw()}};
- await draw(true);
+ await draw();
 }
 const _peBoardBase=PAGES.pe;
 PAGES.pe=async function(){
-  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */
-  const pf=sb.from('qfiles').select('*').eq('category','pe_files').order('created_at',{ascending:false}).limit(2000).then(r=>r).catch(()=>({data:[]})); /* .then يبدأ الطلب فورًا — بالتوازي مع تقييمات الشهر */
-  await _peBoardBase.apply(this,arguments);try{await peBoard(pf)}catch(e){const h=document.getElementById('pk_pe_files');if(h)h.insertAdjacentHTML('beforeend','<div style="color:#b00;padding:8px">'+String(e&&e.message||e)+'</div>')}};
+  var __tok=(window.PSM_NAV?window.PSM_NAV.seq:0); /* منع كتابة صفحة قديمة بعد التنقل */await _peBoardBase.apply(this,arguments);try{await peBoard()}catch(e){const h=document.getElementById('pk_pe_files');if(h)h.insertAdjacentHTML('beforeend','<div style="color:#b00;padding:8px">'+String(e&&e.message||e)+'</div>')}};
 
 })();
 /* ---- تقرير التقييم الذاتي لكل مستشفى (individual SAT report) ----
@@ -3538,7 +3550,7 @@ PAGES.aud=async function(){
   var o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
   o.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:430px;width:100%;padding:20px 20px 16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.28);font-family:inherit">'
-   +'<img src="'+ICO[kind]+'" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:0 auto 8px" loading="lazy" decoding="async">'
+   +'<img src="'+ICO[kind]+'" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:0 auto 8px">'
    +'<div class="psm-ui-tx" style="font-size:15px;line-height:1.85;color:#1f2937;white-space:pre-line;margin-bottom:16px"></div>'
    +'<div class="psm-ui-bt" style="display:flex;gap:10px"></div></div>';
   return o;
@@ -3948,7 +3960,7 @@ PAGES.aud=async function(){
   var title=String(d.title||'دورة تدريبية');
   var facLine=cur||'كل المنشآت';
   var foot='إدارة سلامة المرضى بمطروح — تقرير استبيان الدورة التدريبية «'+title+'» — '+(new Date()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'});
-  var head='<div class="xh"><img src="'+LG.dept+'" loading="lazy" decoding="async"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'" loading="lazy" decoding="async"></div>';
+  var head='<div class="xh"><img src="'+LG.dept+'"><div class="t">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div><img src="'+LG.dir+'"></div>';
   var pages=[];
   /* ---------- صفحة 1: الغلاف والملخص ---------- */
   var p1=head+'<div class="xb"><b>تقرير نتائج استبيان الدورة التدريبية «'+xrEsc(title)+'»</b><span>تقييم المشاركين لأيام الدورة ومدى الاستفادة والتطبيق · التاريخ: '+(new Date()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})+'</span></div>';
@@ -4152,7 +4164,7 @@ PAGES.aud=async function(){
       '<div style="margin-top:6px">'+sBadge(s.state)+(s.n!=null?' <span style="font-size:12px;color:#0f3270;font-weight:700">عدد التقييمات: '+s.n+'</span>':' <span style="font-size:12px;color:#889">تُعرض النتائج بعد الإغلاق</span>')+'</div>'+
      '</div>'+
      '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:136px">'+
-      '<img id="svq_'+s.id+'" alt="QR" style="width:120px;height:120px;border:1px solid #e3e8f0;border-radius:10px;background:#fff" loading="lazy" decoding="async">'+
+      '<img id="svq_'+s.id+'" alt="QR" style="width:120px;height:120px;border:1px solid #e3e8f0;border-radius:10px;background:#fff">'+
       '<div style="font-size:10px;direction:ltr;word-break:break-all;color:#667;max-width:136px;text-align:center">'+esc(SVL(s.id))+'</div>'+
       '<button class="btn sm" data-qrdl="'+s.id+'">تحميل الـQR</button>'+
      '</div>'+
@@ -4363,8 +4375,7 @@ try{
   });
   m.appendChild(bar);m.appendChild(lib);m.appendChild(host);
   show('lib');
-  /* مفيش تحميل مسبق لإطار «جهار في جيبك»: كان بياخد 4.2 ثانية مع فتح المكتبة
-     والإطار بيتحمّل دلوقتي أول ما المستخدم يفتح تاب المعايير/الفيديوهات/الوحدات */
+  setTimeout(function(){try{ensure('h','المعايير')}catch(e){}},1200);
  };
 }catch(e){try{console.error('GAHAR_TABS',e)}catch(_){}}
 })();
@@ -4506,9 +4517,7 @@ try{
    function detail(s){
     var extra='';
     if(s.pid)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(s.pid)+'/view">السياسة (PDF)</a> ';
-    /* النموذج من مكتبتنا: forms/preview/<CH>-<n>-01.html (كل الكودات عندها ملف) */
-    var _pm=String(s.code||'').split('.');
-    if(_pm.length===2)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="'+encodeURI('forms/preview/'+_pm[0]+'-'+_pm[1]+'-01.html')+'">النموذج</a>';
+    if(s.frm)extra+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/preview/'+esc(s.frm)+'.html">النموذج</a>';
     panel.innerHTML='<div style="margin:0 0 10px"><button type="button" id="gx_back" class="btn sm ghost" style="cursor:pointer">→ رجوع</button></div>'
      +'<div class="panel" style="padding:14px;border:1px solid #e3ebf8;border-radius:'+r+';background:#fff">'
      +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">'
@@ -4735,17 +4744,9 @@ try{
  var CACHE={};
  function V(n){var v=getComputedStyle(document.documentElement).getPropertyValue(n);return (v||'').trim()}
  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
- var DATA_V='20261212k';            /* نسخة ملفات المكتبة — تتبدّل مع كل تحديث بيانات */
- var LIBV=DATA_V;                    /* بعد قراءة الفهرس بتتحول لطابع البيانات نفسه */
- function dver(u){return u+(u.indexOf('?')<0?'?':'&')+'v='+LIBV}
- /* ملفات المكتبة بتتجاب من الشبكة الأول (no-store) والكاش احتياطي للأوفلاين:
-    قبل كده كانت cache-first بـ?v ثابت، فأي تصحيح في بيانات المعايير ماكانش بيوصل للجهاز. */
- function jget(p){
-  if(CACHE[p])return CACHE[p];
-  var lib=(p.indexOf('gahar-')===0);
-  CACHE[p]=fetch(dver(p),lib?{cache:'no-store'}:{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).catch(function(e){CACHE[p]=null;throw e});
-  return CACHE[p];
- }
+ var DATA_V='20261210i';
+ function dver(u){return u+(u.indexOf('?')<0?'?':'&')+'v='+DATA_V}
+ function jget(p){if(CACHE[p])return CACHE[p];CACHE[p]=fetch(dver(p),{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).catch(function(e){CACHE[p]=null;throw e});return CACHE[p]}
  function tok(){return {blue:V('--blue')||'#1b4fa3',mut:V('--mut')||'#6b7a99',ink:V('--ink')||'#16294d',r:V('--r')||'18px'}}
  function panel(){
   var m=document.getElementById('main');if(!m)return null;
@@ -4797,8 +4798,6 @@ try{
    return SP;
   }
   jget('gahar-index.json').then(function(d){
-   /* طابع الفهرس هو نسخة البيانات: أي تغيير فيه يغيّر روابط كل ملفات المعايير */
-   if(d&&d.updated&&d.updated!==LIBV){LIBV=d.updated;CACHE={};}
    var std=d.standards||[],t=tok();
    p.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">'
     +'<input id="gx_q" type="search" placeholder="ابحث بالكود أو الكلمة…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
@@ -4836,10 +4835,7 @@ try{
      var ln=p.querySelector('#gx_links');
      if(ln&&j){var h='';
       if(j.pid)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+esc(j.pid)+'/view">السياسة (PDF)</a> ';
-      /* النموذج من مكتبتنا: forms/<CH>-<n>-01.docx مبني من كود المعيار.
-         (قبل كده كان بيدّي 404 لأن pname اسم ملف مش منشور على موقع الزميلة.) */
-      var pm=String(s.code||'').split('.');
-      if(pm.length===2)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="'+encodeURI('forms/preview/'+pm[0]+'-'+pm[1]+'-01.html')+'">النموذج</a>';
+      if(j.pname)h+='<a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://math6-lessons-eg.github.io/gahar/forms/'+encodeURIComponent(j.pname)+'">النموذج</a>';
       ln.innerHTML=h;}
     }).catch(function(){var el=p.querySelector('#gx_body');if(el){el.style.color=t.mut;el.textContent='تعذر تحميل نص المعيار.';}});
    }
@@ -4967,7 +4963,7 @@ try{
     var b=document.createElement('button');
     b.type='button';
     b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:10px 12px;font:inherit;color:'+t.ink+';display:block;width:100%';
-    var rcov='gahar-risk-'+String(x.code||'').replace(/[^A-Za-z0-9]/g,'')+'.webp';
+    var rcov='gahar-risk-'+String(x.code||'').replace(/[^A-Za-z0-9]/g,'')+'.jpg';
     b.innerHTML='<img src="'+rcov+'" alt="" loading="lazy" style="width:100%;height:96px;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">'
      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
      +'<b style="color:'+t.blue+';font-size:13px">'+esc(x.code)+'</b>'
@@ -5013,7 +5009,7 @@ try{
     var b=document.createElement('button');
     b.type='button';
     b.style.cssText='text-align:right;cursor:pointer;background:#fff;border:1px solid #e3ebf8;border-radius:'+t.r+';padding:10px 12px;font:inherit;color:'+t.ink+';display:block;width:100%';
-    var rcov='gahar-risk-'+String(x.code||'').replace(/[^A-Za-z0-9]/g,'')+'.webp';
+    var rcov='gahar-risk-'+String(x.code||'').replace(/[^A-Za-z0-9]/g,'')+'.jpg';
     b.innerHTML='<img src="'+rcov+'" alt="" loading="lazy" style="width:100%;height:96px;object-fit:cover;border-radius:10px;display:block;margin:0 0 8px" onerror="this.remove()">'
      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">'
      +'<b style="color:'+t.blue+';font-size:13px">'+esc(x.code)+'</b>'
@@ -5234,7 +5230,6 @@ try{
    +'<input id="gf_q" type="search" placeholder="ابحث بالكود أو اسم النموذج أو المعيار أو رقم الصفحة…" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid #e3ebf8;border-radius:12px;font:inherit;font-size:14px;color:'+t.ink+';background:#fff">'
    +'<span id="gf_n" style="color:'+t.mut+';font-size:13px"></span></div>'
    +'<div id="gf_ch" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));padding:2px 0 12px"></div>'
-   +'<div id="gf_bar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px"></div>'
    +'<div id="gf_list" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>'
    +'<div id="gf_more" style="text-align:center;margin:14px 0 0"></div>'
    +'<div style="color:'+t.mut+';font-size:12px;margin:14px 0 0">إعداد القسم و تقديمه: دينا عادل — إدارة سلامة المرضى</div>'
@@ -5251,21 +5246,8 @@ try{
   }
   function drawChips(){
    var h=gcard('','كل النماذج',DATA.forms.length,!CUR,'');
-   for(var i=0;i<CH.length;i++){var c=CH[i];h+=gcard(c.code,c.ar,c.n,CUR===c.code,'forms/cards/'+c.code+'.webp')}
+   for(var i=0;i<CH.length;i++){var c=CH[i];h+=gcard(c.code,c.ar,c.n,CUR===c.code,'forms/cards/'+c.code+'.jpg')}
    chBox.innerHTML=h;
-   /* قسم مختار: الكروت تختفي وتظهر قائمة القسم بس، وفوقها زرار رجوع */
-   chBox.style.display=CUR?'none':'grid';
-   var bar=m.querySelector('#gf_bar');
-   if(bar){
-    if(CUR){
-     var cn='';for(var j=0;j<CH.length;j++){if(CH[j].code===CUR){cn=CH[j].ar;break}}
-     bar.style.display='flex';
-     bar.innerHTML='<button type="button" id="gf_backall" class="btn sm ghost" style="cursor:pointer">→ رجوع لكل الأقسام</button>'
-      +'<span style="color:'+t.ink+';font-size:14px;font-weight:700">'+esc(CUR+(cn?' · '+cn:''))+'</span>';
-     var bb=bar.querySelector('#gf_backall');
-     if(bb)bb.onclick=function(){CUR='';SHOW=40;drawChips();draw();try{m.scrollTop=0}catch(_){}};
-    }else{bar.style.display='none';bar.innerHTML=''}
-   }
   }
   function draw(){
    var rs=rows(TERM,CUR);
@@ -5290,7 +5272,6 @@ try{
   chBox.addEventListener('click',function(e){
    var b=e.target.closest?e.target.closest('button[data-ch]'):null;if(!b)return;
    CUR=b.getAttribute('data-ch')||'';SHOW=40;drawChips();draw();
-   try{m.scrollTop=0}catch(_){}
   });
   list.addEventListener('click',function(e){
    var b=e.target.closest?e.target.closest('button[data-prev]'):null;if(!b)return;
