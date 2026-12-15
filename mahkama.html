@@ -597,6 +597,7 @@ function paintFinal(){
     <div class="cside">
       <div class="card">
         <div class="lbl">التقرير</div>
+        <button class="big" id="rvBtn" type="button" style="margin-bottom:8px">👁 مراجعة</button>
         <p class="sub" style="font-size:13px">تقرير PDF فيه إجابات كل فريق، الحكم الصح لكل ظرف، والسبب المكتوب.</p>
         <button class="big" id="pdfBtn">تحميل تقرير PDF</button>
         <button class="mini" id="newBtn">غرفة جديدة</button>
@@ -604,10 +605,21 @@ function paintFinal(){
     </div>
   </div>`;
   document.getElementById('pdfBtn').onclick = () => openReport();
+  document.getElementById('rvBtn').onclick = () => psmRvShow(reportHTML(), 'تقرير محكمة التدريب');
   document.getElementById('newBtn').onclick = () => { localStorage.removeItem('mkHost'); location.href = location.pathname + '?new=1'; };
 }
 
 /* ---------- تقرير PDF ---------- */
+function psmRvShow(html,title){
+ var o=document.getElementById('psm-rv2');if(o)o.remove();
+ var d=document.createElement('div');d.id='psm-rv2';d.dir='rtl';
+ d.style.cssText='position:fixed;inset:0;z-index:2147482000;background:#f4f7fc;display:flex;flex-direction:column;font-family:Tahoma,Cairo,sans-serif';
+ var close=function(){d.remove();document.removeEventListener('keydown',kd)};
+ var kd=function(e){if(e.key==='Escape')close()};document.addEventListener('keydown',kd);
+ d.innerHTML='<div style="background:#0f3270;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px"><b style="font-size:16px;flex:1">\ud83d\udc41 \u0645\u0631\u0627\u062c\u0639\u0629 \u2014 '+title+'</b><button type="button" id="rv2_x" style="min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#d4a82a;color:#0f3270;font-weight:700;font-size:15px;cursor:pointer">\u0625\u063a\u0644\u0627\u0642 \u2715</button></div><iframe sandbox="allow-same-origin" style="flex:1;border:0;width:100%;background:#fff"></iframe>';
+ d.querySelector('iframe').srcdoc=html;d.querySelector('#rv2_x').onclick=close;document.body.appendChild(d);
+}
+
 function reportHTML(){
   const list = ranking();
   const map = roomMap();

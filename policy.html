@@ -57,6 +57,7 @@ textarea{min-height:130px;resize:vertical;line-height:1.7}
   </div>
   <div class="card">
    <h2><span class="step">٣</span>المراجعة والتقرير</h2>
+   <button class="btn" id="rvrep" type="button" style="display:none;margin-bottom:8px">👁 مراجعة التقرير</button>
    <div class="hint">بعد المراجعة بيتجهز تقرير PDF بالقالب المعتمد: نسبة التطابق، الفروق لكل معيار، وخطة التصحيح حسب الأولوية.</div>
    <button class="btn" id="go" disabled>ابدأ المراجعة</button>
    <div class="msg info" id="gm" style="display:block">ارفع السياسة، اختار المعايير، واضغط ابدأ المراجعة. التقرير بيتفتح في تبويب جديد جاهز للطباعة أو الحفظ PDF.</div>
@@ -66,6 +67,17 @@ textarea{min-height:130px;resize:vertical;line-height:1.7}
 </div>
 <script src="dmy.js?v=20261209ao"></script>
 <script src="policy-report.js"></script>
+<script>
+function psmRvShow(html,title){
+ var o=document.getElementById('psm-rv2');if(o)o.remove();
+ var d=document.createElement('div');d.id='psm-rv2';d.dir='rtl';
+ d.style.cssText='position:fixed;inset:0;z-index:2147482000;background:#f4f7fc;display:flex;flex-direction:column;font-family:Tahoma,Cairo,sans-serif';
+ var close=function(){d.remove();document.removeEventListener('keydown',kd)};
+ var kd=function(e){if(e.key==='Escape')close()};document.addEventListener('keydown',kd);
+ d.innerHTML='<div style="background:#0f3270;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px"><b style="font-size:16px;flex:1">\ud83d\udc41 \u0645\u0631\u0627\u062c\u0639\u0629 \u2014 '+title+'</b><button type="button" id="rv2_x" style="min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#d4a82a;color:#0f3270;font-weight:700;font-size:15px;cursor:pointer">\u0625\u063a\u0644\u0627\u0642 \u2715</button></div><iframe sandbox="allow-same-origin" style="flex:1;border:0;width:100%;background:#fff"></iframe>';
+ d.querySelector('iframe').srcdoc=html;d.querySelector('#rv2_x').onclick=close;document.body.appendChild(d);
+}
+</script>
 <script>
 var SB="https://xqmkrqonnjvspljbupbs.supabase.co",KEY="sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_";
 var q=function(s){return document.querySelector(s)};
@@ -217,7 +229,7 @@ async function runReview(){
   if(done.length===failed.length){msg(gm,'bad','المراجعة ماكملتش. جرّب تاني بعد شوية.');return}
   var data={test:/^TEST/i.test(POLICY),hospital:q('#hn').value||'',policy:q('#pn').value||'سياسة',version:q('#pv').value||'',date:q('#pd').value,standardsLabel:'دليل GAHAR 2025',standards:done};
   window.PSM_LAST=data;
-  var html=PSM_renderReport(data);var openRep=function(){var w=window.open('','_blank');if(w){w.document.write(html);w.document.close();setTimeout(function(){w.print()},700);return true}return false};window.PSM_OPEN=openRep;var ob=q('#openrep');if(!ob){ob=document.createElement('button');ob.id='openrep';ob.className='btn';ob.textContent='افتح التقرير';q('#gm').insertAdjacentElement('afterend',ob)}ob.style.display='block';ob.onclick=openRep;
+  var html=PSM_renderReport(data);var openRep=function(){var w=window.open('','_blank');if(w){w.document.write(html);w.document.close();setTimeout(function(){w.print()},700);return true}return false};window.PSM_OPEN=openRep;var ob=q('#openrep');if(!ob){ob=document.createElement('button');ob.id='openrep';ob.className='btn';ob.textContent='افتح التقرير';q('#gm').insertAdjacentElement('afterend',ob)}ob.style.display='block';ob.onclick=openRep;var rb=q('#rvrep');if(rb){rb.style.display='block';rb.onclick=function(){psmRvShow(html,'تقرير مراجعة السياسات')}};
   msg(gm,failed.length?'info':'ok','تمت مراجعة '+ar(done.length-failed.length)+' معيار'+(failed.length?'. لم تتم مراجعة: '+failed.join('، ')+' (مذكورة في التقرير كغير مُراجَعة).':'. التقرير جاهز، اضغط افتح التقرير.'));
  }finally{RUNNING=false;refreshGo()}
 }

@@ -2336,7 +2336,7 @@ PAGES.pe=async function(){
  try{new MutationObserver(strip).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
 
 /* review button next to every print button (master/super only) */
-(function(){const IDS=['cs_prn','kp_prn','sx_prn','pe_hp','pe_ap'];
+(function(){const IDS=[];/* moved to PSM_RV2 block at end of file: review button now first in each report */
  const sup=()=>{try{return typeof isSuper==='function'&&isSuper()}catch(e){return false}};
  const add=()=>{if(!sup())return;IDS.forEach(i=>{const e=document.getElementById(i);if(!e||document.getElementById(i+'_rv'))return;
   const b=document.createElement('button');b.className=e.className||'btn sm ghost';b.id=i+'_rv';b.type='button';b.textContent='👁 مراجعة';b.title='مراجعة البيانات داخل البرنامج بدون طباعة';
@@ -5288,4 +5288,100 @@ try{
  }
  PAGES.frm=function(){try{page()}catch(e){try{console.error('GAHAR_FORMS17',e)}catch(_){}}};
 }catch(e){try{console.error('GAHAR_FORMS17',e)}catch(_){}}
+})();
+
+/* ===== زرار «👁 مراجعة» في أول كل تقرير (ماستر/سوبر فقط): معاينة جوه البرنامج، بدون طباعة ولا تنزيل ===== */
+;(function(){
+if(window.__RV2)return;window.__RV2=1;
+const sup=()=>{try{return typeof isSuper==='function'&&isSuper()}catch(e){return false}};
+let rvOn=0,rvTitle='';
+const active=()=>rvOn>Date.now();
+function shell(title){
+ const old=document.getElementById('psm-rv2');if(old)old.remove();
+ const d=document.createElement('div');d.id='psm-rv2';d.dir='rtl';
+ d.style.cssText='position:fixed;inset:0;z-index:2147482000;background:#f4f7fc;display:flex;flex-direction:column;font-family:Tahoma,Cairo,sans-serif';
+ const close=()=>{d.remove();document.removeEventListener('keydown',kd);window.removeEventListener('hashchange',close)};
+ const kd=e=>{if(e.key==='Escape')close()};
+ document.addEventListener('keydown',kd);window.addEventListener('hashchange',close);
+ d.innerHTML='<div style="background:#0f3270;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px"><b style="font-size:16px;flex:1">👁 مراجعة — '+String(title||'').replace(/[<>&]/g,'')+'</b><button type="button" id="rv2_x" style="min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#d4a82a;color:#0f3270;font-weight:700;font-size:15px;cursor:pointer">إغلاق ✕</button></div><div id="rv2_b" style="flex:1;overflow:auto;padding:12px"></div>';
+ d.querySelector('#rv2_x').onclick=close;
+ document.body.appendChild(d);return d.querySelector('#rv2_b');
+}
+function showImgs(imgs){
+ const b=shell(rvTitle);
+ imgs.filter(Boolean).forEach((s,i,a)=>{const w=document.createElement('div');w.style.cssText='max-width:900px;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px #0f327026;border-radius:6px;overflow:hidden';
+  const im=document.createElement('img');im.src=s;im.style.cssText='display:block;width:100%;height:auto';const c=document.createElement('div');c.style.cssText='font-size:12px;color:#6b7a99;text-align:center;padding:4px';c.textContent='صفحة '+(i+1)+' من '+a.length;w.appendChild(im);w.appendChild(c);b.appendChild(w)});
+ setTimeout(()=>{const s=document.getElementById('rp_s');if(s&&/تنزيل/.test(s.textContent))s.textContent='تم ✔ المعاينة جاهزة'},60);
+}
+function showHtml(html){
+ const b=shell(rvTitle);b.style.padding='0';b.style.overflow='hidden';
+ const f=document.createElement('iframe');f.setAttribute('sandbox','allow-same-origin');f.style.cssText='border:0;width:100%;height:100%;background:#fff';f.srcdoc=html;b.appendChild(f);
+}
+/* window.open stub (reports that write into a new tab) */
+const _open=window.open;
+window.open=function(){
+ if(active()&&(!arguments[0]||arguments[0]==='')){
+  rvOn=0;let buf='';
+  const st={closed:false,focus(){},print(){},close(){st.closed=true},document:{write(h){buf+=h},writeln(h){buf+=h},open(){},close(){if(buf)showHtml(buf);buf=''}}};
+  return st;
+ }
+ return _open.apply(this,arguments);
+};
+/* jsPDF wrap (reports rendered to canvas pages then saved as PDF) */
+function wrapJs(){
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J||J.__rvw)return;
+ function W(){
+  const d=Reflect.construct(J,arguments,J);
+  if(active()){rvOn=0;const imgs=[];
+   d.addImage=function(a){imgs.push(typeof a==='string'?a:(a&&a.toDataURL?a.toDataURL('image/jpeg',0.9):null));return d};
+   d.save=function(){showImgs(imgs);return d};
+  }
+  return d;
+ }
+ W.prototype=J.prototype;Object.keys(J).forEach(k=>{try{W[k]=J[k]}catch(e){}});W.API=J.API;W.__rvw=1;
+ window.jspdf.jsPDF=W;
+}
+/* any ordinary click elsewhere cancels a pending review */
+document.addEventListener('click',e=>{if(e.isTrusted&&!(e.target.closest&&e.target.closest('.rv2btn')))rvOn=0},true);
+const SPECS=[
+ {sel:'#cs_prn',kind:'prn',host:'top',label:'👁 مراجعة'},
+ {sel:'#kp_prn',kind:'prn',host:'top',label:'👁 مراجعة'},
+ {sel:'#kp_full',kind:'prn',host:'top',label:'👁 مراجعة التقرير الشامل'},
+ {sel:'#sx_prn',kind:'prn',host:'card',label:'👁 مراجعة'},
+ {sel:'#pe_hp',kind:'prn',host:'card',label:'👁 مراجعة'},
+ {sel:'#pe_ap',kind:'prn',host:'card',label:'👁 مراجعة'},
+ {sel:'#inc_prn',kind:'pdf',host:'top',label:'👁 مراجعة'},
+ {sel:'#rp_print',kind:'pdf',host:'top',label:'👁 مراجعة'},
+ {sel:'#rp_go',kind:'pdf',host:'modal',label:'👁 مراجعة'},
+ {sel:'[data-satrep="prn"]',kind:'prn',host:'self',label:'👁'},
+ {sel:'[data-pdf]',kind:'pdf',host:'parent',label:'👁 مراجعة'},
+ {sel:'#rs_pdf',kind:'pdf',host:'card',label:'👁 مراجعة'},
+ {sel:'#svy_p',kind:'pdf',host:'modal',label:'👁 مراجعة'}
+];
+function place(e,sp,rv){
+ if(sp.host==='top'){const t=e.closest('.top');const h=t&&t.querySelector('h2');if(h){h.insertAdjacentElement('afterend',rv);return true}}
+ if(sp.host==='self'){e.insertAdjacentElement('beforebegin',rv);return true}
+ const w=document.createElement('div');w.className='rv2bar';w.style.cssText='margin:0 0 8px;display:flex;gap:6px';w.appendChild(rv);
+ if(sp.host==='parent'){const p=e.parentElement;if(p){p.insertBefore(rv,p.firstChild);return true}}
+ if(sp.host==='modal'){const mb=e.closest('#mb');const h=mb&&mb.querySelector('h3');if(h){h.insertAdjacentElement('afterend',w);return true}if(mb){mb.insertBefore(w,mb.children[1]||null);return true}}
+ const c=e.closest('.card')||e.parentElement;if(c){c.insertBefore(w,c.firstChild);return true}
+ return false;
+}
+const add=()=>{
+ if(!sup())return;
+ SPECS.forEach(sp=>{document.querySelectorAll(sp.sel).forEach(e=>{
+  if(e.dataset.rv2)return;
+  const rv=document.createElement('button');rv.type='button';rv.className=(e.className||'btn sm ghost').replace(/\bgold\b/,'')+' rv2btn';rv.textContent=sp.label;rv.title='مراجعة التقرير داخل البرنامج بدون طباعة أو تنزيل';
+  rv.style.cssText='background:#0f3270;color:#fff;border-color:#0f3270;margin-inline-end:6px';
+  rv.onclick=async()=>{
+   rvTitle=(e.closest('.top')&&e.closest('.top').querySelector('h2')?e.closest('.top').querySelector('h2').textContent:'')||e.textContent||'التقرير';
+   if(sp.kind==='prn'){window.__RVNEXT=true;setTimeout(()=>{window.__RVNEXT=false},10000);e.click();return}
+   try{if(typeof loadPdfLibs==='function')await loadPdfLibs()}catch(_){}
+   wrapJs();rvOn=Date.now()+300000;e.click();
+  };
+  if(place(e,sp,rv))e.dataset.rv2='1';
+ })});
+};
+try{new MutationObserver(add).observe(document.body,{childList:true,subtree:true})}catch(e){}
+window.PSM_RV2={showHtml:(h,t)=>{rvTitle=t||'';showHtml(h)}};
 })();
