@@ -5239,14 +5239,14 @@ try{
   function gcard(code,ar,cnt,on,img){
    var ring=on?'box-shadow:0 0 0 3px rgba(27,79,163,.45);border-color:'+t.blue:'';
    return '<button type="button" data-ch="'+esc(code)+'" style="padding:0;border:1px solid #e3ebf8;border-radius:'+t.r+';background:#fff;overflow:hidden;cursor:pointer;text-align:right;font:inherit;'+ring+'">'
-    +(img?'<img src="'+esc(img)+'" alt="'+esc(ar)+'" loading="lazy" style="display:block;width:100%;aspect-ratio:3.5/1;object-fit:cover;background:#eef3fb">':'')
+    +(img?'<img src="'+esc(img)+'" alt="'+esc(ar)+'" loading="lazy" decoding="async" style="display:block;width:100%;aspect-ratio:3.5/1;object-fit:cover;background:#eef3fb">':'')
     +'<div style="padding:8px 10px 10px"><div style="color:'+t.blue+';font-size:13px;font-weight:700">'+esc(code)+'</div>'
     +'<div style="color:'+t.ink+';font-size:13px;line-height:1.5;margin-top:2px">'+esc(ar)+'</div>'
     +'<div style="color:'+t.mut+';font-size:12px;margin-top:4px">'+cnt+' نموذج</div></div></button>';
   }
   function drawChips(){
    var h=gcard('','كل النماذج',DATA.forms.length,!CUR,'');
-   for(var i=0;i<CH.length;i++){var c=CH[i];h+=gcard(c.code,c.ar,c.n,CUR===c.code,'forms/cards/'+c.code+'.jpg')}
+   for(var i=0;i<CH.length;i++){var c=CH[i];h+=gcard(c.code,c.ar,c.n,CUR===c.code,'forms/cards/'+c.code+'.webp')}
    chBox.innerHTML=h;
   }
   function draw(){
