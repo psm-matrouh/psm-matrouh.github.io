@@ -5350,7 +5350,7 @@ const SPECS=[
  {sel:'#sx_prn',kind:'prn',host:'top',label:'👁 مراجعة التقرير الشامل'},
  {sel:'#pe_hp',kind:'prn',host:'top',label:'👁 مراجعة تقرير المستشفى'},
  {sel:'#pe_ap',kind:'prn',host:'top',label:'👁 مراجعة التقرير الشامل'},
- /* inc_prn (OVR combined): held back, its report generation freezes the page for minutes on the live data */
+ {sel:'#inc_prn',kind:'pdf',host:'top',label:'👁 مراجعة'},
  {sel:'#rp_print',kind:'pdf',host:'top',label:'👁 مراجعة'},
  {sel:'#rp_go',kind:'pdf',host:'modal',label:'👁 مراجعة'},
  {sel:'[data-satrep="prn"]',kind:'prn',host:'self',label:'👁 مراجعة'},
@@ -5375,7 +5375,7 @@ const add=()=>{
   const rv=document.createElement('button');rv.type='button';rv.className=(e.className||'btn sm ghost').replace(/\bgold\b/,'')+' rv2btn';rv.textContent=sp.label;rv.title='مراجعة التقرير داخل البرنامج بدون طباعة أو تنزيل';
   rv.style.cssText='background:#0f3270;color:#fff;border-color:#0f3270;margin-inline-end:6px';
   rv.onclick=async()=>{
-   rvTitle=(e.closest('.top')&&e.closest('.top').querySelector('h2')?e.closest('.top').querySelector('h2').textContent:'')||e.textContent||'التقرير';
+   rvTitle=(e.closest('#mb')&&e.closest('#mb').querySelector('h3')?e.closest('#mb').querySelector('h3').textContent.replace(/^[^\u0600-\u06FF]+/,'').replace(/\s*PDF\s*$/,''):'')||(e.closest('.top')&&e.closest('.top').querySelector('h2')?e.closest('.top').querySelector('h2').textContent:'')||e.textContent||'التقرير';
    if(sp.kind==='prn'){window.__RVNEXT=true;setTimeout(()=>{window.__RVNEXT=false},10000);e.click();return}
    try{if(typeof loadPdfLibs==='function')await loadPdfLibs()}catch(_){}
    wrapJs();rvOn=Date.now()+300000;e.click();
