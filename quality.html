@@ -301,12 +301,12 @@ bdi{white-space:nowrap}
 
 
 <section id="login">
-  <form class="card" id="lf" autocomplete="off">
+  <form class="card" id="lf" autocomplete="on">
     <img class="lg" src="logo.webp" alt="">
     <h1>إدارة سلامة المرضى بمطروح</h1>
     <p class="sub">نظام إدارة الجودة وسلامة المرضى</p>
-    <div class="f"><label for="em">اسم المستخدم</label><input id="em" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required dir="ltr" placeholder="اكتب اسم المستخدم"></div>
-    <div class="f"><label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="new-password" required dir="ltr"></div>
+    <div class="f"><label for="em">اسم المستخدم</label><input id="em" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required dir="ltr" placeholder="اكتب اسم المستخدم"></div>
+    <div class="f"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="current-password" required dir="ltr"></div>
     <button class="btn gold" id="lb" type="submit">دخول</button>
     <div class="err" id="le"></div>
     <button type="button" class="btn ghost" id="ofl" style="width:100%;margin-top:10px">تشغيل أوفلاين — مكتبة المعايير</button>
@@ -334,7 +334,7 @@ window.PSM_SECT=new Promise(function(res){
  function ld(){
   if(started)return;started=true;
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261215h';
+  sc.src='sections.js?v=20261215i';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -352,7 +352,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(start,120)});
 });
 </script>
-<script src="app.js?v=20261212c"></script>
+<script src="app.js?v=20261215a"></script>
 <script src="ach.js?v=20261212a"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */

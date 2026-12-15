@@ -85,7 +85,7 @@ var AR='٠١٢٣٤٥٦٧٨٩';function ar(x){return String(x).replace(/[0-9]/g,f
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var normAr=function(s){return String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0600-\u06FFa-zA-Z0-9.\s]/g,' ').replace(/\s+/g,' ').trim().toLowerCase()};
 var STOP=new Set(('في من علي الي الى عن مع ام او ثم ما ماذا هي هو التي الذي هذا هذه ذلك كل بعض غير ذو ذات بين كان يكون تكون يتم تم يجب لا ان انه كما عند عندما اذا حتى قبل بعد خلال لكل لدي لدى ضمن وفق حسب الي الي على'.split(' ')).map(normAr));
-var tok=null;try{tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token'))||{}).access_token}catch(e){}
+var tok=null;try{tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token}catch(e){}
 var IDX=[],SELECTED={},POLICY='';
 function H(){return {apikey:KEY,Authorization:'Bearer '+tok}}
 async function rest(path){var out=[],f=0;while(true){var r=await fetch(SB+'/rest/v1/'+path,{headers:Object.assign({Range:f+'-'+(f+999),'Range-Unit':'items'},H())});if(!r.ok)throw new Error('rest '+r.status);var d=await r.json();out=out.concat(d);if(d.length<1000)break;f+=1000}return out}
@@ -239,7 +239,7 @@ if(/[?&]demo=1/.test(location.search)){q('#demo').style.display='block';q('#demo
  var s=document.createElement('script');s.src='policy-demo.js?v=20261205a';s.onload=function(){var w=window.open('','_blank');w.document.write(PSM_renderReport(window.PSM_DEMO));w.document.close();setTimeout(function(){w.print()},600)};document.head.appendChild(s)}}
 /* ---- boot ---- */
 (async function(){
- if(!tok){q('#gate').style.display='block';var _re=function(){try{if((JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token'))||{}).access_token)location.reload()}catch(e){}};window.addEventListener('focus',_re);document.addEventListener('visibilitychange',function(){if(!document.hidden)_re()});return}
+ if(!tok){q('#gate').style.display='block';var _re=function(){try{if((JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token)location.reload()}catch(e){}};window.addEventListener('focus',_re);document.addEventListener('visibilitychange',function(){if(!document.hidden)_re()});return}
  q('#app').style.display='block';
  try{IDX=await loadIdx();await labelManuals();render('');count();q('#sug').disabled=POLICY.length<80;
   q('#stdl').insertAdjacentHTML('beforebegin','<div class="msg ok" style="display:block">فهرس المعايير جاهز: '+ar(IDX.length)+' معيار.</div>')}

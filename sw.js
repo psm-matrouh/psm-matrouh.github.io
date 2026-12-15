@@ -2,8 +2,8 @@
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
    v33: true stale-while-revalidate - serve cache instantly, refresh in the
    background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117843';
-// Manual "download all images" cache (filled by the page on the user's tap). Survives deploys.
+const CACHE = 'psm-shell-v117845';
+// All-images cache: filled automatically by the page on first home screen (no tap), served first for same-origin images. Survives deploys.
 const OFFIMG = 'psm-offline-img-v1';
 // Cross-origin image cache (facility logos on Supabase storage, GAHAR video thumbs).
 const IMG_CACHE = 'psm-img-v1';
@@ -20,7 +20,7 @@ function trimImg(c){
 }
 const SHELL = [
   'quality.html',
-  'app.js?v=20261212c',
+  'app.js?v=20261215a',
   'splash-logo.webp',
   'sections.js',
   'gahar_map.js',

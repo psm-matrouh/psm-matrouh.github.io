@@ -1,8 +1,9 @@
 
 const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true}});
-try{['sb-xqmkrqonnjvspljbupbs-auth-token'].forEach(k=>localStorage.removeItem(k));localStorage.removeItem('psmSessStart')}catch(_){}
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
+/* الجلسة بقت محفوظة في localStorage (مش sessionStorage) عشان المستخدم يفضل مسجّل بعد ما يقفل التاب أو التطبيق. ممنوع نمسح توكن الجلسة من localStorage. */
+try{localStorage.removeItem('psmSessStart')}catch(_){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسؤول سلامة المرضى'};
@@ -95,7 +96,7 @@ $('#lf').addEventListener('submit',async e=>{
   try{sessionStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}
   /* بعد نجاح الدخول بنعمل تنقّل حقيقي (إعادة تحميل) بدل ما نكمل في نفس الصفحة:
      المتصفح بيسجّل اسم المستخدم وكلمة المرور لما يشوف submit + تنقّل، مش مع submit
-     بالجافاسكريبت بس. الجلسة في sessionStorage فهيرجع مسجّل على الرئيسية. */
+     بالجافاسكريبت بس. الجلسة محفوظة في localStorage فهيرجع مسجّل على الرئيسية. */
   try{location.replace(location.pathname+location.search);return}catch(_e){}
   boot();
 });
@@ -2086,8 +2087,9 @@ function userForm(){
   };
 }
 window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)go(location.hash.slice(1)||'home')});
-/* ---------- session lifetime: idle timeout 30m (warning at 25m) + absolute cap 12h ---------- */
-const IDLE_MIN=30, WARN_MIN=5, CAP_H=12;
+/* الخروج التلقائي اتشال عمليًا: كان ٣٠ دقيقة خمول + سقف ١٢ ساعة، فكان بيطلب الدخول كل مرة.
+   دلوقتي ٣٠ يوم خمول (شبكة أمان بس) ومفيش سقف عملي. الخروج بقى يدوي من زرار «خروج». */
+const IDLE_MIN=43200, WARN_MIN=10, CAP_H=8760;
 let lastAct=Date.now(), idleTimer=null;
 function stampSess(){try{if(!sessionStorage.getItem('psmSessStart'))sessionStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}}
 function clearSess(){try{sessionStorage.removeItem('psmSessStart')}catch(_){}}
