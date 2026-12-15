@@ -243,6 +243,7 @@ input[type=date],input[type=month],input[type=time],input[type=datetime-local]{d
 }
 .modal .box .mclose{margin-bottom:0}
 .mfoot{position:sticky;bottom:-20px;z-index:6;background:#fff;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 0 6px;margin-top:6px;box-shadow:0 -8px 16px #0f327012}
+.mfoot.mfoot-in{position:static;box-shadow:none;margin-top:14px;padding:12px 0 18px}
 /* chapter / code picker keeps its arrow inside the field */
 .cbx{width:100%;min-width:190px}
 .cbx>div>input.cbx_i{min-width:0}
@@ -330,7 +331,7 @@ bdi{white-space:nowrap}
 window.PSM_SECT=new Promise(function(res){
  function ld(){
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261215d';
+  sc.src='sections.js?v=20261215e';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
