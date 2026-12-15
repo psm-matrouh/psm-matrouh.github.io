@@ -5386,3 +5386,74 @@ const add=()=>{
 try{new MutationObserver(add).observe(document.body,{childList:true,subtree:true})}catch(e){}
 window.PSM_RV2={showHtml:(h,t)=>{rvTitle=t||'';showHtml(h)}};
 })();
+
+/* ===== «نزّل كل الصور» — تنزيل يدوي للصور على الجهاز للعمل بدون نت (الرئيسية) ===== */
+;(function(){
+if(window.__IMGDL)return;window.__IMGDL=1;
+if(!('caches' in window))return;
+const OFF='psm-offline-img-v1';
+const ar=n=>Number(n).toLocaleString('ar-EG');
+const mb=b=>ar((b/1048576).toFixed(1));
+let man=null,running=false,cancel=false;
+async function getMan(){if(man)return man;const r=await fetch('images-manifest.json',{cache:'no-cache',headers:{'x-psm-dl':'1'}});if(!r.ok)throw new Error('manifest');man=await r.json();return man}
+const abs=p=>new URL(p,location.href.split('#')[0].split('?')[0]).href;
+async function cachedSet(){const c=await caches.open(OFF);const ks=await c.keys();return new Set(ks.map(k=>k.url))}
+async function render(box){
+ let m;try{m=await getMan()}catch(e){box.querySelector('.idl_s').textContent='تعذر قراءة قائمة الصور. تأكد من النت وحاول تاني.';return}
+ const have=await cachedSet();let n=0,b=0;m.files.forEach(f=>{if(have.has(abs(f.p))){n++;b+=f.s}});
+ const bar=box.querySelector('.idl_bar>div'),st=box.querySelector('.idl_s'),go=box.querySelector('.idl_go'),cn=box.querySelector('.idl_cn');
+ bar.style.width=(m.n?Math.round(n/m.n*100):0)+'%';
+ box.querySelector('.idl_t').textContent='حجم الصور: '+mb(m.bytes)+' ميجا ('+ar(m.n)+' صورة)';
+ if(n>=m.n){st.textContent='✔ كل الصور على جهازك ('+mb(m.bytes)+' ميجا) وهتشتغل بدون نت.';go.textContent='تحديث الصور';}
+ else{st.textContent=n?('على جهازك '+ar(n)+' من '+ar(m.n)+' ('+mb(b)+' من '+mb(m.bytes)+' ميجا). كمّل التنزيل.'):'لسه ما اتنزلتش. التنزيل بيتم لما تضغط الزرار بس.';go.textContent=n?'كمّل التنزيل':'نزّل كل الصور'}
+ go.disabled=false;cn.style.display='none';
+}
+async function run(box){
+ if(running)return;
+ const m=await getMan();const c=await caches.open(OFF);const have=await cachedSet();
+ const todo=m.files.filter(f=>!have.has(abs(f.p)));
+ const left=todo.reduce((a,f)=>a+f.s,0);
+ if(todo.length){
+  if(!confirm('هتنزّل حوالي '+mb(left)+' ميجا ('+ar(todo.length)+' صورة) على جهازك. لو النت بحساب، اتأكد إنك على واي فاي. كمّل؟'))return;
+ }
+ running=true;cancel=false;
+ const bar=box.querySelector('.idl_bar>div'),st=box.querySelector('.idl_s'),go=box.querySelector('.idl_go'),cn=box.querySelector('.idl_cn');
+ go.disabled=true;cn.style.display='inline-block';
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ let done=m.n-todo.length,bytes=m.bytes-left,fail=0,i=0;
+ const tick=()=>{bar.style.width=Math.round(done/m.n*100)+'%';st.textContent='بيتنزّل... '+ar(done)+' من '+ar(m.n)+' ('+mb(bytes)+' من '+mb(m.bytes)+' ميجا)'+(fail?' · تعذّر '+ar(fail):'')};
+ tick();
+ async function worker(){
+  while(!cancel){
+   const f=todo[i++];if(!f)return;
+   try{
+    const r=await fetch(abs(f.p),{cache:'reload',headers:{'x-psm-dl':'1'}});
+    if(!r.ok)throw new Error(r.status);
+    await c.put(abs(f.p),r);done++;bytes+=f.s;
+   }catch(e){fail++}
+   tick();
+  }
+ }
+ await Promise.all([worker(),worker(),worker(),worker()]);
+ running=false;
+ if(cancel){await render(box);st.textContent='اتوقف. '+st.textContent;return}
+ await render(box);
+ if(fail)st.textContent+=' (تعذّر تنزيل '+ar(fail)+' صورة، اضغط «كمّل التنزيل» تاني)';
+}
+const add=()=>{
+ const hero=document.querySelector('#main .hero');
+ if(!hero||document.getElementById('psm-imgdl'))return;
+ const box=document.createElement('div');box.id='psm-imgdl';box.className='card';box.dir='rtl';
+ box.style.cssText='margin:12px 0;padding:14px 16px';
+ box.innerHTML='<div style="font-weight:800;color:#0f3270;font-size:16px;margin-bottom:4px">📥 نزّل كل الصور للعمل بدون نت</div>'+
+  '<div class="idl_t" style="font-size:13px;color:#5a6b85">...</div>'+
+  '<div class="idl_bar" style="height:10px;background:#e4ecf8;border-radius:6px;margin:10px 0;overflow:hidden"><div style="height:100%;width:0;background:#0f3270;transition:width .3s"></div></div>'+
+  '<div class="idl_s" style="font-size:13px;color:#16294d;margin-bottom:10px">...</div>'+
+  '<button type="button" class="btn gold idl_go" disabled>نزّل كل الصور</button> <button type="button" class="btn ghost idl_cn" style="display:none">إيقاف</button>';
+ hero.insertAdjacentElement('afterend',box);
+ box.querySelector('.idl_go').onclick=()=>run(box);
+ box.querySelector('.idl_cn').onclick=()=>{cancel=true};
+ render(box);
+};
+try{new MutationObserver(add).observe(document.body,{childList:true,subtree:true})}catch(e){}
+})();

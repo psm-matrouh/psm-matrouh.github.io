@@ -2,7 +2,9 @@
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
    v33: true stale-while-revalidate - serve cache instantly, refresh in the
    background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117838';
+const CACHE = 'psm-shell-v117839';
+// Manual "download all images" cache (filled by the page on the user's tap). Survives deploys.
+const OFFIMG = 'psm-offline-img-v1';
 // Cross-origin image cache (facility logos on Supabase storage, GAHAR video thumbs).
 const IMG_CACHE = 'psm-img-v1';
 const IMG_HOSTS = [
@@ -51,7 +53,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== IMG_CACHE && k !== OFFIMG).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -110,6 +112,18 @@ self.addEventListener('fetch', e => {
 
   // Only ever touch same-origin GET requests; everything else goes straight to network.
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  // The page's own download-all-images fetches go straight to the network (it stores them itself).
+  if (e.request.headers.get('x-psm-dl')) return;
+
+  // Images the user downloaded for offline use: serve them first, otherwise behave as before.
+  if (/\.(webp|jpe?g|png|gif)$/i.test(url.pathname)) {
+    e.respondWith(
+      caches.open(OFFIMG).then(c => c.match(e.request, {ignoreSearch: true})).catch(() => null)
+        .then(hit => hit || swr(e))
+    );
+    return;
+  }
 
   // Page navigations: instant from cache when present, refreshed in background;
   // offline fallback page when there is no network and no cache.
