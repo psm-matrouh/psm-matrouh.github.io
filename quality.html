@@ -325,11 +325,12 @@ bdi{white-space:nowrap}
 <div class="modal" id="md"><div class="box" id="mb"></div></div>
 
 <script>document.addEventListener('click',function(e){var b=e.target;if(b&&b.id==='ofl'){location.href='lib.html'}},false);</script>
-<script src="app.js?v=20261212c"></script>
 <script>
 /* sections.js is fetched after the first paint; pages that live in it wait for window.PSM_SECT */
 window.PSM_SECT=new Promise(function(res){
+ var started=false;
  function ld(){
+  if(started)return;started=true;
   var sc=document.createElement('script');
   sc.src='sections.js?v=20261215g';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
@@ -337,16 +338,19 @@ window.PSM_SECT=new Promise(function(res){
   document.body.appendChild(sc);
  }
  window.__psmLoadSections=ld;
- /* على شاشة الدخول مفيش داعي ننزّل sections.js: بيتحمّل بعد الدخول أو لو فيه مسار مباشر */
+ function appShown(){var lg=document.getElementById('login'),ap=document.getElementById('app');
+  return !!(ap&&getComputedStyle(ap).display!=='none'&&(!lg||getComputedStyle(lg).display==='none'))}
+ /* على شاشة الدخول مفيش داعي ننزّل sections.js: بيتحمّل أول ما تظهر شاشة البرنامج أو لو فيه مسار مباشر */
  function start(){
-  var lg=document.getElementById('login'),ap=document.getElementById('app');
-  var inApp=ap&&getComputedStyle(ap).display!=='none'&&(!lg||getComputedStyle(lg).display==='none');
-  if(inApp||location.hash.length>1)ld();
+  if(appShown()||location.hash.length>1){ld();return}
+  var t=setInterval(function(){if(appShown()){clearInterval(t);ld()}},800);
+  setTimeout(function(){clearInterval(t)},120000);
  }
  if(document.readyState==='complete')setTimeout(start,120);
  else window.addEventListener('load',function(){setTimeout(start,120)});
 });
 </script>
+<script src="app.js?v=20261212c"></script>
 <script src="ach.js?v=20261212a"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
