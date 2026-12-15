@@ -5347,19 +5347,19 @@ const SPECS=[
  {sel:'#cs_prn',kind:'prn',host:'top',label:'👁 مراجعة'},
  {sel:'#kp_prn',kind:'prn',host:'top',label:'👁 مراجعة'},
  {sel:'#kp_full',kind:'prn',host:'top',label:'👁 مراجعة التقرير الشامل'},
- {sel:'#sx_prn',kind:'prn',host:'card',label:'👁 مراجعة'},
- {sel:'#pe_hp',kind:'prn',host:'card',label:'👁 مراجعة'},
- {sel:'#pe_ap',kind:'prn',host:'card',label:'👁 مراجعة'},
+ {sel:'#sx_prn',kind:'prn',host:'top',label:'👁 مراجعة التقرير الشامل'},
+ {sel:'#pe_hp',kind:'prn',host:'top',label:'👁 مراجعة تقرير المستشفى'},
+ {sel:'#pe_ap',kind:'prn',host:'top',label:'👁 مراجعة التقرير الشامل'},
  {sel:'#inc_prn',kind:'pdf',host:'top',label:'👁 مراجعة'},
  {sel:'#rp_print',kind:'pdf',host:'top',label:'👁 مراجعة'},
  {sel:'#rp_go',kind:'pdf',host:'modal',label:'👁 مراجعة'},
- {sel:'[data-satrep="prn"]',kind:'prn',host:'self',label:'👁'},
+ {sel:'[data-satrep="prn"]',kind:'prn',host:'self',label:'👁 مراجعة'},
  {sel:'[data-pdf]',kind:'pdf',host:'parent',label:'👁 مراجعة'},
  {sel:'#rs_pdf',kind:'pdf',host:'card',label:'👁 مراجعة'},
  {sel:'#svy_p',kind:'pdf',host:'modal',label:'👁 مراجعة'}
 ];
 function place(e,sp,rv){
- if(sp.host==='top'){const t=e.closest('.top');const h=t&&t.querySelector('h2');if(h){h.insertAdjacentElement('afterend',rv);return true}}
+ if(sp.host==='top'){const t=e.closest('.top')||document.querySelector('#main .top');const h=t&&t.querySelector('h2');if(h){h.insertAdjacentElement('afterend',rv);return true}}
  if(sp.host==='self'){e.insertAdjacentElement('beforebegin',rv);return true}
  const w=document.createElement('div');w.className='rv2bar';w.style.cssText='margin:0 0 8px;display:flex;gap:6px';w.appendChild(rv);
  if(sp.host==='parent'){const p=e.parentElement;if(p){p.insertBefore(rv,p.firstChild);return true}}
@@ -5369,6 +5369,7 @@ function place(e,sp,rv){
 }
 const add=()=>{
  if(!sup())return;
+ {const tr=document.getElementById('trn_rev');if(tr&&!tr.closest('.top')){const t=document.querySelector('#main .top h2');if(t)t.insertAdjacentElement('afterend',tr)}}
  SPECS.forEach(sp=>{document.querySelectorAll(sp.sel).forEach(e=>{
   if(e.dataset.rv2)return;
   const rv=document.createElement('button');rv.type='button';rv.className=(e.className||'btn sm ghost').replace(/\bgold\b/,'')+' rv2btn';rv.textContent=sp.label;rv.title='مراجعة التقرير داخل البرنامج بدون طباعة أو تنزيل';
