@@ -334,7 +334,7 @@ window.PSM_SECT=new Promise(function(res){
  function ld(){
   if(started)return;started=true;
   var sc=document.createElement('script');
-  sc.src='sections.js?v=20261215i';
+  sc.src='sections.min.js?v=20261215k';
   sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
   sc.onerror=function(){res(0)};
   document.body.appendChild(sc);
@@ -352,7 +352,7 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(start,120)});
 });
 </script>
-<script src="app.js?v=20261215a"></script>
+<script src="app.min.js?v=20261215b"></script>
 <script src="ach.js?v=20261212a"></script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
