@@ -5350,7 +5350,7 @@ const SPECS=[
  {sel:'#sx_prn',kind:'prn',host:'top',label:'👁 مراجعة التقرير الشامل'},
  {sel:'#pe_hp',kind:'prn',host:'top',label:'👁 مراجعة تقرير المستشفى'},
  {sel:'#pe_ap',kind:'prn',host:'top',label:'👁 مراجعة التقرير الشامل'},
- {sel:'#inc_prn',kind:'pdf',host:'top',label:'👁 مراجعة'},
+ /* inc_prn (OVR combined): held back, its report generation freezes the page for minutes on the live data */
  {sel:'#rp_print',kind:'pdf',host:'top',label:'👁 مراجعة'},
  {sel:'#rp_go',kind:'pdf',host:'modal',label:'👁 مراجعة'},
  {sel:'[data-satrep="prn"]',kind:'prn',host:'self',label:'👁 مراجعة'},
