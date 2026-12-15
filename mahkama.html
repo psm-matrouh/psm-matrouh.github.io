@@ -226,7 +226,7 @@ const q3List = c => (c && c.q2) ? c.q2.options : (CASES ? CASES.diagnoses : []);
 const q3Correct = c => (c && c.q2) ? c.q2.correct : (c ? c.diagnosis : null);
 
 /* ---------- QR ---------- */
-const QR_LOGO = 'logo.jpg';
+const QR_LOGO = 'logo.webp';
 let qrLogo = null, qrLogoOk = false, qrTries = 0;
 (function(){ const im = new Image(); im.onload = () => { qrLogoOk = true; if (S.code) renderQR(PLAY + '?code=' + S.code); }; im.onerror = () => {}; im.src = QR_LOGO; qrLogo = im; })();
 function renderQR(link){

@@ -59,7 +59,7 @@ const SEC={GSR:'متطلبات السلامة الخاصة بالهيئة',EQR:'
 const KIND={pre:'Pre-Test',post:'Post-Test'};
 const AUD={hospital:'المستشفيات',phc:'وحدات الرعاية الأولية'};
 let DEF=null,QS=[],ANS={};
-function head(t,s,b){return '<header><img class="lgo" src="logo.jpg" alt="إدارة سلامة المرضى"><div class="h1">'+esc(t)+'</div><p class="sub">'+esc(s)+'</p>'+(b?'<div class="badge">'+esc(b)+'</div>':'')+'<p class="fic">السيناريوهات في الأسئلة خيالية وأُعدّت لأغراض التدريب فقط.</p>'+'</header>'}
+function head(t,s,b){return '<header><img class="lgo" src="logo.webp" alt="إدارة سلامة المرضى"><div class="h1">'+esc(t)+'</div><p class="sub">'+esc(s)+'</p>'+(b?'<div class="badge">'+esc(b)+'</div>':'')+'<p class="fic">السيناريوهات في الأسئلة خيالية وأُعدّت لأغراض التدريب فقط.</p>'+'</header>'}
 function fail(m){A.innerHTML=head('اختبار معايير جهار','تعذر فتح الاختبار')+'<div class="wrap"><div class="card"><div class="err">'+esc(m)+'</div></div></div>'}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function devId(){try{var k='psmDevId',v=localStorage.getItem(k);if(!v){v='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem(k,v)}return v}catch(e){return ''}}

@@ -244,7 +244,7 @@ function exportPdf(rows){
    '.sg{display:flex;gap:20px;margin-top:22px;font-size:10px}'+
    '.sg div{flex:1;text-align:center}.sg .l{border-top:1px solid #9aa8c2;margin-bottom:4px;height:22px}'+
    '</style></head><body>'+
-   '<div class="hd"><img src="logo.jpg" alt=""><h1>استبيان توعية المرضى — حملة «365 يوم سلامة»<br><span style="font-size:10px;font-weight:400">إدارة سلامة المرضى – مديرية الشئون الصحية بمطروح · '+mLabel(ST.month)+'</span></h1><div class="r">عدد الجهات: '+rows.length+'<br>المستجيبون: '+totN+'</div></div>'+
+   '<div class="hd"><img src="logo.webp" alt=""><h1>استبيان توعية المرضى — حملة «365 يوم سلامة»<br><span style="font-size:10px;font-weight:400">إدارة سلامة المرضى – مديرية الشئون الصحية بمطروح · '+mLabel(ST.month)+'</span></h1><div class="r">عدد الجهات: '+rows.length+'<br>المستجيبون: '+totN+'</div></div>'+
    '<table><thead><tr><th rowspan="2">الجهة (زي ما كتبتها)</th><th rowspan="2">إجمالي<br>المستهدف</th><th rowspan="2">عدد<br>المستجيبين</th>'+g+'</tr><tr>'+o+'</tr></thead><tbody>'+body+'</tbody></table>'+
    '<div class="sg"><div><div class="l"></div>مسئول الاستبيان</div><div><div class="l"></div>مدير إدارة سلامة المرضى</div><div><div class="l"></div>مدير مديرية الشئون الصحية بمطروح</div></div>'+
    '</body></html>';

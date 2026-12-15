@@ -2,7 +2,20 @@
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
    v33: true stale-while-revalidate - serve cache instantly, refresh in the
    background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117837';
+const CACHE = 'psm-shell-v117838';
+// Cross-origin image cache (facility logos on Supabase storage, GAHAR video thumbs).
+const IMG_CACHE = 'psm-img-v1';
+const IMG_HOSTS = [
+  /^https:\/\/xqmkrqonnjvspljbupbs\.supabase\.co\/storage\/v1\/object\/public\//,
+  /^https:\/\/math6-lessons-eg\.github\.io\/gahar\/thumbs\//
+];
+const IMG_MAX = 240;
+function trimImg(c){
+  return c.keys().then(function(ks){
+    if (ks.length <= IMG_MAX) return;
+    return Promise.all(ks.slice(0, ks.length - IMG_MAX).map(function(k){ return c.delete(k) }));
+  }).catch(function(){});
+}
 const SHELL = [
   'quality.html',
   'app.js?v=20261212c',
@@ -14,7 +27,7 @@ const SHELL = [
   'dmy.js',
   'minutes_tab.js',
   'manifest.webmanifest',
-  'logo.jpg',
+  'logo.webp',
   'ico-ok.png',
   'ico-no.png',
   'ico-oh.png',
@@ -75,6 +88,26 @@ function swr(e, matchOpts, extraPut) {
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
+  // Cross-origin images the app shows: Supabase facility logos and GAHAR video
+  // thumbnails. Cached so they load instantly on the next visit and work offline.
+  // Scoped to public image URLs only - never API responses.
+  if (e.request.method === 'GET' && (e.request.destination === 'image' || /\.(webp|jpe?g|png)$/i.test(url.pathname)) && IMG_HOSTS.some(function(rx){return rx.test(e.request.url)})) {
+    const net = fetch(e.request).then(function(res){
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(IMG_CACHE).then(function(c){ return c.put(e.request, copy).then(function(){ return trimImg(c) }) }).catch(function(){});
+      }
+      return res;
+    }).catch(function(){ return null; });
+    e.waitUntil(net.then(function(){}, function(){}));
+    e.respondWith(caches.open(IMG_CACHE).then(function(c){
+      return c.match(e.request, {ignoreSearch:true});
+    }).then(function(hit){
+      return hit || net.then(function(r){ return r || Response.error(); });
+    }));
+    return;
+  }
+
   // Only ever touch same-origin GET requests; everything else goes straight to network.
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
 

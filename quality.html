@@ -15,7 +15,7 @@
 <link rel="apple-touch-startup-image" href="splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <title>إدارة سلامة المرضى بمطروح</title>
-<link rel="icon" href="logo.jpg">
+<link rel="icon" href="logo.webp">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="gahar_map.js?v=20261210c"></script>
@@ -42,10 +42,10 @@ body{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;ba
 button,input,select,textarea{font:inherit;color:inherit}
 .demo{position:fixed;top:0;inset-inline:0;z-index:50;height:30px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold));color:#3a2a00;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8px;box-shadow:0 2px 8px #0002}
 /* login */
-#login{position:fixed;inset:0 0 0 0;display:none;align-items:center;justify-content:center;background:#cfe3fb url(1-login-bg-A2-desktop-b98c741f.jpg) center bottom/cover no-repeat;overflow:auto}
+#login{position:fixed;inset:0 0 0 0;display:none;align-items:center;justify-content:center;background:#cfe3fb url(1-login-bg-A2-desktop-b98c741f.webp) center bottom/cover no-repeat;overflow:auto}
 
 /* faint brand background on inner pages (login excluded) */
-#main::before{content:"";position:fixed;inset:0;background:url(2-bg-faint-v1.jpg) center center/cover no-repeat;opacity:.08;pointer-events:none;z-index:-1}
+#main::before{content:"";position:fixed;inset:0;background:url(2-bg-faint-v1.webp) center center/cover no-repeat;opacity:.08;pointer-events:none;z-index:-1}
 @media (prefers-reduced-data:reduce){#main::before{display:none}}
 #login .card{width:min(380px,92vw);background:#ffffffe8;backdrop-filter:blur(6px);border-radius:24px;padding:22px 24px 20px;box-shadow:0 18px 50px #0f32704d,0 0 0 3px #ffffffaa;text-align:center;margin-top:90px}
 #login .lg{width:84px;height:84px;border-radius:50%;border:4px solid #fff;box-shadow:0 6px 18px #0f327055;margin:-64px auto 8px;display:block;background:#fff}
@@ -166,7 +166,7 @@ pre.j{background:#0f2350;color:#cfe3ff;border-radius:12px;padding:10px;font-size
  .cards{grid-template-columns:1fr 1fr}
  .row2{grid-template-columns:1fr}
  #login{background:#cfe3fb;flex-direction:column;justify-content:flex-start;overflow:auto;padding:0 0 22px}
- #login::before{content:"";display:block;width:100%;aspect-ratio:16/9;background:url(3-login-bg-A2-phone-8d2cb24a.jpg) center/contain no-repeat;flex:none}
+ #login::before{content:"";display:block;width:100%;aspect-ratio:16/9;background:url(3-login-bg-A2-phone-8d2cb24a.webp) center/contain no-repeat;flex:none}
  #login .card{margin-top:8px;width:min(420px,94vw)}
 }
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
@@ -300,7 +300,7 @@ bdi{white-space:nowrap}
 
 <section id="login">
   <form class="card" id="lf" autocomplete="off">
-    <img class="lg" src="logo.jpg" alt="">
+    <img class="lg" src="logo.webp" alt="">
     <h1>إدارة سلامة المرضى بمطروح</h1>
     <p class="sub">نظام إدارة الجودة وسلامة المرضى</p>
     <div class="f"><label for="em">اسم المستخدم</label><input id="em" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required dir="ltr" placeholder="اكتب اسم المستخدم"></div>
@@ -314,7 +314,7 @@ bdi{white-space:nowrap}
 
 <section id="app">
   <aside class="side">
-    <div class="brand"><img id="brandLogo" src="logo.jpg" alt="" onerror="this.onerror=null;this.src='logo.jpg'"><b id="brandTx">إدارة سلامة المرضى<br>بمطروح</b></div>
+    <div class="brand"><img id="brandLogo" src="logo.webp" alt="" onerror="this.onerror=null;this.src='logo.webp'"><b id="brandTx">إدارة سلامة المرضى<br>بمطروح</b></div>
     <nav id="nav"></nav>
     <div class="who" id="who"></div>
   </aside>

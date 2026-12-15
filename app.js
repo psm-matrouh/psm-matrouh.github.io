@@ -128,11 +128,24 @@ function resetPw(tok){
   };
 }
 
+async function compressImg(fl,maxPx,q){
+ try{
+  const bmp=await createImageBitmap(fl);
+  let w=bmp.width,h=bmp.height;const r=Math.min(1,maxPx/Math.max(w,h));
+  w=Math.round(w*r);h=Math.round(h*r);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  cv.getContext('2d').drawImage(bmp,0,0,w,h);
+  const bl=await new Promise(res=>cv.toBlob(res,'image/webp',q||0.85));
+  if(bl&&bl.size>0&&bl.size<fl.size)return bl;
+ }catch(e){}
+ return fl;
+}
 function facLogo(id){const i=document.createElement('input');i.type='file';i.accept='image/png,image/jpeg,image/webp';
  i.onchange=async()=>{const fl=i.files[0];if(!fl)return;
-  if(fl.size>1048576||!/^image\/(png|jpeg|webp)$/.test(fl.type)){alert('اللوجو لازم يكون PNG أو JPG أو WEBP وأقل من 1 ميجا');return}
-  const ext=fl.type==='image/png'?'png':fl.type==='image/webp'?'webp':'jpg',path=id+'/logo-'+Date.now()+'.'+ext;
-  const up=await sb.storage.from('facility-logos').upload(path,fl,{contentType:fl.type,upsert:true});
+  if(fl.size>4194304||!/^image\/(png|jpeg|webp)$/.test(fl.type)){alert('اللوجو لازم يكون PNG أو JPG أو WEBP وأقل من 4 ميجا');return}
+  const bl=await compressImg(fl,512,0.85);
+  const ext=(bl.type==='image/webp')?'webp':(fl.type==='image/png'?'png':'jpg'),path=id+'/logo-'+Date.now()+'.'+ext;
+  const up=await sb.storage.from('facility-logos').upload(path,bl,{contentType:bl.type,upsert:true});
   if(up.error){alert('تعذر رفع اللوجو');return}
   const url=sb.storage.from('facility-logos').getPublicUrl(path).data.publicUrl;
   const r=await sb.from('facilities').update({logo_url:url}).eq('id',id);
@@ -257,13 +270,13 @@ async function boot(){
     sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
     applyBrand();show('app');buildNav();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);
   }
-  loadFacs().then(()=>{applyBrand();try{const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;const av=localStorage.getItem('avatar_'+(me&&me.id))||'';const url=hf&&hf.logo_url?hf.logo_url:(av==='male'?'nurse.jpg':av==='female'?'doc.jpg':'logo.jpg');document.querySelectorAll('#main .hero img').forEach(i=>{i.src=url});if(typeof buildNav==='function'&&me&&me.full_name)buildNav()}catch(e){}}).catch(()=>{});
+  loadFacs().then(()=>{applyBrand();try{const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;const av=localStorage.getItem('avatar_'+(me&&me.id))||'';const url=hf&&hf.logo_url?hf.logo_url:(av==='male'?'nurse.webp':av==='female'?'doc.webp':'logo.webp');document.querySelectorAll('#main .hero img').forEach(i=>{i.src=url});if(typeof buildNav==='function'&&me&&me.full_name)buildNav()}catch(e){}}).catch(()=>{});
   startSessWatch();
 }
 function applyBrand(){
   const f=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
   const im=$('#brandLogo'),tx=$('#brandTx');if(!im||!tx)return;
-  if(f&&f.logo_url){im.src=f.logo_url;im.classList.add('fl')}else{im.src='logo.jpg';im.classList.remove('fl')}
+  if(f&&f.logo_url){im.src=f.logo_url;im.classList.add('fl')}else{im.src='logo.webp';im.classList.remove('fl')}
   tx.innerHTML=f?'إدارة سلامة المرضى<br>'+esc(f.name_ar):'إدارة سلامة المرضى<br>بمطروح';
 }
 /* قراءة واحدة مشتركة: نفس الاستعلام لا يتكرر لو أكتر من شاشة طلبته في نفس اللحظة */
@@ -487,7 +500,7 @@ async function buildReport(fid,m){
   const trnProf={};TRN_PROF.forEach(p=>{trnProf[p[0]]=0});
   trnSess.forEach(r=>{const d=r.details||{};const x=String(d.attendees||'').match(/\d+/);if(x)trnAtt+=+x[0];else trnNoNum++;if(d.att)TRN_PROF.forEach(p=>{trnProf[p[0]]+=parseInt(d.att[p[0]])||0})});
   st.textContent='جارٍ تجهيز الصفحات…';
-  const logoD=await _pdfImg('logo.jpg');
+  const logoD=await _pdfImg('logo.webp');
   const facLogoD=f&&f.logo_url?await _pdfImg(f.logo_url):null;
   const today=PSM_DMY.disp(PSM_DMY.todayISO());
   const NAVY='#0f3270',GOLD='#d9a521',GOLD2='#f3cf6a';
@@ -788,7 +801,7 @@ async function buildCombined(m){
   st.textContent='جارٍ تحميل مكتبة PDF (أول مرة فقط)…';await loadPdfLibs();
   st.textContent='جارٍ جلب بيانات كل المستشفيات…';const D=await crData(m);
   st.textContent='جارٍ تجهيز الصفحات…';
-  const logoD=await _pdfImg('logo.jpg');
+  const logoD=await _pdfImg('logo.webp');
   const logoS={};for(const h of D.list){if(h.logo)logoS[h.id]=await _pdfImg(h.logo)}
   const pages=crPages(D,logoD,logoS);
   st.textContent='جارٍ توليد الـ PDF ('+pages.length+' صفحة)…';
@@ -909,9 +922,9 @@ async home(){
   /* draw the screen at once; the three counts fill in as they arrive */
   const tiles=MODS.filter(m=>modAllowed(m[0])).map(m=>(typeof PAGES[m[0]]==='function'||!window.PSM_SECT_DONE)?`<div class="mod" onclick="go('${m[0]}')"><i>${m[1]}</i>${m[2]}</div>`:`<div class="mod soon"><span class="tag">قريباً</span><i>${m[1]}</i>${m[2]}</div>`).join('');
   const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;
-  const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';const _avc=localStorage.getItem('avatar_'+(me&&me.id))||'';const _av=hlogo||(_avc==='male'?'nurse.jpg':_avc==='female'?'doc.jpg':'logo.jpg');
+  const hlogo=hf&&hf.logo_url?hf.logo_url:null;const avc=hlogo?'av lg':'av';const _avc=localStorage.getItem('avatar_'+(me&&me.id))||'';const _av=hlogo||(_avc==='male'?'nurse.webp':_avc==='female'?'doc.webp':'logo.webp');
   $('#main').innerHTML=`
-  <div class="hero"><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.jpg'" loading="lazy" decoding="async"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.jpg'" loading="lazy" decoding="async"></div>
+  <div class="hero"><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='doc.webp'" loading="lazy" decoding="async"><div><h3>أهلاً ${esc(me.full_name)}</h3><p>${ROLES[me.role]}${me.facility_id?' – '+esc(facName(me.facility_id)):' – كل المنشآت'}</p></div><div class="sp"></div><img class="${avc}" src="${esc(_av)}" alt="" onerror="this.onerror=null;this.classList.remove('lg');this.src='nurse.webp'" loading="lazy" decoding="async"></div>
   <div class="cards statrow">
    ${isSuper()?`<div class="scard">${SC_ART.fac}<div class="stxt"><div class="snum" data-n="fac">⋯</div><div class="slbl" data-l="fac">منشآت</div><div class="su"></div></div></div>
    <div class="scard">${SC_ART.usr}<div class="stxt"><div class="snum" data-n="usr">⋯</div><div class="slbl" data-l="usr">مستخدمون نشطون</div><div class="su"></div></div></div>`:''}
@@ -1988,7 +2001,7 @@ function facForm(id){
   <div class="row2"><div class="f"><label>الكود</label><input id="f_code" dir="ltr" value="${esc(f.code||'')}"></div>
   <div class="f"><label>النوع</label><select id="f_type" ${id?'disabled':''}><option value="hospital" ${f.type==='hospital'?'selected':''}>مستشفى</option><option value="phc" ${f.type==='phc'?'selected':''}>وحدة رعاية أولية</option></select></div></div>
   <div class="row2"><div class="f"><label>المدينة أو المركز</label><input id="f_city" value="${esc(f.city||'')}"></div><div class="f"><label>عدد الأسرّة</label><input id="f_beds" type="number" min="0" value="${f.beds??''}"></div></div>
-  ${id?`<div class="f"><label>شعار المنشأة (PNG أو JPG، حتى 1 ميجا)</label><div style="display:flex;align-items:center;gap:12px"><img id="f_lp" src="${esc(f.logo_url||'logo.jpg')}" style="width:56px;height:56px;border-radius:50%;border:2px solid var(--gold2);object-fit:cover;background:#fff" loading="lazy" decoding="async"><input id="f_lg" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn ghost" type="button" id="f_lx">حذف الشعار</button></div></div>`:''}
+  ${id?`<div class="f"><label>شعار المنشأة (PNG أو JPG، حتى 1 ميجا)</label><div style="display:flex;align-items:center;gap:12px"><img id="f_lp" src="${esc(f.logo_url||'logo.webp')}" style="width:56px;height:56px;border-radius:50%;border:2px solid var(--gold2);object-fit:cover;background:#fff" loading="lazy" decoding="async"><input id="f_lg" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn ghost" type="button" id="f_lx">حذف الشعار</button></div></div>`:''}
   <div class="f"><label>الحالة</label><select id="f_st" ${isMaster()?'':'disabled'}><option value="active" ${f.status==='active'?'selected':''}>نشطة</option><option value="suspended" ${f.status==='suspended'?'selected':''}>موقوفة</option>${f.status==='archived'?'<option value="archived" selected>مؤرشفة</option>':''}</select></div>
   <div class="err" id="fe"></div><div style="display:flex;gap:8px"><button class="btn gold" id="fs">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>`);
   $('#fs').onclick=async()=>{
@@ -2006,7 +2019,7 @@ function facForm(id){
     if(!id&&r.data&&r.data.id){try{const s2=(await sb.auth.getSession()).data.session;if(s2)await fetch('https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'mkdir',token:s2.access_token,facility_id:r.data.id})}).then(r2=>r2.json()).then(d2=>{if(!d2||!d2.ok)console.warn('mkdir',d2)}).catch(()=>{})}catch(e){}}
     window._rmLogo=false;await loadFacs(true);applyBrand();closeModal();PAGES.fac();
   };
-  window._rmLogo=false;const lx=$('#f_lx');if(lx)lx.onclick=()=>{window._rmLogo=true;$('#f_lp').src='logo.jpg';$('#f_lg').value=''};
+  window._rmLogo=false;const lx=$('#f_lx');if(lx)lx.onclick=()=>{window._rmLogo=true;$('#f_lp').src='logo.webp';$('#f_lg').value=''};
 }
 function userEdit(id){
   const u=PAGES._us.find(x=>x.id===id);if(!u)return;
