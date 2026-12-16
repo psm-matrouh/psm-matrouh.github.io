@@ -486,22 +486,53 @@ async function loadBoard(){
 }
 
 /* ================= التقرير ================= */
+async function buildReport(){
+  const lb=await sb.rpc('ramadan_leaderboard');
+  if(lb.error) throw new Error(lb.error.message);
+  const board=lb.data||{people:[],facilities:[]};
+  const nights=[]; let textAns=0, textGraded=0, entries=0;
+  for(const n of NIGHTS){
+    const [pub,ans]=await Promise.all([
+      sb.rpc('ramadan_public_night',{p_day:n.day_no,p_trial:true}),
+      sb.rpc('ramadan_admin_answers',{p_day:n.day_no})
+    ]);
+    const rows=Array.isArray(ans.data)?ans.data:[];
+    const va=(pub.data&&pub.data.votes_a)||0, vb=(pub.data&&pub.data.votes_b)||0;
+    entries+=va+vb;
+    const qs=(n.questions||[]).map(q=>{
+      const rr=rows.filter(x=>x.ord===q.ord);
+      const graded=rr.filter(x=>x.score!==null);
+      const full=Number(q.points)||2;
+      if(q.kind==='text'){ textAns+=rr.length; textGraded+=graded.length; }
+      return {ord:q.ord,kind:q.kind,prompt:q.prompt,answered:rr.length,graded:graded.length,
+              pct:graded.length?Math.round(100*graded.filter(x=>x.score>=full).length/graded.length):null};
+    });
+    if(va+vb>0||rows.length) nights.push({day:n.day_no,title:n.title,votes_a:va,votes_b:vb,q:qs});
+  }
+  const gradedAll=[];
+  for(const n of nights){ (n.q||[]).forEach(q=>{ if(q.graded) gradedAll.push(q); }); }
+  const avg=gradedAll.length?Math.round(gradedAll.reduce((a,q)=>a+q.pct,0)/gradedAll.length):null;
+  return {nights,people:board.people||[],facilities:board.facilities||[],
+          totals:{players:(board.people||[]).length,entries,text_answers:textAns,text_graded:textGraded,
+                  nights_open:NIGHTS.filter(n=>n.status==='published').length,
+                  nights_locked:NIGHTS.filter(n=>n.status==='locked').length,avg_correct:avg}};
+}
+
 async function loadReport(){
   const host=document.getElementById('v_report');
-  host.innerHTML='<div class="card">جارٍ التحميل…</div>';
-  const r=await sb.rpc('ramadan_report');
-  if(r.error){ host.innerHTML='<div class="card"><div class="badge r">تعذر التحميل: '+esc(r.error.message)+'</div></div>'; return; }
-  REP=r.data||{};
-  const nights=(REP.nights||[]).filter(n=>(n.votes_a+n.votes_b)>0||(n.q||[]).some(q=>q.answered>0));
-  const t=REP.totals||{};
-  const people=(REP.people||[]).slice(0,10);
-  const facs=(REP.facilities||[]).filter(f=>f.participants>0);
+  host.innerHTML='<div class="card">جارٍ تجهيز التقرير…</div>';
+  let R2;
+  try{ R2=await buildReport(); }
+  catch(e){ host.innerHTML='<div class="card"><div class="badge r">تعذر تجهيز التقرير: '+esc(e.message)+'</div></div>'; return; }
+  const nights=R2.nights||[], t=R2.totals||{};
+  const people=(R2.people||[]).slice(0,10);
+  const facs=(R2.facilities||[]).filter(f=>f.participants>0);
   const half=Math.ceil(nights.length/2)||0;
   const qt=(arr)=>`<table><thead><tr><th>الليلة</th><th class="c">أ / ب</th><th class="c">س1</th><th class="c">س2</th><th class="c">س3*</th><th class="c">س4*</th></tr></thead><tbody>
     ${arr.map(n=>{
       const q=(n.q||[]); const g=o=>{const x=q.find(y=>y.ord===o); return x&&x.pct!=null?x.pct+'%':'—'};
       return `<tr><td class="c">${n.day}</td><td class="c">${n.votes_a} / ${n.votes_b}</td><td class="c">${g(1)}</td><td class="c">${g(2)}</td><td class="c">${g(3)}</td><td class="c">${g(4)}</td></tr>`;
-    }).join('')}</tbody></table>`;
+    }).join('')||'<tr><td colspan="6" class="c">—</td></tr>'}</tbody></table>`;
   host.innerHTML=`
   <div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <b style="font-size:14px;color:var(--navy)">التقرير</b>
