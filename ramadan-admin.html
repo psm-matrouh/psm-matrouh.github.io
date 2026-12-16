@@ -438,9 +438,12 @@ function renderGrade(){
     const r=await sb.rpc('ramadan_admin_grade',{p_answer:id,p_score:sc,p_note:null});
     b.disabled=false;
     if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
-    const row=GRADE.rows.find(x=>x.answer_id===id); if(row) row.score=sc;
+    const keep=GRADE.qi;
+    await openGrade(GRADE.day);
+    GRADE.qi=Math.min(keep, Math.max(0,([...new Set(GRADE.rows.map(x=>x.ord))].length-1)));
+    renderGrade();
     const nr=NIGHTS.find(n=>n.day_no===GRADE.day); if(nr) nr.pending=Math.max(0,(nr.pending||1)-1);
-    renderGrade(); toast('اتسجلت الدرجة ✔');
+    toast('اتسجلت الدرجة ✔');
   });
   host.querySelectorAll('[data-note]').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.note;
