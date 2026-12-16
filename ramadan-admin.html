@@ -507,7 +507,7 @@ async function buildReport(){
       const full=Number(q.points)||2;
       if(q.kind==='text'){ textAns+=rr.length; textGraded+=graded.length; }
       return {ord:q.ord,kind:q.kind,prompt:q.prompt,answered:rr.length,graded:graded.length,
-              pct:graded.length?Math.round(100*graded.filter(x=>x.score>=full).length/graded.length):null};
+              pct:graded.length?Math.round(100*graded.filter(x=>x.score>0).length/graded.length):null};
     });
     if(va+vb>0||rows.length) nights.push({day:n.day_no,title:n.title,votes_a:va,votes_b:vb,q:qs});
   }
