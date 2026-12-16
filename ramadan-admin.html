@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مسابقة رمضان — الماستر</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1b4fa3;--blue2:#2f6fd6;--navy:#0f3270;--gold:#d9a521;--gold2:#f3cf6a;--bg:#f3f7fd;--ink:#16294d;--mut:#6b7a99;--ok:#1f9d63;--bad:#d64545;--warn:#e0a100;--r:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Cairo,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:40px}
+.top{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 6px 18px #0f327033}
+.top img{width:46px;height:46px;border-radius:50%;background:#fff;border:2px solid var(--gold2);object-fit:contain;padding:2px}
+.top h1{font-size:18px;font-weight:800;line-height:1.3}
+.top p{font-size:12px;opacity:.9}
+.sp{flex:1}
+.wrap{max-width:1100px;margin:16px auto;padding:0 14px}
+.card{background:#fff;border:1px solid #e3ebf8;border-radius:var(--r);box-shadow:0 6px 20px #1b4fa31a;padding:14px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;cursor:pointer;border-radius:11px;padding:9px 16px;font-weight:800;font-size:13.5px;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;box-shadow:0 3px 0 var(--navy);font-family:inherit}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--navy)}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3a2a00;box-shadow:0 3px 0 #a97c0c}
+.btn.ghost{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 2px #d5e0f2}
+.btn.sm{padding:6px 11px;font-size:12.5px;box-shadow:none}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.badge{display:inline-block;padding:1px 9px;border-radius:20px;font-size:11.5px;font-weight:800;background:#e6efff;color:var(--blue);line-height:18px}
+.badge.g{background:#dff5ea;color:var(--ok)}.badge.y{background:#fff1cc;color:#8a6500}.badge.m{background:#eef2f9;color:var(--mut)}.badge.r{background:#fde4e4;color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ncard{background:#fff;border:1px solid #e3ebf8;border-radius:14px;padding:10px 12px;cursor:pointer;transition:.12s;box-shadow:0 3px 10px #1b4fa30f}
+.ncard:hover{transform:translateY(-2px);box-shadow:0 8px 20px #1b4fa322}
+.ncard .d{font-size:12px;font-weight:800;color:var(--gold)}
+.ncard .t{font-size:13px;font-weight:800;margin:2px 0 4px;min-height:34px;line-height:1.35}
+.ncard .m{font-size:11px;color:var(--mut)}
+.lbl{display:block;font-size:12px;font-weight:800;color:var(--navy);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;font-size:13px;padding:8px 10px;border:2px solid #d5e0f2;border-radius:10px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue2);box-shadow:0 0 0 3px #2f6fd622}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{min-width:0}
+.col2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.col3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media(max-width:640px){.col2,.col3{grid-template-columns:1fr}}
+.f{margin-bottom:10px}
+.qbox{border:1px solid #e3ebf8;border-radius:12px;padding:10px;margin-bottom:9px;background:#fbfdff}
+.qhead{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12.5px;font-weight:800}
+.msg{position:fixed;inset-inline:0;bottom:0;padding:10px 16px;background:var(--navy);color:#fff;font-weight:700;font-size:13px;text-align:center;transform:translateY(100%);transition:.2s;z-index:50}
+.msg.on{transform:none}
+.msg.err{background:var(--bad)}
+.hint{font-size:11.5px;color:var(--mut);margin-top:3px}
+.gate{max-width:520px;margin:60px auto;text-align:center}
+a{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="logo.webp" alt="">
+  <div><h1>مسابقة رمضان — ٣٠ ليلة سلامة</h1><p>لوحة الماستر · إدارة سلامة المرضى بمطروح</p></div>
+  <div class="sp"></div>
+  <a class="btn ghost sm" href="quality.html">← البرنامج</a>
+  <button class="btn ghost sm" id="btrial">🔗 لينك تجربة</button>
+  <button class="btn ghost sm" id="breset">🧹 مسح بيانات التجربة</button>
+  <button class="btn gold sm" id="breload">تحديث</button>
+</div>
+
+<div id="gate" class="wrap" hidden>
+  <div class="card gate">
+    <h2 style="color:var(--navy);font-size:18px;margin-bottom:8px">الصفحة دي للماستر بس</h2>
+    <p style="color:var(--mut);font-size:13.5px;line-height:1.8">سجّل الدخول من البرنامج الأول، وبعدها ارجع للصفحة دي.<br><a href="quality.html">افتح البرنامج</a></p>
+  </div>
+</div>
+
+<div id="app" class="wrap" hidden>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <b style="font-size:15px;color:var(--navy)">الليالي</b>
+      <span class="badge m" id="cnt">—</span>
+      <div class="sp"></div>
+      <span class="badge r" id="secret">القسم مقفول — مش منشور ولا باين لحد</span>
+    </div>
+    <div class="grid" id="list"></div>
+  </div>
+  <div id="editor"></div>
+</div>
+
+<div class="msg" id="msg"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
+const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
+const KINDS={1:'mcq4',2:'mcq3',3:'text',4:'text'};
+const KINDNAME={mcq4:'اختيار من 4',mcq3:'اختيار من 3',text:'كتابة قصيرة'};
+const LETTERS=['a','b','c','d'];
+let NIGHTS=[], OPEN=null;
+
+function toast(t,err){const m=document.getElementById('msg');m.textContent=t;m.className='msg on'+(err?' err':'');clearTimeout(window.__mt);window.__mt=setTimeout(()=>m.className='msg',3200)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){document.getElementById('gate').hidden=false;return}
+  let r;
+  try{ r=await sb.rpc('ramadan_admin_list'); }catch(e){ r={error:e}; }
+  if(r.error){ document.getElementById('gate').hidden=false; return; }
+  document.getElementById('app').hidden=false;
+  NIGHTS=Array.isArray(r.data)?r.data:[];
+  render();
+}
+
+function render(){
+  const l=document.getElementById('list');
+  document.getElementById('cnt').textContent=NIGHTS.length+' ليلة';
+  if(!NIGHTS.length){
+    l.innerHTML='<div style="grid-column:1/-1;color:var(--mut);font-size:13px">لسه مفيش ليالي مسجّلة. اضغط «تحديث» أو ابدأ بإدخال الليلة 1 من الشريط تحت.</div>';
+    l.insertAdjacentHTML('beforeend','<div style="grid-column:1/-1"><button class="btn gold" onclick="openEditor(1)">+ إدخال الليلة 1</button></div>');
+    return;
+  }
+  l.innerHTML=NIGHTS.map(n=>{
+    const st=n.status==='published'?'<span class="badge">منشور</span>':n.status==='locked'?'<span class="badge g">مقفول</span>':'<span class="badge y">مسودة</span>';
+    const pend=n.pending?`<span class="badge r">${n.pending} مستنية تصحيح</span>`:'';
+    return `<div class="ncard" onclick="openEditor(${n.day_no})">
+      <div class="d">الليلة ${n.day_no}</div>
+      <div class="t">${esc(n.title)||'<span style="color:#9aa8c4">بدون عنوان</span>'}</div>
+      <div class="m">${st} ${n.trial?'<span class="badge m">تجربة</span>':''} ${pend}</div>
+      <div class="m">${n.votes||0} مشارك · ${(n.questions||[]).length}/4 أسئلة</div>
+    </div>`;
+  }).join('');
+}
+
+function blank(day){
+  return {day_no:day,title:'',video_url:'',vote_question:'',vote_a:'',vote_b:'',vote_correct:'',vote_reason:'',
+    opens_at:'',closes_at:'',keywords_suggest:true,trial:false,status:'draft',
+    questions:[1,2,3,4].map(o=>({ord:o,kind:KINDS[o],prompt:'',options:o===1?['','','','']:o===2?['','','']:[],correct:'',keywords:[],points:2}))};
+}
+
+window.openEditor=function(day){
+  const n=JSON.parse(JSON.stringify((NIGHTS.find(x=>x.day_no===day))||blank(day)));
+  n.questions=(n.questions||[]);
+  for(let o=1;o<=4;o++){ if(!n.questions.find(q=>q.ord===o)) n.questions.push(blank(day).questions[o-1]); }
+  n.questions.sort((a,b)=>a.ord-b.ord);
+  n.questions.forEach(q=>{ if(!Array.isArray(q.keywords)) q.keywords=[]; if(!Array.isArray(q.options)) q.options=[]; });
+  OPEN=n;
+  renderEditor();
+  document.getElementById('editor').scrollIntoView({behavior:'smooth'});
+};
+
+function optRows(q){
+  const cnt=q.ord===1?4:q.ord===2?3:0;
+  if(!cnt) return '';
+  let h='<div class="col2" style="margin-top:6px">';
+  for(let i=0;i<cnt;i++){
+    const L=LETTERS[i];
+    h+=`<div class="row" style="gap:6px"><span class="badge m" style="min-width:24px;text-align:center">${L.toUpperCase()}</span>
+      <input data-q="${q.ord}" data-opt="${i}" value="${esc(q.options[i]||'')}" placeholder="الاختيار ${L.toUpperCase()}">
+      <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:${q.correct===L?'#1f9d63':'#6b7a99'};white-space:nowrap">
+      <input type="radio" name="corr${q.ord}" data-corr="${q.ord}" value="${L}" ${q.correct===L?'checked':''} style="width:auto"> صح</label></div>`;
+  }
+  return h+'</div>';
+}
+
+function renderEditor(){
+  const n=OPEN; if(!n) return;
+  const e=document.getElementById('editor');
+  const qs=n.questions.map(q=>`
+    <div class="qbox">
+      <div class="qhead"><span style="color:var(--gold)">س${q.ord}</span><span>${KINDNAME[q.kind]||q.kind}</span>
+        <div class="sp"></div><span class="badge m">${q.points} درجة</span></div>
+      <input data-q="${q.ord}" data-f="prompt" value="${esc(q.prompt)}" placeholder="نص السؤال">
+      ${optRows(q)}
+      ${q.kind==='text'?`<div style="margin-top:6px"><span class="lbl">الكلمات المفتاحية (اقتراح للماستر — اختياري)</span>
+        <input data-q="${q.ord}" data-f="keywords" value="${esc((q.keywords||[]).join('، '))}" placeholder="مثال: SBAR، موثّق، وجه لوجه">
+        <div class="hint">بتظهر للماستر بلون باهت جنب الإجابة — مش تقييم.</div></div>`:''}
+    </div>`).join('');
+  e.innerHTML=`
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <b style="font-size:16px;color:var(--navy)">الليلة ${n.day_no}</b>
+      <span class="badge ${n.status==='published'?'':n.status==='locked'?'g':'y'}">${n.status==='published'?'منشور':n.status==='locked'?'مقفول':'مسودة'}</span>
+      ${n.trial?'<span class="badge m">تجربة</span>':''}
+      <div class="sp"></div>
+      <button class="btn ghost sm" onclick="closeEditor()">إغلاق</button>
+    </div>
+    <div class="f"><span class="lbl">عنوان الليلة</span><input id="e_title" value="${esc(n.title)}" placeholder="مثال: تسليم المعلومات بين الورديات"></div>
+    <div class="f"><span class="lbl">لينك فيديو فيسبوك</span><input id="e_video" dir="ltr" style="text-align:left" value="${esc(n.video_url)}" placeholder="https://www.facebook.com/watch/?v=...">
+      <div class="hint">الإمبيد بينزل عند المشارك لما يدوس بس — مش بنحمّل الفيديو عندنا.</div></div>
+    <div class="f"><span class="lbl">سؤال التصويت</span><input id="e_vq" value="${esc(n.vote_question)}" placeholder="أيهما أصح؟"></div>
+    <div class="col2 f">
+      <div><span class="lbl">الاختيار أ</span><input id="e_va" value="${esc(n.vote_a)}"></div>
+      <div><span class="lbl">الاختيار ب</span><input id="e_vb" value="${esc(n.vote_b)}"></div>
+    </div>
+    <div class="col2 f">
+      <div><span class="lbl">الصح</span><select id="e_vc"><option value="">— اختر —</option>
+        <option value="a" ${n.vote_correct==='a'?'selected':''}>أ</option>
+        <option value="b" ${n.vote_correct==='b'?'selected':''}>ب</option></select></div>
+      <div><span class="lbl">السبب / الحل (يظهر بعد التصويت)</span><input id="e_vr" value="${esc(n.vote_reason)}"></div>
+    </div>
+    <div class="f"><span class="lbl">4 أسئلة الليلة</span>${qs}</div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn" onclick="saveNight(false)">حفظ كمسودة</button>
+      <button class="btn gold" onclick="saveNight(true)">حفظ ونشر</button>
+      <div class="sp"></div>
+      <button class="btn ghost sm" onclick="makeTrial(${n.day_no})">🔗 لينك تجربة الليلة دي</button>
+      ${n.status!=='draft'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'draft')">رجّعها مسودة</button>`:''}
+      ${n.status==='published'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'locked')">اقفل الليلة</button>`:''}
+    </div>
+  </div>`;
+}
+
+window.closeEditor=function(){OPEN=null;document.getElementById('editor').innerHTML=''};
+
+function collect(){
+  const n=OPEN;
+  n.title=document.getElementById('e_title').value.trim();
+  n.video_url=document.getElementById('e_video').value.trim();
+  n.vote_question=document.getElementById('e_vq').value.trim();
+  n.vote_a=document.getElementById('e_va').value.trim();
+  n.vote_b=document.getElementById('e_vb').value.trim();
+  n.vote_correct=document.getElementById('e_vc').value;
+  n.vote_reason=document.getElementById('e_vr').value.trim();
+  document.querySelectorAll('#editor [data-q]').forEach(el=>{
+    const ord=+el.dataset.q, q=n.questions.find(x=>x.ord===ord); if(!q) return;
+    if(el.dataset.opt!==undefined){ q.options[+el.dataset.opt]=el.value.trim(); return; }
+    if(el.dataset.f==='prompt') q.prompt=el.value.trim();
+    if(el.dataset.f==='keywords') q.keywords=el.value.split(/[،,]/).map(s=>s.trim()).filter(Boolean);
+  });
+  document.querySelectorAll('#editor [data-corr]').forEach(el=>{
+    if(el.checked){ const q=n.questions.find(x=>x.ord===+el.dataset.corr); if(q) q.correct=el.value; }
+  });
+  return n;
+}
+
+function problems(n){
+  const p=[];
+  if(!n.title) p.push('عنوان الليلة');
+  if(!n.video_url) p.push('لينك الفيديو');
+  if(!n.vote_question||!n.vote_a||!n.vote_b||!n.vote_correct) p.push('سؤال التصويت كامل + تحديد الصح');
+  n.questions.forEach(q=>{ if(!q.prompt) p.push('نص السؤال '+(q.ord)); });
+  return p;
+}
+
+window.saveNight=async function(publish){
+  const n=collect();
+  const p=problems(n);
+  if(p.length){ toast('ناقص: '+p.join(' · '),true); return; }
+  if(publish){
+    if(!confirm('نشر الليلة '+n.day_no+'؟\n\nهتظهر للمشاركين على صفحة المسابقة، ومش هتقدر تمسح إجاباتهم بعد كده.\n\nمتأكد؟')) return;
+  }
+  toast('جارٍ الحفظ…');
+  const payload={title:n.title,video_url:n.video_url,vote_question:n.vote_question,vote_a:n.vote_a,vote_b:n.vote_b,
+    vote_correct:n.vote_correct,vote_reason:n.vote_reason,opens_at:n.opens_at||null,closes_at:n.closes_at||null,
+    keywords_suggest:true,
+    questions:n.questions.map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,options:(q.options||[]).filter(x=>x!==undefined),
+      correct:q.correct||null,keywords:q.keywords||[],points:q.points||2}))};
+  const r=await sb.rpc('ramadan_admin_save_night',{p_day:n.day_no,p:payload});
+  if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
+  if(publish){
+    const r2=await sb.rpc('ramadan_admin_set_status',{p_day:n.day_no,p_status:'published'});
+    if(r2.error){ toast('اتحفظت بس النشر فشل: '+r2.error.message,true); return; }
+  }
+  toast(publish?'اتحفظت واتنشرت ✔':'اتحفظت كمسودة ✔');
+  await reload();
+};
+
+window.setStatus=async function(day,st){
+  if(st==='locked'&&!confirm('قفل الليلة '+day+'؟\nالمشاركة هتقف والترتيب يتحسب.')) return;
+  const r=await sb.rpc('ramadan_admin_set_status',{p_day:day,p_status:st});
+  if(r.error){ toast('تعذر: '+r.error.message,true); return; }
+  toast('تم ✔'); await reload();
+};
+
+window.makeTrial=async function(day){
+  const r=await sb.rpc('ramadan_admin_set_status',{p_day:day,p_status:(OPEN&&OPEN.status)||'draft',p_trial:true});
+  if(r.error){ toast('تعذر تجهيز لينك التجربة: '+r.error.message,true); return; }
+  const url=location.origin+location.pathname.replace(/[^\/]*$/,'')+'ramadan.html?day='+day+'&trial=1';
+  try{ await navigator.clipboard.writeText(url); toast('اتنسخ لينك التجربة ✔'); }catch(e){ toast('لينك التجربة: '+url); }
+  window.open(url,'_blank');
+  await reload();
+};
+
+document.getElementById('btrial').onclick=()=>{
+  const day=(OPEN&&OPEN.day_no)||(NIGHTS[0]&&NIGHTS[0].day_no)||1;
+  makeTrial(day);
+};
+document.getElementById('breset').onclick=async()=>{
+  if(!confirm('مسح بيانات التجربة؟\nهيمسح إجابات الليالي اللي معلّمة «تجربة» بس، ومش هيلمس أي بيانات حقيقية.\n\nمتأكد؟')) return;
+  const r=await sb.rpc('ramadan_trial_reset');
+  if(r.error){ toast('تعذر المسح: '+r.error.message,true); return; }
+  toast('اتمسحت بيانات التجربة ✔'); await reload();
+};
+document.getElementById('breload').onclick=()=>reload();
+
+async function reload(){
+  const r=await sb.rpc('ramadan_admin_list');
+  if(r.error){ toast('تعذر التحميل: '+r.error.message,true); return; }
+  NIGHTS=Array.isArray(r.data)?r.data:[];
+  render();
+  if(OPEN){ const n=NIGHTS.find(x=>x.day_no===OPEN.day_no); if(n){OPEN=n;renderEditor();} }
+}
+boot();
+</script>
+</body>
+</html>

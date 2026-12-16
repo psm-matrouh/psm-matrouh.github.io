@@ -25,6 +25,7 @@ function modAllowed(k){
   if(ALWAYS.includes(k))return true;
   if(k==='perm')return isMaster();
   if(k==='svy')return isMaster()||modListOf(me).includes('trn');
+  if(k==='ramadan')return isMaster();
   return modListOf(me).includes(k);
 }
 function roleChoices(){
@@ -304,6 +305,7 @@ const NAV=[
  ['usr','👥','المستخدمون',()=>true],
  ['perm','🔐','مصفوفة الصلاحيات',()=>isMaster()],
  ['gahar','📚','مكتبة معايير GAHAR',()=>true],
+ ['ramadan','🌙','مسابقة رمضان',()=>isMaster()],
  ['me','👤','الملف الشخصي',()=>true]
 ];
 const MOBILE=['home','gahar','games'];

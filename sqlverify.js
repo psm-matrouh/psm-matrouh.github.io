@@ -1,0 +1,2 @@
+const sql="select proname from pg_proc where proname like 'ramadan%' order by 1;\nselect count(*) as nights from public.ramadan_nights;\nselect tablename from pg_tables where tablename like 'ramadan%' order by 1;";
+try{const ms=monaco.editor.getModels();ms[0].setValue(sql);return {ok:ms[0].getValue().length}}catch(e){return {err:String(e)}};
