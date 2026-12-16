@@ -12,12 +12,15 @@
 :root{--blue:#1b4fa3;--blue2:#2f6fd6;--navy:#0f3270;--gold:#d9a521;--gold2:#f3cf6a;--bg:#f3f7fd;--ink:#16294d;--mut:#6b7a99;--ok:#1f9d63;--bad:#d64545;--warn:#e0a100;--r:16px}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Cairo,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:40px}
-.top{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 6px 18px #0f327033}
-.top img{width:46px;height:46px;border-radius:50%;background:#fff;border:2px solid var(--gold2);object-fit:contain;padding:2px}
-.top h1{font-size:18px;font-weight:800;line-height:1.3}
-.top p{font-size:12px;opacity:.9}
+.top{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 6px 18px #0f327033}
+.top img{width:42px;height:42px;border-radius:50%;background:#fff;border:2px solid var(--gold2);object-fit:contain;padding:2px}
+.top h1{font-size:17px;font-weight:800;line-height:1.3}
+.top p{font-size:11.5px;opacity:.9}
 .sp{flex:1}
-.wrap{max-width:1100px;margin:16px auto;padding:0 14px}
+.wrap{max-width:1100px;margin:14px auto;padding:0 14px}
+.tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.tabs button{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px;padding:8px 15px;border-radius:11px;background:#fff;color:var(--blue);box-shadow:inset 0 0 0 2px #d5e0f2}
+.tabs button.on{background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;box-shadow:0 3px 0 var(--navy)}
 .card{background:#fff;border:1px solid #e3ebf8;border-radius:var(--r);box-shadow:0 6px 20px #1b4fa31a;padding:14px;margin-bottom:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;cursor:pointer;border-radius:11px;padding:9px 16px;font-weight:800;font-size:13.5px;background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;box-shadow:0 3px 0 var(--navy);font-family:inherit}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--navy)}
@@ -39,8 +42,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue2);box-shadow:0 0
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>*{min-width:0}
 .col2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.col3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-@media(max-width:640px){.col2,.col3{grid-template-columns:1fr}}
+@media(max-width:640px){.col2{grid-template-columns:1fr}}
 .f{margin-bottom:10px}
 .qbox{border:1px solid #e3ebf8;border-radius:12px;padding:10px;margin-bottom:9px;background:#fbfdff}
 .qhead{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12.5px;font-weight:800}
@@ -50,6 +52,62 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue2);box-shadow:0 0
 .hint{font-size:11.5px;color:var(--mut);margin-top:3px}
 .gate{max-width:520px;margin:60px auto;text-align:center}
 a{color:var(--blue)}
+/* grading */
+.ans{border:1px solid #e3ebf8;border-radius:12px;padding:10px;margin-bottom:9px;background:#fff}
+.ans.done{border-color:#c8ecd9;background:#fbfffd}
+.ans .nm{font-size:12.5px;font-weight:800}
+.ans .tx{font-size:12.5px;line-height:1.6;color:#3b4d72;background:#f7faff;border-radius:9px;padding:8px 10px;margin:6px 0 4px;white-space:pre-wrap}
+.ans .kw{font-size:10.5px;color:#b4bfd2}
+.ans .acts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.ans .acts button{flex:1;min-width:78px;border-radius:9px;padding:7px 4px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid transparent;background:#fff}
+.b-full{color:#1f9d63;border-color:#c8ecd9!important}
+.b-half{color:#8a6500;border-color:#f0d9a3!important}
+.b-zero{color:#c0392b;border-color:#f3c9c9!important}
+.ans .acts button.on{background:linear-gradient(180deg,#3fbb85,#1f9d63);color:#fff;border-color:transparent!important}
+.ans .acts button.on.half{background:linear-gradient(180deg,#f3cf6a,#d9a521);color:#3a2a00}
+.ans .acts button.on.zero{background:linear-gradient(180deg,#e56a6a,#d64545);color:#fff}
+.sw{width:40px;height:22px;border-radius:12px;background:#d7dfec;position:relative;cursor:pointer;display:inline-block;transition:.15s}
+.sw.on{background:linear-gradient(90deg,#1f9d63,#3fbb85)}
+.sw i{position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on i{right:21px}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#eaf1fc;color:var(--navy);text-align:right;padding:8px 10px;font-weight:800;white-space:nowrap}
+td{padding:7px 10px;border-top:1px solid #edf2fb}
+tr:nth-child(even) td{background:#fafcff}
+td.c,th.c{text-align:center}
+td.b{font-weight:800;color:var(--blue)}
+.bar{height:8px;background:#e9f0fb;border-radius:5px;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--blue2))}
+/* report */
+.rpage{background:#fff;width:100%;max-width:820px;margin:0 auto;padding:18px;border:1px solid #e3ebf8;border-radius:12px}
+.rhead{display:flex;align-items:center;gap:12px;border-bottom:3px double #d9a521;padding-bottom:8px}
+.rhead img{height:56px;width:56px;object-fit:contain}
+.rhead .rt{flex:1;text-align:center;font-weight:800;line-height:1.5;color:#0f3270;font-size:14px}
+.rtitle{text-align:center;font-size:19px;font-weight:800;color:#fff;background:linear-gradient(90deg,#0f3270,#1b4fa3);border-radius:7px;padding:7px;margin:9px 0 3px;border-bottom:3px solid #d9a521}
+.rsub{text-align:center;font-size:10.5px;color:#6b7a99;font-weight:700;margin-bottom:9px}
+.kpis{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.kpi{flex:1;min-width:88px;background:#f3f7fd;border:1px solid #dbe6f7;border-radius:9px;padding:6px 2px;text-align:center}
+.kpi b{display:block;font-size:16px;color:#1b4fa3;line-height:1.15}
+.kpi span{font-size:9px;color:#6b7a99;font-weight:700}
+.secttl{background:#eaf1fc;color:#0f3270;font-weight:800;font-size:11.5px;padding:4px 8px;border-radius:5px;border-right:3px solid #d9a521;margin:8px 0 5px}
+.rpage table{font-size:9.5px}
+.rpage th{padding:3px 3px;font-size:9px}
+.rpage td{padding:2px 3px}
+.note{font-size:9px;color:#5a6b85;line-height:1.5;margin:3px 0 8px}
+.sign{display:flex;justify-content:space-around;gap:10px;margin-top:12px;text-align:center;font-size:10px}
+.sign>div{flex:1}
+.sign b{font-size:10px;color:#0f3270}
+.sign .ln{margin-top:16px;color:#666;font-size:9px}
+.rfoot{margin-top:6px;text-align:center;font-size:8.5px;color:#8aa0c8}
+@media print{
+  body{background:#fff;padding:0}
+  .top,.tabs,.noprint,.msg{display:none!important}
+  .wrap{max-width:none;margin:0;padding:0}
+  .card{box-shadow:none;border:0;padding:0;margin:0}
+  .rpage{border:0;border-radius:0;padding:0;max-width:none}
+  @page{size:A4;margin:9mm}
+}
 </style>
 </head>
 <body>
@@ -58,7 +116,6 @@ a{color:var(--blue)}
   <div><h1>مسابقة رمضان — ٣٠ ليلة سلامة</h1><p>لوحة الماستر · إدارة سلامة المرضى بمطروح</p></div>
   <div class="sp"></div>
   <a class="btn ghost sm" href="quality.html">← البرنامج</a>
-  <button class="btn ghost sm" id="btrial">🔗 لينك تجربة</button>
   <button class="btn ghost sm" id="breset">🧹 مسح بيانات التجربة</button>
   <button class="btn gold sm" id="breload">تحديث</button>
 </div>
@@ -71,29 +128,28 @@ a{color:var(--blue)}
 </div>
 
 <div id="app" class="wrap" hidden>
-  <div class="card">
-    <div class="row" style="margin-bottom:8px">
-      <b style="font-size:15px;color:var(--navy)">الليالي</b>
-      <span class="badge m" id="cnt">—</span>
-      <div class="sp"></div>
-      <span class="badge r" id="secret">القسم مقفول — مش منشور ولا باين لحد</span>
-    </div>
-    <div class="grid" id="list"></div>
+  <div class="tabs noprint">
+    <button data-tab="nights" class="on">الليالي</button>
+    <button data-tab="grade">تصحيح الليلة</button>
+    <button data-tab="board">الترتيب</button>
+    <button data-tab="report">التقرير</button>
   </div>
-  <div id="editor"></div>
+  <div id="v_nights"></div>
+  <div id="v_grade" hidden></div>
+  <div id="v_board" hidden></div>
+  <div id="v_report" hidden></div>
 </div>
-
 <div class="msg" id="msg"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
+const SB_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
+const sb=supabase.createClient(SB_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
 const KINDS={1:'mcq4',2:'mcq3',3:'text',4:'text'};
 const KINDNAME={mcq4:'اختيار من 4',mcq3:'اختيار من 3',text:'كتابة قصيرة'};
 const LETTERS=['a','b','c','d'];
-let NIGHTS=[], OPEN=null;
+let NIGHTS=[], OPEN=null, TAB='nights', GRADE={day:null,rows:[],qi:0}, BOARD=null, REP=null;
 
 function toast(t,err){const m=document.getElementById('msg');m.textContent=t;m.className='msg on'+(err?' err':'');clearTimeout(window.__mt);window.__mt=setTimeout(()=>m.className='msg',3200)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -106,27 +162,36 @@ async function boot(){
   if(r.error){ document.getElementById('gate').hidden=false; return; }
   document.getElementById('app').hidden=false;
   NIGHTS=Array.isArray(r.data)?r.data:[];
-  render();
+  renderNights();
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 }
 
-function render(){
-  const l=document.getElementById('list');
-  document.getElementById('cnt').textContent=NIGHTS.length+' ليلة';
+function show(t){
+  TAB=t;
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  ['nights','grade','board','report'].forEach(k=>{document.getElementById('v_'+k).hidden=(k!==t)});
+  if(t==='grade') openGrade(GRADE.day||((NIGHTS[0]||{}).day_no)||1);
+  if(t==='board') loadBoard();
+  if(t==='report') loadReport();
+}
+
+/* ================= الليالي ================= */
+function renderNights(){
+  const l=document.getElementById('v_nights');
   if(!NIGHTS.length){
-    l.innerHTML='<div style="grid-column:1/-1;color:var(--mut);font-size:13px">لسه مفيش ليالي مسجّلة. اضغط «تحديث» أو ابدأ بإدخال الليلة 1 من الشريط تحت.</div>';
-    l.insertAdjacentHTML('beforeend','<div style="grid-column:1/-1"><button class="btn gold" onclick="openEditor(1)">+ إدخال الليلة 1</button></div>');
+    l.innerHTML='<div class="card"><div style="color:var(--mut);font-size:13px;margin-bottom:10px">لسه مفيش ليالي مسجّلة.</div><button class="btn gold" onclick="openEditor(1)">+ إدخال الليلة 1</button></div>';
     return;
   }
-  l.innerHTML=NIGHTS.map(n=>{
-    const st=n.status==='published'?'<span class="badge">منشور</span>':n.status==='locked'?'<span class="badge g">مقفول</span>':'<span class="badge y">مسودة</span>';
-    const pend=n.pending?`<span class="badge r">${n.pending} مستنية تصحيح</span>`:'';
-    return `<div class="ncard" onclick="openEditor(${n.day_no})">
-      <div class="d">الليلة ${n.day_no}</div>
-      <div class="t">${esc(n.title)||'<span style="color:#9aa8c4">بدون عنوان</span>'}</div>
-      <div class="m">${st} ${n.trial?'<span class="badge m">تجربة</span>':''} ${pend}</div>
-      <div class="m">${n.votes||0} مشارك · ${(n.questions||[]).length}/4 أسئلة</div>
-    </div>`;
-  }).join('');
+  l.innerHTML='<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:15px;color:var(--navy)">الليالي</b><span class="badge m">'+NIGHTS.length+' ليلة</span><div class="sp"></div><span class="badge r">القسم مقفول — مش منشور ولا باين لحد</span></div><div class="grid">'+
+    NIGHTS.map(n=>{
+      const st=n.status==='published'?'<span class="badge">منشور</span>':n.status==='locked'?'<span class="badge g">مقفول</span>':'<span class="badge y">مسودة</span>';
+      const pend=n.pending?`<span class="badge r">${n.pending} مستنية تصحيح</span>`:'';
+      return `<div class="ncard" onclick="openEditor(${n.day_no})">
+        <div class="d">الليلة ${n.day_no}</div>
+        <div class="t">${esc(n.title)||'<span style="color:#9aa8c4">بدون عنوان</span>'}</div>
+        <div class="m">${st} ${n.trial?'<span class="badge m">تجربة</span>':''} ${pend}</div>
+        <div class="m">${n.votes||0} مشارك · ${(n.questions||[]).length}/4 أسئلة</div></div>`;
+    }).join('')+'</div></div><div id="editor"></div>';
 }
 
 function blank(day){
@@ -137,12 +202,11 @@ function blank(day){
 
 window.openEditor=function(day){
   const n=JSON.parse(JSON.stringify((NIGHTS.find(x=>x.day_no===day))||blank(day)));
-  n.questions=(n.questions||[]);
+  n.questions=(n.questions||[]).slice();
   for(let o=1;o<=4;o++){ if(!n.questions.find(q=>q.ord===o)) n.questions.push(blank(day).questions[o-1]); }
   n.questions.sort((a,b)=>a.ord-b.ord);
   n.questions.forEach(q=>{ if(!Array.isArray(q.keywords)) q.keywords=[]; if(!Array.isArray(q.options)) q.options=[]; });
-  OPEN=n;
-  renderEditor();
+  OPEN=n; renderEditor();
   document.getElementById('editor').scrollIntoView({behavior:'smooth'});
 };
 
@@ -162,7 +226,6 @@ function optRows(q){
 
 function renderEditor(){
   const n=OPEN; if(!n) return;
-  const e=document.getElementById('editor');
   const qs=n.questions.map(q=>`
     <div class="qbox">
       <div class="qhead"><span style="color:var(--gold)">س${q.ord}</span><span>${KINDNAME[q.kind]||q.kind}</span>
@@ -173,7 +236,7 @@ function renderEditor(){
         <input data-q="${q.ord}" data-f="keywords" value="${esc((q.keywords||[]).join('، '))}" placeholder="مثال: SBAR، موثّق، وجه لوجه">
         <div class="hint">بتظهر للماستر بلون باهت جنب الإجابة — مش تقييم.</div></div>`:''}
     </div>`).join('');
-  e.innerHTML=`
+  document.getElementById('editor').innerHTML=`
   <div class="card">
     <div class="row" style="margin-bottom:10px">
       <b style="font-size:16px;color:var(--navy)">الليلة ${n.day_no}</b>
@@ -207,8 +270,7 @@ function renderEditor(){
     </div>
   </div>`;
 }
-
-window.closeEditor=function(){OPEN=null;document.getElementById('editor').innerHTML=''};
+window.closeEditor=function(){OPEN=null;const e=document.getElementById('editor'); if(e)e.innerHTML=''};
 
 function collect(){
   const n=OPEN;
@@ -236,7 +298,7 @@ function problems(n){
   if(!n.title) p.push('عنوان الليلة');
   if(!n.video_url) p.push('لينك الفيديو');
   if(!n.vote_question||!n.vote_a||!n.vote_b||!n.vote_correct) p.push('سؤال التصويت كامل + تحديد الصح');
-  n.questions.forEach(q=>{ if(!q.prompt) p.push('نص السؤال '+(q.ord)); });
+  n.questions.forEach(q=>{ if(!q.prompt) p.push('نص السؤال '+q.ord); });
   return p;
 }
 
@@ -244,13 +306,11 @@ window.saveNight=async function(publish){
   const n=collect();
   const p=problems(n);
   if(p.length){ toast('ناقص: '+p.join(' · '),true); return; }
-  if(publish){
-    if(!confirm('نشر الليلة '+n.day_no+'؟\n\nهتظهر للمشاركين على صفحة المسابقة، ومش هتقدر تمسح إجاباتهم بعد كده.\n\nمتأكد؟')) return;
-  }
+  if(publish && !confirm('نشر الليلة '+n.day_no+'؟\n\nهتظهر للمشاركين على صفحة المسابقة.\n\nمتأكد؟')) return;
   toast('جارٍ الحفظ…');
   const payload={title:n.title,video_url:n.video_url,vote_question:n.vote_question,vote_a:n.vote_a,vote_b:n.vote_b,
     vote_correct:n.vote_correct,vote_reason:n.vote_reason,opens_at:n.opens_at||null,closes_at:n.closes_at||null,
-    keywords_suggest:true,
+    keywords_suggest:(n.keywords_suggest!==false),
     questions:n.questions.map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,options:(q.options||[]).filter(x=>x!==undefined),
       correct:q.correct||null,keywords:q.keywords||[],points:q.points||2}))};
   const r=await sb.rpc('ramadan_admin_save_night',{p_day:n.day_no,p:payload});
@@ -279,12 +339,8 @@ window.makeTrial=async function(day){
   await reload();
 };
 
-document.getElementById('btrial').onclick=()=>{
-  const day=(OPEN&&OPEN.day_no)||(NIGHTS[0]&&NIGHTS[0].day_no)||1;
-  makeTrial(day);
-};
 document.getElementById('breset').onclick=async()=>{
-  if(!confirm('مسح بيانات التجربة؟\nهيمسح إجابات الليالي اللي معلّمة «تجربة» بس، ومش هيلمس أي بيانات حقيقية.\n\nمتأكد؟')) return;
+  if(!confirm('مسح بيانات التجربة؟\nهيمسح إجابات الليالي اللي معلّمة «تجربة» بس.\n\nمتأكد؟')) return;
   const r=await sb.rpc('ramadan_trial_reset');
   if(r.error){ toast('تعذر المسح: '+r.error.message,true); return; }
   toast('اتمسحت بيانات التجربة ✔'); await reload();
@@ -295,9 +351,212 @@ async function reload(){
   const r=await sb.rpc('ramadan_admin_list');
   if(r.error){ toast('تعذر التحميل: '+r.error.message,true); return; }
   NIGHTS=Array.isArray(r.data)?r.data:[];
-  render();
+  renderNights();
   if(OPEN){ const n=NIGHTS.find(x=>x.day_no===OPEN.day_no); if(n){OPEN=n;renderEditor();} }
 }
+
+/* ================= تصحيح الليلة ================= */
+async function openGrade(day){
+  const host=document.getElementById('v_grade');
+  host.innerHTML='<div class="card">جارٍ التحميل…</div>';
+  const r=await sb.rpc('ramadan_admin_answers',{p_day:day});
+  if(r.error){ host.innerHTML='<div class="card"><div class="badge r">تعذر التحميل: '+esc(r.error.message)+'</div></div>'; return; }
+  GRADE.day=day;
+  GRADE.rows=(Array.isArray(r.data)?r.data:[]).filter(x=>x.kind==='text');
+  const night=NIGHTS.find(n=>n.day_no===day)||{};
+  GRADE.suggest=(night.keywords_suggest!==false);
+  const ords=[...new Set(GRADE.rows.map(x=>x.ord))].sort();
+  GRADE.qi=Math.max(0,ords.findIndex(o=>GRADE.rows.some(x=>x.ord===o&&x.score===null)));
+  if(GRADE.qi<0)GRADE.qi=0;
+  renderGrade();
+}
+
+function renderGrade(){
+  const host=document.getElementById('v_grade');
+  const rows=GRADE.rows;
+  const ords=[...new Set(rows.map(x=>x.ord))].sort();
+  const done=rows.filter(x=>x.score!==null).length, total=rows.length;
+  const cur=ords[GRADE.qi]||ords[0];
+  const curRows=rows.filter(x=>x.ord===cur);
+  const q=curRows[0]||{};
+  const pct=total?Math.round(done/total*100):0;
+  const nightSel=NIGHTS.filter(n=>(n.questions||[]).some(q=>q.kind==='text')||n.votes>0);
+  host.innerHTML=`
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <b style="font-size:15px;color:var(--navy)">تصحيح الليلة</b>
+      <select id="g_day" style="width:auto">${(nightSel.length?nightSel:NIGHTS).map(n=>`<option value="${n.day_no}" ${n.day_no===GRADE.day?'selected':''}>الليلة ${n.day_no} — ${esc(n.title||'')}</option>`).join('')}</select>
+      <div class="sp"></div>
+      <span class="badge ${done===total&&total?'g':'y'}">اتصحح ${done} من ${total} إجابة</span>
+    </div>
+    <div class="bar" style="height:10px"><i style="width:${pct}%"></i></div>
+    <div class="row" style="margin-top:8px">
+      <span class="badge y">الترتيب موقوف لحد ما تصحيح الليلة يخلص</span>
+      <div class="sp"></div>
+      <span style="font-size:11.5px;font-weight:800;color:var(--mut)">اقتراح الكلمات المفتاحية</span>
+      <span class="sw ${GRADE.suggest?'on':''}" id="g_sw"><i></i></span>
+    </div>
+  </div>
+  ${total===0?'<div class="card" style="color:var(--mut);font-size:13px">مفيش إجابات كتابية في الليلة دي لسه.</div>':`
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <span class="badge m">س${cur}</span>
+      <b style="font-size:13.5px;flex:1">${esc(q.prompt||'')}</b>
+      <button class="btn ghost sm" id="g_next">السؤال التالي ←</button>
+    </div>
+    ${curRows.map(a=>{
+      const full=Number(a.points)||2, half=Math.round(full/2*10)/10;
+      const st=a.score===null?'':(a.score>=full?'full':a.score>0?'half':'zero');
+      return `<div class="ans ${a.score!==null?'done':''}">
+        <div class="row"><span class="nm">${esc(a.name)} · ${esc(a.facility||'—')}</span><div class="sp"></div>
+          ${a.score!==null?`<span class="badge g">${a.score}/${full}</span>`:'<span class="badge y">لسه</span>'}</div>
+        <div class="tx">${esc(a.text||'')}</div>
+        ${GRADE.suggest&&(a.keywords||[]).length?`<div class="kw">اقتراح: ${(a.keywords||[]).map(esc).join(' · ')} (مش تقييم)</div>`:''}
+        <div class="acts">
+          <button class="b-full ${st==='full'?'on':''}" data-grade="${a.answer_id}" data-s="${full}">صح كامل</button>
+          <button class="b-half ${st==='half'?'on half':''}" data-grade="${a.answer_id}" data-s="${half}">نص الدرجة</button>
+          <button class="b-zero ${st==='zero'?'on zero':''}" data-grade="${a.answer_id}" data-s="0">غلط</button>
+          <button class="b-note" data-note="${a.answer_id}" style="flex:0 0 auto;padding:7px 12px;border:1.5px solid #d5e0f2;color:var(--blue);background:#fff;border-radius:9px;font-weight:800;font-size:12px;cursor:pointer">ملاحظة</button>
+        </div>
+        ${a.note?`<div class="hint">ملاحظة: ${esc(a.note)}</div>`:''}
+      </div>`;
+    }).join('')}
+  </div>`}`;
+
+  const sel=document.getElementById('g_day'); if(sel) sel.onchange=()=>openGrade(+sel.value);
+  const sw=document.getElementById('g_sw'); if(sw) sw.onclick=async()=>{
+    GRADE.suggest=!GRADE.suggest;
+    const r=await sb.rpc('ramadan_admin_set_suggest',{p_day:GRADE.day,p_on:GRADE.suggest});
+    if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
+    const n=NIGHTS.find(x=>x.day_no===GRADE.day); if(n) n.keywords_suggest=GRADE.suggest;
+    renderGrade();
+  };
+  const nx=document.getElementById('g_next'); if(nx) nx.onclick=()=>{GRADE.qi=(GRADE.qi+1)%Math.max(1,ords.length);renderGrade()};
+  host.querySelectorAll('[data-grade]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.grade, sc=Number(b.dataset.s);
+    b.disabled=true;
+    const r=await sb.rpc('ramadan_admin_grade',{p_answer:id,p_score:sc,p_note:null});
+    b.disabled=false;
+    if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
+    const row=GRADE.rows.find(x=>x.answer_id===id); if(row) row.score=sc;
+    const nr=NIGHTS.find(n=>n.day_no===GRADE.day); if(nr) nr.pending=Math.max(0,(nr.pending||1)-1);
+    renderGrade(); toast('اتسجلت الدرجة ✔');
+  });
+  host.querySelectorAll('[data-note]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.note;
+    const row=GRADE.rows.find(x=>x.answer_id===id)||{};
+    const note=prompt('ملاحظة للمشارك (تظهر له):',row.note||'');
+    if(note===null) return;
+    const r=await sb.rpc('ramadan_admin_grade',{p_answer:id,p_score:(row.score===null||row.score===undefined)?null:row.score,p_note:note});
+    if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
+    if(row) row.note=note;
+    renderGrade(); toast('اتحفظت الملاحظة ✔');
+  });
+}
+
+/* ================= الترتيب ================= */
+async function loadBoard(){
+  const host=document.getElementById('v_board');
+  host.innerHTML='<div class="card">جارٍ التحميل…</div>';
+  const r=await sb.rpc('ramadan_leaderboard');
+  if(r.error){ host.innerHTML='<div class="card"><div class="badge r">تعذر التحميل: '+esc(r.error.message)+'</div></div>'; return; }
+  const d=r.data||{people:[],facilities:[]};
+  const people=(d.people||[]).slice(0,50), facs=(d.facilities||[]).filter(f=>f.participants>0);
+  host.innerHTML=`
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><b style="font-size:15px;color:var(--navy)">ترتيب المستشفيات</b><div class="sp"></div><span class="badge m">${facs.length} مستشفى مشارك</span></div>
+    ${facs.length?`<table><thead><tr><th>#</th><th>المستشفى</th><th class="c">مشاركون</th><th class="c">نسبة المشاركة</th><th class="c">متوسط الصح</th></tr></thead><tbody>
+    ${facs.map((f,i)=>`<tr><td class="c">${i+1}</td><td>${esc(f.name)}</td><td class="c">${f.participants}</td>
+      <td class="c">${f.participation==null?'—':f.participation+'%'}<div class="bar"><i style="width:${Math.min(100,f.participation||0)}%"></i></div></td>
+      <td class="c b">${f.correct==null?'—':f.correct+'%'}</td></tr>`).join('')}</tbody></table>`
+    :'<div style="color:var(--mut);font-size:13px">مفيش مشاركات لسه.</div>'}
+    <div class="hint">نسبة المشاركة = المشاركون ÷ مستخدمو البرنامج في المستشفى.</div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><b style="font-size:15px;color:var(--navy)">ترتيب الأفراد</b><div class="sp"></div><span class="badge m">${people.length} مشارك</span></div>
+    ${people.length?`<table><thead><tr><th class="c">#</th><th>الاسم</th><th>المستشفى</th><th class="c">النقاط</th><th class="c">ليالٍ</th><th class="c">صح</th></tr></thead><tbody>
+    ${people.map((p,i)=>`<tr><td class="c">${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.facility||'—')}</td>
+      <td class="c b">${p.points}</td><td class="c">${p.nights}</td><td class="c">${p.correct}/${p.answered}</td></tr>`).join('')}</tbody></table>`
+    :'<div style="color:var(--mut);font-size:13px">مفيش مشاركات لسه.</div>'}
+    <div class="hint">النقاط = تصويت صح + سؤالين اختيار + سؤالين كتابة (بعد التصحيح).</div>
+  </div>`;
+}
+
+/* ================= التقرير ================= */
+async function loadReport(){
+  const host=document.getElementById('v_report');
+  host.innerHTML='<div class="card">جارٍ التحميل…</div>';
+  const r=await sb.rpc('ramadan_report');
+  if(r.error){ host.innerHTML='<div class="card"><div class="badge r">تعذر التحميل: '+esc(r.error.message)+'</div></div>'; return; }
+  REP=r.data||{};
+  const nights=(REP.nights||[]).filter(n=>(n.votes_a+n.votes_b)>0||(n.q||[]).some(q=>q.answered>0));
+  const t=REP.totals||{};
+  const people=(REP.people||[]).slice(0,10);
+  const facs=(REP.facilities||[]).filter(f=>f.participants>0);
+  const half=Math.ceil(nights.length/2)||0;
+  const qt=(arr)=>`<table><thead><tr><th>الليلة</th><th class="c">أ / ب</th><th class="c">س1</th><th class="c">س2</th><th class="c">س3*</th><th class="c">س4*</th></tr></thead><tbody>
+    ${arr.map(n=>{
+      const q=(n.q||[]); const g=o=>{const x=q.find(y=>y.ord===o); return x&&x.pct!=null?x.pct+'%':'—'};
+      return `<tr><td class="c">${n.day}</td><td class="c">${n.votes_a} / ${n.votes_b}</td><td class="c">${g(1)}</td><td class="c">${g(2)}</td><td class="c">${g(3)}</td><td class="c">${g(4)}</td></tr>`;
+    }).join('')}</tbody></table>`;
+  host.innerHTML=`
+  <div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <b style="font-size:14px;color:var(--navy)">التقرير</b>
+    <span class="badge m">${nights.length} ليلة فيها بيانات</span>
+    <div class="sp"></div>
+    <button class="btn gold sm" onclick="window.print()">🖨 طباعة / PDF</button>
+  </div>
+  <div class="rpage">
+    <div class="rhead">
+      <img src="logo.webp" alt="">
+      <div class="rt">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div>
+      <img src="logo-matrouh.jpg" alt="">
+    </div>
+    <div class="rtitle">تقرير مسابقة رمضان — ٣٠ ليلة سلامة</div>
+    <div class="rsub">إدارة سلامة المرضى — مديرية الشئون الصحية بمطروح</div>
+    <div class="kpis">
+      <div class="kpi"><b>${(t.nights_open||0)+(t.nights_locked||0)}</b><span>ليلة منشورة</span></div>
+      <div class="kpi"><b>${facs.length}</b><span>مستشفيات</span></div>
+      <div class="kpi"><b>${t.players||0}</b><span>مشاركًا</span></div>
+      <div class="kpi"><b>${t.entries||0}</b><span>مشاركة</span></div>
+      <div class="kpi"><b>${t.text_graded||0} / ${t.text_answers||0}</b><span>إجابة كتابية اتصححت</span></div>
+      <div class="kpi"><b>${t.avg_correct==null?'—':t.avg_correct+'%'}</b><span>متوسط الصح</span></div>
+    </div>
+    <div class="secttl">ملخص المسابقة</div>
+    <div style="font-size:10.5px;line-height:1.65;color:#25344f;margin-bottom:8px;text-align:justify">
+      نظّمت إدارة سلامة المرضى مسابقة «٣٠ ليلة سلامة»: ليلة واحدة كل يوم، مادة مرئية قصيرة، وتصويت بين اختيارين، وأربعة أسئلة (سؤالان باختيار من متعدد وسؤالان كتابة قصيرة).
+      بلغ عدد المشاركين ${t.players||0} من ${facs.length} مستشفيات، بإجمالي ${t.entries||0} مشاركة، ومتوسط نسبة الإجابات الصحيحة ${t.avg_correct==null?'—':t.avg_correct+'%'}.
+      الإجابات الكتابية تُصحَّح يدويًا من الماستر، وتم تصحيح ${t.text_graded||0} من ${t.text_answers||0} إجابة.
+    </div>
+    <div class="secttl">نسبة الإجابات الصحيحة لكل سؤال</div>
+    <div style="display:flex;gap:8px;align-items:flex-start">
+      <div style="flex:1;min-width:0">${qt(nights.slice(0,half))}</div>
+      <div style="flex:1;min-width:0">${qt(nights.slice(half))}</div>
+    </div>
+    <div class="note">* س1 اختيار من 4، س2 اختيار من 3. س3 و س4 كتابة قصيرة (200 حرف) — تصحيح بشري بالكامل من الماستر؛ النسبة = نسبة اللي أخدوا الدرجة الكاملة. الكلمات المفتاحية اقتراح مساعد بس.</div>
+    <div style="display:flex;gap:8px;align-items:flex-start">
+      <div style="flex:1;min-width:0">
+        <div class="secttl">مشاركة المستشفيات</div>
+        <table><thead><tr><th>المستشفى</th><th class="c">مشاركون</th><th class="c">مشاركة</th><th class="c">متوسط الصح</th></tr></thead><tbody>
+        ${facs.map(f=>`<tr><td>${esc(f.name)}</td><td class="c">${f.participants}</td><td class="c">${f.participation==null?'—':f.participation+'%'}</td><td class="c b">${f.correct==null?'—':f.correct+'%'}</td></tr>`).join('')||'<tr><td colspan="4" class="c">—</td></tr>'}
+        </tbody></table>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div class="secttl">ترتيب الأفراد — أول 10</div>
+        <table><thead><tr><th class="c">م</th><th>الاسم</th><th>المستشفى</th><th class="c">النقاط</th></tr></thead><tbody>
+        ${people.map((p,i)=>`<tr><td class="c">${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.facility||'—')}</td><td class="c b">${p.points}</td></tr>`).join('')||'<tr><td colspan="4" class="c">—</td></tr>'}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="sign">
+      <div><b>مسؤول سلامة المرضى</b><div class="ln">التوقيع: ....................</div></div>
+      <div><b>مدير إدارة سلامة المرضى</b><div class="ln">التوقيع: ....................</div></div>
+      <div><b>مدير مديرية مطروح</b><div class="ln">التوقيع: ....................</div></div>
+    </div>
+    <div class="rfoot">تقرير آلي من برنامج إدارة سلامة المرضى — الدرجات الكتابية بشرية</div>
+  </div>`;
+}
+
 boot();
 </script>
 </body>
