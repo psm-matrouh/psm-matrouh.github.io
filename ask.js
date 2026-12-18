@@ -77,8 +77,8 @@ function askHitsByCode(code){
 function askIsChat(q){
  const t=String(q||'').trim();
  if(!t) return true;
- if(WORK_WORDS.test(t)) return false;
  if(CHAT_WORDS.test(t)) return true;
+ if(WORK_WORDS.test(t)) return false;
  try{ const h=retrieve(t); if(h&&h.length) return false; }catch(e){}
  return t.length<=25;
 }
@@ -90,7 +90,9 @@ function askNearest(q,n){
  const scored=(IDX||[]).map(s=>{ let sc=0; const hay=String(s._n||''); words.forEach(w=>{ if(w&&hay.indexOf(w)>=0) sc+=2; }); return {code:s.code,sc:sc}; }).filter(x=>x.code&&out.indexOf(x.code)<0);
  scored.sort((a,b)=>b.sc-a.sc);
  const top=scored.filter(x=>x.sc>0).slice(0,n-out.length);
- return out.concat(top.map(x=>x.code)).slice(0,n);
+ const res=out.concat(top.map(x=>x.code));
+ const uniq=[]; res.forEach(c=>{ if(uniq.indexOf(c)<0) uniq.push(c); });
+ return uniq.slice(0,n);
 }
 function askLibSet(){
  const m={};
@@ -327,7 +329,8 @@ async function ask(){
   const isChat=q?askIsChat(q):true;
   const topicCode=q?askTopicCode(q):'';
   if(q && !isChat && !hits.length && topicCode){ const h2=askHitsByCode(topicCode); if(h2&&h2.length) hits=h2; }
-  if(q && !isChat && !hits.length){
+  const idxReady=!!(IDX && IDX.length);
+  if(q && !isChat && idxReady && !hits.length){
    clearTimeout(ackT); think.style.display='none'; qEl.value='';
    stat('');
    badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
@@ -346,7 +349,7 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  if(q && !isChat && j.source!=='books'){
+  if(q && !isChat && idxReady && j.source!=='books'){
    badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
    links.style.display='none'; links.innerHTML='';
    txt.textContent=askNotFound(q);
