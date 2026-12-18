@@ -72,7 +72,11 @@ function askTopicCode(q){
  return '';
 }
 function askHitsByCode(code){
- try{ return retrieve(code)||[]; }catch(e){ return []; }
+ try{
+  const want=normc(code||'');
+  const rows=(IDX||[]).filter(s=>normc(s.code||'')===want).slice(0,3);
+  return rows;
+ }catch(e){ return []; }
 }
 function askIsChat(q){
  const t=String(q||'').trim();
