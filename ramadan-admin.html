@@ -134,7 +134,6 @@ td.b{font-weight:800;color:var(--blue)}
 <div id="app" class="wrap" hidden>
   <div class="tabs noprint">
     <button data-tab="nights" class="on">الليالي</button>
-    <button data-tab="grade">تصحيح الليلة</button>
     <button data-tab="board">الترتيب</button>
     <button data-tab="report">التقرير</button>
   </div>
@@ -150,7 +149,7 @@ td.b{font-weight:800;color:var(--blue)}
 const SB_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
 const sb=supabase.createClient(SB_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
-const KINDS={1:'mcq4',2:'text'};
+const KINDS={1:'mcq4',2:'mcq4'};
 const KINDNAME={mcq4:'اختيار من 4',mcq3:'اختيار من 3',text:'كتابة قصيرة'};
 const LETTERS=['a','b','c','d'];
 let NIGHTS=[], OPEN=null, TAB='nights', GRADE={day:null,rows:[],qi:0}, BOARD=null, REP=null;
@@ -201,7 +200,7 @@ function renderNights(){
 function blank(day){
   return {day_no:day,title:'',video_url:'',vote_question:'',vote_a:'',vote_b:'',vote_correct:'',vote_reason:'',
     opens_at:'',closes_at:'',keywords_suggest:true,trial:false,status:'draft',
-    questions:[1,2].map(o=>({ord:o,kind:KINDS[o],prompt:'',options:o===1?['','','','']:[],correct:'',keywords:[],points:2}))};
+    questions:[1,2].map(o=>({ord:o,kind:'mcq4',prompt:'',options:['','','',''],correct:'',keywords:[],points:2}))};
 }
 
 window.openEditor=function(day){
@@ -215,7 +214,7 @@ window.openEditor=function(day){
 };
 
 function optRows(q){
-  const cnt=q.ord===1?4:0;
+  const cnt=4;
   if(!cnt) return '';
   let h='<div class="col2" style="margin-top:6px">';
   for(let i=0;i<cnt;i++){
@@ -236,9 +235,6 @@ function renderEditor(){
         <div class="sp"></div><span class="badge m">${q.points} درجة</span></div>
       <input data-q="${q.ord}" data-f="prompt" value="${esc(q.prompt)}" placeholder="نص السؤال">
       ${optRows(q)}
-      ${q.kind==='text'?`<div style="margin-top:6px"><span class="lbl">الكلمات المفتاحية (اقتراح للماستر — اختياري)</span>
-        <input data-q="${q.ord}" data-f="keywords" value="${esc((q.keywords||[]).join('، '))}" placeholder="مثال: SBAR، موثّق، وجه لوجه">
-        <div class="hint">بتظهر للماستر بلون باهت جنب الإجابة — مش تقييم.</div></div>`:''}
     </div>`).join('');
   document.getElementById('editor').innerHTML=`
   <div class="card">
@@ -366,7 +362,7 @@ function renderGrade(){
   const curRows=rows.filter(x=>x.ord===cur);
   const q=curRows[0]||{};
   const pct=total?Math.round(done/total*100):0;
-  const nightSel=NIGHTS.filter(n=>(n.questions||[]).some(q=>q.kind==='text'));
+  const nightSel=NIGHTS.filter(n=>(n.questions||[]).length>0);
   host.innerHTML=`
   <div class="card">
     <div class="row" style="margin-bottom:8px">
@@ -467,7 +463,7 @@ async function loadBoard(){
     ${people.map((p,i)=>`<tr><td class="c">${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.facility||'—')}</td>
       <td class="c b">${p.points}</td><td class="c">${p.nights}</td><td class="c">${p.correct}/${p.answered}</td></tr>`).join('')}</tbody></table>`
     :'<div style="color:var(--mut);font-size:13px">مفيش مشاركات لسه.</div>'}
-    <div class="hint">النقاط = تصويت صح + سؤالين اختيار + سؤالين كتابة (بعد التصحيح).</div>
+    <div class="hint">النقاط = سؤالين اختيار من متعدد، بتتحسب أوتوماتيك.</div>
   </div>`;
 }
 
@@ -538,21 +534,20 @@ async function loadReport(){
       <div class="kpi"><b>${facs.length}</b><span>مستشفيات</span></div>
       <div class="kpi"><b>${t.players||0}</b><span>مشاركًا</span></div>
       <div class="kpi"><b>${t.entries||0}</b><span>مشاركة</span></div>
-      <div class="kpi"><b>${t.text_graded||0} / ${t.text_answers||0}</b><span>إجابة كتابية اتصححت</span></div>
       <div class="kpi"><b>${t.avg_correct==null?'—':t.avg_correct+'%'}</b><span>متوسط الصح</span></div>
     </div>
     <div class="secttl">ملخص المسابقة</div>
     <div style="font-size:10.5px;line-height:1.65;color:#25344f;margin-bottom:8px;text-align:justify">
-      نظّمت إدارة سلامة المرضى مسابقة «حكاية أمان»: حلقة واحدة كل يوم، مادة مرئية قصيرة، وسؤالان (سؤال باختيار من متعدد وسؤال كتابة قصيرة).
+      نظّمت إدارة سلامة المرضى مسابقة «حكاية أمان»: حلقة واحدة كل يوم، مادة مرئية قصيرة، وسؤالان اختيار من متعدد، والتصحيح أوتوماتيك.
       بلغ عدد المشاركين ${t.players||0} من ${facs.length} مستشفيات، بإجمالي ${t.entries||0} مشاركة، ومتوسط نسبة الإجابات الصحيحة ${t.avg_correct==null?'—':t.avg_correct+'%'}.
-      الإجابات الكتابية تُصحَّح يدويًا من الماستر، وتم تصحيح ${t.text_graded||0} من ${t.text_answers||0} إجابة.
+      درجات الحلقات تُحسب أوتوماتيك من إجابات الاختيار، ومفيش تصحيح يدوي.
     </div>
     <div class="secttl">نسبة الإجابات الصحيحة لكل سؤال</div>
     <div style="display:flex;gap:8px;align-items:flex-start">
       <div style="flex:1;min-width:0">${qt(nights.slice(0,half))}</div>
       <div style="flex:1;min-width:0">${qt(nights.slice(half))}</div>
     </div>
-    <div class="note">* س1 اختيار من 4. س2 كتابة قصيرة (200 حرف) — تصحيح بشري بالكامل من الماستر؛ النسبة = نسبة الإجابات اللي خدت درجة (النص درجة بتتحسب صح). الكلمات المفتاحية اقتراح مساعد بس.</div>
+    <div class="note">* س1 و س2 اختيار من 4. النسبة = نسبة الإجابات الصحيحة، وبتتحسب أوتوماتيك من غير تدخل.</div>
     <div style="display:flex;gap:8px;align-items:flex-start">
       <div style="flex:1;min-width:0">
         <div class="secttl">مشاركة المستشفيات</div>
