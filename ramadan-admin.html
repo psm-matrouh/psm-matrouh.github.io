@@ -225,6 +225,7 @@ async function genQuestions(){
   if(!code){ toast('اكتب كود المعيار الأول — زي GSR.07',true); return; }
   TOPIC.std_code=code;
   const bgs=document.querySelectorAll('#b_gen'); bgs.forEach(b=>{b.disabled=true; b.style.opacity=.55;});
+  window.__genWarn='';
   const hint0=document.getElementById('b_hint');
   if(hint0) hint0.textContent='بجيب نص المعيار '+code+' وأولّد سؤالين…';
   toast('بجيب نص المعيار وأولّد…');
@@ -241,11 +242,12 @@ async function genQuestions(){
     OPEN.questions=qs.map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
     renderEditor2();
     const secs=((Date.now()-t0)/1000).toFixed(1);
-    toast('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ');
+    window.__genWarn=j.warn||'';
+    toast(j.warn?('اتولّدوا في '+secs+' ثانية — '+j.warn+' قبل الحفظ'):('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ'));
   }catch(e){
     toast('مش قادر أوصل للتوليد دلوقتي — جرّب تاني',true);
   }finally{
-    const h2=document.getElementById('b_hint'); if(h2) h2.textContent='مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».';
+    const h2=document.getElementById('b_hint'); if(h2) h2.textContent=window.__genWarn?('⚠ '+window.__genWarn+' — راجعهم قبل الحفظ'):'مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».';
   }
 }
 
@@ -898,6 +900,7 @@ async function genQuestions(){
   if(!code){ toast('اكتب كود المعيار الأول — زي GSR.07',true); return; }
   TOPIC.std_code=code;
   const bgs=document.querySelectorAll('#b_gen'); bgs.forEach(b=>{b.disabled=true; b.style.opacity=.55;});
+  window.__genWarn='';
   const hint0=document.getElementById('b_hint');
   if(hint0) hint0.textContent='بجيب نص المعيار '+code+' وأولّد سؤالين…';
   toast('بجيب نص المعيار وأولّد…');
@@ -914,11 +917,12 @@ async function genQuestions(){
     OPEN.questions=qs.map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
     renderEditor2();
     const secs=((Date.now()-t0)/1000).toFixed(1);
-    toast('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ');
+    window.__genWarn=j.warn||'';
+    toast(j.warn?('اتولّدوا في '+secs+' ثانية — '+j.warn+' قبل الحفظ'):('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ'));
   }catch(e){
     toast('مش قادر أوصل للتوليد دلوقتي — جرّب تاني',true);
   }finally{
-    const h2=document.getElementById('b_hint'); if(h2) h2.textContent='مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».';
+    const h2=document.getElementById('b_hint'); if(h2) h2.textContent=window.__genWarn?('⚠ '+window.__genWarn+' — راجعهم قبل الحفظ'):'مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».';
   }
 }
 
