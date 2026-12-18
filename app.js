@@ -95,6 +95,7 @@ $('#lf').addEventListener('submit',async e=>{
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
   try{sessionStorage.setItem('psmSessStart',String(Date.now()));sessionStorage.setItem('psmLoginOk','1')}catch(_){}
+  try{localStorage.setItem('psm_last_user',uv)}catch(_){}
   /* بعد نجاح الدخول بنعمل تنقّل حقيقي (إعادة تحميل) بدل ما نكمل في نفس الصفحة:
      المتصفح بيسجّل اسم المستخدم وكلمة المرور لما يشوف submit + تنقّل، مش مع submit
      بالجافاسكريبت بس. الجلسة محفوظة في localStorage فهيرجع مسجّل على الرئيسية. */
@@ -248,7 +249,10 @@ async function boot(){
   }catch(_){}
   const {data:{session}}=await sb.auth.getSession();
   const rh=location.hash.match(/^#reset=([a-f0-9]{64})$/);
-  if(!session){show('login');if(rh)setTimeout(()=>resetPw(rh[1]),150);return}
+  if(!session){show('login');
+    /* اسم المستخدم اللي دخل بيه آخر مرة بيتعبّى لوحده؛ كلمة المرور بيسيبها للمتصفح */
+    try{const lu=localStorage.getItem('psm_last_user')||'';const eu=$('#em');if(lu&&eu&&!eu.value){eu.value=lu;const pwx=$('#pw');if(pwx)pwx.focus()}}catch(_){}
+    if(rh)setTimeout(()=>resetPw(rh[1]),150);return}
   /* only the profile gates the menu: role, modules and facility decide the nav.
      the facilities list fills in behind it and patches the header when it lands */
   const am=(session.user.app_metadata||{});
