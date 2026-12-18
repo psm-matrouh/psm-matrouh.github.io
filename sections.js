@@ -1666,7 +1666,7 @@ PAGES.sys=async function(){
  var _syB=document.getElementById('sy_b');if(!_syB||!_syB.isConnected)return;
  _syB.innerHTML='<table class="t"><tbody>'+out.join('')+'</tbody></table><div style="font-size:12px;color:#6b7a99;margin-top:10px">الخطة المجانية لا تضمن عدم التوقف. أحمر = يحتاج تدخل. أصفر = غير معروف.</div>';
 };
-/* قسم مسابقة رمضان — صفحة مستقلة، بتفتح للماستر بس */
+/* قسم حكاية أمان — صفحة مستقلة، بتفتح للماستر بس */
 PAGES.ramadan=async function(){
  location.href='ramadan-admin.html';
 };

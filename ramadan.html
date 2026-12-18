@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>مسابقة رمضان — ٣٠ ليلة سلامة</title>
+<title>حكاية أمان</title>
 <meta name="theme-color" content="#0f3270">
 <meta name="robots" content="noindex,nofollow">
 <style>
@@ -48,6 +48,7 @@ textarea{min-height:78px;resize:vertical;line-height:1.6}
 .kw{font-size:10.5px;color:#b4bfd2;margin-top:4px}
 .foot{text-align:center;font-size:10px;color:#8aa0c8;padding:6px 0 0}
 .hide{display:none!important}
+.banner{display:block;width:100%;height:auto;border-radius:14px;margin:0 0 10px;border:1px solid #e3ebf8;background:#fff}
 .err{background:#fde4e4;color:#a12b2b;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:10px}
 .ok{background:#dff5ea;color:#136b42;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:10px}
 .chips{display:flex;gap:6px;margin-bottom:10px}
@@ -59,9 +60,12 @@ textarea{min-height:78px;resize:vertical;line-height:1.6}
 <body>
 <header>
   <img src="logo.webp" alt="" width="36" height="36">
-  <div><b>مسابقة رمضان — ٣٠ ليلة سلامة</b><span>إدارة سلامة المرضى · مديرية الشئون الصحية بمطروح</span></div>
+  <div><b>حكاية أمان</b><span>مسابقة إدارة سلامة المرضى · مديرية الشئون الصحية بمطروح</span></div>
 </header>
-<main id="app"><div class="card">جارٍ التحميل…</div></main>
+<main>
+  <img class="banner" src="hkaya-aman.webp" srcset="hkaya-aman-700.webp 700w, hkaya-aman.webp 1200w" sizes="(max-width:560px) 100vw, 520px" width="1200" height="675" alt="حكاية أمان" decoding="async">
+  <div id="app"><div class="card">جارٍ التحميل…</div></div>
+</main>
 <div class="foot">إدارة سلامة المرضى — مديرية الشئون الصحية بمطروح</div>
 
 <script>
@@ -72,7 +76,7 @@ const DAY=Math.max(1,Math.min(30,parseInt(Q.get('day')||'1',10)||1));
 const TRIAL=Q.get('trial')==='1';
 const app=document.getElementById('app');
 const LS_P='psm_ramadan_player', LS_F='psm_ramadan_fp';
-let NIGHT=null, FACILITIES=[], VOTE=null, ANS={}, FBCLICK=false;
+let NIGHT=null, FACILITIES=[], ANS={}, FBCLICK=false;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function ls(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
@@ -103,7 +107,6 @@ async function boot(){
 function render(){
   const p=ls(LS_P,null);
   if(!p){ return renderRegister(); }
-  if(VOTE){ return renderNight(); }
   renderNight();
 }
 
@@ -121,7 +124,7 @@ function renderRegister(){
   <div class="chips"><span>بدون صور</span><span>بدون مكتبات</span><span>يفتح في ثانيتين</span></div>
   <div class="card">
     <h2>إزاي بتمشي الليلة</h2>
-    <div style="font-size:12.5px;color:#33456b;line-height:2">1 · شوف فيديو الليلة (دقيقة تقريبًا)<br>2 · صوّت: أ ولا ب — صوت واحد بس<br>3 · سؤالين اختيار + سؤالين كتابة قصيرة</div>
+    <div style="font-size:12.5px;color:#33456b;line-height:2">1 · شوف فيديو الليلة (دقيقة تقريبًا)<br>2 · سؤال اختيار واحد<br>3 · سؤال كتابة قصير بكلماتك</div>
   </div>
   <p class="sub" style="text-align:center">رقم موبايلك بيستخدم لتسجيل مشاركتك مرة واحدة بس، ومش بيظهر لأي حد تاني.</p>`;
   document.getElementById('r_go').onclick=async()=>{
@@ -148,36 +151,23 @@ function embedUrl(u){
 
 function renderNight(){
   const n=NIGHT, p=ls(LS_P,null);
-  const va=+n.votes_a||0, vb=+n.votes_b||0, tot=va+vb;
-  const pa=tot?Math.round(va/tot*100):0, pb=tot?100-pa:0;
   const qs=(n.questions||[]);
-  const after=VOTE;
+  const after=FBCLICK||!n.video_url;
   let h=`<div class="card" style="display:flex;align-items:center;gap:8px;padding:9px 12px">
       <span class="badge">الليلة ${n.day_no} من 30</span>
       <div style="flex:1"></div>
       ${TRIAL?'<span class="badge y">تجربة</span>':''}
       <span style="font-size:10.5px;color:var(--mut);font-weight:700">${esc(p?p.name:'')}</span>
     </div>`;
-  if(n.title) h+=`<div class="card"><h2>${esc(n.title)}</h2><p class="sub" style="margin:0">شوف الفيديو الأول، وبعدين صوّت.</p></div>`;
+  if(n.title) h+=`<div class="card"><h2>${esc(n.title)}</h2><p class="sub" style="margin:0">شوف الفيديو الأول، وبعدين جاوب على الأسئلة.</p></div>`;
   if(n.video_url){
     h+=FBCLICK?`<iframe id="vframe" src="${embedUrl(n.video_url)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
       :`<div class="vid" id="vidbtn"><div class="pl">▶</div><div style="flex:1"><b>فيديو الليلة على فيسبوك</b><span>اضغط للتشغيل — الفيديو من فيسبوك مش من عندنا</span></div></div>`;
   }
   if(!after){
-    h+=`<div class="card"><div class="lbl">التصويت — أيهما أصح؟</div>
-      <div class="qt" style="font-size:14px;font-weight:800;margin-bottom:9px">${esc(n.vote_question)}</div>
-      <button class="opt" data-vote="a"><span class="k">أ</span>${esc(n.vote_a)}</button>
-      <button class="opt" data-vote="b"><span class="k">ب</span>${esc(n.vote_b)}</button></div>
-      <div class="note">التصويت والأسئلة بينزلوا بعد الفيديو — الصفحة بتفتح نص وأزرار بس.</div>`;
+    h+=`<div class="note">الأسئلة بتنزل بعد ما تفتح الفيديو — الصفحة بتفتح نص وأزرار بس.</div>`;
   }else{
-    const right=(VOTE===String(n.vote_correct));
-    h+=`<div class="card">
-      <div style="font-size:13px;font-weight:800;color:${right?'var(--ok)':'var(--bad)'};margin-bottom:7px">${right?'✔ صوتك: '+VOTE.toUpperCase()+' — صح':'✕ صوتك: '+VOTE.toUpperCase()+' — غلط'}</div>
-      <div class="vbar"><span style="width:12px">أ</span><div class="t"><i style="width:${pa}%"></i></div><span>${pa}%</span></div>
-      <div class="vbar"><span style="width:12px">ب</span><div class="t"><i class="g" style="width:${pb}%"></i></div><span>${pb}%</span></div>
-      <div style="font-size:11px;color:var(--mut);margin-top:4px">${tot} صوت</div></div>`;
-    if(n.vote_reason) h+=`<div class="card" style="background:#fffaee;border-color:#f0d9a3"><div class="lbl" style="color:#8a6500">الحل: ${String(n.vote_correct||'').toUpperCase()} — والسبب</div><div style="font-size:13px;color:#4a3b12">${esc(n.vote_reason)}</div></div>`;
-    h+=`<div class="card"><h2>4 أسئلة الليلة</h2>`;
+    h+=`<div class="card"><h2>أسئلة الليلة</h2>`;
     qs.forEach(q=>{
       const key='q'+q.ord;
       if(q.kind==='text'){
@@ -198,13 +188,6 @@ function renderNight(){
 
   if(document.getElementById('vidbtn')) document.getElementById('vidbtn').onclick=()=>{FBCLICK=true;renderNight()};
 
-  document.querySelectorAll('[data-vote]').forEach(b=>b.onclick=async()=>{
-    VOTE=b.dataset.vote;
-    document.querySelectorAll('[data-vote]').forEach(x=>x.classList.toggle('on',x===b));
-    try{ const n2=await rpc('ramadan_public_night',{p_day:DAY,p_trial:TRIAL}); if(n2&&n2.ok) NIGHT=n2; }catch(e){}
-    renderNight();
-  });
-
   document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
     ANS['q'+b.dataset.q]=b.dataset.k;
     document.querySelectorAll('[data-q="'+b.dataset.q+'"]').forEach(x=>x.classList.toggle('on',x===b));
@@ -219,16 +202,15 @@ function renderNight(){
 
   const sub=document.getElementById('sub');
   if(sub) sub.onclick=async()=>{
-    if(!VOTE){ alert('صوّت الأول'); return; }
     const answers=qs.map(q=>{
       const k='q'+q.ord;
       return q.kind==='text'?{ord:q.ord,text:(ANS[k]||'').trim()}:{ord:q.ord,choice:ANS[k]||null};
     });
-    if(answers.some(a=>a.text!==undefined&&a.text.length<3)){ alert('اكتب إجابة قصيرة للسؤالين الكتابيين'); return; }
-    if(answers.some(a=>a.choice!==undefined&&!a.choice)){ alert('جاوب على السؤالين الاختياريين'); return; }
+    if(answers.some(a=>a.text!==undefined&&a.text.length<3)){ alert('اكتب إجابتك الكتابية في سطرين'); return; }
+    if(answers.some(a=>a.choice!==undefined&&!a.choice)){ alert('اختار إجابة السؤال'); return; }
     sub.disabled=true; sub.textContent='جارٍ الإرسال…';
     try{
-      const r=await rpc('ramadan_submit',{p_day:DAY,p_fp:fp(),p_vote:VOTE,p_answers:answers,p_trial:TRIAL});
+      const r=await rpc('ramadan_submit',{p_day:DAY,p_fp:fp(),p_vote:null,p_answers:answers,p_trial:TRIAL});
       if(!r||!r.ok){ sub.disabled=false; sub.textContent='إرسال الإجابات'; alert(r&&r.error==='already'?'انت شاركت في الليلة دي خلاص':'تعذر الإرسال'); return; }
       app.innerHTML=`<div class="card" style="text-align:center;padding:22px 14px">
         <div style="font-size:34px">✔</div>

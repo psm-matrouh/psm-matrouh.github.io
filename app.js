@@ -326,7 +326,7 @@ const NAV=[
  ['usr','👥','المستخدمون',()=>true],
  ['perm','🔐','مصفوفة الصلاحيات',()=>isMaster()],
  ['gahar','📚','مكتبة معايير GAHAR',()=>true],
- ['ramadan','🌙','مسابقة رمضان',()=>isMaster()],
+ ['ramadan','🌙','حكاية أمان',()=>isMaster()],
  ['me','👤','الملف الشخصي',()=>true]
 ];
 const MOBILE=['home','gahar','games'];

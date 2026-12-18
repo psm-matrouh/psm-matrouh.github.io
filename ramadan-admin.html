@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مسابقة رمضان — الماستر</title>
+<title>حكاية أمان — الماستر</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,7 +117,7 @@ td.b{font-weight:800;color:var(--blue)}
 <body>
 <div class="top">
   <img src="logo.webp" alt="">
-  <div><h1>مسابقة رمضان — ٣٠ ليلة سلامة</h1><p>لوحة الماستر · إدارة سلامة المرضى بمطروح</p></div>
+  <div><h1>حكاية أمان</h1><p>لوحة الماستر · إدارة سلامة المرضى بمطروح</p></div>
   <div class="sp"></div>
   <a class="btn ghost sm" href="quality.html">← البرنامج</a>
   <button class="btn ghost sm" id="breset">🧹 مسح بيانات التجربة</button>
@@ -150,7 +150,7 @@ td.b{font-weight:800;color:var(--blue)}
 const SB_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
 const sb=supabase.createClient(SB_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
-const KINDS={1:'mcq4',2:'mcq3',3:'text',4:'text'};
+const KINDS={1:'mcq4',2:'text'};
 const KINDNAME={mcq4:'اختيار من 4',mcq3:'اختيار من 3',text:'كتابة قصيرة'};
 const LETTERS=['a','b','c','d'];
 let NIGHTS=[], OPEN=null, TAB='nights', GRADE={day:null,rows:[],qi:0}, BOARD=null, REP=null;
@@ -194,20 +194,20 @@ function renderNights(){
         <div class="d">الليلة ${n.day_no}</div>
         <div class="t">${esc(n.title)||'<span style="color:#9aa8c4">بدون عنوان</span>'}</div>
         <div class="m">${st} ${n.trial?'<span class="badge m">تجربة</span>':''} ${pend}</div>
-        <div class="m">${n.votes||0} مشارك · ${(n.questions||[]).length}/4 أسئلة</div></div>`;
+        <div class="m">${n.votes||0} مشارك · ${(n.questions||[]).length}/2 أسئلة</div></div>`;
     }).join('')+'</div></div><div id="editor"></div>';
 }
 
 function blank(day){
   return {day_no:day,title:'',video_url:'',vote_question:'',vote_a:'',vote_b:'',vote_correct:'',vote_reason:'',
     opens_at:'',closes_at:'',keywords_suggest:true,trial:false,status:'draft',
-    questions:[1,2,3,4].map(o=>({ord:o,kind:KINDS[o],prompt:'',options:o===1?['','','','']:o===2?['','','']:[],correct:'',keywords:[],points:2}))};
+    questions:[1,2].map(o=>({ord:o,kind:KINDS[o],prompt:'',options:o===1?['','','','']:[],correct:'',keywords:[],points:2}))};
 }
 
 window.openEditor=function(day){
   const n=JSON.parse(JSON.stringify((NIGHTS.find(x=>x.day_no===day))||blank(day)));
-  n.questions=(n.questions||[]).slice();
-  for(let o=1;o<=4;o++){ if(!n.questions.find(q=>q.ord===o)) n.questions.push(blank(day).questions[o-1]); }
+  n.questions=(n.questions||[]).filter(q=>q.ord<=2);
+  for(let o=1;o<=2;o++){ if(!n.questions.find(q=>q.ord===o)) n.questions.push(blank(day).questions[o-1]); }
   n.questions.sort((a,b)=>a.ord-b.ord);
   n.questions.forEach(q=>{ if(!Array.isArray(q.keywords)) q.keywords=[]; if(!Array.isArray(q.options)) q.options=[]; });
   OPEN=n; renderEditor();
@@ -215,7 +215,7 @@ window.openEditor=function(day){
 };
 
 function optRows(q){
-  const cnt=q.ord===1?4:q.ord===2?3:0;
+  const cnt=q.ord===1?4:0;
   if(!cnt) return '';
   let h='<div class="col2" style="margin-top:6px">';
   for(let i=0;i<cnt;i++){
@@ -252,18 +252,7 @@ function renderEditor(){
     <div class="f"><span class="lbl">عنوان الليلة</span><input id="e_title" value="${esc(n.title)}" placeholder="مثال: تسليم المعلومات بين الورديات"></div>
     <div class="f"><span class="lbl">لينك فيديو فيسبوك</span><input id="e_video" dir="ltr" style="text-align:left" value="${esc(n.video_url)}" placeholder="https://www.facebook.com/watch/?v=...">
       <div class="hint">الإمبيد بينزل عند المشارك لما يدوس بس — مش بنحمّل الفيديو عندنا.</div></div>
-    <div class="f"><span class="lbl">سؤال التصويت</span><input id="e_vq" value="${esc(n.vote_question)}" placeholder="أيهما أصح؟"></div>
-    <div class="col2 f">
-      <div><span class="lbl">الاختيار أ</span><input id="e_va" value="${esc(n.vote_a)}"></div>
-      <div><span class="lbl">الاختيار ب</span><input id="e_vb" value="${esc(n.vote_b)}"></div>
-    </div>
-    <div class="col2 f">
-      <div><span class="lbl">الصح</span><select id="e_vc"><option value="">— اختر —</option>
-        <option value="a" ${n.vote_correct==='a'?'selected':''}>أ</option>
-        <option value="b" ${n.vote_correct==='b'?'selected':''}>ب</option></select></div>
-      <div><span class="lbl">السبب / الحل (يظهر بعد التصويت)</span><input id="e_vr" value="${esc(n.vote_reason)}"></div>
-    </div>
-    <div class="f"><span class="lbl">4 أسئلة الليلة</span>${qs}</div>
+    <div class="f"><span class="lbl">سؤالان للّيلة (اختيار من متعدد + كتابة قصيرة)</span>${qs}</div>
     <div class="row" style="margin-top:6px">
       <button class="btn" onclick="saveNight(false)">حفظ كمسودة</button>
       <button class="btn gold" onclick="saveNight(true)">حفظ ونشر</button>
@@ -280,11 +269,6 @@ function collect(){
   const n=OPEN;
   n.title=document.getElementById('e_title').value.trim();
   n.video_url=document.getElementById('e_video').value.trim();
-  n.vote_question=document.getElementById('e_vq').value.trim();
-  n.vote_a=document.getElementById('e_va').value.trim();
-  n.vote_b=document.getElementById('e_vb').value.trim();
-  n.vote_correct=document.getElementById('e_vc').value;
-  n.vote_reason=document.getElementById('e_vr').value.trim();
   document.querySelectorAll('#editor [data-q]').forEach(el=>{
     const ord=+el.dataset.q, q=n.questions.find(x=>x.ord===ord); if(!q) return;
     if(el.dataset.opt!==undefined){ q.options[+el.dataset.opt]=el.value.trim(); return; }
@@ -301,7 +285,6 @@ function problems(n){
   const p=[];
   if(!n.title) p.push('عنوان الليلة');
   if(!n.video_url) p.push('لينك الفيديو');
-  if(!n.vote_question||!n.vote_a||!n.vote_b||!n.vote_correct) p.push('سؤال التصويت كامل + تحديد الصح');
   n.questions.forEach(q=>{ if(!q.prompt) p.push('نص السؤال '+q.ord); });
   return p;
 }
@@ -312,8 +295,7 @@ window.saveNight=async function(publish){
   if(p.length){ toast('ناقص: '+p.join(' · '),true); return; }
   if(publish && !confirm('نشر الليلة '+n.day_no+'؟\n\nهتظهر للمشاركين على صفحة المسابقة.\n\nمتأكد؟')) return;
   toast('جارٍ الحفظ…');
-  const payload={title:n.title,video_url:n.video_url,vote_question:n.vote_question,vote_a:n.vote_a,vote_b:n.vote_b,
-    vote_correct:n.vote_correct,vote_reason:n.vote_reason,opens_at:n.opens_at||null,closes_at:n.closes_at||null,
+  const payload={title:n.title,video_url:n.video_url,opens_at:n.opens_at||null,closes_at:n.closes_at||null,
     keywords_suggest:(n.keywords_suggest!==false),
     questions:n.questions.map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,options:(q.options||[]).filter(x=>x!==undefined),
       correct:q.correct||null,keywords:q.keywords||[],points:q.points||2}))};
@@ -384,7 +366,7 @@ function renderGrade(){
   const curRows=rows.filter(x=>x.ord===cur);
   const q=curRows[0]||{};
   const pct=total?Math.round(done/total*100):0;
-  const nightSel=NIGHTS.filter(n=>(n.questions||[]).some(q=>q.kind==='text')||n.votes>0);
+  const nightSel=NIGHTS.filter(n=>(n.questions||[]).some(q=>q.kind==='text'));
   host.innerHTML=`
   <div class="card">
     <div class="row" style="margin-bottom:8px">
@@ -501,8 +483,7 @@ async function buildReport(){
       sb.rpc('ramadan_admin_answers',{p_day:n.day_no})
     ]);
     const rows=Array.isArray(ans.data)?ans.data:[];
-    const va=(pub.data&&pub.data.votes_a)||0, vb=(pub.data&&pub.data.votes_b)||0;
-    entries+=va+vb;
+    entries+=rows.length;
     const qs=(n.questions||[]).map(q=>{
       const rr=rows.filter(x=>x.ord===q.ord);
       const graded=rr.filter(x=>x.score!==null);
@@ -511,7 +492,7 @@ async function buildReport(){
       return {ord:q.ord,kind:q.kind,prompt:q.prompt,answered:rr.length,graded:graded.length,
               pct:graded.length?Math.round(100*graded.filter(x=>x.score>0).length/graded.length):null};
     });
-    if(va+vb>0||rows.length) nights.push({day:n.day_no,title:n.title,votes_a:va,votes_b:vb,q:qs});
+    if(rows.length) nights.push({day:n.day_no,title:n.title,q:qs});
   }
   const gradedAll=[];
   for(const n of nights){ (n.q||[]).forEach(q=>{ if(q.graded) gradedAll.push(q); }); }
@@ -532,11 +513,11 @@ async function loadReport(){
   const people=(R2.people||[]).slice(0,10);
   const facs=(R2.facilities||[]).filter(f=>f.participants>0);
   const half=Math.ceil(nights.length/2)||0;
-  const qt=(arr)=>`<table><thead><tr><th>الليلة</th><th class="c">أ / ب</th><th class="c">س1</th><th class="c">س2</th><th class="c">س3*</th><th class="c">س4*</th></tr></thead><tbody>
+  const qt=(arr)=>`<table><thead><tr><th>الليلة</th><th class="c">س1</th><th class="c">س2*</th></tr></thead><tbody>
     ${arr.map(n=>{
       const q=(n.q||[]); const g=o=>{const x=q.find(y=>y.ord===o); return x&&x.pct!=null?x.pct+'%':'—'};
-      return `<tr><td class="c">${n.day}</td><td class="c">${n.votes_a} / ${n.votes_b}</td><td class="c">${g(1)}</td><td class="c">${g(2)}</td><td class="c">${g(3)}</td><td class="c">${g(4)}</td></tr>`;
-    }).join('')||'<tr><td colspan="6" class="c">—</td></tr>'}</tbody></table>`;
+      return `<tr><td class="c">${n.day}</td><td class="c">${g(1)}</td><td class="c">${g(2)}</td></tr>`;
+    }).join('')||'<tr><td colspan="3" class="c">—</td></tr>'}</tbody></table>`;
   host.innerHTML=`
   <div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <b style="font-size:14px;color:var(--navy)">التقرير</b>
@@ -550,7 +531,7 @@ async function loadReport(){
       <div class="rt">محافظة مطروح<br>مديرية الشئون الصحية<br>إدارة سلامة المرضى</div>
       <img src="logo-matrouh.jpg" alt="">
     </div>
-    <div class="rtitle">تقرير مسابقة رمضان — ٣٠ ليلة سلامة</div>
+    <div class="rtitle">تقرير حكاية أمان</div>
     <div class="rsub">إدارة سلامة المرضى — مديرية الشئون الصحية بمطروح</div>
     <div class="kpis">
       <div class="kpi"><b>${(t.nights_open||0)+(t.nights_locked||0)}</b><span>ليلة منشورة</span></div>
@@ -562,7 +543,7 @@ async function loadReport(){
     </div>
     <div class="secttl">ملخص المسابقة</div>
     <div style="font-size:10.5px;line-height:1.65;color:#25344f;margin-bottom:8px;text-align:justify">
-      نظّمت إدارة سلامة المرضى مسابقة «٣٠ ليلة سلامة»: ليلة واحدة كل يوم، مادة مرئية قصيرة، وتصويت بين اختيارين، وأربعة أسئلة (سؤالان باختيار من متعدد وسؤالان كتابة قصيرة).
+      نظّمت إدارة سلامة المرضى مسابقة «حكاية أمان»: حلقة واحدة كل يوم، مادة مرئية قصيرة، وسؤالان (سؤال باختيار من متعدد وسؤال كتابة قصيرة).
       بلغ عدد المشاركين ${t.players||0} من ${facs.length} مستشفيات، بإجمالي ${t.entries||0} مشاركة، ومتوسط نسبة الإجابات الصحيحة ${t.avg_correct==null?'—':t.avg_correct+'%'}.
       الإجابات الكتابية تُصحَّح يدويًا من الماستر، وتم تصحيح ${t.text_graded||0} من ${t.text_answers||0} إجابة.
     </div>
@@ -571,7 +552,7 @@ async function loadReport(){
       <div style="flex:1;min-width:0">${qt(nights.slice(0,half))}</div>
       <div style="flex:1;min-width:0">${qt(nights.slice(half))}</div>
     </div>
-    <div class="note">* س1 اختيار من 4، س2 اختيار من 3. س3 و س4 كتابة قصيرة (200 حرف) — تصحيح بشري بالكامل من الماستر؛ النسبة = نسبة الإجابات اللي خدت درجة (النص درجة بتتحسب صح). الكلمات المفتاحية اقتراح مساعد بس.</div>
+    <div class="note">* س1 اختيار من 4. س2 كتابة قصيرة (200 حرف) — تصحيح بشري بالكامل من الماستر؛ النسبة = نسبة الإجابات اللي خدت درجة (النص درجة بتتحسب صح). الكلمات المفتاحية اقتراح مساعد بس.</div>
     <div style="display:flex;gap:8px;align-items:flex-start">
       <div style="flex:1;min-width:0">
         <div class="secttl">مشاركة المستشفيات</div>
