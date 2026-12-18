@@ -76,7 +76,7 @@ const DAY=Math.max(1,Math.min(30,parseInt(Q.get('day')||'1',10)||1));
 const TRIAL=Q.get('trial')==='1';
 const app=document.getElementById('app');
 const LS_P='psm_ramadan_player', LS_F='psm_ramadan_fp';
-let NIGHT=null, FACILITIES=[], ANS={}, FBCLICK=false;
+let NIGHT=null, FACILITIES=[], ANS={}, FBCLICK=false, NQ=[], SUBMITTED=false;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function ls(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
@@ -85,6 +85,13 @@ function fp(){
   let f=ls(LS_F,null);
   if(!f){ f='f'+Math.random().toString(36).slice(2)+Date.now().toString(36)+'-'+screen.width+'x'+screen.height; lset(LS_F,f); }
   return f;
+}
+function normPhone(v){
+  let t=String(v||'').replace(/[^0-9]/g,'');
+  if(t.indexOf('0020')===0&&t.length===14) t='0'+t.slice(4);
+  else if(t.indexOf('20')===0&&t.length===12) t='0'+t.slice(2);
+  else if(t.charAt(0)==='1'&&t.length===10) t='0'+t;
+  return t;
 }
 async function rpc(fn,body){
   const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},body:JSON.stringify(body||{})});
@@ -98,15 +105,27 @@ async function boot(){
     const [n,f]=await Promise.all([rpc('ramadan_public_night',{p_day:DAY,p_trial:TRIAL}),rpc('ramadan_facilities',{})]);
     FACILITIES=Array.isArray(f)?f:[];
     if(!n||!n.ok){ app.innerHTML='<div class="card"><h2>الليلة '+DAY+' مش متاحة</h2><p class="sub">'+(n&&n.error==='closed'?'الليلة لسه ما اتنشرتش. جرّب تاني بعد شوية.':'مفيش ليلة بالرقم ده.')+'</p></div>'; return; }
-    NIGHT=n; render();
+    NIGHT=n;
+    const p=ls(LS_P,null);
+    if(!p){ renderRegister(); return; }
+    await loadNight();
   }catch(e){
     app.innerHTML='<div class="card"><div class="err">تعذر التحميل. راجع النت وجرّب تاني.</div><button class="btn" onclick="location.reload()">إعادة المحاولة</button></div>';
   }
 }
 
-function render(){
-  const p=ls(LS_P,null);
-  if(!p){ return renderRegister(); }
+async function loadNight(){
+  const p=ls(LS_P,null)||{};
+  let s=null;
+  try{ s=await rpc('ramadan_start',{p_day:DAY,p_fp:fp(),p_phone:p.phone||'',p_trial:TRIAL}); }
+  catch(e){ app.innerHTML='<div class="card"><div class="err">تعذر تحميل الليلة. جرّب تاني.</div><button class="btn" onclick="location.reload()">إعادة المحاولة</button></div>'; return; }
+  if(!s||!s.ok){
+    if(s&&s.error==='not_registered'){ lset(LS_P,null); renderRegister(); return; }
+    if(s&&s.error==='no_questions'){ app.innerHTML='<div class="card"><h2>أسئلة الليلة لسه مش جاهزة</h2><p class="sub">جرّب تاني بعد شوية.</p></div>'; return; }
+    app.innerHTML='<div class="card"><h2>الليلة '+DAY+' مش متاحة</h2><p class="sub">جرّب تاني بعد شوية.</p></div>'; return;
+  }
+  NQ=s.questions||[]; SUBMITTED=!!s.submitted;
+  if(SUBMITTED){ renderDone(); return; }
   renderNight();
 }
 
@@ -117,9 +136,9 @@ function renderRegister(){
     <p class="sub">البيانات دي بتتسجل مرة واحدة على جهازك وبعدها بتدخل على طول</p>
     <div style="margin-bottom:10px"><span class="lbl">الاسم بالكامل</span><input id="r_name" autocomplete="name" placeholder="الاسم"></div>
     <div style="margin-bottom:10px"><span class="lbl">رقم الموبايل</span><input id="r_phone" inputmode="tel" autocomplete="tel" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></div>
-    <div style="margin-bottom:12px"><span class="lbl">المستشفى</span><select id="r_fac">${FACILITIES.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select></div>
+    <div style="margin-bottom:12px"><span class="lbl">جهة العمل</span><input id="r_org" placeholder="اكتب اسم الجهة" autocomplete="organization"></div>
     <button class="btn" id="r_go">ابدأ الليلة ${DAY}</button>
-    <p class="sub" style="text-align:center;margin:9px 0 0">بدون حساب ولا كلمة سر · موبايل واحد لكل يوم</p>
+    <p class="sub" style="text-align:center;margin:9px 0 0">بدون حساب ولا كلمة سر · الرقم بيسجل مشاركتك مرة واحدة في الليلة</p>
   </div>
   <div class="chips"><span>بدون صور</span><span>بدون مكتبات</span><span>يفتح في ثانيتين</span></div>
   <div class="card">
@@ -129,15 +148,16 @@ function renderRegister(){
   <p class="sub" style="text-align:center">رقم موبايلك بيستخدم لتسجيل مشاركتك مرة واحدة بس، ومش بيظهر لأي حد تاني.</p>`;
   document.getElementById('r_go').onclick=async()=>{
     const name=document.getElementById('r_name').value.trim();
-    const phone=document.getElementById('r_phone').value.trim();
-    const fac=document.getElementById('r_fac').value||null;
-    if(name.length<3||phone.length<8){ alert('اكتب الاسم ورقم الموبايل صح'); return; }
+    const phone=normPhone(document.getElementById('r_phone').value);
+    const org=document.getElementById('r_org').value.trim();
+    if(name.length<3||!phone||org.length<3){ alert('اكتب الاسم ورقم الموبايل وجهة العمل'); return; }
+    if(!/^01[0-9]{9}$/.test(phone)){ alert('رقم الموبايل لازم ١١ رقم ويبدأ بـ 01'); return; }
     const b=document.getElementById('r_go'); b.disabled=true; b.textContent='جارٍ التسجيل…';
     try{
-      await rpc('ramadan_join',{p_name:name,p_phone:phone,p_facility:fac,p_fp:fp()});
-      lset(LS_P,{name,phone,facility:fac});
-      renderNight();
-    }catch(e){ b.disabled=false; b.textContent='ابدأ الليلة '+DAY; alert('تعذر التسجيل: '+e.message); }
+      const j=await rpc('ramadan_join2',{p_name:name,p_phone:phone,p_org:org,p_fp:fp()});
+      lset(LS_P,{name:(j&&j.name)||name, phone:(j&&j.phone)||phone, org:(j&&j.org)||org});
+      await loadNight();
+    }catch(e){ b.disabled=false; b.textContent='ابدأ الليلة '+DAY; alert('تعذر التسجيل: '+(String(e.message||'').indexOf('bad_phone')>=0?'رقم الموبايل لازم ١١ رقم ويبدأ بـ 01':'جرّب تاني')); }
   };
 }
 
@@ -149,40 +169,38 @@ function embedUrl(u){
   }catch(e){ return ''; }
 }
 
+function renderDone(){
+  const p=ls(LS_P,{})||{};
+  app.innerHTML=`<div class="card" style="text-align:center;padding:22px 14px">
+    <div style="font-size:34px">✔</div>
+    <h2 style="margin:6px 0 4px">تم إرسال إجاباتك</h2>
+    <p class="sub">شكرًا ${esc(p.name||'')} — مشاركتك اتسجلت في الليلة ${DAY}.<br>النتيجة والترتيب بيظهروا بعد قفل الليلة.</p>
+    <button class="btn ghost" onclick="location.reload()">رجوع</button></div>`;
+  window.scrollTo(0,0);
+}
+
 function renderNight(){
   const n=NIGHT, p=ls(LS_P,null);
-  const qs=(n.questions||[]);
-  const after=FBCLICK||!n.video_url;
+  const qs=NQ;
   let h=`<div class="card" style="display:flex;align-items:center;gap:8px;padding:9px 12px">
       <span class="badge">الليلة ${n.day_no} من 30</span>
       <div style="flex:1"></div>
       ${TRIAL?'<span class="badge y">تجربة</span>':''}
       <span style="font-size:10.5px;color:var(--mut);font-weight:700">${esc(p?p.name:'')}</span>
     </div>`;
-  if(n.title) h+=`<div class="card"><h2>${esc(n.title)}</h2><p class="sub" style="margin:0">شوف الفيديو الأول، وبعدين جاوب على الأسئلة.</p></div>`;
+  if(n.title) h+=`<div class="card"><h2>${esc(n.title)}</h2><p class="sub" style="margin:0">فيديو الليلة على فيسبوك — لو شفته خلاص، جاوب على طول.</p></div>`;
   if(n.video_url){
     h+=FBCLICK?`<iframe id="vframe" src="${embedUrl(n.video_url)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
       :`<div class="vid" id="vidbtn"><div class="pl">▶</div><div style="flex:1"><b>فيديو الليلة على فيسبوك</b><span>اضغط للتشغيل — الفيديو من فيسبوك مش من عندنا</span></div></div>`;
   }
-  if(!after){
-    h+=`<div class="note">الأسئلة بتنزل بعد ما تفتح الفيديو — الصفحة بتفتح نص وأزرار بس.</div>`;
-  }else{
-    h+=`<div class="card"><h2>أسئلة الليلة</h2>`;
-    qs.forEach(q=>{
-      const key='q'+q.ord;
-      if(q.kind==='text'){
-        h+=`<div class="q"><div class="qt">س${q.ord} · ${esc(q.prompt)}</div>
-          <div style="font-size:11.5px;color:var(--blue2);font-weight:800;margin-bottom:4px">اكتب بكلماتك</div>
-          <textarea maxlength="200" data-text="${q.ord}" placeholder="اكتب في سطرين…">${esc(ANS[key]||'')}</textarea>
-          <div class="cnt"><span id="c_${q.ord}">${(ANS[key]||'').length}</span> / 200</div></div>`;
-      }else{
-        const opts=(q.options||[]).filter(x=>x&&String(x).trim());
-        h+=`<div class="q"><div class="qt">س${q.ord} · ${esc(q.prompt)}</div>
-          ${opts.map((o,i)=>`<button class="opt${ANS[key]===String.fromCharCode(97+i)?' on':''}" data-q="${q.ord}" data-k="${String.fromCharCode(97+i)}"><span class="k">${String.fromCharCode(65+i)}</span>${esc(o)}</button>`).join('')}</div>`;
-      }
-    });
-    h+=`</div><button class="btn" id="sub">إرسال الإجابات</button>`;
-  }
+  h+=`<div class="card"><h2>أسئلة الليلة</h2>`;
+  qs.forEach(q=>{
+    const key='q'+q.ord;
+    const opts=(q.options||[]).filter(x=>x&&String(x).trim());
+    h+=`<div class="q"><div class="qt">س${q.ord} · ${esc(q.prompt)}</div>
+      ${opts.map((o,i)=>`<button class="opt${ANS[key]===String.fromCharCode(97+i)?' on':''}" data-q="${q.ord}" data-k="${String.fromCharCode(97+i)}"><span class="k">${String.fromCharCode(65+i)}</span>${esc(o)}</button>`).join('')}</div>`;
+  });
+  h+=`</div><button class="btn" id="sub">إرسال الإجابات</button>`;
   app.innerHTML=h;
 
   if(document.getElementById('vidbtn')) document.getElementById('vidbtn').onclick=()=>{FBCLICK=true;renderNight()};
@@ -192,31 +210,21 @@ function renderNight(){
     document.querySelectorAll('[data-q="'+b.dataset.q+'"]').forEach(x=>x.classList.toggle('on',x===b));
   });
 
-  document.querySelectorAll('[data-text]').forEach(t=>{
-    t.oninput=()=>{
-      const k='q'+t.dataset.text; ANS[k]=t.value.slice(0,200);
-      const c=document.getElementById('c_'+t.dataset.text); if(c) c.textContent=ANS[k].length;
-    };
-  });
-
   const sub=document.getElementById('sub');
   if(sub) sub.onclick=async()=>{
-    const answers=qs.map(q=>{
-      const k='q'+q.ord;
-      return q.kind==='text'?{ord:q.ord,text:(ANS[k]||'').trim()}:{ord:q.ord,choice:ANS[k]||null};
-    });
-    if(answers.some(a=>a.text!==undefined&&a.text.length<3)){ alert('اكتب إجابتك الكتابية في سطرين'); return; }
-    if(answers.some(a=>a.choice!==undefined&&!a.choice)){ alert('اختار إجابة السؤال'); return; }
+    const answers=qs.map(q=>({ord:q.ord,choice:ANS['q'+q.ord]||null}));
+    if(answers.some(a=>!a.choice)){ alert('اختار إجابة السؤالين'); return; }
     sub.disabled=true; sub.textContent='جارٍ الإرسال…';
     try{
-      const r=await rpc('ramadan_submit',{p_day:DAY,p_fp:fp(),p_vote:null,p_answers:answers,p_trial:TRIAL});
-      if(!r||!r.ok){ sub.disabled=false; sub.textContent='إرسال الإجابات'; alert(r&&r.error==='already'?'انت شاركت في الليلة دي خلاص':'تعذر الإرسال'); return; }
-      app.innerHTML=`<div class="card" style="text-align:center;padding:22px 14px">
-        <div style="font-size:34px">✔</div>
-        <h2 style="margin:6px 0 4px">تم إرسال إجاباتك</h2>
-        <p class="sub">شكرًا ${esc((ls(LS_P,{})||{}).name||'')} — مشاركتك اتسجلت في الليلة ${DAY}.<br>النتيجة والترتيب بيظهروا بعد قفل الليلة.</p>
-        <button class="btn ghost" onclick="location.reload()">رجوع</button></div>`;
-      window.scrollTo(0,0);
+      const r=await rpc('ramadan_submit2',{p_day:DAY,p_fp:fp(),p_phone:((ls(LS_P,{})||{}).phone)||'',p_vote:null,p_answers:answers,p_trial:TRIAL});
+      if(!r||!r.ok){
+        sub.disabled=false; sub.textContent='إرسال الإجابات';
+        if(r&&r.error==='already'){ alert('انت بعت إجابات الليلة خلاص'); renderDone(); }
+        else if(r&&r.error==='not_registered'){ alert('سجّل رقمك تاني'); lset(LS_P,null); renderRegister(); }
+        else alert('تعذر الإرسال');
+        return;
+      }
+      renderDone();
     }catch(e){ sub.disabled=false; sub.textContent='إرسال الإجابات'; alert('تعذر الإرسال: '+e.message); }
   };
 }

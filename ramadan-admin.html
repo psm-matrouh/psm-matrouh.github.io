@@ -144,7 +144,213 @@ td.b{font-weight:800;color:var(--blue)}
 </div>
 <div class="msg" id="msg"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+/* ================= v2: إعداد الليلة (عشوائي/ثابت + المعيار + طبيعة السؤال) ================= */
+let TOPIC={mode:'fixed',std_code:'',qtype:'any',pool:0,pool_any:0};
+
+async function loadTopic(day){
+  try{ const r=await sb.rpc('ramadan_admin_topic',{p_day:day}); TOPIC=(r&&r.data)||{mode:'fixed',std_code:'',qtype:'any'}; }
+  catch(e){ TOPIC={mode:'fixed',std_code:'',qtype:'any'}; }
+  TOPIC.mode=TOPIC.mode||'fixed'; TOPIC.qtype=TOPIC.qtype||'any'; TOPIC.std_code=TOPIC.std_code||'';
+}
+
+function topicBlock(){
+  const t=TOPIC, m=t.mode||'fixed', q=t.qtype||'any';
+  const tab=(v,cur,attr,label)=>`<button class="${v===cur?'on':''}" data-${attr}="${v}">${label}</button>`;
+  return `<div class="f"><span class="lbl">نوع الأسئلة</span>
+    <div class="tabs" id="e_mode" style="margin:0">
+      ${tab('random',m,'mode','عشوائية لكل متسابق')}${tab('fixed',m,'mode','سؤالين ثابتين للّيلة')}
+    </div></div>
+  <div class="f"><span class="lbl">كود المعيار (موضوع الحلقة)</span>
+    <input id="e_std" dir="ltr" style="text-align:left" value="${esc(t.std_code||'')}" placeholder="مثال: GSR.07">
+    <div class="hint" id="e_pool">${m==='random'?('البنك فيه '+(t.pool||0)+' سؤال في المعيار ده'+(q!=='any'?' من النوع المختار':'')+'، و'+(t.pool_any||0)+' في المعيار بأي نوع.'):'في الوضع الثابت الأسئلة اللي تحت هي اللي بتظهر لكل المتسابقين.'}</div></div>
+  <div class="f"><span class="lbl">طبيعة السؤال</span>
+    <div class="tabs" id="e_qtype" style="margin:0">
+      ${tab('scenario',q,'qt','موقف عملي')}${tab('number',q,'qt','رقم أو مدة')}${tab('rules',q,'qt','ممنوع ومسموح')}${tab('any',q,'qt','أي نوع')}
+    </div></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin:4px 0 2px">
+    <button class="btn gold sm" id="b_manual">اكتب بنفسي</button>
+    <button class="btn ghost sm" id="b_draw">اسحب من البنك</button>
+    <button class="btn ghost sm" id="b_gen">ولّد أسئلة</button>
+  </div>
+  <div class="hint" id="b_hint">مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».</div>`;
+}
+
+function wireTopic(){
+  const e=document.getElementById('editor'); if(!e) return;
+  const modes=e.querySelectorAll('#e_mode [data-mode]');
+  modes.forEach(b=>b.onclick=()=>{TOPIC.mode=b.dataset.mode; refreshEditor();});
+  const qts=e.querySelectorAll('#e_qtype [data-qt]');
+  qts.forEach(b=>b.onclick=()=>{TOPIC.qtype=b.dataset.qt; refreshEditor();});
+  const std=document.getElementById('e_std');
+  if(std) std.onchange=()=>{TOPIC.std_code=std.value.trim(); refreshEditor();};
+  const bm=document.getElementById('b_manual'), bd=document.getElementById('b_draw'), bg=document.getElementById('b_gen');
+  if(bm) bm.onclick=()=>{TOPIC.mode='fixed'; refreshEditor(); const i=document.querySelector('#editor [data-f="prompt"]'); if(i) i.focus();};
+  if(bd) bd.onclick=()=>drawFromBank();
+  if(bg) bg.onclick=()=>toast('التوليد محتاج ربط مفتاح التوليد — لسه موقوف على موافقة فادي',true);
+}
+
+async function refreshEditor(){
+  const day=OPEN?OPEN.day_no:null;
+  if(day) await loadTopic(day);
+  renderEditor2();
+}
+
+async function drawFromBank(){
+  const day=OPEN?OPEN.day_no:null; if(!day) return;
+  toast('بسحب من البنك…');
+  const r=await sb.rpc('ramadan_draw',{p_day:day,p_n:2});
+  if(r.error){ toast('تعذر السحب: '+r.error.message,true); return; }
+  const arr=Array.isArray(r.data)?r.data:[];
+  if(arr.length<2){ toast('البنك مفيهوش سؤالين في المعيار ده — غيّر المعيار أو النوع',true); return; }
+  TOPIC.mode='fixed';
+  OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
+  renderEditor2();
+  toast('اتسحبوا — راجعهم واضغط حفظ');
+}
+
+async function saveTopic(){
+  const day=OPEN?OPEN.day_no:null; if(!day) return;
+  const stdEl=document.getElementById('e_std'); if(stdEl) TOPIC.std_code=stdEl.value.trim();
+  const r=await sb.rpc('ramadan_admin_save_topic',{p_day:day,p_mode:TOPIC.mode,p_std:TOPIC.std_code,p_qtype:TOPIC.qtype});
+  if(r.error) throw new Error(r.error.message);
+}
+
+function renderEditor2(){
+  const n=OPEN; if(!n) return;
+  const hideQs=(TOPIC.mode==='random');
+  const qs=n.questions.map(q=>`
+    <div class="qbox" ${hideQs?'style="display:none"':''}>
+      <div class="qhead"><span style="color:var(--gold)">س${q.ord}</span><span>${KINDNAME[q.kind]||q.kind}</span>
+        <div class="sp"></div><span class="badge m">${q.points} درجة</span></div>
+      <input data-q="${q.ord}" data-f="prompt" value="${esc(q.prompt)}" placeholder="نص السؤال">
+      ${optRows(q)}
+    </div>`).join('');
+  document.getElementById('editor').innerHTML=`
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <b style="font-size:16px;color:var(--navy)">الليلة ${n.day_no}</b>
+      <span class="badge ${n.status==='published'?'':n.status==='locked'?'g':'y'}">${n.status==='published'?'منشور':n.status==='locked'?'مقفول':'مسودة'}</span>
+      ${n.trial?'<span class="badge m">تجربة</span>':''}
+      <div class="sp"></div>
+      <button class="btn ghost sm" onclick="closeEditor()">إغلاق</button>
+    </div>
+    <div class="f"><span class="lbl">عنوان الليلة</span><input id="e_title" value="${esc(n.title)}" placeholder="مثال: تسليم المعلومات بين الورديات"></div>
+    <div class="f"><span class="lbl">لينك فيديو فيسبوك</span><input id="e_video" dir="ltr" style="text-align:left" value="${esc(n.video_url)}" placeholder="https://www.facebook.com/watch/?v=...">
+      <div class="hint">الإمبيد بينزل عند المشارك لما يدوس بس — مش بنحمّل الفيديو عندنا.</div></div>
+    ${topicBlock()}
+    <div class="f"><span class="lbl">${hideQs?'أسئلة الليلة (متجاهلة — الوضع عشوائي)':'سؤالان للّيلة (اختيار من متعدد)'}</span>${qs}</div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn" onclick="saveNight2(false)">حفظ كمسودة</button>
+      <button class="btn gold" onclick="saveNight2(true)">حفظ ونشر</button>
+      <div class="sp"></div>
+      <button class="btn ghost sm" onclick="makeTrial(${n.day_no})">لينك تجربة الليلة دي</button>
+      ${n.status!=='draft'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'draft')">رجّعها مسودة</button>`:''}
+      ${n.status==='published'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'locked')">اقفل الليلة</button>`:''}
+    </div>
+  </div>`;
+  wireTopic();
+}
+
+window.saveNight2=async function(publish){
+  const n=collect();
+  if(TOPIC.mode==='fixed'){
+    const p=problems(n);
+    if(p.length){ toast('ناقص: '+p.join(' · '),true); return; }
+  }else{
+    if(!n.title){ toast('ناقص: عنوان الليلة',true); return; }
+  }
+  if(publish && !confirm('نشر الليلة '+n.day_no+'؟\n\nهتظهر للمشاركين على صفحة المسابقة.\n\nمتأكد؟')) return;
+  toast('جارٍ الحفظ…');
+  try{ await saveTopic(); }catch(e){ toast('تعذر حفظ إعداد الليلة: '+e.message,true); return; }
+  const payload={title:n.title,video_url:n.video_url,opens_at:n.opens_at||null,closes_at:n.closes_at||null,
+    keywords_suggest:(n.keywords_suggest!==false),
+    questions:n.questions.map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,options:(q.options||[]).filter(x=>x!==undefined),
+      correct:q.correct||null,keywords:q.keywords||[],points:q.points||2}))};
+  const r=await sb.rpc('ramadan_admin_save_night',{p_day:n.day_no,p:payload});
+  if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
+  if(publish){
+    const r2=await sb.rpc('ramadan_admin_set_status',{p_day:n.day_no,p_status:'published'});
+    if(r2.error){ toast('اتحفظت بس النشر فشل: '+r2.error.message,true); return; }
+  }
+  toast(publish?'اتحفظت واتنشرت ✔':'اتحفظت كمسودة ✔');
+  await reload();
+};
+
+window.openEditor=async function(day){
+  const n=JSON.parse(JSON.stringify((NIGHTS.find(x=>x.day_no===day))||blank(day)));
+  n.questions=(n.questions||[]).filter(q=>q.ord<=2);
+  for(let o=1;o<=2;o++){ if(!n.questions.find(q=>q.ord===o)) n.questions.push(blank(day).questions[o-1]); }
+  n.questions.sort((a,b)=>a.ord-b.ord);
+  n.questions.forEach(q=>{ if(!Array.isArray(q.keywords)) q.keywords=[]; if(!Array.isArray(q.options)) q.options=[]; });
+  OPEN=n;
+  await loadTopic(day);
+  renderEditor2();
+  document.getElementById('editor').scrollIntoView({behavior:'smooth'});
+};
+
+/* ================= v2: الترتيب بالمركز المتساوي + المراجعة ================= */
+let BDAY=null;
+async function loadBoard2(){
+  const host=document.getElementById('v_board');
+  host.innerHTML='<div class="card">جارٍ التحميل…</div>';
+  const r=await sb.rpc('ramadan_leaderboard2');
+  if(r.error){ host.innerHTML='<div class="card"><span class="badge r">تعذر التحميل: '+esc(r.error.message)+'</span></div>'; return; }
+  const d=r.data||{}; const people=(d.people||[]);
+  const days=NIGHTS.map(n=>n.day_no);
+  if(!BDAY) BDAY=days.length?days[days.length-1]:1;
+  let last=null,rank=0;
+  const ranked=people.map((p,i)=>{ if(last===null||p.points!==last){ rank=i+1; last=p.points; } return Object.assign({},p,{rank:rank}); });
+  host.innerHTML=`
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><b style="font-size:15px;color:var(--navy)">ترتيب الأفراد</b><span class="badge m">${people.length} مشارك</span><div class="sp"></div>
+      <span style="font-size:11.5px;color:var(--mut);font-weight:800">الليلة</span>
+      <select id="b_day" class="mini2" style="width:90px">${days.map(x=>`<option value="${x}" ${x===BDAY?'selected':''}>${x}</option>`).join('')}</select>
+    </div>
+    ${people.length?`<table><thead><tr><th class="c">#</th><th>الاسم</th><th>جهة العمل</th><th class="c">النقاط</th><th class="c">ليالٍ</th><th class="c">صح</th><th class="c"></th></tr></thead><tbody>
+    ${ranked.map(p=>`<tr><td class="c"><b>${p.rank}</b></td><td>${esc(p.name)} ${p.susp?'<span class="badge r">مشتبه تكرار</span>':''}</td><td>${esc(p.org||'—')}</td>
+      <td class="c b">${p.points}</td><td class="c">${p.nights}</td><td class="c">${p.correct}/${p.answered}</td>
+      <td class="c"><button class="btn ghost sm" data-rev="${esc(p.name)}">مراجعة</button></td></tr>`).join('')}</tbody></table>`
+    :'<div style="color:var(--mut);font-size:13px">مفيش مشاركات لسه.</div>'}
+    <div class="hint">المتساويان في النقاط بياخدوا نفس المركز، واللي بعدهم بينط للرقم اللي بعده. «مشتبه تكرار» = نفس الجهاز استخدمه أكتر من متسابق في نفس الليلة.</div>
+  </div>
+  <div id="review"></div>`;
+  const sel=document.getElementById('b_day');
+  if(sel) sel.onchange=()=>{BDAY=+sel.value;};
+  host.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>openReview(+BDAY,b.dataset.rev));
+}
+
+async function openReview(day,name){
+  const box=document.getElementById('review');
+  box.innerHTML='<div class="card">جارٍ التحميل…</div>';
+  const r=await sb.rpc('ramadan_admin_entry_q',{p_day:day});
+  if(r.error){ box.innerHTML='<div class="card"><span class="badge r">تعذر التحميل: '+esc(r.error.message)+'</span></div>'; return; }
+  const rows=Array.isArray(r.data)?r.data:[];
+  const e=rows.find(x=>x.name===name);
+  if(!e){ box.innerHTML='<div class="card"><div style="font-size:13px;color:var(--mut)">مفيش إجابات للشخص ده في الليلة '+day+'.</div></div>'; return; }
+  const L=['أ','ب','ج','د'];
+  const qs=(e.questions||[]).map(q=>{
+    const opts=q.options||[];
+    return `<div class="qbox"><div style="font-size:13.5px;font-weight:800;margin-bottom:6px">س${q.ord} · ${esc(q.prompt)}</div>
+      ${opts.map((o,i)=>{const k='abcd'[i];const isC=(k===q.correct),isA=(k===q.choice);
+        const cls=isC?'style="border:1.6px solid #1f9d63;background:#e8f8f0;font-weight:800;color:#0f6b41"':(isA?'style="border:1.6px solid #d64545;background:#fdecec;font-weight:800;color:#a12b2b"':'');
+        const tag=isC&&isA?' <span class="badge g">الصح · إجابتك</span>':(isC?' <span class="badge g">الصح</span>':(isA?' <span class="badge r">إجابتك</span>':''));
+        return `<div style="border:1px solid #e2e9f6;border-radius:9px;padding:5px 9px;margin-bottom:4px;font-size:13.5px" ${cls}>${L[i]}) ${esc(o)}${tag}</div>`;}).join('')}
+      <div class="hint" style="margin-top:3px">${esc(q.std_code||'')}</div></div>`;
+  }).join('');
+  box.innerHTML=`<div class="card">
+    <div class="row" style="margin-bottom:8px"><b style="font-size:15px;color:var(--navy)">مراجعة إجابات المتسابق</b><div class="sp"></div>
+      <span class="badge m">الليلة ${day}</span><span class="badge g">${e.total||0} / ${(e.questions||[]).length*2}</span></div>
+    <div class="hint" style="margin-bottom:8px">${esc(e.name)} · ${esc(e.org||'—')}</div>
+    ${qs||'<div style="font-size:13px;color:var(--mut)">مفيش أسئلة محفوظة.</div>'}
+    <button class="btn ghost sm" onclick="document.getElementById('review').innerHTML=''">رجوع للترتيب</button>
+  </div>`;
+  box.scrollIntoView({behavior:'smooth'});
+}
+
+loadBoard=loadBoard2;
+
+</script>
 <script>
 const SB_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
@@ -570,6 +776,212 @@ async function loadReport(){
 }
 
 boot();
+
+/* ================= v2: إعداد الليلة (عشوائي/ثابت + المعيار + طبيعة السؤال) ================= */
+let TOPIC={mode:'fixed',std_code:'',qtype:'any',pool:0,pool_any:0};
+
+async function loadTopic(day){
+  try{ const r=await sb.rpc('ramadan_admin_topic',{p_day:day}); TOPIC=(r&&r.data)||{mode:'fixed',std_code:'',qtype:'any'}; }
+  catch(e){ TOPIC={mode:'fixed',std_code:'',qtype:'any'}; }
+  TOPIC.mode=TOPIC.mode||'fixed'; TOPIC.qtype=TOPIC.qtype||'any'; TOPIC.std_code=TOPIC.std_code||'';
+}
+
+function topicBlock(){
+  const t=TOPIC, m=t.mode||'fixed', q=t.qtype||'any';
+  const tab=(v,cur,attr,label)=>`<button class="${v===cur?'on':''}" data-${attr}="${v}">${label}</button>`;
+  return `<div class="f"><span class="lbl">نوع الأسئلة</span>
+    <div class="tabs" id="e_mode" style="margin:0">
+      ${tab('random',m,'mode','عشوائية لكل متسابق')}${tab('fixed',m,'mode','سؤالين ثابتين للّيلة')}
+    </div></div>
+  <div class="f"><span class="lbl">كود المعيار (موضوع الحلقة)</span>
+    <input id="e_std" dir="ltr" style="text-align:left" value="${esc(t.std_code||'')}" placeholder="مثال: GSR.07">
+    <div class="hint" id="e_pool">${m==='random'?('البنك فيه '+(t.pool||0)+' سؤال في المعيار ده'+(q!=='any'?' من النوع المختار':'')+'، و'+(t.pool_any||0)+' في المعيار بأي نوع.'):'في الوضع الثابت الأسئلة اللي تحت هي اللي بتظهر لكل المتسابقين.'}</div></div>
+  <div class="f"><span class="lbl">طبيعة السؤال</span>
+    <div class="tabs" id="e_qtype" style="margin:0">
+      ${tab('scenario',q,'qt','موقف عملي')}${tab('number',q,'qt','رقم أو مدة')}${tab('rules',q,'qt','ممنوع ومسموح')}${tab('any',q,'qt','أي نوع')}
+    </div></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin:4px 0 2px">
+    <button class="btn gold sm" id="b_manual">اكتب بنفسي</button>
+    <button class="btn ghost sm" id="b_draw">اسحب من البنك</button>
+    <button class="btn ghost sm" id="b_gen">ولّد أسئلة</button>
+  </div>
+  <div class="hint" id="b_hint">مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».</div>`;
+}
+
+function wireTopic(){
+  const e=document.getElementById('editor'); if(!e) return;
+  const modes=e.querySelectorAll('#e_mode [data-mode]');
+  modes.forEach(b=>b.onclick=()=>{TOPIC.mode=b.dataset.mode; refreshEditor();});
+  const qts=e.querySelectorAll('#e_qtype [data-qt]');
+  qts.forEach(b=>b.onclick=()=>{TOPIC.qtype=b.dataset.qt; refreshEditor();});
+  const std=document.getElementById('e_std');
+  if(std) std.onchange=()=>{TOPIC.std_code=std.value.trim(); refreshEditor();};
+  const bm=document.getElementById('b_manual'), bd=document.getElementById('b_draw'), bg=document.getElementById('b_gen');
+  if(bm) bm.onclick=()=>{TOPIC.mode='fixed'; refreshEditor(); const i=document.querySelector('#editor [data-f="prompt"]'); if(i) i.focus();};
+  if(bd) bd.onclick=()=>drawFromBank();
+  if(bg) bg.onclick=()=>toast('التوليد محتاج ربط مفتاح التوليد — لسه موقوف على موافقة فادي',true);
+}
+
+async function refreshEditor(){
+  const day=OPEN?OPEN.day_no:null;
+  if(day) await loadTopic(day);
+  renderEditor2();
+}
+
+async function drawFromBank(){
+  const day=OPEN?OPEN.day_no:null; if(!day) return;
+  toast('بسحب من البنك…');
+  const r=await sb.rpc('ramadan_draw',{p_day:day,p_n:2});
+  if(r.error){ toast('تعذر السحب: '+r.error.message,true); return; }
+  const arr=Array.isArray(r.data)?r.data:[];
+  if(arr.length<2){ toast('البنك مفيهوش سؤالين في المعيار ده — غيّر المعيار أو النوع',true); return; }
+  TOPIC.mode='fixed';
+  OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
+  renderEditor2();
+  toast('اتسحبوا — راجعهم واضغط حفظ');
+}
+
+async function saveTopic(){
+  const day=OPEN?OPEN.day_no:null; if(!day) return;
+  const stdEl=document.getElementById('e_std'); if(stdEl) TOPIC.std_code=stdEl.value.trim();
+  const r=await sb.rpc('ramadan_admin_save_topic',{p_day:day,p_mode:TOPIC.mode,p_std:TOPIC.std_code,p_qtype:TOPIC.qtype});
+  if(r.error) throw new Error(r.error.message);
+}
+
+function renderEditor2(){
+  const n=OPEN; if(!n) return;
+  const hideQs=(TOPIC.mode==='random');
+  const qs=n.questions.map(q=>`
+    <div class="qbox" ${hideQs?'style="display:none"':''}>
+      <div class="qhead"><span style="color:var(--gold)">س${q.ord}</span><span>${KINDNAME[q.kind]||q.kind}</span>
+        <div class="sp"></div><span class="badge m">${q.points} درجة</span></div>
+      <input data-q="${q.ord}" data-f="prompt" value="${esc(q.prompt)}" placeholder="نص السؤال">
+      ${optRows(q)}
+    </div>`).join('');
+  document.getElementById('editor').innerHTML=`
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <b style="font-size:16px;color:var(--navy)">الليلة ${n.day_no}</b>
+      <span class="badge ${n.status==='published'?'':n.status==='locked'?'g':'y'}">${n.status==='published'?'منشور':n.status==='locked'?'مقفول':'مسودة'}</span>
+      ${n.trial?'<span class="badge m">تجربة</span>':''}
+      <div class="sp"></div>
+      <button class="btn ghost sm" onclick="closeEditor()">إغلاق</button>
+    </div>
+    <div class="f"><span class="lbl">عنوان الليلة</span><input id="e_title" value="${esc(n.title)}" placeholder="مثال: تسليم المعلومات بين الورديات"></div>
+    <div class="f"><span class="lbl">لينك فيديو فيسبوك</span><input id="e_video" dir="ltr" style="text-align:left" value="${esc(n.video_url)}" placeholder="https://www.facebook.com/watch/?v=...">
+      <div class="hint">الإمبيد بينزل عند المشارك لما يدوس بس — مش بنحمّل الفيديو عندنا.</div></div>
+    ${topicBlock()}
+    <div class="f"><span class="lbl">${hideQs?'أسئلة الليلة (متجاهلة — الوضع عشوائي)':'سؤالان للّيلة (اختيار من متعدد)'}</span>${qs}</div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn" onclick="saveNight2(false)">حفظ كمسودة</button>
+      <button class="btn gold" onclick="saveNight2(true)">حفظ ونشر</button>
+      <div class="sp"></div>
+      <button class="btn ghost sm" onclick="makeTrial(${n.day_no})">لينك تجربة الليلة دي</button>
+      ${n.status!=='draft'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'draft')">رجّعها مسودة</button>`:''}
+      ${n.status==='published'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'locked')">اقفل الليلة</button>`:''}
+    </div>
+  </div>`;
+  wireTopic();
+}
+
+window.saveNight2=async function(publish){
+  const n=collect();
+  if(TOPIC.mode==='fixed'){
+    const p=problems(n);
+    if(p.length){ toast('ناقص: '+p.join(' · '),true); return; }
+  }else{
+    if(!n.title){ toast('ناقص: عنوان الليلة',true); return; }
+  }
+  if(publish && !confirm('نشر الليلة '+n.day_no+'؟\n\nهتظهر للمشاركين على صفحة المسابقة.\n\nمتأكد؟')) return;
+  toast('جارٍ الحفظ…');
+  try{ await saveTopic(); }catch(e){ toast('تعذر حفظ إعداد الليلة: '+e.message,true); return; }
+  const payload={title:n.title,video_url:n.video_url,opens_at:n.opens_at||null,closes_at:n.closes_at||null,
+    keywords_suggest:(n.keywords_suggest!==false),
+    questions:n.questions.map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,options:(q.options||[]).filter(x=>x!==undefined),
+      correct:q.correct||null,keywords:q.keywords||[],points:q.points||2}))};
+  const r=await sb.rpc('ramadan_admin_save_night',{p_day:n.day_no,p:payload});
+  if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
+  if(publish){
+    const r2=await sb.rpc('ramadan_admin_set_status',{p_day:n.day_no,p_status:'published'});
+    if(r2.error){ toast('اتحفظت بس النشر فشل: '+r2.error.message,true); return; }
+  }
+  toast(publish?'اتحفظت واتنشرت ✔':'اتحفظت كمسودة ✔');
+  await reload();
+};
+
+window.openEditor=async function(day){
+  const n=JSON.parse(JSON.stringify((NIGHTS.find(x=>x.day_no===day))||blank(day)));
+  n.questions=(n.questions||[]).filter(q=>q.ord<=2);
+  for(let o=1;o<=2;o++){ if(!n.questions.find(q=>q.ord===o)) n.questions.push(blank(day).questions[o-1]); }
+  n.questions.sort((a,b)=>a.ord-b.ord);
+  n.questions.forEach(q=>{ if(!Array.isArray(q.keywords)) q.keywords=[]; if(!Array.isArray(q.options)) q.options=[]; });
+  OPEN=n;
+  await loadTopic(day);
+  renderEditor2();
+  document.getElementById('editor').scrollIntoView({behavior:'smooth'});
+};
+
+/* ================= v2: الترتيب بالمركز المتساوي + المراجعة ================= */
+let BDAY=null;
+async function loadBoard2(){
+  const host=document.getElementById('v_board');
+  host.innerHTML='<div class="card">جارٍ التحميل…</div>';
+  const r=await sb.rpc('ramadan_leaderboard2');
+  if(r.error){ host.innerHTML='<div class="card"><span class="badge r">تعذر التحميل: '+esc(r.error.message)+'</span></div>'; return; }
+  const d=r.data||{}; const people=(d.people||[]);
+  const days=NIGHTS.map(n=>n.day_no);
+  if(!BDAY) BDAY=days.length?days[days.length-1]:1;
+  let last=null,rank=0;
+  const ranked=people.map((p,i)=>{ if(last===null||p.points!==last){ rank=i+1; last=p.points; } return Object.assign({},p,{rank:rank}); });
+  host.innerHTML=`
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><b style="font-size:15px;color:var(--navy)">ترتيب الأفراد</b><span class="badge m">${people.length} مشارك</span><div class="sp"></div>
+      <span style="font-size:11.5px;color:var(--mut);font-weight:800">الليلة</span>
+      <select id="b_day" class="mini2" style="width:90px">${days.map(x=>`<option value="${x}" ${x===BDAY?'selected':''}>${x}</option>`).join('')}</select>
+    </div>
+    ${people.length?`<table><thead><tr><th class="c">#</th><th>الاسم</th><th>جهة العمل</th><th class="c">النقاط</th><th class="c">ليالٍ</th><th class="c">صح</th><th class="c"></th></tr></thead><tbody>
+    ${ranked.map(p=>`<tr><td class="c"><b>${p.rank}</b></td><td>${esc(p.name)} ${p.susp?'<span class="badge r">مشتبه تكرار</span>':''}</td><td>${esc(p.org||'—')}</td>
+      <td class="c b">${p.points}</td><td class="c">${p.nights}</td><td class="c">${p.correct}/${p.answered}</td>
+      <td class="c"><button class="btn ghost sm" data-rev="${esc(p.name)}">مراجعة</button></td></tr>`).join('')}</tbody></table>`
+    :'<div style="color:var(--mut);font-size:13px">مفيش مشاركات لسه.</div>'}
+    <div class="hint">المتساويان في النقاط بياخدوا نفس المركز، واللي بعدهم بينط للرقم اللي بعده. «مشتبه تكرار» = نفس الجهاز استخدمه أكتر من متسابق في نفس الليلة.</div>
+  </div>
+  <div id="review"></div>`;
+  const sel=document.getElementById('b_day');
+  if(sel) sel.onchange=()=>{BDAY=+sel.value;};
+  host.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>openReview(+BDAY,b.dataset.rev));
+}
+
+async function openReview(day,name){
+  const box=document.getElementById('review');
+  box.innerHTML='<div class="card">جارٍ التحميل…</div>';
+  const r=await sb.rpc('ramadan_admin_entry_q',{p_day:day});
+  if(r.error){ box.innerHTML='<div class="card"><span class="badge r">تعذر التحميل: '+esc(r.error.message)+'</span></div>'; return; }
+  const rows=Array.isArray(r.data)?r.data:[];
+  const e=rows.find(x=>x.name===name);
+  if(!e){ box.innerHTML='<div class="card"><div style="font-size:13px;color:var(--mut)">مفيش إجابات للشخص ده في الليلة '+day+'.</div></div>'; return; }
+  const L=['أ','ب','ج','د'];
+  const qs=(e.questions||[]).map(q=>{
+    const opts=q.options||[];
+    return `<div class="qbox"><div style="font-size:13.5px;font-weight:800;margin-bottom:6px">س${q.ord} · ${esc(q.prompt)}</div>
+      ${opts.map((o,i)=>{const k='abcd'[i];const isC=(k===q.correct),isA=(k===q.choice);
+        const cls=isC?'style="border:1.6px solid #1f9d63;background:#e8f8f0;font-weight:800;color:#0f6b41"':(isA?'style="border:1.6px solid #d64545;background:#fdecec;font-weight:800;color:#a12b2b"':'');
+        const tag=isC&&isA?' <span class="badge g">الصح · إجابتك</span>':(isC?' <span class="badge g">الصح</span>':(isA?' <span class="badge r">إجابتك</span>':''));
+        return `<div style="border:1px solid #e2e9f6;border-radius:9px;padding:5px 9px;margin-bottom:4px;font-size:13.5px" ${cls}>${L[i]}) ${esc(o)}${tag}</div>`;}).join('')}
+      <div class="hint" style="margin-top:3px">${esc(q.std_code||'')}</div></div>`;
+  }).join('');
+  box.innerHTML=`<div class="card">
+    <div class="row" style="margin-bottom:8px"><b style="font-size:15px;color:var(--navy)">مراجعة إجابات المتسابق</b><div class="sp"></div>
+      <span class="badge m">الليلة ${day}</span><span class="badge g">${e.total||0} / ${(e.questions||[]).length*2}</span></div>
+    <div class="hint" style="margin-bottom:8px">${esc(e.name)} · ${esc(e.org||'—')}</div>
+    ${qs||'<div style="font-size:13px;color:var(--mut)">مفيش أسئلة محفوظة.</div>'}
+    <button class="btn ghost sm" onclick="document.getElementById('review').innerHTML=''">رجوع للترتيب</button>
+  </div>`;
+  box.scrollIntoView({behavior:'smooth'});
+}
+
+loadBoard=loadBoard2;
+
 </script>
 </body>
 </html>
