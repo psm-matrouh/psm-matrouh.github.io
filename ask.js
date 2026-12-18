@@ -50,34 +50,13 @@ function audience(q){
 }
 const codeTokens=q=>normAr(q).match(/\b[a-z]{2,4}\s?\.?\s?\d{1,2}\b/g)||[];
 const normc=x=>String(x||'').toLowerCase().replace(/[\s.]/g,'');
-function mkExcerpt(s,codeHit){
- const toks=[]; /* filled by caller through s._t */
- const bk=manName(s._man);
- let mels;
- if(codeHit){mels=(s._els||[]).slice(0,8);}
- else{
-  const t=s._t||[];
-  mels=(s._els||[]).filter(e=>{const ne=normAr(e.text_ar);return t.some(x=>ne.includes(x))}).slice(0,6);
-  if(!mels.length)mels=(s._els||[]).slice(0,6);
- }
- const elTxt=mels.length?'\nعناصر القياس المطلوبة (اسردها كلها نقطة نقطة بنفس الترتيب):\n'+mels.map((e,i)=>'- '+((e.code&&!/^\d+$/.test(String(e.code)))?('('+e.code+') '):(i+1)+') ')+e.text_ar).join('\n'):'';
- const shareIntent=(()=>{const a=normAr(s.text_ar||'').split(' ').filter(t=>t.length>=4&&!STOP.has(t));const b=normAr(s.intent_ar||'');if(!a.length||!b)return false;return a.filter(t=>b.indexOf(t)>=0).length>=2;})();
- const intTxt=shareIntent?('\nالقصد: '+String(s.intent_ar||'')):'';
- return{book:bk,code:s.code,text:('['+bk+'] '+String(s.text_ar||'')+intTxt+elTxt).slice(0,1800)};
-}
-function retrieve(q,k,forced){
+function retrieve(q,k){
  const nq=normAr(q);
  const toks=nq.split(' ').filter(t=>t.length>=2&&!STOP.has(t));
  const codeM=codeTokens(q);
  const aud=audience(q);
  let pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
- /* the model already picked the standards: use them in its order */
- if(forced&&forced.length){
-  const byCode={};
-  for(const s of pool){const nc=normc(s.code);if(!byCode[nc]&&forced.some(c=>normc(c)===nc))byCode[nc]=s;}
-  const picked=forced.map(c=>byCode[normc(c)]).filter(Boolean);
-  if(picked.length){return picked.slice(0,5).map(s=>{s._t=toks;return mkExcerpt(s,true)});}
- }
+ /* an exact code in the question: answer from that standard only, not from a mix of neighbours */
  if(codeM.length){const exact=pool.filter(s=>codeM.some(c=>normc(s.code)===normc(c)));if(exact.length)pool=exact.slice(0,3);}
  return pool.map(s=>{
   let sc=0;
@@ -88,7 +67,22 @@ function retrieve(q,k,forced){
   return{s,sc};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc)
  .filter((x,i,a)=>i<6&&x.sc>=a[0].sc*0.45)
- .map(x=>{x.s._t=toks;return mkExcerpt(x.s,codeM.some(c=>normc(x.s.code)===normc(c)))});
+ .map(x=>{
+  const codeHit=codeM.some(c=>normc(x.s.code)===normc(c));
+  let mels;
+  if(codeHit){mels=(x.s._els||[]).slice(0,8);}
+  else{
+   mels=(x.s._els||[]).filter(e=>{const ne=normAr(e.text_ar);return toks.some(t=>ne.includes(t))}).slice(0,6);
+   if(!mels.length)mels=(x.s._els||[]).slice(0,6);
+  }
+  const elTxt=mels.length?'\nعناصر القياس المطلوبة (اسردها كلها نقطة نقطة بنفس الترتيب):\n'+mels.map((e,i)=>'- '+((e.code&&!/^\d+$/.test(String(e.code)))?('('+e.code+') '):(i+1)+') ')+e.text_ar).join('\n'):'';
+  const bk=manName(x.s._man);
+  /* some library intents are attached to the wrong standard; only pass an intent that
+     actually talks about the same thing as the standard text */
+  const shareIntent=(()=>{const a=normAr(x.s.text_ar||'').split(' ').filter(t=>t.length>=4&&!STOP.has(t));const b=normAr(x.s.intent_ar||'');if(!a.length||!b)return false;return a.filter(t=>b.indexOf(t)>=0).length>=2;})();
+  const intTxt=shareIntent?('\nالقصد: '+String(x.s.intent_ar||'')):'';
+  return{book:bk,code:x.s.code,text:('['+bk+'] '+String(x.s.text_ar||'')+intTxt+elTxt).slice(0,1800)};
+ });
 }
 /* a code that exists only in the other audience's books: say so, do not answer from the wrong book */
 function codeOutside(q){
@@ -239,42 +233,6 @@ window.__askOpen=openPanel;
 
 const stat=t=>{if(ov)ov.querySelector('#askStat').textContent=t};
 const ASK_URL='https://script.google.com/macros/s/AKfycbyvL3XAqWdLwaBfKJbCjlBo4wbNRIcjnD_CrujhDC8gAZgWZ4oqjBmUJMH57gGCGbU2GQ/exec';
-const GEN_URL='https://script.google.com/macros/s/AKfycbymhdVPsr8ULtIf2E3o2ez2tu7DF3RIzYSvfjQIHUWtw9WTo5hussLet9Sr5zYtjBMHsg/exec';
-
-/* pick the best standards with the model: keyword prefilter -> one light call (<=5s) -> else keywords */
-function askTok(){try{return (JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token||'';}catch(e){return '';}}
-async function pickCodes(q){
- try{
-  const tok=askTok(); if(!tok) return null;
-  const nq=normAr(q);
-  const toks=nq.split(' ').filter(t=>t.length>=2&&!STOP.has(t));
-  const codeM=codeTokens(q);
-  const aud=audience(q);
-  const pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
-  const seen={},scored=[];
-  for(const s of pool){
-   if(seen[s.code])continue; seen[s.code]=1;
-   let sc=0;
-   for(const t of toks){if(s._n.includes(t))sc+=t.length>=5?3:2;}
-   for(const c of codeM){if(normc(s.code)===normc(c))sc+=50;}
-   if(sc>0)scored.push({s:s,sc:sc});
-  }
-  if(scored.length<2)return null;
-  scored.sort((a,b)=>b.sc-a.sc);
-  const cands=scored.slice(0,24).map(x=>({code:x.s.code,t:String(x.s.text_ar||'').slice(0,90)}));
-  const ctrl=new AbortController();
-  const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},5000);
-  let j=null;
-  try{
-   const r=await fetch(GEN_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'match',token:tok,q:q,cands:cands}),signal:ctrl.signal});
-   j=await r.json();
-  }catch(e){j=null;}
-  clearTimeout(to);
-  if(!j||!j.ok||!j.codes||!j.codes.length)return null;
-  return j.codes.slice(0,5);
- }catch(e){return null;}
-}
-
 
 async function ask(){
  const qEl=ov.querySelector('#askQ');
@@ -306,8 +264,7 @@ async function ask(){
   const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=t;};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
-  if(q) stat('بدور في المعايير…');
-  const hits=q?retrieve(q,undefined,await pickCodes(q)):[];
+  const hits=q?retrieve(q):[];
   /* one short instruction line so the answer stays inside the excerpts and names their codes */
   const ctx=hits.length?[{book:'',code:'',text:'ملاحظة: أجب من المقاطع دي بس، واذكر كود كل معيار جوه الإجابة. لو الرقم أو التفصيل المطلوب مش مذكور، اذكر اللي الكتب بتقوله عن الموضوع بنفس الأكواد.'}].concat(hits):[];
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
