@@ -463,7 +463,6 @@ async function loadBoard(){
     ${people.map((p,i)=>`<tr><td class="c">${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.facility||'—')}</td>
       <td class="c b">${p.points}</td><td class="c">${p.nights}</td><td class="c">${p.correct}/${p.answered}</td></tr>`).join('')}</tbody></table>`
     :'<div style="color:var(--mut);font-size:13px">مفيش مشاركات لسه.</div>'}
-    <div class="hint">النقاط = سؤالين اختيار من متعدد، بتتحسب أوتوماتيك.</div>
   </div>`;
 }
 
@@ -538,16 +537,15 @@ async function loadReport(){
     </div>
     <div class="secttl">ملخص المسابقة</div>
     <div style="font-size:10.5px;line-height:1.65;color:#25344f;margin-bottom:8px;text-align:justify">
-      نظّمت إدارة سلامة المرضى مسابقة «حكاية أمان»: حلقة واحدة كل يوم، مادة مرئية قصيرة، وسؤالان اختيار من متعدد، والتصحيح أوتوماتيك.
+      نظّمت إدارة سلامة المرضى مسابقة «حكاية أمان»: حلقة واحدة كل يوم، مادة مرئية قصيرة، وسؤالان اختيار من متعدد.
       بلغ عدد المشاركين ${t.players||0} من ${facs.length} مستشفيات، بإجمالي ${t.entries||0} مشاركة، ومتوسط نسبة الإجابات الصحيحة ${t.avg_correct==null?'—':t.avg_correct+'%'}.
-      درجات الحلقات تُحسب أوتوماتيك من إجابات الاختيار، ومفيش تصحيح يدوي.
     </div>
     <div class="secttl">نسبة الإجابات الصحيحة لكل سؤال</div>
     <div style="display:flex;gap:8px;align-items:flex-start">
       <div style="flex:1;min-width:0">${qt(nights.slice(0,half))}</div>
       <div style="flex:1;min-width:0">${qt(nights.slice(half))}</div>
     </div>
-    <div class="note">* س1 و س2 اختيار من 4. النسبة = نسبة الإجابات الصحيحة، وبتتحسب أوتوماتيك من غير تدخل.</div>
+    <div class="note">* س1 و س2 اختيار من 4.</div>
     <div style="display:flex;gap:8px;align-items:flex-start">
       <div style="flex:1;min-width:0">
         <div class="secttl">مشاركة المستشفيات</div>
