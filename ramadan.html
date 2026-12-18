@@ -55,6 +55,22 @@ textarea{min-height:78px;resize:vertical;line-height:1.6}
 .chips span{flex:1;text-align:center;font-size:10px;font-weight:800;color:var(--navy);background:#fff;border:1px solid #e3ebf8;border-radius:9px;padding:5px 3px}
 .badge{display:inline-block;padding:1px 8px;border-radius:20px;font-size:10.5px;font-weight:800;background:#e6efff;color:var(--blue)}
 .badge.y{background:#fff1cc;color:#8a6500}.badge.g{background:#dff5ea;color:var(--ok)}
+.pcard{padding:0;overflow:hidden}
+.phead{display:flex;align-items:center;gap:8px;width:100%;background:#fff;border:0;padding:12px 13px;font:inherit;cursor:pointer;text-align:right}
+.phead .pt{flex:1;font-size:12.5px;font-weight:800;color:var(--navy)}
+.phead .pc{font-size:12px;color:var(--mut)}
+.pbody{padding:2px 13px 12px;border-top:1px solid #eef3fb}
+.pq{margin-top:10px}
+.pqt{font-size:12.5px;font-weight:800;color:var(--ink);margin-bottom:6px;line-height:1.7}
+.po{display:flex;align-items:flex-start;gap:6px;font-size:12.5px;padding:7px 9px;border-radius:9px;background:#f7faff;border:1px solid #e6eefb;margin-bottom:5px;color:#33456b}
+.po b{font-weight:800;color:var(--blue);flex:none}
+.po.ok{background:#e8f8ef;border-color:#bfe8d2;color:#136b42}
+.po.ok b{color:#136b42}
+.po.bad{background:#fdeaea;border-color:#f3c6c6;color:#a12b2b}
+.po.bad b{color:#a12b2b}
+.po .tag{font-size:10px;font-weight:800;margin-inline-start:auto;white-space:nowrap;opacity:.85}
+.pexp{font-size:11.5px;color:#4a5b7d;background:#fffdf5;border:1px solid #f2e6c2;border-radius:9px;padding:8px 10px;margin-top:6px;line-height:1.8}
+.pexp b{color:#8a6500}
 </style>
 </head>
 <body>
@@ -76,7 +92,7 @@ const DAY=Math.max(1,Math.min(30,parseInt(Q.get('day')||'1',10)||1));
 const TRIAL=Q.get('trial')==='1';
 const app=document.getElementById('app');
 const LS_P='psm_ramadan_player', LS_F='psm_ramadan_fp';
-let NIGHT=null, FACILITIES=[], ANS={}, FBCLICK=false, NQ=[], SUBMITTED=false;
+let NIGHT=null, FACILITIES=[], ANS={}, FBCLICK=false, NQ=[], SUBMITTED=false, PREV=null;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function ls(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
@@ -125,6 +141,8 @@ async function loadNight(){
     app.innerHTML='<div class="card"><h2>الليلة '+DAY+' مش متاحة</h2><p class="sub">جرّب تاني بعد شوية.</p></div>'; return;
   }
   NQ=s.questions||[]; SUBMITTED=!!s.submitted;
+  PREV=null;
+  try{ const pv=await rpc('ramadan_prev_result',{p_day:DAY,p_phone:(p.phone||'')}); if(pv&&pv.ok) PREV=pv; }catch(e){ PREV=null; }
   if(SUBMITTED){ renderDone(); return; }
   renderNight();
 }
@@ -179,6 +197,33 @@ function renderDone(){
   window.scrollTo(0,0);
 }
 
+function prevBlock(){
+  if(!PREV||!PREV.ok) return '';
+  const qs=PREV.questions||[];
+  const L=['A','B','C','D'];
+  let b='';
+  qs.forEach(q=>{
+    const opts=(q.options||[]);
+    const my=String(q.choice||'').toLowerCase(), cr=String(q.correct||'').toLowerCase();
+    b+='<div class="pq"><div class="pqt">س'+q.ord+' · '+esc(q.prompt)+'</div>';
+    opts.forEach((o,i)=>{
+      const k=String.fromCharCode(97+i);
+      const isC=(k===cr), isM=(k===my);
+      const cls=isC?'ok':(isM?'bad':'');
+      const tag=isC?'<span class="tag">الإجابة الصح</span>':(isM?'<span class="tag">إجابتك</span>':'');
+      b+='<div class="po '+cls+'"><b>'+L[i]+'</b><span>'+esc(o)+'</span>'+tag+'</div>';
+    });
+    if(q.explanation) b+='<div class="pexp"><b>الشرح:</b> '+esc(q.explanation)+'</div>';
+    b+='</div>';
+  });
+  const sc=(PREV.score!=null?PREV.score:0), mx=(PREV.max!=null?PREV.max:0);
+  return '<div class="card pcard">'
+    +'<button class="phead" id="pbtn"><span class="badge g">نتيجة أمس</span>'
+    +'<span class="pt">الليلة '+esc(String(PREV.day_no))+' · درجتك '+esc(String(sc))+' من '+esc(String(mx))+'</span>'
+    +'<span class="pc" id="parrow">▾</span></button>'
+    +'<div class="pbody hide" id="pbody">'+b+'</div></div>';
+}
+
 function renderNight(){
   const n=NIGHT, p=ls(LS_P,null);
   const qs=NQ;
@@ -201,6 +246,7 @@ function renderNight(){
       ${opts.map((o,i)=>`<button class="opt${ANS[key]===String.fromCharCode(97+i)?' on':''}" data-q="${q.ord}" data-k="${String.fromCharCode(97+i)}"><span class="k">${String.fromCharCode(65+i)}</span>${esc(o)}</button>`).join('')}</div>`;
   });
   h+=`</div><button class="btn" id="sub">إرسال الإجابات</button>`;
+  h+=prevBlock();
   app.innerHTML=h;
 
   if(document.getElementById('vidbtn')) document.getElementById('vidbtn').onclick=()=>{FBCLICK=true;renderNight()};
@@ -209,6 +255,14 @@ function renderNight(){
     ANS['q'+b.dataset.q]=b.dataset.k;
     document.querySelectorAll('[data-q="'+b.dataset.q+'"]').forEach(x=>x.classList.toggle('on',x===b));
   });
+
+  const pb=document.getElementById('pbtn');
+  if(pb) pb.onclick=()=>{
+    const b=document.getElementById('pbody'), a=document.getElementById('parrow');
+    const willOpen=b.classList.contains('hide');
+    b.classList.toggle('hide',!willOpen);
+    if(a) a.textContent=willOpen?'▴':'▾';
+  };
 
   const sub=document.getElementById('sub');
   if(sub) sub.onclick=async()=>{

@@ -213,7 +213,7 @@ async function drawFromBank(){
     return;
   }
   TOPIC.mode='fixed';
-  OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
+  OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2,explanation:q.explanation||''}));
   renderEditor2();
   toast('اتسحبوا — راجعهم واضغط حفظ');
 }
@@ -246,7 +246,7 @@ async function genQuestions(){
     const qs=(j.questions||[]).slice(0,2);
     if(qs.length<2){ toast('التوليد رجّع أقل من سؤالين — مفيش حاجة اتكتبت',true); return; }
     TOPIC.mode='fixed';
-    OPEN.questions=qs.map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
+    OPEN.questions=qs.map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2,explanation:q.explanation||''}));
     renderEditor2();
     const secs=((Date.now()-t0)/1000).toFixed(1);
     window.__genWarn=j.warn||'';
@@ -317,7 +317,7 @@ window.saveNight2=async function(publish){
   const payload={title:n.title,video_url:n.video_url,opens_at:n.opens_at||null,closes_at:n.closes_at||null,
     keywords_suggest:(n.keywords_suggest!==false),
     questions:n.questions.map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,options:(q.options||[]).filter(x=>x!==undefined),
-      correct:q.correct||null,keywords:q.keywords||[],points:q.points||2}))};
+      correct:q.correct||null,keywords:q.keywords||[],points:q.points||2,explanation:q.explanation||''}))};
   const r=await sb.rpc('ramadan_admin_save_night',{p_day:n.day_no,p:payload});
   if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
   if(publish){
@@ -560,7 +560,7 @@ window.saveNight=async function(publish){
   const payload={title:n.title,video_url:n.video_url,opens_at:n.opens_at||null,closes_at:n.closes_at||null,
     keywords_suggest:(n.keywords_suggest!==false),
     questions:n.questions.map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,options:(q.options||[]).filter(x=>x!==undefined),
-      correct:q.correct||null,keywords:q.keywords||[],points:q.points||2}))};
+      correct:q.correct||null,keywords:q.keywords||[],points:q.points||2,explanation:q.explanation||''}))};
   const r=await sb.rpc('ramadan_admin_save_night',{p_day:n.day_no,p:payload});
   if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
   if(publish){
@@ -905,7 +905,7 @@ async function drawFromBank(){
     return;
   }
   TOPIC.mode='fixed';
-  OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
+  OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2,explanation:q.explanation||''}));
   renderEditor2();
   toast('اتسحبوا — راجعهم واضغط حفظ');
 }
@@ -938,7 +938,7 @@ async function genQuestions(){
     const qs=(j.questions||[]).slice(0,2);
     if(qs.length<2){ toast('التوليد رجّع أقل من سؤالين — مفيش حاجة اتكتبت',true); return; }
     TOPIC.mode='fixed';
-    OPEN.questions=qs.map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
+    OPEN.questions=qs.map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2,explanation:q.explanation||''}));
     renderEditor2();
     const secs=((Date.now()-t0)/1000).toFixed(1);
     window.__genWarn=j.warn||'';
@@ -1009,7 +1009,7 @@ window.saveNight2=async function(publish){
   const payload={title:n.title,video_url:n.video_url,opens_at:n.opens_at||null,closes_at:n.closes_at||null,
     keywords_suggest:(n.keywords_suggest!==false),
     questions:n.questions.map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,options:(q.options||[]).filter(x=>x!==undefined),
-      correct:q.correct||null,keywords:q.keywords||[],points:q.points||2}))};
+      correct:q.correct||null,keywords:q.keywords||[],points:q.points||2,explanation:q.explanation||''}))};
   const r=await sb.rpc('ramadan_admin_save_night',{p_day:n.day_no,p:payload});
   if(r.error){ toast('تعذر الحفظ: '+r.error.message,true); return; }
   if(publish){
