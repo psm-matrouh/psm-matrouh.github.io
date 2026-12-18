@@ -50,6 +50,42 @@ function audience(q){
 }
 const codeTokens=q=>normAr(q).match(/\b[a-z]{2,4}\s?\.?\s?\d{1,2}\b/g)||[];
 const normc=x=>String(x||'').toLowerCase().replace(/[\s.]/g,'');
+/* ---- work vs chat; work answers come from the GAHAR library only ---- */
+const WORK_WORDS=/معيار|معايير|جهار|جودة|سلامة المريض|سلامه المريض|إجراء|اجراء|سياسة|لسياسة|تدريب|عدوى|مكافحة العدوى|دواء|أدوية|ادوية|سقوط|قرح|قرحة|تسليم|وردية|ورديات|تقييم|توثيق|مراجعة|اعتماد|مستشفى|قسم|مريض|مرضى|تمريض|طبيب|أطباء|اطباء|مواعيد العمل|موظفين|موظف|إجازة|اجازة|حضور|انصراف|مخزون|مستلزمات|تعقيم|نظافة|غذاء|تغذية|سلامة|مخاطر|حادث|بلاغ|شكوى/i;
+const CHAT_WORDS=/^(ازيك|إزيك|ازايك|عامل ايه|اخبارك|أخبارك|كيفك|كيف حالك|سلام|سلامو|هاي|hi|hello|صباح|مساء|شكرا|شكراً|تسلم|تسلمي|تمام|ماشي|باي|bye|تصبح|نكتة|هزار|وحشتني)/i;
+function askIsChat(q){
+ const t=String(q||'').trim();
+ if(!t) return true;
+ if(WORK_WORDS.test(t)) return false;
+ if(CHAT_WORDS.test(t)) return true;
+ try{ const h=retrieve(t); if(h&&h.length) return false; }catch(e){}
+ return t.length<=25;
+}
+function askNearest(q,n){
+ const nq=normAr(q||'');
+ const words=String(nq||'').split(/\s+/).filter(w=>w.length>2);
+ const scored=(IDX||[]).map(s=>{ let sc=0; const hay=String(s._n||''); words.forEach(w=>{ if(w&&hay.indexOf(w)>=0) sc+=2; }); return {code:s.code,sc:sc}; }).filter(x=>x.code);
+ scored.sort((a,b)=>b.sc-a.sc);
+ const top=scored.filter(x=>x.sc>0).slice(0,n);
+ return (top.length?top:scored.slice(0,n)).map(x=>x.code);
+}
+function askLibSet(){
+ const m={};
+ (IDX||[]).forEach(s=>{ const c=normc(s.code||''); if(c) m[c]=1; });
+ return m;
+}
+function askStripForeign(t){
+ const lib=askLibSet();
+ return String(t||'').replace(/(^|[^A-Za-z0-9])([A-Z]{2,4})[\.\-]?(\d{1,3})(\.[0-9]{1,2})?(?![A-Za-z0-9])/g,function(m0,pre,p,num){
+  const key=normc(p+'.'+num);
+  return lib[key]?m0:(pre+'«كود مش من مكتبتنا»');
+ });
+}
+function askNotFound(q){
+ const near=askNearest(q,3);
+ return 'السؤال ده مش موجود في كتب جهار'+(near.length?('\n\nأقرب معايير في مكتبتنا:\n'+near.map(c=>'• '+c).join('\n')):'');
+}
+
 function retrieve(q,k){
  const nq=normAr(q);
  const toks=nq.split(' ').filter(t=>t.length>=2&&!STOP.has(t));
@@ -265,6 +301,16 @@ async function ask(){
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
   const hits=q?retrieve(q):[];
+  const isChat=q?askIsChat(q):true;
+  if(q && !isChat && !hits.length){
+   clearTimeout(ackT); think.style.display='none'; qEl.value='';
+   stat('');
+   badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
+   links.style.display='none'; links.innerHTML='';
+   txt.textContent=askNotFound(q);
+   ans.style.display='flex';
+   return;
+  }
   /* one short instruction line so the answer stays inside the excerpts and names their codes */
   const ctx=hits.length?[{book:'',code:'',text:'ملاحظة: أجب من المقاطع دي بس، واذكر كود كل معيار جوه الإجابة. لو الرقم أو التفصيل المطلوب مش مذكور، اذكر اللي الكتب بتقوله عن الموضوع بنفس الأكواد.'}].concat(hits):[];
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
@@ -275,7 +321,14 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  txt.textContent=j.answer||'';
+  if(q && !isChat && j.source!=='books'){
+   badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
+   links.style.display='none'; links.innerHTML='';
+   txt.textContent=askNotFound(q);
+   ans.style.display='flex';
+   return;
+  }
+  txt.textContent=q?askStripForeign(j.answer||''):(j.answer||'');
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
