@@ -190,19 +190,27 @@ function wireTopic(){
   if(bg) bg.onclick=()=>toast('التوليد محتاج ربط مفتاح التوليد — لسه موقوف على موافقة فادي',true);
 }
 
-async function refreshEditor(){
-  const day=OPEN?OPEN.day_no:null;
-  if(day) await loadTopic(day);
+function applyTopicChange(){
+  if(!OPEN) return;
+  try{ collect(); }catch(e){}
   renderEditor2();
+  saveTopic().then(()=>loadTopic(OPEN.day_no)).then(()=>{ if(OPEN) renderEditor2(); }).catch(()=>{});
 }
+async function refreshEditor(){ applyTopicChange(); }
 
 async function drawFromBank(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
   toast('بسحب من البنك…');
+  try{ await saveTopic(); }catch(e){}
   const r=await sb.rpc('ramadan_draw',{p_day:day,p_n:2});
   if(r.error){ toast('تعذر السحب: '+r.error.message,true); return; }
   const arr=Array.isArray(r.data)?r.data:[];
-  if(arr.length<2){ toast('البنك مفيهوش سؤالين في المعيار ده — غيّر المعيار أو النوع',true); return; }
+  if(arr.length<2){
+    let n=0;
+    try{ const t=await sb.rpc('ramadan_admin_topic',{p_day:day}); const d=t&&t.data?t.data:{}; n=(TOPIC.qtype==='any'?(d.pool_any||0):(d.pool||0)); }catch(e){}
+    toast('مفيش سؤالين من النوع ده في البنك — المتاح '+arr.length+(n?' من '+n:'')+'. غيّر النوع أو المعيار.',true);
+    return;
+  }
   TOPIC.mode='fixed';
   OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
   renderEditor2();
@@ -822,19 +830,27 @@ function wireTopic(){
   if(bg) bg.onclick=()=>toast('التوليد محتاج ربط مفتاح التوليد — لسه موقوف على موافقة فادي',true);
 }
 
-async function refreshEditor(){
-  const day=OPEN?OPEN.day_no:null;
-  if(day) await loadTopic(day);
+function applyTopicChange(){
+  if(!OPEN) return;
+  try{ collect(); }catch(e){}
   renderEditor2();
+  saveTopic().then(()=>loadTopic(OPEN.day_no)).then(()=>{ if(OPEN) renderEditor2(); }).catch(()=>{});
 }
+async function refreshEditor(){ applyTopicChange(); }
 
 async function drawFromBank(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
   toast('بسحب من البنك…');
+  try{ await saveTopic(); }catch(e){}
   const r=await sb.rpc('ramadan_draw',{p_day:day,p_n:2});
   if(r.error){ toast('تعذر السحب: '+r.error.message,true); return; }
   const arr=Array.isArray(r.data)?r.data:[];
-  if(arr.length<2){ toast('البنك مفيهوش سؤالين في المعيار ده — غيّر المعيار أو النوع',true); return; }
+  if(arr.length<2){
+    let n=0;
+    try{ const t=await sb.rpc('ramadan_admin_topic',{p_day:day}); const d=t&&t.data?t.data:{}; n=(TOPIC.qtype==='any'?(d.pool_any||0):(d.pool||0)); }catch(e){}
+    toast('مفيش سؤالين من النوع ده في البنك — المتاح '+arr.length+(n?' من '+n:'')+'. غيّر النوع أو المعيار.',true);
+    return;
+  }
   TOPIC.mode='fixed';
   OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
   renderEditor2();
