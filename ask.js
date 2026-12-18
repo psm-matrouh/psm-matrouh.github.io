@@ -50,71 +50,6 @@ function audience(q){
 }
 const codeTokens=q=>normAr(q).match(/\b[a-z]{2,4}\s?\.?\s?\d{1,2}\b/g)||[];
 const normc=x=>String(x||'').toLowerCase().replace(/[\s.]/g,'');
-/* ---- work vs chat; work answers come from the GAHAR library only ---- */
-const WORK_WORDS=/معيار|معايير|جهار|جودة|سلامة المريض|سلامه المريض|إجراء|اجراء|سياسة|لسياسة|تدريب|عدوى|مكافحة العدوى|دواء|أدوية|ادوية|سقوط|قرح|قرحة|تسليم|وردية|ورديات|تقييم|توثيق|مراجعة|اعتماد|مستشفى|قسم|مريض|مرضى|تمريض|طبيب|أطباء|اطباء|مواعيد العمل|موظفين|موظف|إجازة|اجازة|حضور|انصراف|مخزون|مستلزمات|تعقيم|نظافة|غذاء|تغذية|سلامة|مخاطر|حادث|بلاغ|شكوى/i;
-const CHAT_WORDS=/^(ازيك|إزيك|ازايك|عامل ايه|اخبارك|أخبارك|كيفك|كيف حالك|سلام|سلامو|هاي|hi|hello|صباح|مساء|شكرا|شكراً|تسلم|تسلمي|تمام|ماشي|باي|bye|تصبح|نكتة|هزار|وحشتني)/i;
-
-const ASK_TOPICS=[
- [/سقوط|وقوع|falls?/i,'GSR.05'],
- [/قرح|قرحة|فراش|pressure ulcer/i,'GSR.06'],
- [/غسل الأيدي|نظافة الأيدي|hand hygiene|غسل اليدين/i,'GSR.22'],
- [/تسليم|وردية|ورديات|handover|handoff/i,'GSR.04'],
- [/حريق|حرائق|fire/i,'GSR.24'],
- [/أنابيب|قثطرة|catheter|misconnection/i,'GSR.09'],
- [/هوية المريض|تعريف المريض|patient identification/i,'IPC.01'],
- [/أدوية عالية الخطورة|high.?alert/i,'MMS.04'],
- [/مكافحة العدوى|عدوى|infection control/i,'IPC.02'],
- [/غذاء|تغذية|food/i,'OGM.01']
-];
-function askTopicCode(q){
- const t=String(q||'');
- for(const it of ASK_TOPICS){ if(it[0].test(t)) return it[1]; }
- return '';
-}
-function askHitsByCode(code){
- try{
-  const want=normc(code||'');
-  const rows=(IDX||[]).filter(s=>normc(s.code||'')===want).slice(0,3);
-  return rows;
- }catch(e){ return []; }
-}
-function askIsChat(q){
- const t=String(q||'').trim();
- if(!t) return true;
- if(CHAT_WORDS.test(t)) return true;
- if(WORK_WORDS.test(t)) return false;
- try{ const h=retrieve(t); if(h&&h.length) return false; }catch(e){}
- return t.length<=25;
-}
-function askNearest(q,n){
- const out=[];
- const tc=askTopicCode(q); if(tc) out.push(tc);
- const nq=normAr(q||'');
- const words=String(nq||'').split(/\s+/).filter(w=>w.length>2);
- const scored=(IDX||[]).map(s=>{ let sc=0; const hay=String(s._n||''); words.forEach(w=>{ if(w&&hay.indexOf(w)>=0) sc+=2; }); return {code:s.code,sc:sc}; }).filter(x=>x.code&&out.indexOf(x.code)<0);
- scored.sort((a,b)=>b.sc-a.sc);
- const top=scored.filter(x=>x.sc>0).slice(0,n-out.length);
- const res=out.concat(top.map(x=>x.code));
- const uniq=[]; res.forEach(c=>{ if(uniq.indexOf(c)<0) uniq.push(c); });
- return uniq.slice(0,n);
-}
-function askLibSet(){
- const m={};
- (IDX||[]).forEach(s=>{ const c=normc(s.code||''); if(c) m[c]=1; });
- return m;
-}
-function askStripForeign(t){
- const lib=askLibSet();
- return String(t||'').replace(/(^|[^A-Za-z0-9])([A-Z]{2,4})[\.\-]?(\d{1,3})(\.[0-9]{1,2})?(?![A-Za-z0-9])/g,function(m0,pre,p,num){
-  const key=normc(p+'.'+num);
-  return lib[key]?m0:(pre+'«كود مش من مكتبتنا»');
- });
-}
-function askNotFound(q){
- const near=askNearest(q,3);
- return 'السؤال ده مش موجود في كتب جهار'+(near.length?('\n\nأقرب معايير في مكتبتنا:\n'+near.map(c=>'• '+c).join('\n')):'');
-}
-
 function retrieve(q,k){
  const nq=normAr(q);
  const toks=nq.split(' ').filter(t=>t.length>=2&&!STOP.has(t));
@@ -329,20 +264,7 @@ async function ask(){
   const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=t;};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
-  let hits=q?retrieve(q):[];
-  const isChat=q?askIsChat(q):true;
-  const topicCode=q?askTopicCode(q):'';
-  if(q && !isChat && !hits.length && topicCode){ const h2=askHitsByCode(topicCode); if(h2&&h2.length) hits=h2; }
-  const idxReady=!!(IDX && IDX.length);
-  if(q && !isChat && idxReady && !hits.length){
-   clearTimeout(ackT); think.style.display='none'; qEl.value='';
-   stat('');
-   badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
-   links.style.display='none'; links.innerHTML='';
-   txt.textContent=askNotFound(q);
-   ans.style.display='flex';
-   return;
-  }
+  const hits=q?retrieve(q):[];
   /* one short instruction line so the answer stays inside the excerpts and names their codes */
   const ctx=hits.length?[{book:'',code:'',text:'ملاحظة: أجب من المقاطع دي بس، واذكر كود كل معيار جوه الإجابة. لو الرقم أو التفصيل المطلوب مش مذكور، اذكر اللي الكتب بتقوله عن الموضوع بنفس الأكواد.'}].concat(hits):[];
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
@@ -353,14 +275,7 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  if(q && !isChat && idxReady && j.source!=='books'){
-   badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
-   links.style.display='none'; links.innerHTML='';
-   txt.textContent=askNotFound(q);
-   ans.style.display='flex';
-   return;
-  }
-  txt.textContent=q?askStripForeign(j.answer||''):(j.answer||'');
+  txt.textContent=j.answer||'';
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
