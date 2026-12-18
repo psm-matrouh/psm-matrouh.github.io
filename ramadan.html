@@ -181,7 +181,7 @@ function renderNight(){
           ${opts.map((o,i)=>`<button class="opt${ANS[key]===String.fromCharCode(97+i)?' on':''}" data-q="${q.ord}" data-k="${String.fromCharCode(97+i)}"><span class="k">${String.fromCharCode(65+i)}</span>${esc(o)}</button>`).join('')}</div>`;
       }
     });
-    h+=`</div><button class="btn" id="sub">إرسال الإجابات</button>
+    h+=`</div><button class="btn" id="sub">إرسال الإجابات</button>`;
   }
   app.innerHTML=h;
 
