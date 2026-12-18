@@ -218,6 +218,7 @@ async function drawFromBank(){
   toast('اتسحبوا — راجعهم واضغط حفظ');
 }
 
+window.genQuestions=genQuestions;
 async function genQuestions(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
   try{ collect(); }catch(e){}
@@ -235,7 +236,11 @@ async function genQuestions(){
   try{
     const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
     if(!tok){ toast('سجّل دخول تاني من فضلك',true); return; }
-    const r=await fetch(GEN_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'gen',token:tok,code:code,qtype:TOPIC.qtype||'any'})});
+    const ctrl=new AbortController(); const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},25000);
+    let r;
+    try{ r=await fetch(GEN_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'gen',token:tok,code:code,qtype:TOPIC.qtype||'any'}),signal:ctrl.signal}); }
+    catch(err){ clearTimeout(to); window.__genWarn=''; const h3=document.getElementById('b_hint'); if(h3) h3.innerHTML='التوليد اتأخر — جرّب تاني · <a href="#" onclick="genQuestions();return false" style="color:#b8860b;font-weight:800">إعادة المحاولة</a>'; toast('التوليد اتأخر — جرّب تاني',true); return; }
+    clearTimeout(to);
     const j=await r.json();
     if(!j.ok){ toast(j.m||'التوليد مش شغال دلوقتي — مفيش حاجة اتكتبت',true); return; }
     const qs=(j.questions||[]).slice(0,2);
@@ -248,7 +253,8 @@ async function genQuestions(){
     const se=document.getElementById('e_std'); if(se) se.value=j.code||code;
     toast(j.warn?('اتولّدوا في '+secs+' ثانية — '+j.warn+' قبل الحفظ'):('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ'));
   }catch(e){
-    toast('مش قادر أوصل للتوليد دلوقتي — جرّب تاني',true);
+    toast('التوليد اتأخر — جرّب تاني',true);
+    const h4=document.getElementById('b_hint'); if(h4) h4.innerHTML='التوليد اتأخر — جرّب تاني · <a href="#" onclick="genQuestions();return false" style="color:#b8860b;font-weight:800">إعادة المحاولة</a>';
   }finally{
     const h2=document.getElementById('b_hint'); if(h2) h2.textContent=window.__genWarn?('⚠ '+window.__genWarn+' — راجعهم قبل الحفظ'):'مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».';
   }
@@ -399,7 +405,7 @@ loadBoard=loadBoard2;
 <script>
 const SB_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
-const GEN_URL='https://script.google.com/macros/s/AKfycbw3qGpLeP8NKWzZ7yt3FhPFOveUJAwW7B4XjuQr6wTJD7PVhF1VRysDoZuG-6QClYQS2g/exec';
+const GEN_URL='https://script.google.com/macros/s/AKfycbw4XMnm9-dxeBlGZAuASu_EC2m8XMe4a-c0QfqCAd7T6vshGmwMyjkyZTawli1lkivvfQ/exec';
 const sb=supabase.createClient(SB_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
 const KINDS={1:'mcq4',2:'mcq4'};
 const KINDNAME={mcq4:'اختيار من 4',mcq3:'اختيار من 3',text:'كتابة قصيرة'};
@@ -904,6 +910,7 @@ async function drawFromBank(){
   toast('اتسحبوا — راجعهم واضغط حفظ');
 }
 
+window.genQuestions=genQuestions;
 async function genQuestions(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
   try{ collect(); }catch(e){}
@@ -921,7 +928,11 @@ async function genQuestions(){
   try{
     const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
     if(!tok){ toast('سجّل دخول تاني من فضلك',true); return; }
-    const r=await fetch(GEN_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'gen',token:tok,code:code,qtype:TOPIC.qtype||'any'})});
+    const ctrl=new AbortController(); const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},25000);
+    let r;
+    try{ r=await fetch(GEN_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'gen',token:tok,code:code,qtype:TOPIC.qtype||'any'}),signal:ctrl.signal}); }
+    catch(err){ clearTimeout(to); window.__genWarn=''; const h3=document.getElementById('b_hint'); if(h3) h3.innerHTML='التوليد اتأخر — جرّب تاني · <a href="#" onclick="genQuestions();return false" style="color:#b8860b;font-weight:800">إعادة المحاولة</a>'; toast('التوليد اتأخر — جرّب تاني',true); return; }
+    clearTimeout(to);
     const j=await r.json();
     if(!j.ok){ toast(j.m||'التوليد مش شغال دلوقتي — مفيش حاجة اتكتبت',true); return; }
     const qs=(j.questions||[]).slice(0,2);
@@ -934,7 +945,8 @@ async function genQuestions(){
     const se=document.getElementById('e_std'); if(se) se.value=j.code||code;
     toast(j.warn?('اتولّدوا في '+secs+' ثانية — '+j.warn+' قبل الحفظ'):('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ'));
   }catch(e){
-    toast('مش قادر أوصل للتوليد دلوقتي — جرّب تاني',true);
+    toast('التوليد اتأخر — جرّب تاني',true);
+    const h4=document.getElementById('b_hint'); if(h4) h4.innerHTML='التوليد اتأخر — جرّب تاني · <a href="#" onclick="genQuestions();return false" style="color:#b8860b;font-weight:800">إعادة المحاولة</a>';
   }finally{
     const h2=document.getElementById('b_hint'); if(h2) h2.textContent=window.__genWarn?('⚠ '+window.__genWarn+' — راجعهم قبل الحفظ'):'مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».';
   }
