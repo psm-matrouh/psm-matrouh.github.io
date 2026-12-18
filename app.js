@@ -94,7 +94,7 @@ $('#lf').addEventListener('submit',async e=>{
   const {error}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value});
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
-  try{sessionStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}
+  try{sessionStorage.setItem('psmSessStart',String(Date.now()));sessionStorage.setItem('psmLoginOk','1')}catch(_){}
   /* بعد نجاح الدخول بنعمل تنقّل حقيقي (إعادة تحميل) بدل ما نكمل في نفس الصفحة:
      المتصفح بيسجّل اسم المستخدم وكلمة المرور لما يشوف submit + تنقّل، مش مع submit
      بالجافاسكريبت بس. الجلسة محفوظة في localStorage فهيرجع مسجّل على الرئيسية. */
@@ -229,6 +229,23 @@ function loadBot(){
 }
 async function boot(){
   try{const om=sessionStorage.getItem('psm_out_msg');if(om){sessionStorage.removeItem('psm_out_msg');const le=$('#le');if(le)le.textContent=om}}catch(_){}
+  /* فادي (١٨ ديسمبر): البرنامج يفتح على شاشة الدخول كل مرة. أي جلسة محفوظة من فتحة
+     سابقة تتشال، والمتصفح بيعبّي اليوزر والباسورد، وفادي بيدوس «دخول» بنفسه.
+     الاستثناء الوحيد: إعادة التحميل اللي بعد الدخول مباشرة (علامة psmLoginOk). */
+  try{
+    let ok=false;try{ok=sessionStorage.getItem('psmLoginOk')==='1'}catch(_){}
+    if(ok){try{sessionStorage.removeItem('psmLoginOk')}catch(_){}}
+    else{
+      const cur=(await sb.auth.getSession()).data.session;
+      if(cur){
+        try{await sb.auth.signOut({scope:'local'})}catch(_){}
+        try{
+          const still=(await sb.auth.getSession()).data.session;
+          if(still)Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>{try{localStorage.removeItem(k)}catch(_){}});
+        }catch(_){}
+      }
+    }
+  }catch(_){}
   const {data:{session}}=await sb.auth.getSession();
   const rh=location.hash.match(/^#reset=([a-f0-9]{64})$/);
   if(!session){show('login');if(rh)setTimeout(()=>resetPw(rh[1]),150);return}
