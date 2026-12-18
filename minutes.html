@@ -122,7 +122,7 @@ body.embed .top h2{font-size:19px}
 /* ============ تسجيل محاضر الاجتماع — GAHAR quality system ============ */
 const SUPABASE_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true}});
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
 const DRIVE_URL='https://script.google.com/macros/s/AKfycbyszAWquKRgFtwdHOP_619TK90cS5T9h2uFgPp6_FHcQGmiElSu5cg56o4ppN4xomZQlA/exec';
 const COMMS=[['patient_safety','لجنة سلامة المرضى'],['drug','لجنة مجلس الدواء'],['mortality','لجنة المراضة والوفيات'],['records','لجنة السجلات الطبية'],['infection','لجنة مكافحة العدوى'],['ohs','لجنة السلامة والصحة المهنية'],['pcc','لجنة الرعاية المتمركزة للمريض']];
 const CNAME=Object.fromEntries(COMMS);
