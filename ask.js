@@ -50,6 +50,28 @@ function audience(q){
 }
 const codeTokens=q=>normAr(q).match(/\b[a-z]{2,4}\s?\.?\s?\d{1,2}\b/g)||[];
 const normc=x=>String(x||'').toLowerCase().replace(/[\s.]/g,'');
+/* ---- codes: only ours may show; internet answers are flagged ---- */
+function askLibCodes(){
+ const m={};
+ (IDX||[]).forEach(s=>{const c=normc(s.code||'');if(c)m[c]=1;});
+ return m;
+}
+function askStripCodes(t){
+ const lib=askLibCodes();
+ return String(t||'').replace(/(^|[^A-Za-z])([A-Z]{2,4})[\.\-]?(\d{1,3})(\.[0-9]{1,2})?(?![A-Za-z0-9])/g,function(m0,pre,p,num){
+  const key=normc(p+'.'+num);
+  return lib[key]?m0:(pre+'«كود مش من مكتبتنا»');
+ });
+}
+function askFinalAnswer(ans,src){
+ const raw=String(ans||'');
+ let out=askStripCodes(raw);
+ const hadCode=/[A-Z]{2,4}[\.\-]?\d{1,3}/.test(raw);
+ if(src==='internet'){ out=out.replace(/(^|[^A-Za-z0-9])([A-Z]\d{2}(?:\.\d{1,2})?)(?![A-Za-z0-9])/g,'$1«كود مش من مكتبتنا»'); out=out+'\n\n(ده مش من كتب جهار)'; }
+ else if(src!=='books' && hadCode) out=out+'\n\n(ده مش من كتب جهار)';
+ return out;
+}
+
 function retrieve(q,k){
  const nq=normAr(q);
  const toks=nq.split(' ').filter(t=>t.length>=2&&!STOP.has(t));
@@ -275,7 +297,7 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  txt.textContent=j.answer||'';
+  txt.textContent=askFinalAnswer(j.answer,j.source);
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
