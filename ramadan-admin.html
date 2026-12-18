@@ -162,7 +162,8 @@ function topicBlock(){
       ${tab('random',m,'mode','عشوائية لكل متسابق')}${tab('fixed',m,'mode','سؤالين ثابتين للّيلة')}
     </div></div>
   <div class="f"><span class="lbl">كود المعيار (موضوع الحلقة)</span>
-    <input id="e_std" dir="ltr" style="text-align:left" value="${esc(t.std_code||'')}" placeholder="مثال: GSR.07">
+    <input id="e_std" list="std_codes" dir="ltr" style="text-align:left" value="${esc(t.std_code||'')}" placeholder="مثال: GSR.06">
+    <datalist id="std_codes">${STD_CODES.map(c=>`<option value="${c}"></option>`).join('')}</datalist>
     <div class="hint" id="e_pool">${m==='random'?('البنك فيه '+(t.pool||0)+' سؤال في المعيار ده'+(q!=='any'?' من النوع المختار':'')+'، و'+(t.pool_any||0)+' في المعيار بأي نوع.'):'في الوضع الثابت الأسئلة اللي تحت هي اللي بتظهر لكل المتسابقين.'}</div></div>
   <div class="f"><span class="lbl">طبيعة السؤال</span>
     <div class="tabs" id="e_qtype" style="margin:0">
@@ -221,8 +222,9 @@ async function genQuestions(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
   try{ collect(); }catch(e){}
   const stdEl=document.getElementById('e_std');
-  const code=String((stdEl&&stdEl.value)||TOPIC.std_code||'').trim().toUpperCase();
-  if(!code){ toast('اكتب كود المعيار الأول — زي GSR.07',true); return; }
+  const code=normCode_(String((stdEl&&stdEl.value)||TOPIC.std_code||''));
+  if(!code){ toast('كود المعيار مش مفهوم — اكتبه زي GSR.06',true); return; }
+  if(stdEl) stdEl.value=code;
   TOPIC.std_code=code;
   const bgs=document.querySelectorAll('#b_gen'); bgs.forEach(b=>{b.disabled=true; b.style.opacity=.55;});
   window.__genWarn='';
@@ -243,6 +245,7 @@ async function genQuestions(){
     renderEditor2();
     const secs=((Date.now()-t0)/1000).toFixed(1);
     window.__genWarn=j.warn||'';
+    const se=document.getElementById('e_std'); if(se) se.value=j.code||code;
     toast(j.warn?('اتولّدوا في '+secs+' ثانية — '+j.warn+' قبل الحفظ'):('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ'));
   }catch(e){
     toast('مش قادر أوصل للتوليد دلوقتي — جرّب تاني',true);
@@ -253,7 +256,7 @@ async function genQuestions(){
 
 async function saveTopic(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
-  const stdEl=document.getElementById('e_std'); if(stdEl) TOPIC.std_code=stdEl.value.trim();
+  const stdEl=document.getElementById('e_std'); if(stdEl) TOPIC.std_code=normCode_(stdEl.value)||stdEl.value.trim();
   const r=await sb.rpc('ramadan_admin_save_topic',{p_day:day,p_mode:TOPIC.mode,p_std:TOPIC.std_code,p_qtype:TOPIC.qtype});
   if(r.error) throw new Error(r.error.message);
 }
@@ -396,11 +399,19 @@ loadBoard=loadBoard2;
 <script>
 const SB_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
-const GEN_URL='https://script.google.com/macros/s/AKfycbzBzm6ydoBhXErk2G1leVA88MCMNdiy3sN_JNPeOuDOws1-MaJMTu7JO-Mbn7R8ZrhOVw/exec';
+const GEN_URL='https://script.google.com/macros/s/AKfycbz-Nj4ySYHGBAqfi-NjWj9za6ZYIdbfRLHEsTkL25foIkcksN0mTxIRkggHFPGbrcbLQw/exec';
 const sb=supabase.createClient(SB_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
 const KINDS={1:'mcq4',2:'mcq4'};
 const KINDNAME={mcq4:'اختيار من 4',mcq3:'اختيار من 3',text:'كتابة قصيرة'};
 const LETTERS=['a','b','c','d'];
+const STD_CODES=["ACT.01", "ACT.02", "ACT.03", "ACT.04", "ACT.05", "ACT.06", "ACT.07", "ACT.08", "ACT.09", "ACT.10", "ACT.11", "ACT.12", "ACT.13", "ACT.14", "ACT.15", "ACT.16", "APC.01", "APC.02", "APC.03", "ATH.01", "ATH.02", "ATH.03", "ATH.04", "ATH.05", "ATH.06", "ATH.07", "ATH.08", "ATH.09", "CAI.01", "CAI.02", "CAI.03", "CAI.04", "CAI.05", "CAI.06", "CAI.07", "CAI.08", "CSS.01", "CSS.02", "CSS.03", "CSS.04", "CSS.05", "CSS.06", "CSS.07", "CSS.08", "CSS.09", "CSS.10", "CSS.11", "CSS.12", "CSS.13", "CSS.14", "DAS.01", "DAS.02", "DAS.03", "DAS.04", "DAS.05", "DAS.06", "DAS.07", "DAS.08", "DAS.09", "DAS.10", "DAS.11", "DAS.12", "DAS.13", "DAS.14", "DAS.15", "DAS.16", "DAS.17", "DAS.18", "DAS.19", "DAS.20", "DAS.21", "DAS.22", "DAS.23", "DAS.24", "DAS.25", "DAS.26", "DAS.27", "DAS.28", "DAS.29", "DAS.30", "EFS.01", "EFS.02", "EFS.03", "EFS.04", "EFS.05", "EFS.06", "EFS.07", "EFS.08", "EFS.09", "EFS.10", "EFS.11", "EFS.12", "EFS.13", "EFS.14", "GSR.01", "GSR.02", "GSR.03", "GSR.04", "GSR.05", "GSR.06", "GSR.07", "GSR.08", "GSR.09", "GSR.10", "GSR.11", "GSR.12", "GSR.13", "GSR.14", "GSR.15", "GSR.16", "GSR.17", "GSR.18", "GSR.19", "GSR.20", "GSR.21", "GSR.22", "GSR.23", "GSR.24", "GSR.25", "GSR.26", "GSR.27", "GSR.28", "GSR.29", "ICD.01", "ICD.02", "ICD.03", "ICD.04", "ICD.05", "ICD.06", "ICD.07", "ICD.08", "ICD.09", "ICD.10", "ICD.11", "ICD.12", "ICD.13", "ICD.14", "ICD.15", "ICD.16", "ICD.17", "ICD.18", "ICD.19", "ICD.20", "ICD.21", "ICD.22", "IMT.01", "IMT.02", "IMT.03", "IMT.04", "IMT.05", "IMT.06", "IMT.07", "IMT.08", "IMT.09", "IMT.10", "IMT.11", "IMT.12", "IPC.01", "IPC.02", "IPC.03", "IPC.04", "IPC.05", "IPC.06", "IPC.07", "IPC.08", "IPC.09", "IPC.10", "IPC.11", "IPC.12", "IPC.13", "IPC.14", "IPC.15", "IPC.16", "IPC.17", "IPC.18", "IPC.19", "IPC.20", "IPC.21", "MMS.01", "MMS.02", "MMS.03", "MMS.04", "MMS.05", "MMS.06", "MMS.07", "MMS.08", "MMS.09", "MMS.10", "MMS.11", "MMS.12", "MMS.13", "MMS.14", "MMS.15", "MMS.16", "MMS.17", "OGM.01", "OGM.02", "OGM.03", "OGM.04", "OGM.05", "OGM.06", "OGM.07", "OGM.08", "OGM.09", "OGM.10", "OGM.11", "OGM.12", "OGM.13", "OGM.14", "OGM.15", "OGM.16", "OGM.17", "PCC.01", "PCC.02", "PCC.03", "PCC.04", "PCC.05", "PCC.06", "PCC.07", "PCC.08", "PCC.09", "PCC.10", "PCC.11", "PCC.12", "PCC.13", "PCC.14", "PCC.15", "PCC.16", "QPI.01", "QPI.02", "QPI.03", "QPI.04", "QPI.05", "QPI.06", "QPI.07", "QPI.08", "QPI.09", "QPI.10", "QPI.11", "QPI.12", "SAS.01", "SAS.02", "SAS.03", "SAS.04", "SAS.05", "SAS.06", "SAS.07", "SAS.08", "SAS.09", "SAS.10", "SAS.11", "SAS.12", "SAS.13", "SAS.14", "SAS.15", "SAS.16", "SAS.17", "SAS.18", "SAS.19", "SAS.20", "SAS.21", "SAS.22", "SAS.23", "SAS.24", "WFM.01", "WFM.02", "WFM.03", "WFM.04", "WFM.05", "WFM.06", "WFM.07", "WFM.08", "WFM.09", "WFM.10", "WFM.11", "WFM.12", "WFM.13", "WFM.14", "WFM.15", "WFM.16", "WFM.17"];
+function normCode_(v){
+  const t=String(v||'').toUpperCase().replace(/[\s\-_\u0640]/g,'');
+  const m=t.match(/^([A-Z]{2,4})\.?(\d{1,3})$/);
+  if(!m) return '';
+  const n=parseInt(m[2],10); if(!n) return '';
+  return m[1]+'.'+(n<10?'0'+n:String(n));
+}
 let NIGHTS=[], OPEN=null, TAB='nights', GRADE={day:null,rows:[],qi:0}, BOARD=null, REP=null;
 
 function toast(t,err){const m=document.getElementById('msg');m.textContent=t;m.className='msg on'+(err?' err':'');clearTimeout(window.__mt);window.__mt=setTimeout(()=>m.className='msg',3200)}
@@ -837,7 +848,8 @@ function topicBlock(){
       ${tab('random',m,'mode','عشوائية لكل متسابق')}${tab('fixed',m,'mode','سؤالين ثابتين للّيلة')}
     </div></div>
   <div class="f"><span class="lbl">كود المعيار (موضوع الحلقة)</span>
-    <input id="e_std" dir="ltr" style="text-align:left" value="${esc(t.std_code||'')}" placeholder="مثال: GSR.07">
+    <input id="e_std" list="std_codes" dir="ltr" style="text-align:left" value="${esc(t.std_code||'')}" placeholder="مثال: GSR.06">
+    <datalist id="std_codes">${STD_CODES.map(c=>`<option value="${c}"></option>`).join('')}</datalist>
     <div class="hint" id="e_pool">${m==='random'?('البنك فيه '+(t.pool||0)+' سؤال في المعيار ده'+(q!=='any'?' من النوع المختار':'')+'، و'+(t.pool_any||0)+' في المعيار بأي نوع.'):'في الوضع الثابت الأسئلة اللي تحت هي اللي بتظهر لكل المتسابقين.'}</div></div>
   <div class="f"><span class="lbl">طبيعة السؤال</span>
     <div class="tabs" id="e_qtype" style="margin:0">
@@ -896,8 +908,9 @@ async function genQuestions(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
   try{ collect(); }catch(e){}
   const stdEl=document.getElementById('e_std');
-  const code=String((stdEl&&stdEl.value)||TOPIC.std_code||'').trim().toUpperCase();
-  if(!code){ toast('اكتب كود المعيار الأول — زي GSR.07',true); return; }
+  const code=normCode_(String((stdEl&&stdEl.value)||TOPIC.std_code||''));
+  if(!code){ toast('كود المعيار مش مفهوم — اكتبه زي GSR.06',true); return; }
+  if(stdEl) stdEl.value=code;
   TOPIC.std_code=code;
   const bgs=document.querySelectorAll('#b_gen'); bgs.forEach(b=>{b.disabled=true; b.style.opacity=.55;});
   window.__genWarn='';
@@ -918,6 +931,7 @@ async function genQuestions(){
     renderEditor2();
     const secs=((Date.now()-t0)/1000).toFixed(1);
     window.__genWarn=j.warn||'';
+    const se=document.getElementById('e_std'); if(se) se.value=j.code||code;
     toast(j.warn?('اتولّدوا في '+secs+' ثانية — '+j.warn+' قبل الحفظ'):('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ'));
   }catch(e){
     toast('مش قادر أوصل للتوليد دلوقتي — جرّب تاني',true);
@@ -928,7 +942,7 @@ async function genQuestions(){
 
 async function saveTopic(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
-  const stdEl=document.getElementById('e_std'); if(stdEl) TOPIC.std_code=stdEl.value.trim();
+  const stdEl=document.getElementById('e_std'); if(stdEl) TOPIC.std_code=normCode_(stdEl.value)||stdEl.value.trim();
   const r=await sb.rpc('ramadan_admin_save_topic',{p_day:day,p_mode:TOPIC.mode,p_std:TOPIC.std_code,p_qtype:TOPIC.qtype});
   if(r.error) throw new Error(r.error.message);
 }
