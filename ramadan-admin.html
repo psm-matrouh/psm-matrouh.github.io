@@ -187,7 +187,7 @@ function wireTopic(){
   const bm=document.getElementById('b_manual'), bd=document.getElementById('b_draw'), bg=document.getElementById('b_gen');
   if(bm) bm.onclick=()=>{TOPIC.mode='fixed'; refreshEditor(); const i=document.querySelector('#editor [data-f="prompt"]'); if(i) i.focus();};
   if(bd) bd.onclick=()=>drawFromBank();
-  if(bg) bg.onclick=()=>toast('التوليد محتاج ربط مفتاح التوليد — لسه موقوف على موافقة فادي',true);
+  if(bg) bg.onclick=()=>genQuestions();
 }
 
 function applyTopicChange(){
@@ -215,6 +215,38 @@ async function drawFromBank(){
   OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
   renderEditor2();
   toast('اتسحبوا — راجعهم واضغط حفظ');
+}
+
+async function genQuestions(){
+  const day=OPEN?OPEN.day_no:null; if(!day) return;
+  try{ collect(); }catch(e){}
+  const stdEl=document.getElementById('e_std');
+  const code=String((stdEl&&stdEl.value)||TOPIC.std_code||'').trim().toUpperCase();
+  if(!code){ toast('اكتب كود المعيار الأول — زي GSR.07',true); return; }
+  TOPIC.std_code=code;
+  const bgs=document.querySelectorAll('#b_gen'); bgs.forEach(b=>{b.disabled=true; b.style.opacity=.55;});
+  const hint0=document.getElementById('b_hint');
+  if(hint0) hint0.textContent='بجيب نص المعيار '+code+' وأولّد سؤالين…';
+  toast('بجيب نص المعيار وأولّد…');
+  const t0=Date.now();
+  try{
+    const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+    if(!tok){ toast('سجّل دخول تاني من فضلك',true); return; }
+    const r=await fetch(GEN_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'gen',token:tok,code:code,qtype:TOPIC.qtype||'any'})});
+    const j=await r.json();
+    if(!j.ok){ toast(j.m||'التوليد مش شغال دلوقتي — مفيش حاجة اتكتبت',true); return; }
+    const qs=(j.questions||[]).slice(0,2);
+    if(qs.length<2){ toast('التوليد رجّع أقل من سؤالين — مفيش حاجة اتكتبت',true); return; }
+    TOPIC.mode='fixed';
+    OPEN.questions=qs.map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
+    renderEditor2();
+    const secs=((Date.now()-t0)/1000).toFixed(1);
+    toast('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ');
+  }catch(e){
+    toast('مش قادر أوصل للتوليد دلوقتي — جرّب تاني',true);
+  }finally{
+    const h2=document.getElementById('b_hint'); if(h2) h2.textContent='مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».';
+  }
 }
 
 async function saveTopic(){
@@ -362,6 +394,7 @@ loadBoard=loadBoard2;
 <script>
 const SB_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
+const GEN_URL='https://script.google.com/macros/s/AKfycbzBzm6ydoBhXErk2G1leVA88MCMNdiy3sN_JNPeOuDOws1-MaJMTu7JO-Mbn7R8ZrhOVw/exec';
 const sb=supabase.createClient(SB_URL,SUPABASE_KEY,{auth:{storage:window.localStorage,persistSession:true,autoRefreshToken:true}});
 const KINDS={1:'mcq4',2:'mcq4'};
 const KINDNAME={mcq4:'اختيار من 4',mcq3:'اختيار من 3',text:'كتابة قصيرة'};
@@ -827,7 +860,7 @@ function wireTopic(){
   const bm=document.getElementById('b_manual'), bd=document.getElementById('b_draw'), bg=document.getElementById('b_gen');
   if(bm) bm.onclick=()=>{TOPIC.mode='fixed'; refreshEditor(); const i=document.querySelector('#editor [data-f="prompt"]'); if(i) i.focus();};
   if(bd) bd.onclick=()=>drawFromBank();
-  if(bg) bg.onclick=()=>toast('التوليد محتاج ربط مفتاح التوليد — لسه موقوف على موافقة فادي',true);
+  if(bg) bg.onclick=()=>genQuestions();
 }
 
 function applyTopicChange(){
@@ -855,6 +888,38 @@ async function drawFromBank(){
   OPEN.questions=arr.slice(0,2).map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
   renderEditor2();
   toast('اتسحبوا — راجعهم واضغط حفظ');
+}
+
+async function genQuestions(){
+  const day=OPEN?OPEN.day_no:null; if(!day) return;
+  try{ collect(); }catch(e){}
+  const stdEl=document.getElementById('e_std');
+  const code=String((stdEl&&stdEl.value)||TOPIC.std_code||'').trim().toUpperCase();
+  if(!code){ toast('اكتب كود المعيار الأول — زي GSR.07',true); return; }
+  TOPIC.std_code=code;
+  const bgs=document.querySelectorAll('#b_gen'); bgs.forEach(b=>{b.disabled=true; b.style.opacity=.55;});
+  const hint0=document.getElementById('b_hint');
+  if(hint0) hint0.textContent='بجيب نص المعيار '+code+' وأولّد سؤالين…';
+  toast('بجيب نص المعيار وأولّد…');
+  const t0=Date.now();
+  try{
+    const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+    if(!tok){ toast('سجّل دخول تاني من فضلك',true); return; }
+    const r=await fetch(GEN_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'gen',token:tok,code:code,qtype:TOPIC.qtype||'any'})});
+    const j=await r.json();
+    if(!j.ok){ toast(j.m||'التوليد مش شغال دلوقتي — مفيش حاجة اتكتبت',true); return; }
+    const qs=(j.questions||[]).slice(0,2);
+    if(qs.length<2){ toast('التوليد رجّع أقل من سؤالين — مفيش حاجة اتكتبت',true); return; }
+    TOPIC.mode='fixed';
+    OPEN.questions=qs.map((q,i)=>({ord:i+1,kind:'mcq4',prompt:q.prompt||'',options:(q.options||[]).slice(0,4),correct:q.correct||'',keywords:[],points:2}));
+    renderEditor2();
+    const secs=((Date.now()-t0)/1000).toFixed(1);
+    toast('اتولّدوا في '+secs+' ثانية — راجعهم واضغط حفظ');
+  }catch(e){
+    toast('مش قادر أوصل للتوليد دلوقتي — جرّب تاني',true);
+  }finally{
+    const h2=document.getElementById('b_hint'); if(h2) h2.textContent='مفيش حاجة بتتحفظ للّيلة غير بعد «حفظ».';
+  }
 }
 
 async function saveTopic(){
