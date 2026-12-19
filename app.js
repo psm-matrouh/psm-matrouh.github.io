@@ -268,6 +268,19 @@ async function boot(){
       return {p:pr.data,error:pr.error||null};
     }catch(e){return {p:null,error:e||new Error('network')}}
   };
+  /* إعادة محاولة هادية: المستخدم مش بيتطرد ولا التوكن بيتشال، وأول ما القراءة
+     تنجح بيكمّل لوحده من غير ما يكتب الباسورد تاني */
+  const psmRetryBoot=async rp=>{
+    for(const d of [3000,5000,8000,12000,20000]){
+      await new Promise(s=>setTimeout(s,d));
+      const ap=document.querySelector('#app');
+      if(me||(ap&&getComputedStyle(ap).display==='block'))return;
+      const q=await rp();
+      if(q.error&&isAuthErr(q.error)){clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}show('login');$('#le').textContent='انتهت الجلسة. سجّل الدخول من جديد';return}
+      if(!q.error&&q.p&&q.p.status==='active'){boot();return}
+      if(!q.error&&q.p&&q.p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
+    }
+  };
   const sameAs=u=>u&&me&&u.role===me.role&&u.facility_id===me.facility_id&&JSON.stringify(u.modules||null)===JSON.stringify(me.modules||null);
   if(am.role){
     /* التوكن نفسه بيقول الدور والوحدات: نرسم المنيو فورًا ونأكد من البروفايل في الخلفية */
@@ -304,8 +317,9 @@ async function boot(){
     for(let i=0;i<2&&rp.error&&!isAuthErr(rp.error);i++){await new Promise(s=>setTimeout(s,900));rp=await readProfile()}
     const {p,error}=rp;
     if(error&&isAuthErr(error)){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='انتهت الجلسة. سجّل الدخول من جديد';return}
-    if(error){ /* مؤقت: التوكن بيفضل مكانه، وأول ما الشبكة ترجع الدخول بيكمل */
-      show('login');$('#le').textContent='تعذر تأكيد بيانات الحساب — راجع الاتصال';return}
+    if(error){ /* مؤقت (شبكة/٥xx/تايم آوت): التوكن بيفضل مكانه وبنعيد المحاولة لوحدنا */
+      show('login');$('#le').textContent='تعذر تأكيد بيانات الحساب — جاري إعادة المحاولة…';
+      psmRetryBoot(readProfile);return}
     if(!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
     me=p;me.email=session.user.email;try{window.__psmLoadSections&&window.__psmLoadSections()}catch(e){}
     sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
