@@ -193,7 +193,14 @@ function renderDone(){
     <div style="font-size:34px">✔</div>
     <h2 style="margin:6px 0 4px">تم إرسال إجاباتك</h2>
     <p class="sub">شكرًا ${esc(p.name||'')} — مشاركتك اتسجلت في الليلة ${DAY}.<br>النتيجة والترتيب بيظهروا بعد قفل الليلة.</p>
-    <button class="btn ghost" onclick="location.reload()">رجوع</button></div>`;
+    <button class="btn ghost" onclick="location.reload()">رجوع</button></div>`+prevBlock();
+  const pb2=document.getElementById('pbtn');
+  if(pb2) pb2.onclick=()=>{
+    const b=document.getElementById('pbody'), a=document.getElementById('parrow');
+    const willOpen=b.classList.contains('hide');
+    b.classList.toggle('hide',!willOpen);
+    if(a) a.textContent=willOpen?'▴':'▾';
+  };
   window.scrollTo(0,0);
 }
 
