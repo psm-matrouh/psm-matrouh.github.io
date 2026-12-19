@@ -274,7 +274,7 @@ async function boot(){
     for(const d of [3000,5000,8000,12000,20000]){
       await new Promise(s=>setTimeout(s,d));
       const ap=document.querySelector('#app');
-      if(me||(ap&&getComputedStyle(ap).display==='block'))return;
+      if(ap&&getComputedStyle(ap).display==='block')return; /* دخل خلاص */
       const q=await rp();
       if(q.error&&isAuthErr(q.error)){clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}show('login');$('#le').textContent='انتهت الجلسة. سجّل الدخول من جديد';return}
       if(!q.error&&q.p&&q.p.status==='active'){boot();return}
