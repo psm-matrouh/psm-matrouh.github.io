@@ -66,7 +66,7 @@
 <main>
   <div id="body"><div class="card"><div class="empty">جارٍ تجهيز المكتبة…</div></div></div>
 </main>
-<script src="offlib.js?v=20261212b"></script>
+<script src="offlib.js?v=20261212b" onerror="window.__offlibFail=1"></script>
 <script>
 (function(){
   var $=function(s){return document.querySelector(s)};
@@ -185,6 +185,11 @@
   }
 
   function start(){
+    if(!window.PSMOFF){
+      body.innerHTML='<div class="card"><div class="warn">تعذر تحميل نسخة المكتبة على هذا الجهاز.<br>اتصل بالإنترنت وافتح «تشغيل أوفلاين» مرة واحدة، وبعدها تعمل المكتبة بدون إنترنت.</div></div>';
+      sub.textContent='';
+      return;
+    }
     window.PSMOFF.load().then(function(d){
       if(d.idx){ idx=d.idx; srch=d.srch; setStamp('نسخة المكتبة: '+(d.stamp||'')+' · '+d.n+' معيار محفوظ'); render(); }
       if(!navigator.onLine){
@@ -204,6 +209,8 @@
       }).catch(function(e){
         if(!d.idx) body.innerHTML='<div class="card"><div class="warn">تعذر تنزيل نسخة المكتبة: '+esc((e&&e.message)||e)+'</div></div>';
       });
+    }).catch(function(){
+      body.innerHTML='<div class="card"><div class="warn">تعذر فتح النسخة المحفوظة على هذا الجهاز.<br>اقفل الصفحة وافتحها تاني؛ لو المشكلة فضلت، افتح «تشغيل أوفلاين» مرة واحدة وأنت متصل بالإنترنت.</div></div>';
     });
   }
 
@@ -211,7 +218,7 @@
   $('#qb').addEventListener('click',function(){ filter=qEl.value.trim(); if(view){location.hash='';} drawList(); });
   window.addEventListener('hashchange',render);
   /* رجع النت: نحدّث النسخة المحفوظة ونعيد الرسم لو التاريخ اتغير */
-  window.addEventListener('online',function(){ sub.textContent='تعمل بدون إنترنت من النسخة المحفوظة على هذا الجهاز'; try{ start(); }catch(e){} });
+  window.addEventListener('online',function(){ try{ start(); }catch(e){} });
   start();
 })();
 </script>

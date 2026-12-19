@@ -1,8 +1,18 @@
 /* PSM Matrouh service worker - caches ONLY the static app shell.
    Never caches Supabase, Google Drive/Apps Script, auth, or any API response.
-   v33: true stale-while-revalidate - serve cache instantly, refresh in the
-   background, and keep the worker alive (waitUntil) until the refresh lands. */
-const CACHE = 'psm-shell-v117879';
+
+   v34 (2026-12-19) fixes the offline app opening blank:
+   - The install now reads quality.html / lib.html and pre-caches the EXACT
+     script/style URLs those pages ask for (with their ?v= version), so the
+     cached page can never point at a file the cache does not hold. The old
+     hard-coded list drifted behind the pages and the offline open died with
+     "Unexpected token '<'" (the offline fallback HTML was served as .js).
+   - A navigation that refreshes quality.html/lib.html also warms the assets
+     that page references, so a quick close right after opening cannot leave
+     a new page next to missing scripts.
+   - A missing script/style/image now fails as a network error instead of
+     returning offline.html, so the page's own fallback shows a message. */
+const CACHE = 'psm-shell-v117881';
 // All-images cache: filled automatically by the page on first home screen (no tap), served first for same-origin images. Survives deploys.
 const OFFIMG = 'psm-offline-img-v1';
 // Cross-origin image cache (facility logos on Supabase storage, GAHAR video thumbs).
@@ -18,38 +28,77 @@ function trimImg(c){
     return Promise.all(ks.slice(0, ks.length - IMG_MAX).map(function(k){ return c.delete(k) }));
   }).catch(function(){});
 }
+// Base shell. Versioned URLs are added at install time from the pages themselves.
 const SHELL = [
   'quality.html',
-  'app.min.js?v=20261218c',
-  'splash-logo.webp',
+  'lib.html',
+  'offline.html',
+  'manifest.webmanifest',
+  'app.min.js',
   'sections.min.js',
   'gahar_map.js',
   'ach.js',
   'ask.js',
   'dmy.js',
   'minutes_tab.js',
-  'manifest.webmanifest',
+  'offlib.js',
+  'splash-logo.webp',
   'logo.webp',
   'logo-matrouh.jpg',
   'logo-training.jpg',
   'ico-ok.png',
   'ico-no.png',
-  'ico-oh.png',
-  'offline.html',
-  'lib.html',
-  'offlib.js?v=20261212a'
+  'ico-oh.png'
 ];
+const PAGES = ['quality.html', 'lib.html'];
+
+// Same-origin script/style/image URLs referenced by a page, exactly as written
+// (so ?v= versions are preserved).
+function pageAssets(html){
+  const out = [];
+  const re = /(?:src|href)\s*=\s*"([^"]+)"/g;
+  let m;
+  while ((m = re.exec(html))) {
+    const u = m[1];
+    if (!u || /^(https?:|data:|blob:|#|mailto:|javascript:)/i.test(u)) continue;
+    if (!/\.(js|css|webp|png|jpe?g|svg|gif|woff2?|json)(\?|$)/i.test(u)) continue;
+    if (out.indexOf(u) === -1) out.push(u);
+  }
+  return out;
+}
+
+function putUrl(cache, url){
+  return fetch(url, {cache: 'reload'})
+    .then(r => (r && r.ok) ? cache.put(url, r) : null)
+    .catch(() => null);
+}
+
+// Make sure every asset a page references is in the cache (no-op when present).
+function warmAssets(html){
+  return caches.open(CACHE).then(c => Promise.all(
+    pageAssets(html).map(u => caches.match(u).then(hit => hit ? null : putUrl(c, u)))
+  ));
+}
 
 self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(c => Promise.all(SHELL.map(p =>
-        fetch(p)
-          .then(r => { if (r && r.ok) return c.put(p, r); })
-          .catch(() => {})
-      )))
-      .then(() => self.skipWaiting())
-  );
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    // 1) the pages, so the asset list matches the deploy that is live right now
+    for (const p of PAGES) {
+      try {
+        const r = await fetch(p, {cache: 'reload'});
+        if (r && r.ok) {
+          const html = await r.clone().text();
+          await c.put(p, r);
+          for (const a of pageAssets(html)) SHELL.push(a);
+        }
+      } catch (_) {}
+    }
+    // 2) everything the pages need, plus the base shell
+    const uniq = SHELL.filter((v, i) => SHELL.indexOf(v) === i);
+    await Promise.all(uniq.map(u => putUrl(c, u)));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', e => {
@@ -63,6 +112,18 @@ self.addEventListener('activate', e => {
 // Network-first for the app's own code files: a new deploy must reach the user
 // on the very next load, not one load later. Falls back to cache when offline.
 const NETFIRST = ['gahar_map.js','minutes_tab.js','minutes.html','minutes_docx.js','sections.min.js','app.min.js','ach.js','quiz.html','quiz-play.html','mahkama.html','mahkama-play.html','mahkama.js','mahkama-cases.json'];
+
+// What to answer when both the network and the cache miss.
+// A navigation gets the friendly offline page; anything the page loads as code
+// or style must fail as a real error so the page's own fallback can react.
+function offlineAnswer(request){
+  if (request.mode === 'navigate') return caches.match('offline.html');
+  const d = request.destination;
+  if (d === 'script' || d === 'style' || d === 'image' || d === 'font' || d === 'manifest') return Response.error();
+  if (/\.(js|css|webp|png|jpe?g|gif|svg|woff2?)$/i.test(new URL(request.url).pathname)) return Response.error();
+  return caches.match('offline.html');
+}
+
 function netFirst(e) {
   return fetch(e.request, {cache: 'no-cache'}).then(res => {
     if (res && res.ok) {
@@ -70,7 +131,7 @@ function netFirst(e) {
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
     }
     return res;
-  }).catch(() => caches.match(e.request).then(hit => hit || caches.match('offline.html')));
+  }).catch(() => caches.match(e.request).then(hit => hit || offlineAnswer(e.request)));
 }
 
 // Stale-while-revalidate: return the cached copy immediately when present so
@@ -87,7 +148,7 @@ function swr(e, matchOpts, extraPut) {
   }).catch(() => null);
   e.waitUntil(net);
   return caches.match(e.request, matchOpts || undefined)
-    .then(hit => hit || net.then(res => res || caches.match('offline.html')));
+    .then(hit => hit || net.then(res => res || offlineAnswer(e.request)));
 }
 
 self.addEventListener('fetch', e => {
@@ -132,18 +193,25 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate') {
     // The page HTML must come from the same deploy as the scripts it loads, so
     // navigations go to the network first and only fall back to the cached copy
-    // when offline. Only a real quality.html navigation may fill the app-shell key
-    // (QA 2026-12-04: quality.html opened on the GSR game screen).
-    const isAppShell = url.pathname.endsWith('/quality.html');
+    // when offline. Only a real quality.html / lib.html navigation may fill the
+    // page key (QA 2026-12-04: quality.html opened on the GSR game screen).
+    const pageKey = PAGES.find(p => url.pathname.endsWith('/' + p)) || null;
     e.respondWith(
       fetch(e.request, {cache: 'no-cache'}).then(res => {
-        if (res && res.ok && isAppShell) {
+        if (res && res.ok && pageKey) {
           const copy = res.clone();
-          caches.open(CACHE).then(c => c.put('quality.html', copy)).catch(() => {});
+          const textCopy = res.clone();
+          e.waitUntil(
+            caches.open(CACHE)
+              .then(c => c.put(pageKey, copy).catch(() => {}))
+              .then(() => textCopy.text())
+              .then(html => warmAssets(html))
+              .catch(() => {})
+          );
         }
         return res;
       }).catch(() => caches.match(e.request, {ignoreSearch: true})
-        .then(hit => hit || caches.match('quality.html') || caches.match('offline.html')))
+        .then(hit => hit || (pageKey && caches.match(pageKey)) || caches.match('offline.html')))
     );
     return;
   }

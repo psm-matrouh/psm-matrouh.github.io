@@ -14,9 +14,21 @@
     dbp=new Promise(function(res,rej){
       if(!('indexedDB' in window)) return rej(new Error('no-indexeddb'));
       var r;
-      try{ r=indexedDB.open(DB,1); }catch(e){ return rej(e); }
+      try{ r=indexedDB.open(DB); }catch(e){ return rej(e); }  /* من غير رقم نسخة: يفتح الموجود بأي نسخة، وينشئ جديد لو مفيش */
       r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains(KV)) d.createObjectStore(KV); if(!d.objectStoreNames.contains(SS)) d.createObjectStore(SS); };
-      r.onsuccess=function(){ res(r.result); };
+      r.onsuccess=function(){
+        var d=r.result;
+        /* قاعدة موجودة من غير المخازن (اتفتحت من مكان تاني من غير نسخة) -> نرفع النسخة مرة واحدة بدل ما المكتبة تفضل واقفة */
+        if(!d.objectStoreNames.contains(KV)||!d.objectStoreNames.contains(SS)){
+          var v=d.version+1; try{ d.close(); }catch(e){}
+          var r2; try{ r2=indexedDB.open(DB,v); }catch(e){ return rej(e); }
+          r2.onupgradeneeded=function(){ var d2=r2.result; if(!d2.objectStoreNames.contains(KV)) d2.createObjectStore(KV); if(!d2.objectStoreNames.contains(SS)) d2.createObjectStore(SS); };
+          r2.onsuccess=function(){ res(r2.result); };
+          r2.onerror=function(){ rej(r2.error||new Error('idb-open2')); };
+          return;
+        }
+        res(d);
+      };
       r.onerror=function(){ rej(r.error||new Error('idb-open')); };
     });
     return dbp;
