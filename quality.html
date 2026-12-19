@@ -17,7 +17,7 @@
 <title>إدارة سلامة المرضى بمطروح</title>
 <link rel="icon" href="logo.webp">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<script src="vendor/supabase-2.min.js?v=20261213f"></script>
+<script src="vendor/supabase-2.min.js?v=20261213f" onerror="window.__psmAppFail=1"></script>
 <script src="gahar_map.js?v=20261210c"></script>
 <script src="dmy.js?v=20261209ao"></script>
 <style>
@@ -352,8 +352,65 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(start,120)});
 });
 </script>
-<script src="app.min.js?v=20261219c"></script>
+<script src="app.min.js?v=20261219c" onerror="window.__psmAppFail=1"></script>
 <script src="ach.js?v=20261212a"></script>
+<script>
+/* أوفلاين: لو ملفات النظام نفسها مش محفوظة على الجهاز، منسيبش الشاشة فاضية —
+   نظهر شاشة الدخول مع طريق مباشر لمكتبة المعايير (قراءة فقط) بدل صفحة بيضا. */
+(function(){
+ function offlineFail(){
+  try{
+   var sp=document.getElementById('splash'); if(sp) sp.remove();
+   var lg=document.getElementById('login'); if(lg) lg.style.display='flex';
+   var le=document.getElementById('le');
+   if(le) le.textContent='تعذر تحميل النظام على هذا الجهاز. اتصل بالإنترنت وافتح التطبيق مرة واحدة لتحديث النسخة المحفوظة.';
+   var lb=document.getElementById('lb'); if(lb){ lb.disabled=true; lb.style.opacity='.55'; lb.textContent='دخول (يحتاج إنترنت)'; }
+   var ofl=document.getElementById('ofl'); if(ofl){ ofl.textContent='فتح مكتبة المعايير أوفلاين'; ofl.style.background='#d9a521'; ofl.style.color='#16294d'; }
+   var card=document.querySelector('#login .card');
+   if(card && !document.getElementById('offfail')){
+    var h=document.createElement('div'); h.id='offfail';
+    h.style.cssText='margin-top:10px;font-size:12.5px;line-height:1.8;color:#6b7a99';
+    h.textContent='المكتبة المحفوظة على الجهاز تفضل شغالة أوفلاين من الزرار اللي فوق.';
+    card.appendChild(h);
+   }
+  }catch(e){}
+ }
+ if(window.__psmAppFail){ offlineFail(); return; }
+ window.addEventListener('load',function(){
+  setTimeout(function(){
+   try{
+    if(window.__psmAppFail) return;
+    var lg=document.getElementById('login');
+    var shownLogin=lg&&getComputedStyle(lg).display!=='none';
+    var ap=document.getElementById('app');
+    var shownApp=ap&&getComputedStyle(ap).display!=='none';
+    if(!shownLogin&&!shownApp) offlineFail();
+   }catch(e){}
+  },4000);
+ });
+})();
+</script>
+<script>
+/* تجهيز نسخة المكتبة أوفلاين من شاشة الدخول: أول ما الجهاز يبقى متصل، بنبني
+   النسخة المحفوظة في الخلفية (لو موجودة وحديثة بيرجع فورًا من غير تنزيل)،
+   علشان زرار «تشغيل أوفلاين» يلاقي مكتبة يفتحها. */
+(function(){
+ function warm(){
+  try{
+   if(!navigator.onLine) return;
+   var c=navigator.connection||{};
+   if(c.saveData||/^(slow-2g|2g)$/.test(c.effectiveType||'')) return;
+   if(window.PSMOFF){ try{ window.PSMOFF.build(function(){}) }catch(e){} return; }
+   var s=document.createElement('script');
+   s.src='offlib.js?v=20261212b';
+   s.onload=function(){ try{ window.PSMOFF&&window.PSMOFF.build(function(){}) }catch(e){} };
+   document.head.appendChild(s);
+  }catch(e){}
+ }
+ window.addEventListener('load',function(){ setTimeout(warm,6000) });
+ window.addEventListener('online',function(){ setTimeout(warm,3000) });
+})();
+</script>
 <script>
 /* phone: turn the two heavy tables (permissions matrix, departments follow-up) into cards */
 (function(){
