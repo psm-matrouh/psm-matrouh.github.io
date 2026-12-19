@@ -94,7 +94,7 @@ $('#lf').addEventListener('submit',async e=>{
   const {error}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value});
   $('#lb').disabled=false;
   if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
-  try{sessionStorage.setItem('psmSessStart',String(Date.now()));sessionStorage.setItem('psmLoginOk','1')}catch(_){}
+  try{sessionStorage.setItem('psmSessStart',String(Date.now()));sessionStorage.setItem('psmLoginOk','1');sessionStorage.setItem('psmTabAuth','1')}catch(_){}
   try{localStorage.setItem('psm_last_user',uv)}catch(_){}
   /* بعد نجاح الدخول بنعمل تنقّل حقيقي (إعادة تحميل) بدل ما نكمل في نفس الصفحة:
      المتصفح بيسجّل اسم المستخدم وكلمة المرور لما يشوف submit + تنقّل، مش مع submit
@@ -230,13 +230,14 @@ function loadBot(){
 }
 async function boot(){
   try{const om=sessionStorage.getItem('psm_out_msg');if(om){sessionStorage.removeItem('psm_out_msg');const le=$('#le');if(le)le.textContent=om}}catch(_){}
-  /* فادي (١٨ ديسمبر): البرنامج يفتح على شاشة الدخول كل مرة. أي جلسة محفوظة من فتحة
-     سابقة تتشال، والمتصفح بيعبّي اليوزر والباسورد، وفادي بيدوس «دخول» بنفسه.
-     الاستثناء الوحيد: إعادة التحميل اللي بعد الدخول مباشرة (علامة psmLoginOk). */
+  /* فادي (١٨ ديسمبر): البرنامج يفتح على شاشة الدخول كل مرة، وهو اللي بيدوس «دخول» —
+     ميدخلش لوحده. الاستثناء: إعادة التحميل جوه نفس التاب بعد الدخول (تحديث الصفحة
+     أو تحديث البرنامج) — الجلسة بتفضل شغالة. أي فتح جديد للتطبيق بيطلب الدخول.
+     علامة psmTabAuth بتتكتب وقت الدخول وبتتشال مع أي خروج. */
   try{
-    let ok=false;try{ok=sessionStorage.getItem('psmLoginOk')==='1'}catch(_){}
-    if(ok){try{sessionStorage.removeItem('psmLoginOk')}catch(_){}}
-    else{
+    let tab=false;try{tab=sessionStorage.getItem('psmTabAuth')==='1'}catch(_){}
+    try{sessionStorage.removeItem('psmLoginOk')}catch(_){}
+    if(!tab){
       const cur=(await sb.auth.getSession()).data.session;
       if(cur){
         try{await sb.auth.signOut({scope:'local'})}catch(_){}
@@ -256,9 +257,16 @@ async function boot(){
   /* only the profile gates the menu: role, modules and facility decide the nav.
      the facilities list fills in behind it and patches the header when it lands */
   const am=(session.user.app_metadata||{});
+  /* أي خطأ هنا مش معناه إن الجلسة بايظة: الشبكة ممكن تكون وقعت أو السيرفر رد ٥xx.
+     بنفرّق بين خطأ مصادقة صريح (٤٠١ / توكن بايظ) وبين خطأ مؤقت. */
+  const isAuthErr=e=>{if(!e)return false;
+    const st=e.status||(e.context&&e.context.status)||0,code=String(e.code||''),msg=String(e.message||e.error_description||'');
+    return st===401||code==='PGRST301'||/jwt|token|unauthori[sz]ed|session (expired|missing)/i.test(msg)};
   const readProfile=async()=>{
-    const pr=await sb.from('profiles').select('id,full_name,username,role,facility_id,modules,status,must_change_password,last_login').eq('id',session.user.id).maybeSingle();
-    return {p:pr.data,error:pr.error};
+    try{
+      const pr=await sb.from('profiles').select('id,full_name,username,role,facility_id,modules,status,must_change_password,last_login').eq('id',session.user.id).maybeSingle();
+      return {p:pr.data,error:pr.error||null};
+    }catch(e){return {p:null,error:e||new Error('network')}}
   };
   const sameAs=u=>u&&me&&u.role===me.role&&u.facility_id===me.facility_id&&JSON.stringify(u.modules||null)===JSON.stringify(me.modules||null);
   if(am.role){
@@ -270,7 +278,11 @@ async function boot(){
     window.__pendingRoute=pending;
     (async()=>{
       const {p,error}=await readProfile();
-      if(error){ /* الشبكة وقعت: منسيبش الشاشة معلقة ولا بنطرد المستخدم */
+      if(error&&isAuthErr(error)){ /* التوكن بايظ أو منتهي: ده الخروج الحقيقي الوحيد */
+        clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}
+        show('login');$('#le').textContent='انتهت الجلسة. سجّل الدخول من جديد';return;
+      }
+      if(error){ /* خطأ مؤقت (شبكة/٥xx/تايم آوت): منسيبش الشاشة معلقة ولا بنطرد المستخدم */
         NAV_UNCONFIRMED=false;const r=window.__pendingRoute||'home';window.__pendingRoute=null;go(r);
         $('#le').textContent='تعذر تأكيد بيانات الحساب — راجع الاتصال';return;
       }
@@ -287,8 +299,14 @@ async function boot(){
       if(p.must_change_password)setTimeout(pwPrompt,500);
     })();
   } else {
-    const {p,error}=await readProfile();
-    if(error||!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
+    let rp=await readProfile();
+    /* محاولتين كمان: الخطأ المؤقت ميطردش المستخدم وميمسحش التوكن */
+    for(let i=0;i<2&&rp.error&&!isAuthErr(rp.error);i++){await new Promise(s=>setTimeout(s,900));rp=await readProfile()}
+    const {p,error}=rp;
+    if(error&&isAuthErr(error)){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='انتهت الجلسة. سجّل الدخول من جديد';return}
+    if(error){ /* مؤقت: التوكن بيفضل مكانه، وأول ما الشبكة ترجع الدخول بيكمل */
+      show('login');$('#le').textContent='تعذر تأكيد بيانات الحساب — راجع الاتصال';return}
+    if(!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
     me=p;me.email=session.user.email;try{window.__psmLoadSections&&window.__psmLoadSections()}catch(e){}
     sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
     applyBrand();show('app');buildNav();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);
@@ -2115,7 +2133,7 @@ window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)
 const IDLE_MIN=43200, WARN_MIN=10, CAP_H=8760;
 let lastAct=Date.now(), idleTimer=null;
 function stampSess(){try{if(!sessionStorage.getItem('psmSessStart'))sessionStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}}
-function clearSess(){try{sessionStorage.removeItem('psmSessStart')}catch(_){}}
+function clearSess(){try{sessionStorage.removeItem('psmSessStart')}catch(_){}try{sessionStorage.removeItem('psmTabAuth')}catch(_){}}
 ['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
 async function sessEnd(t){try{sessionStorage.setItem('psm_out_msg',t)}catch(_){}
   clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}
