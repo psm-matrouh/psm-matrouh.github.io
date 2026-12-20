@@ -54,7 +54,9 @@
     var p=j('gahar-index.json?t='+Date.now(),true).then(function(idx){
       if(!idx||!idx.standards||!idx.standards.length) throw new Error('bad-index');
       return get(KV,'stamp').then(function(meta){
-        if(meta && meta.stamp===idx.updated && meta.n>0){
+        /* النسخة المحفوظة تعتبر كاملة بس لو كل معايير الفهرس نزلت فعلًا:
+           قبل كده كان أي فشل في التنزيل بيتحفظ ويكمّل للأبد لحد ما الفهرس يتغير. */
+        if(meta && meta.stamp===idx.updated && meta.fail===0 && meta.n===idx.standards.length){
           return {idx:idx, stamp:meta.stamp, n:meta.n, fail:0, cached:true};
         }
         return j('gahar-search.json?v='+encodeURIComponent(idx.updated),true).then(function(srch){

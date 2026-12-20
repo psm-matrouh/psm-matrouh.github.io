@@ -268,7 +268,17 @@ async function pickCodes(q){
   }catch(e){j=null;}
   clearTimeout(to);
   if(!j||!j.ok||!j.codes||!j.codes.length)return null;
-  return j.codes.slice(0,5);
+  /* حد أدنى للكود المرجّع: لازم يلمس كلمتين من السؤال على الأقل،
+     عشان كود بعيد ميتفرضش على الإجابة */
+  const toks=qTokens(normAr(q)).filter(t=>t.length>=3);
+  const bmap={};for(const s of IDX){const nc=normc(s.code);if(!bmap[nc])bmap[nc]=s;}
+  const kept=j.codes.filter(c=>{
+   const s=bmap[normc(c)];if(!s)return false;
+   const body=normAr(String(s.code||'')+' '+String(s.text_ar||'')+' '+String(s.intent_ar||''));
+   let n=0;for(const t of toks){if(body.indexOf(t)>=0)n++}
+   return n>=2;
+  });
+  return kept.length?kept.slice(0,5):null;
  }catch(e){return null;}
 }
 
@@ -303,7 +313,9 @@ async function ask(){
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
   if(q) stat('بدور في المعايير…');
-  const hits=q?retrieve(q,undefined,await pickCodes(q)):[];
+  /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
+  const hasCode=q?codeTokens(q).length>0:false;
+  const hits=q?retrieve(q,undefined,(hasCode?null:await pickCodes(q))):[];
   /* one short instruction line so the answer stays inside the excerpts and names their codes */
   const ctx=hits.length?[{book:'',code:'',text:'ملاحظة: أجب من المقاطع دي بس، واذكر كود كل معيار جوه الإجابة. لو الرقم أو التفصيل المطلوب مش مذكور، اذكر اللي الكتب بتقوله عن الموضوع بنفس الأكواد.'}].concat(hits):[];
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';

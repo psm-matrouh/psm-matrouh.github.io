@@ -41,7 +41,16 @@ function modBox(pre,sel,label){
 const readMods=pre=>Array.from(document.querySelectorAll('[data-mb='+pre+']')).filter(c=>c.checked).map(c=>c.value);
 const modSummary=u=>u.role!=='patient_safety_officer'?'كل الوحدات':(Array.isArray(u.modules)?(u.modules.length?u.modules.length+' وحدة':'لا شيء'):'افتراضي');
 
-function show(id){['login','app'].forEach(x=>$('#'+x).style.display='none');$('#'+id).style.display=id==='login'?'flex':'block'}
+function show(id){['login','app'].forEach(x=>$('#'+x).style.display='none');$('#'+id).style.display=id==='login'?'flex':'block';
+  /* شاشة الدخول لازم ترجع لحالتها الطبيعية: الزرار شغال والرسالة فاضية.
+     شاشة «تعذر تحميل النظام» في quality.html بتعطّل الزرار وبتكتب رسالة،
+     وكان الزرار بيفضل ميت لحد ما الصفحة تتعملها reload. */
+  if(id==='login'){const lb=$('#lb'),le=$('#le');
+    /* الزرار بيتعطّل بس في شاشة «تعذر تحميل النظام»: نرجّعه شغال، ونفضّي رسالتها هي
+       بس. رسالة الخروج (psm_out_msg) بتتكتب قبل show فممنوع تتمسح. */
+    const off=!!(lb&&lb.disabled);
+    if(lb){lb.disabled=false;lb.style.opacity='';lb.textContent='دخول'}
+    if(off&&le)le.textContent=''}}
 function openModal(html){$('#mb').innerHTML='<button class="mclose" type="button" onclick="closeModal()" aria-label="إغلاق">✕</button>'+html;$('#md').style.display='flex'}
 function openSheet(html){openModal(html);$('#md').classList.add('sheet')}
 function closeModal(){$('#md').style.display='none';$('#md').classList.remove('sheet')}
@@ -91,9 +100,26 @@ $('#md').addEventListener('click',e=>{if(e.target.id==='md')closeModal()});
 $('#lf').addEventListener('submit',async e=>{
   e.preventDefault();$('#le').textContent='';$('#lb').disabled=true;
   const uv=$('#em').value.trim().toLowerCase();const em=uv.includes('@')?uv:uv+'@psm.local';
-  const {error}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value});
+  /* مفيش نت أو السيرفر مش رادّ: رسالة اتصال + طريق للمكتبة، مش «بيانات الدخول غير صحيحة» */
+  const showOff=()=>{
+    const le=$('#le');le.textContent='لا يوجد اتصال بالإنترنت';
+    const s2=document.createElement('div');
+    s2.style.cssText='font-size:12.5px;font-weight:600;color:#6b7a99;margin-top:5px;line-height:1.7';
+    s2.textContent='الدخول محتاج إنترنت — للمكتبة استخدم تشغيل أوفلاين';le.appendChild(s2);
+    const a=document.createElement('a');a.href='lib.html';a.textContent='افتح المكتبة أوفلاين';
+    a.style.cssText='display:inline-block;margin-top:6px;color:#1b4fa3;font-weight:800;text-decoration:underline';
+    le.appendChild(document.createElement('br'));le.appendChild(a);
+  };
+  if(!navigator.onLine){$('#lb').disabled=false;showOff();return}
+  let lgErr=null;
+  try{({error:lgErr}=await sb.auth.signInWithPassword({email:em,password:$('#pw').value}))}catch(_e){lgErr=_e}
   $('#lb').disabled=false;
-  if(error){$('#le').textContent='بيانات الدخول غير صحيحة';return}
+  if(lgErr){
+    const m=(lgErr&&(lgErr.message||lgErr.name||''))+'';
+    const off=!navigator.onLine||(lgErr&&(lgErr.status===0||lgErr.name==='AuthRetryableFetchError'||/fetch|network|load failed|timeout|offline|ERR_/i.test(m)));
+    if(off){showOff();return}
+    $('#le').textContent='بيانات الدخول غير صحيحة';return
+  }
   try{sessionStorage.setItem('psmSessStart',String(Date.now()));sessionStorage.setItem('psmLoginOk','1');sessionStorage.setItem('psmTabAuth','1')}catch(_){}
   try{localStorage.setItem('psm_last_user',uv)}catch(_){}
   /* بعد نجاح الدخول بنعمل تنقّل حقيقي (إعادة تحميل) بدل ما نكمل في نفس الصفحة:
@@ -228,7 +254,9 @@ function loadBot(){
   sc.onload=()=>{let n=0;const t=setInterval(()=>{if(sizeFab()||++n>60)clearInterval(t)},250);try{window.botpress.init({"clientId": "66b1bc05-8581-4fc2-940e-7c3e60ad8398", "configuration": {"version": "v2", "composerPlaceholder": "اسألني أو ارفع ملف PDF للمقارنة...", "botName": "دليل سلامة المرضى", "botAvatar": "https://files.bpcontent.cloud/2026/11/30/09/20261130095414-YCCLFPHN.jpg", "botDescription": "صاحبك في معايير GAHAR وسلامة المرضى 👋", "website": {}, "email": {}, "phone": {}, "termsOfService": {}, "privacyPolicy": {}, "feedbackEnabled": true, "allowFileUpload": true, "soundEnabled": true, "conversationHistory": true, "homePageEnabled": true, "welcomeHeading": "أهلاً بيك! سلامة المرضى تبدأ بسؤال 👋", "welcomeSubtitle": "اسألني عن الكتب والمعايير. ممنوع كتابة أي بيانات مرضى حقيقية.", "conversationStartersEnabled": true, "conversationStarters": [{"id": "5cce1ff1-d93c-4526-b0d2-c5ba17885faf", "text": "اشرح لي أهم معايير GAHAR لسلامة المرضى من الكتب المرفوعة.", "title": "نبدأ بمعايير GAHAR؟", "enabled": true}, {"id": "starter", "text": "إزاي أقدر أساعد في تحسين سلامة المرضى؟", "title": "سلامة المرضى", "enabled": true}, {"id": "starter_2", "text": "إزاي المستشفى تستعد لزيارة أو مسح الاعتماد؟", "title": "الاستعداد للمسح", "enabled": true}], "citationsEnabled": true}})}catch(e){console.warn(e)}};
   document.head.appendChild(sc);
 }
+let psmBootGen=0; /* رقم جيل: أي boot() جديد بيلغي أي إعادة محاولة قديمة */
 async function boot(){
+  psmBootGen++;const myGen=psmBootGen;
   try{const om=sessionStorage.getItem('psm_out_msg');if(om){sessionStorage.removeItem('psm_out_msg');const le=$('#le');if(le)le.textContent=om}}catch(_){}
   /* فادي (١٨ ديسمبر): البرنامج يفتح على شاشة الدخول كل مرة، وهو اللي بيدوس «دخول» —
      ميدخلش لوحده. الاستثناء: إعادة التحميل جوه نفس التاب بعد الدخول (تحديث الصفحة
@@ -269,17 +297,29 @@ async function boot(){
     }catch(e){return {p:null,error:e||new Error('network')}}
   };
   /* إعادة محاولة هادية: المستخدم مش بيتطرد ولا التوكن بيتشال، وأول ما القراءة
-     تنجح بيكمّل لوحده من غير ما يكتب الباسورد تاني */
-  const psmRetryBoot=async rp=>{
+     تنجح بيكمّل لوحده من غير ما يكتب الباسورد تاني.
+     gen: رقم الجيل وقت بدء المحاولة — أي boot() جديد بيلغيها، فمحاولة قديمة
+     مايقدرش تنفّذ signOut ولا boot() بعد ما المستخدم عمل حاجة. */
+  const psmRetryBoot=async(rp,opt)=>{
+    opt=opt||{};
+    const gen=myGen; /* جيل الـboot اللي بدأ المحاولة، مش الجيل الحالي */
     for(const d of [3000,5000,8000,12000,20000]){
       await new Promise(s=>setTimeout(s,d));
+      if(gen!==psmBootGen)return; /* المحاولة اتلغت */
       const ap=document.querySelector('#app');
-      if(ap&&getComputedStyle(ap).display==='block')return; /* دخل خلاص */
+      if(!opt.keepApp&&ap&&getComputedStyle(ap).display==='block')return; /* دخل خلاص */
+      /* في فرع التوكن: لو المستخدم رجع لشاشة الدخول (خروج/انتهاء جلسة) نبطّل المحاولة */
+      if(opt.keepApp){const lg=document.querySelector('#login');if(lg&&getComputedStyle(lg).display!=='none')return}
       const q=await rp();
+      if(gen!==psmBootGen)return;
       if(q.error&&isAuthErr(q.error)){clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}show('login');$('#le').textContent='انتهت الجلسة. سجّل الدخول من جديد';return}
-      if(!q.error&&q.p&&q.p.status==='active'){boot();return}
+      if(!q.error&&q.p&&q.p.status==='active'){if(opt.onOk)opt.onOk(q.p);else boot();return}
       if(!q.error&&q.p&&q.p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
     }
+    /* المحاولات خلصت: لازم نقولها، بدل ما الرسالة تفضل «جاري إعادة المحاولة…» */
+    if(gen!==psmBootGen)return;
+    if(opt.keepApp){alert('تعذر تأكيد بيانات الحساب — راجع الاتصال');return}
+    const le=$('#le');if(le)le.textContent='تعذر تأكيد بيانات الحساب — راجع الاتصال';
   };
   const sameAs=u=>u&&me&&u.role===me.role&&u.facility_id===me.facility_id&&JSON.stringify(u.modules||null)===JSON.stringify(me.modules||null);
   if(am.role){
@@ -289,17 +329,8 @@ async function boot(){
     applyBrand();show('app');buildNav();
     const pending=location.hash.slice(1)||'home';
     window.__pendingRoute=pending;
-    (async()=>{
-      const {p,error}=await readProfile();
-      if(error&&isAuthErr(error)){ /* التوكن بايظ أو منتهي: ده الخروج الحقيقي الوحيد */
-        clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}
-        show('login');$('#le').textContent='انتهت الجلسة. سجّل الدخول من جديد';return;
-      }
-      if(error){ /* خطأ مؤقت (شبكة/٥xx/تايم آوت): منسيبش الشاشة معلقة ولا بنطرد المستخدم */
-        NAV_UNCONFIRMED=false;const r=window.__pendingRoute||'home';window.__pendingRoute=null;go(r);
-        $('#le').textContent='تعذر تأكيد بيانات الحساب — راجع الاتصال';return;
-      }
-      if(!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
+    /* البروفايل اتأكد: نثبّت اللي جاي من قاعدة البيانات ونفكّ حماية المسارات */
+    const confirmed=p=>{
       const changed=!sameAs(p);
       me=p;me.email=session.user.email;try{window.__psmLoadSections&&window.__psmLoadSections()}catch(e){}
       sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
@@ -310,6 +341,19 @@ async function boot(){
         go((PAGES[target]&&modAllowed(target))?target:'home');
       } else { go(target); }
       if(p.must_change_password)setTimeout(pwPrompt,500);
+    };
+    (async()=>{
+      const {p,error}=await readProfile();
+      if(error&&isAuthErr(error)){ /* التوكن بايظ أو منتهي: ده الخروج الحقيقي الوحيد */
+        clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}
+        show('login');$('#le').textContent='انتهت الجلسة. سجّل الدخول من جديد';return;
+      }
+      if(error){ /* خطأ مؤقت (شبكة/٥xx/تايم آوت): نعيد المحاولة زي الفرع التاني،
+        وحماية المسارات تفضل شغالة لحد ما البروفايل يتأكد فعلًا */
+        psmRetryBoot(readProfile,{onOk:confirmed,keepApp:true});return;
+      }
+      if(!p||p.status!=='active'){clearSess();await sb.auth.signOut({scope:'local'});show('login');$('#le').textContent='الحساب غير مفعّل. تواصل مع مسؤول النظام';return}
+      confirmed(p);
     })();
   } else {
     let rp=await readProfile();

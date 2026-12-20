@@ -12,7 +12,7 @@
      a new page next to missing scripts.
    - A missing script/style/image now fails as a network error instead of
      returning offline.html, so the page's own fallback shows a message. */
-const CACHE = 'psm-shell-v117881';
+const CACHE = 'psm-shell-v117882';
 // All-images cache: filled automatically by the page on first home screen (no tap), served first for same-origin images. Survives deploys.
 const OFFIMG = 'psm-offline-img-v1';
 // Cross-origin image cache (facility logos on Supabase storage, GAHAR video thumbs).
@@ -76,7 +76,10 @@ function putUrl(cache, url){
 // Make sure every asset a page references is in the cache (no-op when present).
 function warmAssets(html){
   return caches.open(CACHE).then(c => Promise.all(
-    pageAssets(html).map(u => caches.match(u).then(hit => hit ? null : putUrl(c, u)))
+    /* c.match مش caches.match: البحث في الكاش الجديد نفسه. لو الملف موجود في كاش
+       قديم بس، caches.match بيلاقيه ويتخطى إضافته، وبعد activate الكاش القديم
+       بيتمسح → الملف يبقى ناقص أوفلاين. */
+    pageAssets(html).map(u => c.match(u).then(hit => hit ? null : putUrl(c, u)))
   ));
 }
 
