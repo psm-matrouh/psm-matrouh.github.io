@@ -50,6 +50,9 @@ function show(id){['login','app'].forEach(x=>$('#'+x).style.display='none');$('#
        بس. رسالة الخروج (psm_out_msg) بتتكتب قبل show فممنوع تتمسح. */
     const off=!!(lb&&lb.disabled);
     if(lb){lb.disabled=false;lb.style.opacity='';lb.textContent='دخول'}
+    const ofl=$('#ofl'),offfail=$('#offfail');
+    if(ofl){ofl.textContent='تشغيل أوفلاين — مكتبة المعايير';ofl.style.background='';ofl.style.color=''}
+    if(offfail)offfail.remove();
     if(off&&le)le.textContent=''}}
 function openModal(html){$('#mb').innerHTML='<button class="mclose" type="button" onclick="closeModal()" aria-label="إغلاق">✕</button>'+html;$('#md').style.display='flex'}
 function openSheet(html){openModal(html);$('#md').classList.add('sheet')}
@@ -207,7 +210,7 @@ async function masterRestore(kind,id){
  const x=await sb.rpc('master_restore',{kind:kind,target:id});
  if(x.error){alert('تعذر التنفيذ');return}
  closeModal();await loadFacs(true);go(kind==='user'?'usr':'fac')}
-async function logout(){psmForget('fac:');clearSess();await sb.auth.signOut({scope:'local'});me=null;show('login')}
+async function logout(){psmBootGen++;psmForget('fac:');clearSess();await sb.auth.signOut({scope:'local'});me=null;show('login')}
 
 let botLoaded=false;
 function sizeFab(){
