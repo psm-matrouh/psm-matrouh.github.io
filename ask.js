@@ -416,6 +416,7 @@ async function postAsk(body){
    on its own, then questions go to the assistant in small batches so every
    answer keeps its own standard code. Answers are cached per question. */
 async function askMany(qs,aud,onUpdate){
+ try{await lClfLoad();}catch(e){}
  const cache=cGet();
  const lines=new Array(qs.length).fill('');
  const todo=[];
@@ -639,6 +640,34 @@ function lBlocks(cls){
  }
  return out;
 }
+
+/* ---------- مصنّف محلي متعلَّم من بنك الأسئلة (TF-IDF + انحدار لوجستي) ---------- */
+let CLF=null,L_CLF_W=0.6,CLF_P=null;
+function lClfSet(m){CLF=m||null;}
+function lClfLoad(){
+ if(CLF) return Promise.resolve();
+ if(!CLF_P) CLF_P=fetch('bank_model.json',{cache:'force-cache'}).then(function(r){return r.json();}).then(function(j){lClfSet(j);}).catch(function(){CLF_P=null;});
+ return CLF_P;
+}
+function lClfNorm(t){
+ let x=String(t||'').replace(/[\u064B-\u0652\u0640]/g,'');
+ x=x.replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+ x=x.replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g,' ');
+ return x.replace(/\s+/g,' ').trim().toLowerCase();
+}
+function lClfScore(opt,qt){
+ if(!CLF) return 0;
+ const ws=lClfNorm(opt+' '+qt).split(' ').filter(Boolean);
+ const tf={};
+ for(let i=0;i<ws.length;i++){tf[ws[i]]=(tf[ws[i]]||0)+1; if(i+1<ws.length){const g=ws[i]+' '+ws[i+1];tf[g]=(tf[g]||0)+1;}}
+ let nrm=0; const parts=[];
+ for(const g in tf){ if(CLF.coef[g]===undefined) continue; const w=(1+Math.log(tf[g]))*CLF.idf[g]; parts.push([w,CLF.coef[g]]); nrm+=w*w; }
+ nrm=Math.sqrt(nrm)||1;
+ let sc=CLF.bias;
+ for(const pr of parts) sc+=(pr[0]/nrm)*pr[1];
+ return sc;
+}
+
 /* ---------- الاختيار ---------- */
 const L_ALLRE=/^(كل|جميع|كلا|جميع)\s*(ما\s*)?(سبق|ورد|ذكر|تقدم)/;
 const L_NONERE=/^(ليس|لا|لاشي|ولا)\s*(شي|شئ)?\s*(ما\s*)?(سبق|ورد|ذكر)|^لا\s*شي/;
@@ -670,6 +699,7 @@ function localAnswer(q,std){
   }catch(e){segPick=null;}
   const sc=P.opts.map(function(o){
    const base=lScoreText(o.t,cls,bonus);
+   if(CLF){try{base.clf=lClfScore(o.t,P.stem||q);}catch(e){base.clf=0;}}
    if(segPick){const inSeg=lScoreText(o.t,[segPick.cl]);base.seg=inSeg.cov;base.v+=0.35*inSeg.cov;}
    return base;
   });
@@ -723,7 +753,7 @@ function localAnswer(q,std){
    }
   }
   let mxAbs=0; for(const i of idxs) if(sc[i].abs>mxAbs) mxAbs=sc[i].abs;
-  const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0)+0.35*(sc[i].seg||0);};
+  const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0)+0.35*(sc[i].seg||0)+(CLF?L_CLF_W*sc[i].clf:0);};
   const srt=idxs.slice().sort(function(a,b){return rk(b)-rk(a);});
   const top=srt[0],sec=srt[1];
   const gap=sec!==undefined?(rk(top)-rk(sec))/(Math.abs(rk(top))||1):1;
@@ -967,6 +997,7 @@ async function ask(){
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
+  if(q&&!file){try{await lClfLoad();}catch(e){}}
   const loc0=q&&!file?localTry(q):null;
   if(loc0&&loc0.ans!=null&&loc0.conf>=0.45&&loc0.code){
    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:q.slice(0,60),code:loc0.code,conf:loc0.conf,src:'local'});}catch(e){}
@@ -1134,6 +1165,6 @@ function exportPng(){
  });
 }
 
-try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;}};}catch(e){}
+try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;}};}catch(e){}
 })();
 
