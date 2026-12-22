@@ -36,7 +36,7 @@ function titleFits(ar,head){
 let IDX=null, MANUALS={};
 async function loadIdx(st){
  if(IDX)return IDX.length;
- try{const c=sessionStorage.getItem('askIdxV8');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length&&IDX[0]._tn!==undefined){aPrep();return IDX.length;}}}catch(e){}
+ try{const c=sessionStorage.getItem('askIdxV9');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length&&IDX[0]._tn!==undefined){aPrep();return IDX.length;}}}catch(e){}
  st('ثانية واحدة…');
  const chName={},chMan={},els={},all=[];
  {const rm=await sb.from('gahar_manuals').select('id,name_ar,facility_type,version');(rm.data||[]).forEach(m=>{MANUALS[m.id]=m;});}
@@ -57,7 +57,7 @@ async function loadIdx(st){
  });
  IDX=all;
  aPrep();
- try{sessionStorage.setItem('askIdxV8',JSON.stringify({s:all.map(s=>({id:s.id,code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar,_ch:s._ch,_man:s._man,_els:s._els,_n:s._n,_n2:s._n2,_ti:s._ti,_tn:s._tn})),m:MANUALS}));}catch(e){}
+ try{sessionStorage.setItem('askIdxV9',JSON.stringify({s:all.map(s=>({id:s.id,code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar,_ch:s._ch,_man:s._man,_els:s._els,_n:s._n,_n2:s._n2,_ti:s._ti,_tn:s._tn})),m:MANUALS}));}catch(e){}
  return all.length;
 }
 /* ---------- book (manual) awareness ---------- */
@@ -192,7 +192,7 @@ function countAnswer(q){
 
 /* ---------- clause-level retrieval (v7): نختار البند إحنا ونبعت للموديل بنود قليلة ---------- */
 const A_STOP=new Set(('في من علي الي الى عن مع ام او ثم ما ماذا هي هو ايه ايهما ده دي ديه اللي التي الذي كيف لماذا متي اين هل يجب لازم اريد عايز محتاج انا احنا بناء بخصوص حول داخل خارج كل بعض غير ذو ذات بين كان يكون تكون اجراءات متطلبات معايير معيار خطوات قواعد سياسات اساس اهم التاليه التالي ماعدا فقط عند لدي تم يتم ليس ليست شمل يشمل تشمل تحتوي يحتوي وفق وفقا بحسب الاتيه نعم لا صح خطا جميع سبق مما اي ايضا ذوي ذويه ذويهم اسرهم عائلاتهم').split(' ').map(normAr));
-const A_SYN={'ذويهم':['اسره','عائلاتهم','اهل'],'ذوي':['اسره'],'اسرهم':['اسره'],'عائلاتهم':['اسره'],'تخدير':['تخديري'],'انتحار':['انتحاري'],'رضا':['رضاء'],'مرضي':['مريض'],'توقف':['تعطل','انقطاع'],'عربه':['عربات'],'ادويه':['دواء'],'درج':['ادراج'],'سبولدينج':['spaulding'],'حزم':['حزمه'],'غذاء':['اغذيه','غذائيه'],'غذائيه':['غذاء'],'اكلينيكيه':['سريريه'],'مستلزمات':['مستلزم']};
+const A_SYN={'ذويهم':['اسره','عائلاتهم','اهل'],'ذوي':['اسره'],'اسرهم':['اسره'],'عائلاتهم':['اسره'],'تخدير':['تخديري'],'انتحار':['انتحاري'],'رضا':['رضاء'],'مرضي':['مريض'],'توقف':['تعطل','انقطاع'],'عربه':['عربات'],'ادويه':['دواء'],'درج':['ادراج'],'سبولدينج':['spaulding'],'حزم':['حزمه'],'غذاء':['اغذيه','غذائيه'],'غذائيه':['غذاء'],'اكلينيكيه':['سريريه'],'مستلزمات':['مستلزم'],'تهيئه':['تاهيل'],'تاهيل':['تهيئه'],'مرجعيه':['اختصاصات','اختصاص'],'اختصاص':['مرجعيه'],'اختصاصات':['مرجعيه'],'عربه':['عربات','درج'],'ترتيب':['مرتبه']};
 function aStem(t){let x=t;x=x.replace(/^(وال|بال|كال|فال|لل)/,'');x=x.replace(/^ال/,'');x=x.replace(/^(و|ف)(?=[ء-ي]{4,})/,'');if(x.length>=5)x=x.replace(/^[لبك]/,'');const cut=x.replace(/(هما|هم|هن|كما|كم|كن|نا|ها|ه|ات|ون|ين|ان)$/,'');if(cut.length>=3)x=cut;return x;}
 let A_DF=null;
 function aBuildDF(){
@@ -205,6 +205,17 @@ function aIdf(k){
  return Math.max(1,Math.min(7,Math.log((IDX.length+1)/(d+0.5))*1.7));
 }
 /* بنود المعيار: جملة المعيار + بنود «المقصود من المعيار» + عناصر القياس */
+/* تقسيم النص لجمل: الجملة هي أصغر بند، عشان الجملة المهمة متتقصّش من نص طويل */
+function aSents(t){
+ const out=[];let cur='';
+ const str=String(t||'');
+ for(let i=0;i<str.length;i++){
+  cur+=str[i];
+  if(/[.؟!]/.test(str[i])&&(i+1>=str.length||/\s/.test(str[i+1]))){const x=cur.trim();if(x)out.push(x);cur='';}
+ }
+ const x=cur.trim();if(x)out.push(x);
+ return out;
+}
 function aClauses(s){
  const out=[];
  const st=String(s.text_ar||'').trim();
@@ -212,12 +223,17 @@ function aClauses(s){
  const it=String(s.intent_ar||'');
  if(it){
   const parts=it.split(/\n+/).map(x=>x.trim()).filter(Boolean);
-  let cur='';
+  let head='',para='';
+  const flush=()=>{if(para){aSents(para).forEach(x=>out.push({k:'int',t:x}));para='';}};
   for(const p of parts){
-   if(/^[أ-ي]\)/.test(p)||/^\d+\)/.test(p)){if(cur)out.push({k:'int',t:cur});cur=p;}
-   else cur=cur?cur+' '+p:p;
+   const isItem=/^[أ-ي]\)/.test(p)||/^\d+\)/.test(p);
+   /* سطر بيفتتح قائمة («ويتناول برنامج … على الأقل ما يلي:») بيخص البنود اللي بعده */
+   const isHead=!isItem&&/:\s*$/.test(p)&&/(ما يلي|يتناول|تشمل|التالية)/.test(p);
+   if(isItem){flush();out.push({k:'int',t:(head?head+' ':'')+p});continue;}
+   if(isHead){flush();head=p;continue;}
+   flush();head='';para=p;
   }
-  if(cur)out.push({k:'int',t:cur});
+  flush();
  }
  (s._els||[]).forEach(e=>{if(e.text_ar)out.push({k:'el',t:String(e.text_ar).trim()})});
  out.forEach(c=>{c.n=normAr(c.t);c.s2=c.n.split(' ').map(aStem).join(' ');});
@@ -299,7 +315,7 @@ function askCtx(q){
  if(!x)return [];
  const s=x.s;
  const out=[],seen={};
- const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
+ const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,380));};
  add(s.text_ar);
  const all=(s._cl||[]);
  if(all.length<=8){
@@ -383,15 +399,17 @@ function splitAnswer(t,n){
  }
  return out;
 }
-const MCACHE='askMultiV8';
-try{['askMultiV5','askMultiV6','askMultiV7'].forEach(k=>localStorage.removeItem(k));}catch(e){}
+const MCACHE='askMultiV9';
+try{['askMultiV5','askMultiV6','askMultiV7','askMultiV8'].forEach(k=>localStorage.removeItem(k));}catch(e){}
 function cGet(){try{return JSON.parse(localStorage.getItem(MCACHE)||'{}')||{}}catch(e){return {}}}
 function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
  localStorage.setItem(MCACHE,JSON.stringify(c));}catch(e){}}
 const qkey=s=>normAr(s).slice(0,180);
-const A_INSTR={book:'',code:'',text:'إجابة علمية جافة من المقاطع المرفقة بس. ممنوع تمامًا أي هزار أو دعابة أو تعليق شخصي أو إيموجي أو سؤال للمستخدم. اكتب سطر واحد بس بالشكل: <نص الإجابة نفسه> — (كود المعيار). ممنوع تكتب كلمة «الإجابة» أو «الجواب» لوحدها أو أي عبارة عامة؛ اكتب نص الإجابة المطلوب فعلًا: نص الاختيار الصحيح كامل، أو «نعم»/«لا». وبعد قوس الكود ممنوع أي كلمة زيادة. لو الإجابة مش موجودة في المقاطع اكتب: مش موجود في الكتب.'};
+const A_INSTR={book:'',code:'',text:'إجابة علمية جافة من المقاطع المرفقة بس. ممنوع تمامًا أي هزار أو دعابة أو تعليق شخصي أو إيموجي أو سؤال للمستخدم. اكتب سطر واحد بس بالشكل: <نص الإجابة نفسه> — (كود المعيار). ممنوع تكتب كلمة «الإجابة» أو «الجواب» لوحدها أو أي عبارة عامة. في سؤال الاختيارات: اكتب نص الاختيار الصحيح الواحد بس زي ما هو مكتوب في السؤال؛ ممنوع حرف لوحده وممنوع أكتر من اختيار، واختار الاختيار اللي البند بيذكره في نفس السياق اللي السؤال بيسأل عنه (زي «التهيئة العام» مقابل تأهيل القسم أو الوظيفة). في سؤال نعم/لا: احكم على العبارة كلها زي ما هي مكتوبة؛ لو فيها نفي (ليس/غير/لا/بدون/ممنوع) فالإجابة «نعم» بس لو البند بيقول نفس النفي، ولو البند بيقول إن الحاجة مطلوبة أو ضرورية أو بيذكرها كشرط تبقى الإجابة «لا». ممنوع تجاوب من معرفة عامة. وبعد قوس الكود ممنوع أي كلمة زيادة. لو الإجابة مش موجودة في المقاطع اكتب: مش موجود في الكتب.'};
 const A_STRICT={book:'',code:'',text:'من المقاطع المرفقة، اكتب نص الإجابة المطلوبة صريحًا في سطر واحد بالشكل: <نص الإجابة> — (كود المعيار). ممنوع كلمة «الإجابة» أو أي كلام عام: لازم تنص الاختيار الصحيح بنصه أو «نعم»/«لا». ممنوع هزار أو شرح أو إيموجي. لو مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
+const A_YESNO={book:'',code:'',text:'السؤال ده إجابته «نعم» أو «لا» بس. اقرأ العبارة كلها زي ما هي مكتوبة، بما فيها أي نفي (ليس/غير/لا/بدون/ممنوع)، وقارنها بنص البند: اكتب «نعم» لو البند بيقول نفس المعنى بالضبط، و«لا» لو البند بيقول عكسه أو بيطلب الحاجة اللي العبارة بتنفيها. ممنوع تجاوب من معرفة عامة. سطر واحد بالشكل: نعم — (كود المعيار) أو: لا — (كود المعيار). لو مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
+function A_CHOICE(opts){return {book:'',code:'',text:'السؤال ده اختيار واحد بس. الاختيارات المتاحة بنصها: '+opts.map(function(o,i){return (i+1)+') '+o}).join(' | ')+'. اختار الاختيار الصح الواحد اللي البند المرفق بيذكره في نفس السياق اللي السؤال بيسأل عنه، واكتب نصه بالحرف زي ما هو في سطر واحد بالشكل: <نص الاختيار> — (كود المعيار). ممنوع حرف لوحده، وممنوع أكتر من اختيار، وممنوع اختيار من عندك مش من القائمة. لو مفيش اختيار صح في المقاطع اكتب: مش موجود في الكتب.'}};
 const isPlaceholder=t=>{const b=String(t||'').split('—')[0].replace(/[*_]/g,'').trim();return !b||/^(الإجابة|الجواب|الاجابة|إجابة)$/.test(b);};
 /* نظافة الرد الظاهر: «الإجابة — (الكود)» وبس، وأي كلام زيادة بعد الكود يتشال */
 function cleanAns(s){
@@ -404,6 +422,71 @@ function cleanAns(s){
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
 }
+
+/* ---------- الاختيارات: نصوصها بتتاخد من نص السؤال نفسه ---------- */
+const LET='abcdefgh';
+const ARLET='أبجدهوزحطي';
+function qOptions(q){
+ const t=String(q||'').replace(/\r/g,'');
+ const pick=arr=>{const out=[];arr.forEach((x,k)=>{const to=k+1<arr.length?arr[k+1].i:t.length;out.push(t.slice(x.end,to).replace(/[،,؛;]+$/,'').trim())});return out.filter(x=>x.length>0)};
+ const lt=[];{const re=/(?:^|[\s:،؛])([a-eA-E])\s*(?:[\)\.\-:]\s*|\s+)/g;let m;
+  while((m=re.exec(t))){const L=m[1].toLowerCase();
+   if(lt.length&&LET.indexOf(L)<=LET.indexOf(lt[lt.length-1].L))break;
+   lt.push({L:L,i:m.index,end:re.lastIndex});if(lt.length>=6)break;}}
+ if(lt.length>=2&&lt[0].L==='a'){const o=pick(lt);if(o.length>=2)return o;}
+ const ar=[];{const re=/(?:^|[\s:،؛])([أ-ي])\s*[\)\.\-]\s*/g;let m;
+  while((m=re.exec(t))){const L=m[1];
+   if(ar.length&&ARLET.indexOf(L)<=ARLET.indexOf(ar[ar.length-1].L))break;
+   ar.push({L:L,i:m.index,end:re.lastIndex});if(ar.length>=6)break;}}
+ if(ar.length>=2&&/^[أب]/.test(ar[0].L)){const o=pick(ar);if(o.length>=2)return o;}
+ if(/\s\/\s/.test(t)){
+  const parts=t.split(/\s*\/\s*/).map(x=>x.trim()).filter(Boolean);
+  if(parts.length>=2&&parts.length<=6){const ci=parts[0].lastIndexOf(':');if(ci>0)parts[0]=parts[0].slice(ci+1).trim();return parts.filter(Boolean);}
+ }
+ return [];
+}
+function ansBody(s){return String(s||'').split('—')[0].replace(/[*_]/g,'').trim()}
+function optIdxFromLetter(b){
+ const t=String(b||'').replace(/\s+/g,' ').trim();
+ let m=t.match(/^([a-eA-E])$/);if(m)return LET.indexOf(m[1].toLowerCase());
+ m=t.match(/^([أ-ي])$/);if(m){const i=ARLET.indexOf(m[1]);if(i>=0)return i;}
+ return -1;
+}
+/* حرف لوحده = نص الاختيار اللي تحته */
+function fixLetter(q,seg){
+ if(!seg||seg==='مش موجود في الكتب')return seg;
+ const parts=String(seg).split('—');
+ if(parts.length<2)return seg;
+ const body=parts[0].replace(/[*_]/g,'').trim();
+ const k=optIdxFromLetter(body);
+ if(k<0)return seg;
+ const opts=qOptions(q);
+ if(!opts[k])return seg;
+ const rest=parts.slice(1).join('—').trim();
+ const no=normAr(opts[k]);
+ /* لو الاختيار بنصه مكتوب أصلًا بعد الحرف، منكررش النص */
+ if(rest&&no&&normAr(rest).indexOf(no)>=0)return rest;
+ return opts[k]+(rest?' — '+rest:'');
+}
+/* هل الإجابة اختيار واحد سليم؟ lead = حرف بيطابق اختياره، hits = عدد الاختيارات اللي نصها جه في الإجابة */
+function aToks(s){return String(normAr(s)||'').split(' ').filter(w=>w.length>=3)}
+function optCheck(q,b){
+ const opts=qOptions(q);if(opts.length<2)return null;
+ const nb=normAr(b);const bt=aToks(b);const hits=[];
+ opts.forEach((o,i)=>{
+  const no=normAr(o);
+  if(no.length>=4&&nb.indexOf(no)>=0){hits.push(i);return}
+  const ot=aToks(o);if(!ot.length)return;
+  let n=0;for(const w of ot){if(bt.indexOf(w)>=0)n++}
+  if(n>=Math.min(2,ot.length))hits.push(i);
+ });
+ let lead=-1;
+ const m=String(b||'').trim().match(/^([a-eA-E]|[أ-ي])\s*[\)\.\-:—–]?\s+/);
+ if(m){const k=optIdxFromLetter(m[1]);if(k>=0&&opts[k]&&normAr(opts[k])&&nb.indexOf(normAr(opts[k]))>=0)lead=k;}
+ return {opts:opts,hits:hits,lead:lead};
+}
+function isYNQ(q){return /نعم\s*\/\s*لا|\(\s*نعم|نعم\s*أم\s*لا|نعم ولا/.test(String(q||''))}
+
 async function postAsk(body){
  const ctrl=new AbortController();
  const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},25000);
@@ -439,6 +522,21 @@ async function askMany(qs,aud,onUpdate){
    let raw=await one(A_INSTR,qs[i]);
    let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
    if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
+   /* حرف لوحده = نص الاختيار اللي تحته في نفس السؤال */
+   const wasLetter=optIdxFromLetter(ansBody(seg))>=0;
+   seg=fixLetter(qs[i],seg);
+   /* سؤال نعم/لا والرد مش نعم ولا لا: إعادة محاولة بتعليمة النفي */
+   if(seg&&seg!=='مش موجود في الكتب'&&isYNQ(qs[i])&&!/^(نعم|لا)/.test(ansBody(seg))){
+    const y2=cleanAns(splitAnswer(await one(A_YESNO,qs[i]),1)[0]||'');
+    if(/^(نعم|لا)/.test(ansBody(y2)))seg=y2;
+   }
+   /* سؤال اختيارات: لازم اختيار واحد بنصه، مش حرف ومش أكتر من اختيار */
+   const ck=optCheck(qs[i],ansBody(seg));
+   if(!wasLetter&&ck&&(ck.hits.length>1||(ck.lead<0&&!ck.hits.length))){
+    const s3=fixLetter(qs[i],cleanAns(splitAnswer(await one(A_CHOICE(ck.opts),qs[i]),1)[0]||''));
+    const c3=optCheck(qs[i],ansBody(s3));
+    if(s3&&s3!=='مش موجود في الكتب'&&c3&&(c3.lead>=0||c3.hits.length===1))seg=s3;
+   }
    return {i:i,t:isPlaceholder(seg)?'':seg};
   });
   const res=await Promise.all(jobs);
@@ -670,7 +768,7 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  txt.textContent=cleanAns((j.source==='books')?(j.answer||''):'');
+  txt.textContent=fixLetter(q,cleanAns((j.source==='books')?(j.answer||''):''));
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
