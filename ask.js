@@ -36,7 +36,7 @@ function titleFits(ar,head){
 let IDX=null, MANUALS={};
 async function loadIdx(st){
  if(IDX)return IDX.length;
- try{const c=sessionStorage.getItem('askIdxV8');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length&&IDX[0]._tn!==undefined){aPrep();return IDX.length;}}}catch(e){}
+ try{const c=sessionStorage.getItem('askIdxV10');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length&&IDX[0]._tn!==undefined){aPrep();return IDX.length;}}}catch(e){}
  st('ثانية واحدة…');
  const chName={},chMan={},els={},all=[];
  {const rm=await sb.from('gahar_manuals').select('id,name_ar,facility_type,version');(rm.data||[]).forEach(m=>{MANUALS[m.id]=m;});}
@@ -57,7 +57,7 @@ async function loadIdx(st){
  });
  IDX=all;
  aPrep();
- try{sessionStorage.setItem('askIdxV8',JSON.stringify({s:all.map(s=>({id:s.id,code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar,_ch:s._ch,_man:s._man,_els:s._els,_n:s._n,_n2:s._n2,_ti:s._ti,_tn:s._tn})),m:MANUALS}));}catch(e){}
+ try{sessionStorage.setItem('askIdxV10',JSON.stringify({s:all.map(s=>({id:s.id,code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar,_ch:s._ch,_man:s._man,_els:s._els,_n:s._n,_n2:s._n2,_ti:s._ti,_tn:s._tn})),m:MANUALS}));}catch(e){}
  return all.length;
 }
 /* ---------- book (manual) awareness ---------- */
@@ -205,6 +205,15 @@ function aIdf(k){
  return Math.max(1,Math.min(7,Math.log((IDX.length+1)/(d+0.5))*1.7));
 }
 /* بنود المعيار: جملة المعيار + بنود «المقصود من المعيار» + عناصر القياس */
+function aSents(t){
+ const out=[];let cur='';const str=String(t||'');
+ for(let i=0;i<str.length;i++){
+  cur+=str[i];
+  if(/[.؟!]/.test(str[i])&&(i+1>=str.length||/\s/.test(str[i+1]))){const x=cur.trim();if(x)out.push(x);cur='';}
+ }
+ const x=cur.trim();if(x)out.push(x);
+ return out;
+}
 function aClauses(s){
  const out=[];
  const st=String(s.text_ar||'').trim();
@@ -212,12 +221,16 @@ function aClauses(s){
  const it=String(s.intent_ar||'');
  if(it){
   const parts=it.split(/\n+/).map(x=>x.trim()).filter(Boolean);
-  let cur='';
+  let head='',para='';
+  const flush=()=>{if(para){aSents(para).forEach(x=>out.push({k:'int',t:x}));para='';}};
   for(const p of parts){
-   if(/^[أ-ي]\)/.test(p)||/^\d+\)/.test(p)){if(cur)out.push({k:'int',t:cur});cur=p;}
-   else cur=cur?cur+' '+p:p;
+   const isItem=/^[أ-ي]\)/.test(p)||/^\d+\)/.test(p);
+   const isHead=!isItem&&/:\s*$/.test(p)&&/(ما يلي|يتناول|تشمل|التالية)/.test(p);
+   if(isItem){flush();out.push({k:'int',t:(head?head+' ':'')+p});continue;}
+   if(isHead){flush();head=p;continue;}
+   flush();head='';para=p;
   }
-  if(cur)out.push({k:'int',t:cur});
+  flush();
  }
  (s._els||[]).forEach(e=>{if(e.text_ar)out.push({k:'el',t:String(e.text_ar).trim()})});
  out.forEach(c=>{c.n=normAr(c.t);c.s2=c.n.split(' ').map(aStem).join(' ');});
@@ -299,13 +312,13 @@ function askCtx(q){
  if(!x)return [];
  const s=x.s;
  const out=[],seen={};
- const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
+ const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,380));};
  add(s.text_ar);
  const all=(s._cl||[]);
- if(all.length<=8){
+ if(all.length<=14){
   all.forEach(c=>{add(c.t)});
  }else{
-  x.hits.forEach(h=>{if(out.length<5&&h.sc>0)add(h.t)});
+  x.hits.forEach(h=>{if(out.length<7&&h.sc>0)add(h.t)});
   if(/(^|\s)(a|b|c|d|e)\s/.test(normAr(q))||/لا تشمل|ماعدا/.test(q)){
    let added=0;
    for(const c of all){
@@ -320,7 +333,7 @@ function askCtx(q){
  const title=(TITLES&&TITLES[String(s.code||'').toUpperCase()])||'';
  const bk=manName(s._man);
  const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+out.map((t,i)=>(i?'• ':'')+t).join('\n');
- return [{book:bk,code:s.code,text:body.slice(0,1400)}];
+ return [{book:bk,code:s.code,text:body.slice(0,1800)}];
 }
 
 /* ---------- multi-question (pasted form / exam) support ---------- */
@@ -383,8 +396,8 @@ function splitAnswer(t,n){
  }
  return out;
 }
-const MCACHE='askMultiV8';
-try{['askMultiV5','askMultiV6','askMultiV7'].forEach(k=>localStorage.removeItem(k));}catch(e){}
+const MCACHE='askMultiV10';
+try{['askMultiV5','askMultiV6','askMultiV7','askMultiV8','askMultiV9'].forEach(k=>localStorage.removeItem(k));}catch(e){}
 function cGet(){try{return JSON.parse(localStorage.getItem(MCACHE)||'{}')||{}}catch(e){return {}}}
 function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
@@ -400,10 +413,62 @@ function cleanAns(s){
  if(/مش موجود|غير موجود|مش متوفر/.test(t.slice(0,60)))return 'مش موجود في الكتب';
  const m=t.match(/^(.*?)\s*[—–-]*\s*\(?\s*([A-Za-z]{2,4}\s?\.\s?\d{1,2})\s*\)?/);
  if(!m)return 'مش موجود في الكتب';
- let body=m[1].replace(/[*_]{1,2}/g,'').replace(/^\d+\)\s*/,'').replace(/^الإجابة\s*[—–:\-]*\s*/,'').replace(/[\s—–\-:]+$/,'').trim();
+ let body=m[1].replace(/[*_]{1,2}/g,'').replace(/^\d+\)\s*/,'').replace(/[\s—–\-:]+$/,'').trim();
+ /* شيل مقدمات الرد: «الصحيحة هي»، «إجابة الاختيار الصحيح هي»، «التبرير العلمي» … */
+ for(let n=0;n<3;n++){
+  const b2=body.replace(/^(الإجابة|الجواب|الاختيار)?\s*(ال)?(صحيحة|صحيح)\s*(هي|هو)?\s*[:\-–]?\s*/,'')
+                .replace(/^(إجابة|اختيار)\s*(الاختيار|الإجابة)?\s*(الصحيح|الصحيحة)?\s*(هي|هو)?\s*[:\-–]?\s*/,'')
+                .replace(/^الإجابة\s*[:\-–]?\s*/,'').trim();
+  if(b2===body)break; body=b2;
+ }
+ body=body.replace(/\s*[.،]?\s*(التبرير العلمي|التبرير|السبب|الشرح)\s*[:\-–]?.*$/,'').trim();
+ body=body.replace(/^[*_]+|[*_]+$/g,'').trim();
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
 }
+
+const LET='abcdefgh';const ARLET='أبجدهوزحطي';
+function qOptions(q){
+ const t=String(q||'').replace(/\r/g,'');
+ const pick=arr=>{const out=[];arr.forEach((x,k)=>{const to=k+1<arr.length?arr[k+1].i:t.length;out.push(t.slice(x.end,to).replace(/[،,؛;]+$/,'').trim())});return out.filter(x=>x.length>0)};
+ const lt=[];{const re=/(?:^|[\s:،؛])([a-eA-E])\s*(?:[\)\.\-:]\s*|\s+)/g;let m;
+  while((m=re.exec(t))){const L=m[1].toLowerCase();
+   if(lt.length&&LET.indexOf(L)<=LET.indexOf(lt[lt.length-1].L))break;
+   lt.push({L:L,i:m.index,end:re.lastIndex});if(lt.length>=6)break;}}
+ if(lt.length>=2&&lt[0].L==='a'){const o=pick(lt);if(o.length>=2)return o;}
+ if(/\s\/\s/.test(t)){
+  const parts=t.split(/\s*\/\s*/).map(x=>x.trim()).filter(Boolean);
+  if(parts.length>=2&&parts.length<=6){const ci=parts[0].lastIndexOf(':');if(ci>0)parts[0]=parts[0].slice(ci+1).trim();return parts.filter(Boolean);}
+ }
+ return [];
+}
+function ansBody(s){return String(s||'').split('—')[0].replace(/[*_]/g,'').trim()}
+function optIdxFromLetter(b){
+ const t=String(b||'').replace(/\s+/g,' ').trim();
+ let m=t.match(/^([a-eA-E])$/);if(m)return LET.indexOf(m[1].toLowerCase());
+ m=t.match(/^([أ-ي])$/);if(m){const i=ARLET.indexOf(m[1]);if(i>=0)return i;}
+ return -1;
+}
+function fixLetter(q,seg){
+ if(!seg||seg==='مش موجود في الكتب')return seg;
+ const parts=String(seg).split('—');
+ if(parts.length<2)return seg;
+ let body=parts[0].replace(/[*_]/g,'').trim();
+ const opts=qOptions(q);
+ /* «b) جدول الأعمال الأساسية» → «جدول الأعمال الأساسية» */
+ const m2=body.match(/^([a-eA-E]|[أ-ي])\s*[\)\.\-:]\s*(.+)$/);
+ if(m2&&opts.length>=2){
+  const k=optIdxFromLetter(m2[1]);const rest=m2[2].trim();
+  if(k>=0&&opts[k]&&normAr(rest).indexOf(normAr(opts[k]))>=0)body=rest;
+ }
+ const k=optIdxFromLetter(body);
+ if(k<0||!opts[k])return body===parts[0].trim()?seg:(body+' — '+parts.slice(1).join('—').trim());
+ const rest=parts.slice(1).join('—').trim();
+ const no=normAr(opts[k]);
+ if(rest&&no&&normAr(rest).indexOf(no)>=0)return rest;
+ return opts[k]+(rest?' — '+rest:'');
+}
+
 async function postAsk(body){
  const ctrl=new AbortController();
  const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},25000);
@@ -438,7 +503,12 @@ async function askMany(qs,aud,onUpdate){
    };
    let raw=await one(A_INSTR,qs[i]);
    let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
-   if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
+   /* إعادة محاولة واحدة بالكتير: لو الرد فاضي أو مش نص إجابة */
+   if(isPlaceholder(seg)||seg==='مش موجود في الكتب'){
+    const s2=cleanAns(splitAnswer(await one(A_STRICT,qs[i]),1)[0]||'');
+    if(!isPlaceholder(s2)&&s2!=='مش موجود في الكتب')seg=s2;
+   }
+   seg=fixLetter(qs[i],seg);
    return {i:i,t:isPlaceholder(seg)?'':seg};
   });
   const res=await Promise.all(jobs);
