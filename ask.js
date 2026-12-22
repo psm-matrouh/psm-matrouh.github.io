@@ -11,6 +11,27 @@ const normAr=s=>String(s||'')
  .replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^؀-ۿa-zA-Z0-9.\s]/g,' ')
  .replace(/\s+/g,' ').trim().toLowerCase();
 const STOP=new Set(('في من علي الي الى عن مع ام او ثم ما ماذا هي هو ايه ايهما ده دي ديه اللي التي الذي كيف لماذا متي اين هل يجب لازم اريد عايز محتاج ايهما انا احنا بناء علي بخصوص حول داخل خارج كل بعض غير ذو ذات بين كان يكون تكون اجراءات متطلبات معايير معيار خطوات قواعد سياسات اساس اهم'.split(' ')).map(normAr));
+/* ---------- titles: first matching signal ---------- */
+let TITLES=null;
+async function loadTitles(){
+ if(TITLES)return TITLES;
+ try{const c=sessionStorage.getItem('askTitlesV1');if(c){TITLES=JSON.parse(c)||{};if(Object.keys(TITLES).length)return TITLES;}}catch(e){}
+ TITLES={};
+ try{
+  const r=await fetch('gahar-index.json',{cache:'force-cache'});
+  const d=await r.json();
+  (d.standards||[]).forEach(x=>{if(x&&x.code&&x.ar)TITLES[String(x.code).toUpperCase()]=String(x.ar);});
+ }catch(e){}
+ try{sessionStorage.setItem('askTitlesV1',JSON.stringify(TITLES));}catch(e){}
+ return TITLES;
+}
+/* عنوان الفهرس يخص نفس المعيار بس لو فيه كلمة مشتركة مع نصه (الأكواد بتتكرر بين الكتب) */
+function titleFits(ar,head){
+ const a=normAr(ar).split(' ').filter(x=>x.length>=4);
+ const b=normAr(head);
+ if(!a.length||!b)return false;
+ return a.some(x=>b.indexOf(x)>=0);
+}
 /* ---------- index: every standard tagged with its book (manual) ---------- */
 let IDX=null, MANUALS={};
 async function loadIdx(st){
@@ -24,6 +45,16 @@ async function loadIdx(st){
  {let f=0;while(true){const rr=await sb.from('gahar_measurable_elements').select('standard_id,code,text_ar').range(f,f+999);const d=rr.data||[];d.forEach(e=>{(els[e.standard_id]=els[e.standard_id]||[]).push(e);});if(d.length<1000)break;f+=1000;}}
  all.forEach(s=>{s._els=els[s.id]||[];});
  all.forEach(s=>{s._n=normAr((s.code||'')+' '+s._ch+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(e=>e.text_ar).join(' '));s._n2=s._n.replace(/(^| )ال/g,'$1');});
+ /* عنوان كل معيار: العنوان العربي من فهرس المكتبة (gahar-index.json) لو بيخص نفس المعيار،
+    وإلا أول جملة من نص المعيار نفسه — العنوان هو أول إشارة للاختيار قبل نص السؤال */
+ const TI=await loadTitles();
+ all.forEach(s=>{
+  const head=String(s.text_ar||'').split('|')[0].trim().slice(0,160);
+  const ar=TI[String(s.code||'').toUpperCase()]||'';
+  const useAr=ar&&titleFits(ar,head);
+  s._ti=(useAr?ar+' — ':'')+head;
+  s._tn=normAr(s._ti);
+ });
  IDX=all;
  try{sessionStorage.setItem('askIdxV5',JSON.stringify({s:all,m:MANUALS}));}catch(e){}
  return all.length;
@@ -70,7 +101,31 @@ function mkExcerpt(s,codeHit){
  const elTxt=mels.length?'\nعناصر القياس المطلوبة (اسردها كلها نقطة نقطة بنفس الترتيب):\n'+mels.map((e,i)=>'- '+((e.code&&!/^\d+$/.test(String(e.code)))?('('+e.code+') '):(i+1)+') ')+e.text_ar).join('\n'):'';
  const shareIntent=(()=>{const a=normAr(s.text_ar||'').split(' ').filter(t=>t.length>=4&&!STOP.has(t));const b=normAr(s.intent_ar||'');if(!a.length||!b)return false;return a.filter(t=>b.indexOf(t)>=0).length>=2;})();
  const intTxt=shareIntent?('\nالقصد: '+String(s.intent_ar||'')):'';
- return{book:bk,code:s.code,text:('['+bk+'] '+String(s.text_ar||'')+intTxt+elTxt).slice(0,1800)};
+ const tiTxt=s._ti?String(s._ti).replace(String(s.text_ar||'').split('|')[0].trim(),'').replace(/\s*—\s*$/,'').trim():'';
+ const headTxt=(tiTxt?'العنوان: '+tiTxt+'\n':'')+'['+bk+'] '+String(s.text_ar||'');
+ return{book:bk,code:s.code,text:(headTxt+intTxt+elTxt).slice(0,1800)};
+}
+let DF=null;
+function buildDF(){
+ if(DF)return DF;
+ DF={};
+ for(const s of IDX){const seen={};for(const w of String(s._n2||'').split(' ')){if(w.length<3)continue;seen[w.slice(0,5)]=1;}for(const k in seen)DF[k]=(DF[k]||0)+1;}
+ return DF;
+}
+/* وزن الكلمة بحسب ندرتها في المكتبة + مطابقة بالجذر (أول ٥ حروف بعد «ال») */
+function idfW(t){
+ if(!DF)buildDF();
+ const k=String(t).replace(/^ال/,'').slice(0,5);
+ if(k.length<3)return 1;
+ const d=DF[k]||1;
+ return Math.max(1,Math.min(6,Math.log((IDX.length+1)/(d+0.5))*1.6));
+}
+function titleScore(s,toks,nq){
+ const tn=s._tn||'';if(!tn)return 0;
+ let sc=0;
+ for(const t of toks){if(t.length>=3&&tn.includes(t))sc+=(t.length>=5?9:6);}
+ if(nq.length>=8&&tn.includes(nq))sc+=25;
+ return sc;
 }
 function retrieve(q,k,forced){
  const nq=normAr(q);
@@ -85,10 +140,19 @@ function retrieve(q,k,forced){
   if(picked.length){return picked.slice(0,5).map(s=>{s._t=toks;return mkExcerpt(s,true)});}
  }
  if(codeM.length){const exact=pool.filter(s=>codeM.some(c=>normc(s.code)===normc(c)));if(exact.length)pool=exact.slice(0,3);}
+ /* أول إشارة: مطابقة العنوان — لو فيه عنوان بيلمس كلمتين معتبرين من السؤال،
+    نقرا المعايير دي بنصها الكامل الأول، وبعد كده نص السؤال يرجّح بينها */
+ const ts=pool.map(s=>titleScore(s,toks,nq));
+ const bestT=ts.length?Math.max.apply(null,ts):0;
+ if(bestT>=12&&!codeM.length){
+  const tp=pool.filter((s,i)=>ts[i]>=bestT*0.6).map(s=>({s:s,ts:titleScore(s,toks,nq)}))
+   .sort((a,b)=>b.ts-a.ts).slice(0,5);
+  if(tp.length)return tp.map(x=>{x.s._t=toks;return mkExcerpt(x.s,true)});
+ }
  return pool.map(s=>{
-  let sc=0;
-  const head=String(s._n||'').slice(0,100);
-  for(const t of toks){if(s._n.includes(t))sc+=head.includes(t)?(t.length>=5?6:4):(t.length>=5?3:2);}
+  let sc=titleScore(s,toks,nq)*2.2;
+  const n2=String(s._n2||''),head=n2.slice(0,100);
+  for(const t of toks){const k=String(t).replace(/^ال/,'').slice(0,5);if(k.length<3)continue;if(n2.includes(k))sc+=idfW(t)*(head.includes(k)?1.4:1);}
   for(const c of codeM){if(normc(s.code)===normc(c))sc+=50;}
   if(nq.length>10&&s._n.includes(nq))sc+=10;
   if(!aud.prov&&!isProv(MANUALS[s._man]))sc+=1;
@@ -369,7 +433,7 @@ async function pickCodes(q){
   for(const s of IDX){const nc=normc(s.code);if(!byCode[nc]&&aud.ids.indexOf(s._man)>=0)byCode[nc]=s;}
   let list=Object.keys(byCode).map(k=>byCode[k]);
   if(list.length<50){const all={};for(const s of IDX){const nc=normc(s.code);if(!all[nc])all[nc]=s;}list=Object.keys(all).map(k=>all[k]);}
-  const cands=list.map(s=>({code:s.code,t:String(s.text_ar||'').slice(0,70)}));
+  const cands=list.map(s=>{const ti=String(s._ti||'').split(' — ')[0];const tx=((ti&&ti!==String(s.text_ar||'').split('|')[0].trim())?ti+' — ':'')+String(s.text_ar||'');return {code:s.code,t:tx.slice(0,110)}});
   if(!cands.length)return null;
   const ctrl=new AbortController();
   const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},6000);
@@ -386,7 +450,7 @@ async function pickCodes(q){
   const bmap={};for(const s of IDX){const nc=normc(s.code);if(!bmap[nc])bmap[nc]=s;}
   const kept=j.codes.filter(c=>{
    const s=bmap[normc(c)];if(!s)return false;
-   const body=normAr(String(s.code||'')+' '+String(s.text_ar||'')+' '+String(s.intent_ar||''));
+   const body=normAr(String(s.code||'')+' '+String(s._ti||'')+' '+String(s.text_ar||'')+' '+String(s.intent_ar||''));
    let n=0;for(const t of toks){if(body.indexOf(t)>=0)n++}
    return n>=2;
   });
