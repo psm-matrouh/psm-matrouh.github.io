@@ -319,13 +319,8 @@ function askCtx(q){
  }
  const title=(TITLES&&TITLES[String(s.code||'').toUpperCase()])||'';
  const bk=manName(s._man);
- const qq=normAr(q);
- const qt=qq.split(' ').filter(t=>t.length>=3&&!STOP.has(t));
- const opq=(function(){try{const oo=qOpts(q);return oo?oo.map(normAr).join(' '):'';}catch(e){return '';}})();
- const sc1=t=>{const nt=normAr(t);let h=0;qt.forEach(x=>{if(nt.indexOf(x)>=0)h+=2;});if(opq){opq.split(' ').forEach(x=>{if(x.length>=3&&nt.indexOf(x)>=0)h+=1;});}return h;};
- const ord=out.map((t,i)=>({t:t,i:i,s:sc1(t)})).sort((a,b)=>b.s-a.s||a.i-b.i).map(x=>x.t);
- const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+ord.map((t,i)=>(i?'• ':'')+t).join('\n');
- return [{book:bk,code:s.code,text:body.slice(0,3000)}];
+ const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+out.map((t,i)=>(i?'• ':'')+t).join('\n');
+ return [{book:bk,code:s.code,text:body.slice(0,1400)}];
 }
 
 /* ---------- multi-question (pasted form / exam) support ---------- */
@@ -409,38 +404,6 @@ function cleanAns(s){
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
 }
-/* تحقق محلي: نطابق رد الموديل مع اختيارات السؤال ونعرض نص الاختيار نفسه */
-function toks(s){return normAr(s).split(' ').filter(t=>t.length>=3&&!STOP.has(t));}
-function resolveAns(q,body,code){
- try{
-  const opts=qOpts(q);
-  if(!opts||!opts.length)return '';
-  let b=String(body||'').replace(/[*_<>\[\]]/g,' ').replace(/\s+/g,' ').trim();
-  if(!b)return '';
-  if(/مش موجود|غير موجود|مش متوفر/.test(b))return '';
-  // حرف في الأول: (a) أو a) أو a -
-  const lead=b.match(/^\(?\s*([a-eA-E]|[أ-ي])\s*\)?\s*[-–:.]?\s*(.*)$/);
-  if(lead&&lead[2]!==undefined&&lead[2].length<2){
-   let idx=-1;
-   const c=lead[1];
-   if(/[a-eA-E]/.test(c))idx=c.toLowerCase().charCodeAt(0)-97; else idx=AR_LET.indexOf(c);
-   if(idx>=0&&idx<opts.length)return opts[idx];
-  }
-  const nb=normAr(b);
-  let best='',bs=0;
-  opts.forEach(o=>{
-   const no=normAr(o);
-   if(!no)return;
-   if(nb===no){if(101>bs){bs=101;best=o;}return;}
-   if(nb.indexOf(no)>=0||no.indexOf(nb)>=0){const sc=100+Math.min(no.length,nb.length)/100;if(sc>bs){bs=sc;best=o;}return;}
-   const to=toks(o); if(!to.length)return;
-   const hit=to.filter(x=>nb.indexOf(x)>=0).length;
-   const sc=hit/to.length;
-   if(sc>=0.5&&sc>bs){bs=sc;best=o;}
-  });
-  return bs>=0.5?best:'';
- }catch(e){return '';}
-}
 /* تحويل إجابة بالحرف (a/b/c/d أو أ/ب/ج/د) لنص الاختيار من السؤال */
 const AR_LET='أبجدهوزحطي';
 function qOpts(q){
@@ -507,8 +470,7 @@ async function askMany(qs,aud,onUpdate){
     return (j&&j.ok&&j.answer&&j.source==='books')?String(j.answer):'';
    };
    let raw=await one(A_INSTR,qs[i]);
-   const _pk=resolveAns(qs[i],raw,(ctx[0]&&ctx[0].code)||'');
-   let seg=_pk?(_pk+' — ('+String((ctx[0]&&ctx[0].code)||'').toUpperCase()+')'):'مش موجود في الكتب';
+   let seg=mapAns(qs[i],cleanAns(splitAnswer(raw,1)[0]||raw));
    if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
    return {i:i,t:isPlaceholder(seg)?'':seg};
   });
@@ -741,12 +703,7 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  (function(){
-   var raw=(j.source==='books')?(j.answer||''):'';
-   var code=(ctxParts[0]&&ctxParts[0].code)||'';
-   var picked=resolveAns(q,raw,code);
-   txt.textContent=picked?(picked+' — ('+String(code).toUpperCase()+')'):'مش موجود في الكتب';
-  })();
+  txt.textContent=(j.source==='books')?mapAns(q,cleanAns(j.answer||'')):'مش موجود في الكتب';
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
