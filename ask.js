@@ -404,6 +404,77 @@ function cleanAns(s){
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
 }
+/* ---------- الطبقة الرقمية: الموديل يختار أرقام بس، والنص والكود يتركبوا محليًا ---------- */
+const NUM_INSTR='أنت مصنّف. ممنوع الشرح وممنوع أي كلمة خارج الصيغة. البنود الحاكمة مرقمة [1] [2] [3] ... والاختيارات مرقمة. اختر رقم الاختيار الصحيح ورقم البند الذي يحسمه. لو أكثر من اختيار صحيح اكتب أرقامهم مفصولة بفاصلة. الرد بصيغة واحدة فقط: رقم_الاختيار|رقم_البند — مثال: 3|2';
+const NUM_INSTR_NEG='أنت مصنّف. ممنوع الشرح وممنوع أي كلمة خارج الصيغة. البنود الحاكمة مرقمة [1] [2] [3] ... والاختيارات مرقمة. اختر رقم الاختيار الذي لا تطلبه البنود الحاكمة، ورقم البند الذي يحسمه. لو أكثر من اختيار اكتب أرقامهم مفصولة بفاصلة. الرد بصيغة واحدة فقط: رقم_الاختيار|رقم_البند — مثال: 3|2';
+const NUM_NEG=/لا\s*تشمل|لا\s*يشمل|ماعدا|ما\s*عدا|باستثناء/;
+const NUM_YN=/نعم\s*\/\s*لا|نعم\s*أو\s*لا|نعم\/لا/;
+/* اختيارات السؤال: حروف a b c، أو نعم/لا، أو مفصولة بشرطة مائلة */
+function qChoices(q){
+ const s=String(q||'').replace(/[\u200f\u200e]/g,'').replace(/\s+/g,' ').trim();
+ if(NUM_YN.test(s))return {type:'yn',items:['نعم','لا']};
+ const marks=[],re=/(^|\s)([a-e])\s+(?=\S)/g; let m;
+ while((m=re.exec(s))){
+  const ch=m[2],at=m.index+m[1].length;
+  if(marks.some(x=>x.c===ch))continue;
+  marks.push({c:ch,at:at,end:at+1});
+ }
+ const seq=marks.map(x=>x.c).join('');
+ if(marks.length>=2&&seq==='abcdefgh'.slice(0,marks.length)){
+  const items=marks.map((x,k)=>{
+   const from=x.end,to=(k+1<marks.length)?marks[k+1].at:s.length;
+   return s.slice(from,to).replace(/^[\s\.\)\-:]+/,'').trim();
+  });
+  if(items.every(t=>t.length>0))return {type:'mc',items:items};
+ }
+ const ci=Math.max(s.lastIndexOf(':'),s.lastIndexOf('：'));
+ if(ci>0){
+  const tail=s.slice(ci+1).trim();
+  if(tail.indexOf('/')>0){
+   const parts=tail.split(/\s*\/\s*/).map(t=>t.trim()).filter(t=>t.length>0);
+   if(parts.length>=2)return {type:'mc',items:parts};
+  }
+ }
+ return null;
+}
+/* بنود المعيار مرقمة [1] [2] ... بدل النقط */
+function numberedCtx(parts){
+ if(!parts||!parts.length)return parts||[];
+ const p=parts[0]; let n=0;
+ const t=String(p.text||'').replace(/(^|\n)•\s*/g,(mm,g)=>{n++;return g+'['+n+'] '});
+ return [{book:p.book,code:p.code,text:t}];
+}
+function buildNumQ(q,ch){
+ return 'السؤال: '+q+'\nالاختيارات:\n'+ch.items.map((t,i)=>((i+1)+') '+t)).join('\n');
+}
+function parseNumReply(a){
+ const t=String(a||'').replace(/[٠-٩]/g,d=>AR_D.indexOf(d)).trim();
+ const m=t.match(/(\d+(?:\s*,\s*\d+)*)\s*\|\s*([A-Za-z]{2,4}\s*\.?\s*\d{1,2}|\d{1,2})/);
+ if(!m)return null;
+ return {choices:m[1].split(',').map(x=>parseInt(x,10)),clause:m[2].replace(/\s/g,'').toUpperCase()};
+}
+/* الموديل يرجّع أرقام بس؛ نص الإجابة وكود المعيار يتركبوا هنا. فشل مرتين = '' */
+async function askNumeric(q,ctxParts,aud){
+ try{
+  const ch=qChoices(q);
+  if(!ch||!ch.items||ch.items.length<2||!ctxParts||!ctxParts.length)return '';
+  const code=String((ctxParts[0]&&ctxParts[0].code)||'').trim();
+  if(!code)return '';
+  const neg=(NUM_NEG.test(q)&&ch.type!=='yn');
+  const instr={book:'',code:'',text:neg?NUM_INSTR_NEG:NUM_INSTR};
+  const body={action:'ask',token:askTok(),q:buildNumQ(q,ch),ctx:[instr].concat(numberedCtx(ctxParts)),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
+  for(let attempt=0;attempt<2;attempt++){
+   const j=await postAsk(body);
+   if(!j||!j.ok||j.source!=='books')continue;
+   const p=parseNumReply(j.answer);
+   if(!p)continue;
+   const picks=p.choices.filter(n=>n>=1&&n<=ch.items.length);
+   if(!picks.length)continue;
+   return picks.map(n=>ch.items[n-1]).join(' و ')+' — ('+code+')';
+  }
+ }catch(e){}
+ return '';
+}
 async function postAsk(body){
  const ctrl=new AbortController();
  const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},25000);
@@ -436,6 +507,8 @@ async function askMany(qs,aud,onUpdate){
     }
     return (j&&j.ok&&j.answer&&j.source==='books')?String(j.answer):'';
    };
+   const numT=await askNumeric(qs[i],ctx,aud);
+   if(numT)return {i:i,t:numT};
    let raw=await one(A_INSTR,qs[i]);
    let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
    if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
@@ -661,6 +734,8 @@ async function ask(){
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
   if(q&&!ctxParts.length){stat('');showBooks('مش موجود في الكتب');return;}
+  const numT=q?await askNumeric(q,ctxParts,aud):'';
+  if(numT){stat('');clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=numT;return;}
   const ctx=[A_INSTR].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
@@ -813,3 +888,4 @@ function exportPng(){
  });
 }
 })();
+
