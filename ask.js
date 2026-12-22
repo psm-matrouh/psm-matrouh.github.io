@@ -660,7 +660,7 @@ async function ask(){
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
-  if(q&&!ctxParts.length){showBooks('مش موجود في الكتب');return;}
+  if(q&&!ctxParts.length){stat('');showBooks('مش موجود في الكتب');return;}
   const ctx=[A_INSTR].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
