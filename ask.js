@@ -642,7 +642,7 @@ function lBlocks(cls){
 }
 
 /* ---------- مصنّف محلي متعلَّم من بنك الأسئلة (TF-IDF + انحدار لوجستي) ---------- */
-let CLF=null,L_CLF_W=0.6,CLF_P=null;
+let CLF=null,L_CLF_W=1.0,CLF_P=null;
 function lClfSet(m){CLF=m||null;}
 function lClfLoad(){
  if(CLF) return Promise.resolve();
@@ -659,18 +659,32 @@ function lClfScore(opt,qt){
  if(!CLF) return 0;
  const ws=lClfNorm(opt+' '+qt).split(' ').filter(Boolean);
  const tf={};
- for(let i=0;i<ws.length;i++){tf[ws[i]]=(tf[ws[i]]||0)+1; if(i+1<ws.length){const g=ws[i]+' '+ws[i+1];tf[g]=(tf[g]||0)+1;}}
+ for(let i=0;i<ws.length;i++){
+  tf[ws[i]]=(tf[ws[i]]||0)+1;
+  if(i+1<ws.length){const g=ws[i]+' '+ws[i+1];tf[g]=(tf[g]||0)+1;}
+ }
+ for(let i=0;i<ws.length;i++){
+  const w=ws[i]; if(w.length<2) continue;
+  const p=' '+w+' ';
+  for(let n=3;n<=5;n++){
+   for(let j=0;j+n<=p.length;j++){const g=p.slice(j,j+n);tf[g]=(tf[g]||0)+1;}
+  }
+ }
  let nrm=0; const parts=[];
- for(const g in tf){ if(CLF.coef[g]===undefined) continue; const w=(1+Math.log(tf[g]))*CLF.idf[g]; parts.push([w,CLF.coef[g]]); nrm+=w*w; }
+ for(const g in tf){
+  const e=CLF.W?CLF.W[g]:null; if(!e) continue;
+  const wv=(1+Math.log(tf[g]))*e[0];
+  parts.push([wv,e[1]]); nrm+=wv*wv;
+ }
  nrm=Math.sqrt(nrm)||1;
  let sc=CLF.bias;
- for(const pr of parts) sc+=(pr[0]/nrm)*pr[1];
+ for(let i=0;i<parts.length;i++) sc+=(parts[i][0]/nrm)*parts[i][1];
  return sc;
 }
-
 /* ---------- الاختيار ---------- */
 const L_ALLRE=/^(كل|جميع|كلا|جميع)\s*(ما\s*)?(سبق|ورد|ذكر|تقدم)/;
 const L_NONERE=/^(ليس|لا|لاشي|ولا)\s*(شي|شئ)?\s*(ما\s*)?(سبق|ورد|ذكر)|^لا\s*شي/;
+let ANCHOR_ON=false;
 function localAnswer(q,std){
  try{
   const P=lParseQ(q);
@@ -699,7 +713,7 @@ function localAnswer(q,std){
   }catch(e){segPick=null;}
   const sc=P.opts.map(function(o){
    const base=lScoreText(o.t,cls,bonus);
-   if(CLF){try{base.clf=lClfScore(o.t,P.stem||q);}catch(e){base.clf=0;}}
+   if(CLF&&P.kind!=='yn'&&!ANCHOR_ON){try{base.clf=lClfScore(o.t,P.stem||q);}catch(e){base.clf=0;}}else{base.clf=0;}
    if(segPick){const inSeg=lScoreText(o.t,[segPick.cl]);base.seg=inSeg.cov;base.v+=0.35*inSeg.cov;}
    return base;
   });
@@ -752,6 +766,15 @@ function localAnswer(q,std){
     if(mxr>=0.5&&mnr>=0.08&&mxr>=mxo-0.02) return {kind:'mc',idx:special.both,ans:P.opts[special.both].t,cov:mxr,gap:0.1,conf:0.5,why:'A و B',code:std.code};
    }
   }
+  if(CLF&&P.kind!=='yn'&&!ANCHOR_ON){
+   try{
+    const cs=idxs.map(function(i){return sc[i].clf||0;}).slice().sort(function(a,b){return b-a;});
+    if(cs.length&&(cs[0]-(cs[1]!==undefined?cs[1]:0))>=0.45){
+     let bi=idxs[0]; for(const i of idxs) if((sc[i].clf||0)>(sc[bi].clf||0)) bi=i;
+     return {kind:'mc',idx:bi,ans:P.opts[bi].t,cov:sc[bi].cov,gap:cs[0]-cs[1],conf:0.75,why:'مصنّف محلي (فرق واضح)',code:std.code};
+    }
+   }catch(e){}
+  }
   let mxAbs=0; for(const i of idxs) if(sc[i].abs>mxAbs) mxAbs=sc[i].abs;
   const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0)+0.35*(sc[i].seg||0)+(CLF?L_CLF_W*sc[i].clf:0);};
   const srt=idxs.slice().sort(function(a,b){return rk(b)-rk(a);});
@@ -768,6 +791,7 @@ function localAnswer(q,std){
 const L_TOPIC=[{re:/(تهيي|تاهي|توجيه)[^\s]*\s+(العام|العامه)/,code:'WFM.07'}];
 function localTry(q){
  try{
+  ANCHOR_ON=false;
   const r=aRank(q);
   let top=r.rows[0];
   if(!top) return null;
@@ -777,7 +801,7 @@ function localTry(q){
    if(t.re.test(nq0)){
     const aud0=audience(q);
     const hit=IDX.filter(function(s){return s.code===t.code&&aud0.ids.indexOf(s._man)>=0;})[0];
-    if(hit&&(hit._cl||aClauses(hit)).length){top={s:hit,sc:top.sc};anchored=true;break;}
+    if(hit&&(hit._cl||aClauses(hit)).length){top={s:hit,sc:top.sc};anchored=true;ANCHOR_ON=true;break;}
    }
   }
   const a=localAnswer(q,top.s);
