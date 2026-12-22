@@ -394,19 +394,12 @@ const A_INSTR={book:'',code:'',text:'إجابة علمية جافة من الم�
 const A_STRICT={book:'',code:'',text:'من المقاطع المرفقة، اكتب نص الإجابة المطلوبة صريحًا في سطر واحد بالشكل: <نص الإجابة> — (كود المعيار). ممنوع كلمة «الإجابة» أو أي كلام عام: لازم تنص الاختيار الصحيح بنصه أو «نعم»/«لا». ممنوع هزار أو شرح أو إيموجي. لو مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
 const isPlaceholder=t=>{const b=String(t||'').split('—')[0].replace(/[*_]/g,'').trim();return !b||/^(الإجابة|الجواب|الاجابة|إجابة)$/.test(b);};
 /* نظافة الرد الظاهر: «الإجابة — (الكود)» وبس، وأي كلام زيادة بعد الكود يتشال */
-function cleanAns(s,fbCode){
+function cleanAns(s){
  let t=String(s||'').replace(/\s+/g,' ').trim();
  if(!t)return 'مش موجود في الكتب';
  if(/مش موجود|غير موجود|مش متوفر/.test(t.slice(0,60)))return 'مش موجود في الكتب';
  const m=t.match(/^(.*?)\s*[—–-]*\s*\(?\s*([A-Za-z]{2,4}\s?\.\s?\d{1,2})\s*\)?/);
- if(!m){
-  const fb=String(fbCode||'').trim();
-  if(fb){
-   const body=t.replace(/[*_]{1,2}/g,'').replace(/[<>]/g,'').replace(/^(الإجابة|الجواب)\s*[—–:\-]*\s*/,'').replace(/[\s—–\-:]+$/,'').trim();
-   if(body&&!/مش موجود|غير موجود|مش متوفر/.test(body.slice(0,60)))return body+' — ('+fb.toUpperCase()+')';
-  }
-  return 'مش موجود في الكتب';
- }
+ if(!m)return 'مش موجود في الكتب';
  let body=m[1].replace(/[*_]{1,2}/g,'').replace(/^\d+\)\s*/,'').replace(/^الإجابة\s*[—–:\-]*\s*/,'').replace(/[<>]/g,'').replace(/[\s—–\-:]+$/,'').trim();
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
@@ -444,9 +437,8 @@ async function askMany(qs,aud,onUpdate){
     return (j&&j.ok&&j.answer&&j.source==='books')?String(j.answer):'';
    };
    let raw=await one(A_INSTR,qs[i]);
-   const fbc=(ctx[0]&&ctx[0].code)||'';
-   let seg=cleanAns(splitAnswer(raw,1)[0]||raw,fbc);
-   if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw,fbc);}
+   let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
+   if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
    return {i:i,t:isPlaceholder(seg)?'':seg};
   });
   const res=await Promise.all(jobs);
@@ -678,7 +670,7 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  txt.textContent=cleanAns((j.source==='books')?(j.answer||''):'',(ctxParts[0]&&ctxParts[0].code)||'');
+  txt.textContent=cleanAns((j.source==='books')?(j.answer||''):'');
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
