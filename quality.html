@@ -330,13 +330,18 @@ bdi{white-space:nowrap}
 <script>
 /* sections.js is fetched after the first paint; pages that live in it wait for window.PSM_SECT */
 window.PSM_SECT=new Promise(function(res){
- var started=false;
+ var started=false,tries=0;
  function ld(){
   if(started)return;started=true;
   var sc=document.createElement('script');
   sc.src='sections.min.js?v=20261218c';
-  sc.onload=function(){try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
-  sc.onerror=function(){res(0)};
+  sc.onload=function(){tries=0;try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
+  sc.onerror=function(){
+   try{sc.parentNode&&sc.parentNode.removeChild(sc)}catch(e){}
+   started=false;tries++;
+   if(tries<12){setTimeout(ld,Math.min(30000,600*tries));return}
+   res(0);
+  };
   document.body.appendChild(sc);
  }
  window.__psmLoadSections=ld;
