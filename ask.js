@@ -205,15 +205,19 @@ async function askMany(qs,aud){
  const todo=[];
  qs.forEach((qq,i)=>{const k=qkey(qq);if(cache[k])lines[i]=cache[k];else todo.push(i)});
  const save={};
- const BATCH=3;
+ const BATCH=2, MAXC=4;
  for(let s=0;s<todo.length;s+=BATCH){
   const idxs=todo.slice(s,s+BATCH);
+  const picked=await Promise.all(idxs.map(i=>pickCodes(qs[i])));
   const ctx=[],seen={};
-  for(const i of idxs){
-   const h=retrieve(qs[i],undefined,null).slice(0,3);
-   for(const x of h){if(!seen[x.code]){seen[x.code]=1;ctx.push({book:x.book,code:x.code,text:String(x.text||'').slice(0,1200)});}}
-  }
-  const instr={book:'',code:'',text:'في الرسالة كذا سؤال. أجب عن كل سؤال في سطر منفصل بالشكل: «رقم) الإجابة — الكود». في أسئلة الاختيار من متعدد اكتب نص الاختيار الصحيح (مش حرفه بس)، وفي أسئلة الصح والخطأ اكتب «نعم» أو «لا». استخدم المقاطع المرفقة بس. لو السؤال مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
+  idxs.forEach((i,k)=>{
+   let h=[];
+   const f=picked[k];
+   if(f&&f.length)h=retrieve(qs[i],undefined,f.slice(0,2)).slice(0,2);
+   if(!h.length)h=retrieve(qs[i],undefined,null).slice(0,3);
+   for(const x of h){if(ctx.length>=MAXC)break;if(!seen[x.code]){seen[x.code]=1;ctx.push({book:x.book,code:x.code,text:String(x.text||'').slice(0,1400)});}}
+  });
+  const instr={book:'',code:'',text:'في الرسالة كذا سؤال. أجب عن كل سؤال في سطر منفصل بالشكل: «رقم) الإجابة — الكود». في أسئلة الاختيار من متعدد اكتب نص الاختيار الصحيح (مش حرفه بس)، وفي أسئلة الصح والخطأ اكتب «نعم» أو «لا». استخدم المقاطع المرفقة بس. لو السؤال مش موجود في المقاطع اكتب: مش موجود في الكتب. ده سؤال شغل: ممنوع أي هزار أو تعليق شخصي.'};
   const qtext=idxs.map((i,k)=>(k+1)+') '+qs[i]).join('\n');
   const base={token:askTok(),ctx:[instr].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
   let j=await postAsk(Object.assign({action:'ask',q:qtext},base));
