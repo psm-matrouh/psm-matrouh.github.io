@@ -36,7 +36,7 @@ function titleFits(ar,head){
 let IDX=null, MANUALS={};
 async function loadIdx(st){
  if(IDX)return IDX.length;
- try{const c=sessionStorage.getItem('askIdxV5');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length)return IDX.length;}}catch(e){}
+ try{const c=sessionStorage.getItem('askIdxV6');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length&&IDX[0]._tn!==undefined)return IDX.length;}}catch(e){}
  st('ثانية واحدة…');
  const chName={},chMan={},els={},all=[];
  {const rm=await sb.from('gahar_manuals').select('id,name_ar,facility_type,version');(rm.data||[]).forEach(m=>{MANUALS[m.id]=m;});}
@@ -56,7 +56,7 @@ async function loadIdx(st){
   s._tn=normAr(s._ti);
  });
  IDX=all;
- try{sessionStorage.setItem('askIdxV5',JSON.stringify({s:all,m:MANUALS}));}catch(e){}
+ try{sessionStorage.setItem('askIdxV6',JSON.stringify({s:all,m:MANUALS}));}catch(e){}
  return all.length;
 }
 /* ---------- book (manual) awareness ---------- */
@@ -246,7 +246,7 @@ function splitAnswer(t,n){
  }
  return out;
 }
-const MCACHE='askMultiV3';
+const MCACHE='askMultiV4';
 function cGet(){try{return JSON.parse(localStorage.getItem(MCACHE)||'{}')||{}}catch(e){return {}}}
 function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
