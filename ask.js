@@ -277,6 +277,7 @@ function aRank(q){
  const P=aParse(q);
  const aud=audience(q);
  let pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
+ if(!aud.prov)pool=pool.filter(s=>!isProv(MANUALS[s._man]));
  const rows=pool.map(s=>{
   const hits=(s._cl||[]).map(c=>Object.assign({t:c.t,k:c.k},aClauseHit(c,P))).sort((a,b)=>b.sc-a.sc);
   const top=hits[0]||{sc:0},sec=hits[1]||{sc:0};
@@ -412,7 +413,7 @@ async function postAsk(body){
 /* A pasted form is one message with many questions: each question is retrieved
    on its own, then questions go to the assistant in small batches so every
    answer keeps its own standard code. Answers are cached per question. */
-async function askMany(qs,aud){
+async function askMany(qs,aud,onUpdate){
  const cache=cGet();
  const lines=new Array(qs.length).fill('');
  const todo=[];
@@ -437,6 +438,7 @@ async function askMany(qs,aud){
    const one=cleanAns(seg[0]||r.t);
    if(one){lines[r.i]=one;save[qkey(qs[r.i])]=one;}
   });
+  if(onUpdate){try{onUpdate(lines.slice(0));}catch(e){}}
  }
  cPut(save);
  return qs.map((qq,i)=>((i+1)+') '+(lines[i]||'مش موجود في الكتب'))).join('\n');
@@ -631,7 +633,9 @@ async function ask(){
   if(multi&&multi.length>1){
    stat('بسأل جهار…');
    const mAud=audience(q);
-   const mTxt=await askMany(multi,mAud);
+   const live=t=>{try{txt.textContent=t.map((l,i)=>((i+1)+') '+(l||'…'))).join('\n');}catch(e){}};
+   live(new Array(multi.length).fill(''));
+   const mTxt=await askMany(multi,mAud,live);
    clearTimeout(ackT); think.style.display='none';
    qEl.value=''; stat('');
    badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
