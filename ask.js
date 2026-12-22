@@ -124,17 +124,53 @@ function countAnswer(q){
 
 /* ---------- multi-question (pasted form / exam) support ---------- */
 const AR_D='٠١٢٣٤٥٦٧٨٩';
-const QHEAD=/^\s*[\(\[]?\s*[0-9٠-٩]{1,3}\s*[\)\].\-–]\s*\S/;
+const AR_L='أبجدهوزحطي';
+const toLatin=s=>String(s).replace(/[٠-٩]/g,d=>AR_D.indexOf(d));
+function seqOk(nums){
+ /* أرقام متزايدة = دليل إنها ترقيم أسئلة مش أرقام جوه الكلام */
+ if(nums.length<2)return false;
+ let ok=0;
+ for(let i=1;i<nums.length;i++)if(nums[i]===nums[i-1]+1)ok++;
+ return ok>=Math.floor(nums.length*0.6);
+}
+function splitByMarkers(t,re){
+ const parts=[];let last=0;let m;re.lastIndex=0;
+ const marks=[];
+ while((m=re.exec(t))){marks.push({i:m.index,end:re.lastIndex,len:m[0].length});if(m.index===re.lastIndex)re.lastIndex++;}
+ if(marks.length<2)return null;
+ marks.forEach((k,n)=>{const to=n+1<marks.length?marks[n+1].i:t.length;parts.push(t.slice(k.end,to).trim())});
+ return parts.filter(p=>p.length>2);
+}
 function splitQuestions(t){
- const lines=String(t||'').split(/\r?\n/);
- if(lines.filter(l=>QHEAD.test(l)).length<2)return null;
- const out=[];let cur='';
- for(const l of lines){
-  if(QHEAD.test(l)){if(cur.trim())out.push(cur.trim());cur=l.replace(/^\s*[\(\[]?\s*[0-9٠-٩]{1,3}\s*[\)\].\-–]\s*/,'');}
-  else if(cur)cur+=' '+l.trim();
+ const raw=String(t||'').replace(/\r/g,'').trim();
+ if(raw.length<8)return null;
+ /* ١) ترقيم بالأرقام: ١. / 1) / (2) / 3- — في أول السطر أو بعد علامة سؤال */
+ const numRe=/(?:^|\n)[ \t]*[\(\[]?[ \t]*([0-9٠-٩]{1,3})[ \t]*[\)\].\-–][ \t]*/g;
+ const numMarks=[];let mm;numRe.lastIndex=0;
+ while((mm=numRe.exec(raw)))numMarks.push(toLatin(mm[1]));
+ let parts=null;
+ if(numMarks.length>=2&&seqOk(numMarks.map(Number)))parts=splitByMarkers(raw,numRe);
+ /* ٢) ترقيم بحروف عربية متسلسلة: أ) ب) ج) */
+ if(!parts){
+  const arRe=/(?:^|\n)[ \t]*[\(\[]?[ \t]*([أ-ي])[ـ]{0,2}[ \t]*[\)\].\-–][ \t]*/g;
+  const arMarks=[];let am;arRe.lastIndex=0;
+  while((am=arRe.exec(raw)))arMarks.push(AR_L.indexOf(am[1]));
+  if(arMarks.length>=2&&arMarks.every((v,i)=>i===0?v>=0:v===arMarks[i-1]+1))parts=splitByMarkers(raw,arRe);
  }
- if(cur.trim())out.push(cur.trim());
- return out.length>1?out:null;
+ /* ٣) سؤال في كل سطر ينتهي بعلامة استفهام */
+ if(!parts){
+  const lines=raw.split(/\n/).map(l=>l.trim()).filter(Boolean);
+  const qLines=lines.filter(l=>/[؟?]\s*$/.test(l));
+  if(qLines.length>=2&&qLines.length>=Math.ceil(lines.length*0.6))parts=lines;
+ }
+ /* ٤) بلوكات مفصولة بسطر فاضي */
+ if(!parts){
+  const blocks=raw.split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
+  if(blocks.length>=2)parts=blocks;
+ }
+ if(!parts)return null;
+ parts=parts.map(p=>p.replace(/^[ \t]*[\(\[]?[ \t]*([0-9٠-٩]{1,3})[ \t]*[\)\].\-–][ \t]*/,'').replace(/^[ \t]*[\(\[]?[ \t]*([أ-ي])[ـ]{0,2}[ \t]*[\)\].\-–][ \t]*/,'').trim()).filter(p=>p.length>2);
+ return parts.length>1?parts:null;
 }
 function splitAnswer(t,n){
  const out=new Array(n).fill('');let cur=-1;
