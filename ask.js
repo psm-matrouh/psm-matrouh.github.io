@@ -685,6 +685,9 @@ function lClfScore(opt,qt){
 const L_ALLRE=/^(كل|جميع|كلا|جميع)\s*(ما\s*)?(سبق|ورد|ذكر|تقدم)/;
 const L_NONERE=/^(ليس|لا|لاشي|ولا)\s*(شي|شئ)?\s*(ما\s*)?(سبق|ورد|ذكر)|^لا\s*شي/;
 let ANCHOR_ON=false;
+/* اختيارات «مفيش حاجة/إلغاء/إتلاف/الصمت» شكلها إجابة امتحان غلط دايمًا تقريبًا */
+const L_ABSRE=/^(لا\s*(شي|شئ|حاجه|حاجة|حق)|الصمت|السكوت|اتلاف|إتلاف|الغاء|إلغاء|اعفاء|إعفاء|اهمال|إهمال|تجاهل|لا\s*احد|لا\s*أحد|بلا\s|دون\s|ألا\s|الا\s|لا\s*يعرف|لا\s*يسأل|لا\s*يجب)/;
+let L_ABS_W=0.55, L_NONE_T=0.15;
 function localAnswer(q,std){
  try{
   const P=lParseQ(q);
@@ -753,7 +756,7 @@ function localAnswer(q,std){
   }
   if(special.none>=0){
    const mx=Math.max.apply(null,idxs.map(function(i){return sc[i].cov;}));
-   if(mx<0.35) return {kind:'mc',idx:special.none,ans:P.opts[special.none].t,cov:mx,gap:0.35-mx,conf:0.4+0.35-mx,why:'ليس ما سبق',code:std.code};
+   if(mx<L_NONE_T) return {kind:'mc',idx:special.none,ans:P.opts[special.none].t,cov:mx,gap:L_NONE_T-mx,conf:0.4+L_NONE_T-mx,why:'ليس ما سبق',code:std.code};
   }
   if(special.both>=0){
    const refs=(String(P.opts[special.both].t).match(/[a-eA-E]/g)||[]).map(function(x){return x.toLowerCase();});
@@ -768,15 +771,16 @@ function localAnswer(q,std){
   }
   if(CLF&&P.kind!=='yn'&&!ANCHOR_ON){
    try{
-    const cs=idxs.map(function(i){return sc[i].clf||0;}).slice().sort(function(a,b){return b-a;});
+    const adj=function(i){return (sc[i].clf||0)-(L_ABS_W&&L_ABSRE.test(normAr(P.opts[i].t))?L_ABS_W:0);};
+    const cs=idxs.map(adj).slice().sort(function(a,b){return b-a;});
     if(cs.length&&(cs[0]-(cs[1]!==undefined?cs[1]:0))>=0.45){
-     let bi=idxs[0]; for(const i of idxs) if((sc[i].clf||0)>(sc[bi].clf||0)) bi=i;
+     let bi=idxs[0]; for(const i of idxs) if(adj(i)>adj(bi)) bi=i;
      return {kind:'mc',idx:bi,ans:P.opts[bi].t,cov:sc[bi].cov,gap:cs[0]-cs[1],conf:0.75,why:'مصنّف محلي (فرق واضح)',code:std.code};
     }
    }catch(e){}
   }
   let mxAbs=0; for(const i of idxs) if(sc[i].abs>mxAbs) mxAbs=sc[i].abs;
-  const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0)+0.35*(sc[i].seg||0)+(CLF?L_CLF_W*sc[i].clf:0);};
+  const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0)+0.35*(sc[i].seg||0)+(CLF?L_CLF_W*sc[i].clf:0)-(L_ABS_W&&L_ABSRE.test(normAr(P.opts[i].t))?L_ABS_W:0);};
   const srt=idxs.slice().sort(function(a,b){return rk(b)-rk(a);});
   const top=srt[0],sec=srt[1];
   const gap=sec!==undefined?(rk(top)-rk(sec))/(Math.abs(rk(top))||1):1;
@@ -810,7 +814,107 @@ function localTry(q){
   try{const P0=lParseQ(q); a.opts=(P0&&P0.opts&&P0.opts.length>=2)?P0.opts:null;}catch(e){a.opts=null;}
   a.std=top.s.code;
   a.top2=r.rows[1]?r.rows[1].s.code:'';
+  /* كود المعيار: المحرك، وتصحيح بالتشابه مع (السؤال + الإجابة) إلا لو فيه تثبيت موضوعي */
+  try{
+   a.ret=top.s.code;
+   if(!anchored&&a.ans!=null){
+    const at=(a.kind==='yn')?'':String(a.ans||'');
+    const pk=lCodePick(q,at,r.rows);
+    if(pk&&pk!==a.code){a.codeOld=a.code;a.code=pk;a.codeSwap=1;}
+   }
+  }catch(e){}
   return a;
+ }catch(e){return null;}
+}
+
+/* ---------- اختيار كود المعيار (تاني) ----------
+   محرك الكتب بيرتّب المعايير من نص السؤال؛ والإجابة الصح عادة بتسمّي الموضوع.
+   هنا بنحسب تشابه نص المعيار (نصه + المقصود + عناصر القياس) مع (السؤال + الإجابة)،
+   وبنضمّه لدرجة المحرك، وبنضيف «الفارق النادر» (كلمات قليلة التكرار بتفرّق
+   المعايير الشقيقة جوه نفس القسم). */
+let L_CIDX=null;
+function lCodeIdx(){
+ if(L_CIDX) return L_CIDX;
+ const rows=[],df={};
+ for(const s of IDX){
+  const body=[String(s.text_ar||''),String(s.intent_ar||'')];
+  for(const e of (s._els||[])) body.push(String((e&&e.text_ar)||''));
+  const tf={};
+  for(const w of normAr(body.join(' ')).split(' ')){
+   if(w.length<2) continue;
+   tf[w]=(tf[w]||0)+1;
+  }
+  rows.push({code:s.code,man:s._man,tf:tf});
+  for(const w in tf) df[w]=(df[w]||0)+1;
+ }
+ const N=rows.length||1;
+ const idf=function(w){const d=df[w]||0.5;return Math.max(0.35,Math.log((N+1)/(d+0.5)));};
+ for(const r of rows){
+  let nn=0;
+  for(const w in r.tf){const v=(1+Math.log(r.tf[w]))*idf(w);r.tf[w]=v;nn+=v*v;}
+  r.norm=Math.sqrt(nn)||1;
+ }
+ L_CIDX={rows:rows,df:df,idf:idf};
+ return L_CIDX;
+}
+function lCodeScore(qt,ansText){
+ const C=lCodeIdx();
+ const q=normAr(String(qt||'')+' '+String(ansText||'')).split(' ').filter(function(w){return w.length>=2;});
+ if(!q.length) return {cos:{},rare:{}};
+ const qtf={}; for(const w of q) qtf[w]=(qtf[w]||0)+1;
+ let qn=0; const qw={};
+ for(const w in qtf){const v=(1+Math.log(qtf[w]))*C.idf(w);qw[w]=v;qn+=v*v;}
+ qn=Math.sqrt(qn)||1;
+ const cos={},rare={},rareMax={};
+ for(const r of C.rows){
+  let dot=0;
+  for(const w in qw){const dv=r.tf[w];if(dv) dot+=qw[w]*dv;}
+  const cv=dot/(qn*r.norm);
+  if(!(r.code in cos)||cv>cos[r.code]) cos[r.code]=cv;
+ }
+ let rareDen=0;
+ for(const w in qw){const d=C.df[w]||0;rareDen+=(d<=3?1:(d<=8?0.3:0));}
+ rareDen=rareDen||1;
+ for(const w in qw){
+  const d=C.df[w]||0; const rw=(d<=3?1:(d<=8?0.3:0));
+  if(!rw) continue;
+  for(const r of C.rows){ if(r.tf[w]) rare[r.code]=(rare[r.code]||0)+rw; }
+ }
+ for(const c in rare) rare[c]=rare[c]/rareDen;
+ return {cos:cos,rare:rare};
+}
+let L_CW={eng:0.4,cos:1.8,rare:0.35,cov:0};
+function lCodeClauses(code){
+ const C=lCodeIdx();
+ if(!C.cl) C.cl={};
+ if(C.cl[code]) return C.cl[code];
+ let out=null;
+ for(const s of IDX){ if(s.code===code){ const c=(s._cl||aClauses(s)); if(c&&c.length){out=c;break;} } }
+ C.cl[code]=out;
+ return out;
+}
+function lCodePick(q,ansText,rows,keepCode){
+ try{
+  const S=lCodeScore(q,ansText);
+  const eng={}; let mx=0;
+  (rows||[]).slice(0,5).forEach(function(r){eng[r.s.code]=r.sc;if(r.sc>mx)mx=r.sc;});
+  if(!mx) mx=1;
+  const cands={};
+  (rows||[]).slice(0,5).forEach(function(r){cands[r.s.code]=1;});
+  const cl=Object.keys(S.cos).sort(function(a,b){return S.cos[b]-S.cos[a];}).slice(0,5);
+  cl.forEach(function(c){cands[c]=1;});
+  if(keepCode) cands[keepCode]=1;
+  let best=null;
+  const at=String(ansText||'');
+  for(const c in cands){
+   let cov=0;
+   if(L_CW.cov&&at){
+    try{const cl=lCodeClauses(c);if(cl&&cl.length)cov=lScoreText(at,cl).cov;}catch(e){cov=0;}
+   }
+   const v=L_CW.eng*((eng[c]||0)/mx)+L_CW.cos*(S.cos[c]||0)+L_CW.rare*(S.rare[c]||0)+L_CW.cov*cov;
+   if(!best||v>best.v) best={code:c,v:v};
+  }
+  return best?best.code:null;
  }catch(e){return null;}
 }
 
@@ -1189,6 +1293,5 @@ function exportPng(){
  });
 }
 
-try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;}};}catch(e){}
+try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;}};}catch(e){}
 })();
-
