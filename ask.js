@@ -364,10 +364,11 @@ function splitQuestions(t){
   const qLines=lines.filter(l=>/[؟?]\s*$/.test(l));
   if(qLines.length>=2&&qLines.length>=Math.ceil(lines.length*0.6))parts=lines;
  }
- /* ٤) بلوكات مفصولة بسطر فاضي */
+ /* ٤) فقرات مفصولة بسطر فاضي: لا تعتبر متن السؤال واختياراته أسئلة منفصلة */
  if(!parts){
   const blocks=raw.split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
-  if(blocks.length>=2)parts=blocks;
+  const allAreQuestions=blocks.length>=2&&blocks.every(b=>/[؟?]\s*$/.test(b));
+  if(allAreQuestions)parts=blocks;
  }
  if(!parts)return null;
  parts=parts.map(p=>p.replace(/^[ \t]*[\(\[]?[ \t]*([0-9٠-٩]{1,3})[ \t]*[\)\].\-–][ \t]*/,'').replace(/^[ \t]*[\(\[]?[ \t]*([أ-ي])[ـ]{0,2}[ \t]*[\)\].\-–][ \t]*/,'').trim()).filter(p=>p.length>2);
@@ -1295,4 +1296,3 @@ function exportPng(){
 
 try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;}};}catch(e){}
 })();
-
