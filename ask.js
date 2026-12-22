@@ -400,7 +400,7 @@ function cleanAns(s){
  if(/مش موجود|غير موجود|مش متوفر/.test(t.slice(0,60)))return 'مش موجود في الكتب';
  const m=t.match(/^(.*?)\s*[—–-]*\s*\(?\s*([A-Za-z]{2,4}\s?\.\s?\d{1,2})\s*\)?/);
  if(!m)return 'مش موجود في الكتب';
- let body=m[1].replace(/[*_]{1,2}/g,'').replace(/^\d+\)\s*/,'').replace(/^الإجابة\s*[—–:\-]*\s*/,'').replace(/[\s—–\-:]+$/,'').trim();
+ let body=m[1].replace(/[*_]{1,2}/g,'').replace(/^\d+\)\s*/,'').replace(/^الإجابة\s*[—–:\-]*\s*/,'').replace(/[<>]/g,'').replace(/[\s—–\-:]+$/,'').trim();
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
 }
