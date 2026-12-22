@@ -390,7 +390,9 @@ function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
  localStorage.setItem(MCACHE,JSON.stringify(c));}catch(e){}}
 const qkey=s=>normAr(s).slice(0,180);
-const A_INSTR={book:'',code:'',text:'إجابة علمية جافة من المقاطع المرفقة بس. ممنوع تمامًا أي هزار أو دعابة أو تعليق شخصي أو إيموجي أو سؤال للمستخدم. اكتب سطر واحد بس بالشكل: «الإجابة — (كود المعيار)»، وبعد القوس ممنوع أي كلمة زيادة. في أسئلة الاختيار من متعدد اكتب نص الاختيار الصحيح (مش حرفه بس)، وفي أسئلة الصح والخطأ اكتب «نعم» أو «لا». لو الإجابة مش موجودة في المقاطع اكتب: مش موجود في الكتب.'};
+const A_INSTR={book:'',code:'',text:'إجابة علمية جافة من المقاطع المرفقة بس. ممنوع تمامًا أي هزار أو دعابة أو تعليق شخصي أو إيموجي أو سؤال للمستخدم. اكتب سطر واحد بس بالشكل: <نص الإجابة نفسه> — (كود المعيار). ممنوع تكتب كلمة «الإجابة» أو «الجواب» لوحدها أو أي عبارة عامة؛ اكتب نص الإجابة المطلوب فعلًا: نص الاختيار الصحيح كامل، أو «نعم»/«لا». وبعد قوس الكود ممنوع أي كلمة زيادة. لو الإجابة مش موجودة في المقاطع اكتب: مش موجود في الكتب.'};
+const A_STRICT={book:'',code:'',text:'من المقاطع المرفقة، اكتب نص الإجابة المطلوبة صريحًا في سطر واحد بالشكل: <نص الإجابة> — (كود المعيار). ممنوع كلمة «الإجابة» أو أي كلام عام: لازم تنص الاختيار الصحيح بنصه أو «نعم»/«لا». ممنوع هزار أو شرح أو إيموجي. لو مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
+const isPlaceholder=t=>{const b=String(t||'').split('—')[0].replace(/[*_]/g,'').trim();return !b||/^(الإجابة|الجواب|الاجابة|إجابة)$/.test(b);};
 /* نظافة الرد الظاهر: «الإجابة — (الكود)» وبس، وأي كلام زيادة بعد الكود يتشال */
 function cleanAns(s){
  let t=String(s||'').replace(/\s+/g,' ').trim();
@@ -398,13 +400,13 @@ function cleanAns(s){
  if(/مش موجود|غير موجود|مش متوفر/.test(t.slice(0,60)))return 'مش موجود في الكتب';
  const m=t.match(/^(.*?)\s*[—–-]*\s*\(?\s*([A-Za-z]{2,4}\s?\.\s?\d{1,2})\s*\)?/);
  if(!m)return 'مش موجود في الكتب';
- let body=m[1].replace(/^\d+\)\s*/,'').replace(/^الإجابة\s*[—–:\-]*\s*/,'').replace(/[\s—–\-:]+$/,'').trim();
+ let body=m[1].replace(/[*_]{1,2}/g,'').replace(/^\d+\)\s*/,'').replace(/^الإجابة\s*[—–:\-]*\s*/,'').replace(/[\s—–\-:]+$/,'').trim();
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
 }
 async function postAsk(body){
  const ctrl=new AbortController();
- const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},90000);
+ const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},25000);
  try{
   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctrl.signal});
   return await r.json();
@@ -417,27 +419,32 @@ async function askMany(qs,aud,onUpdate){
  const cache=cGet();
  const lines=new Array(qs.length).fill('');
  const todo=[];
- qs.forEach((qq,i)=>{const k=qkey(qq);if(cache[k])lines[i]=cache[k];else todo.push(i)});
+ qs.forEach((qq,i)=>{const k=qkey(qq);const v=cache[k];if(v&&!isPlaceholder(v))lines[i]=v;else todo.push(i)});
  const save={};
  const BATCH=5;
  for(let s=0;s<todo.length;s+=BATCH){
   const idxs=todo.slice(s,s+BATCH);
   const jobs=idxs.map(async i=>{
    const ctx=askCtx(qs[i]);
-   const body={action:'ask',q:'1) '+qs[i],token:askTok(),ctx:[A_INSTR].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
-   let j=await postAsk(body);
-   if(ctx.length&&(!j||!j.ok||j.source==='chat'||j.source==='none')){
-    j=await postAsk(Object.assign({},body,{q:'من كتب جهار، أجب عن السؤال ده واذكر كود المعيار:\n1) '+qs[i]}));
-   }
-   const okBooks=!!(j&&j.ok&&j.answer&&j.source==='books');
-   return {i:i,t:okBooks?String(j.answer):''};
+   /* مفيش مقاطع من الكتب = مفيش سؤال للسيرفر خالص (ممنوع رد من معرفته العامة) */
+   if(!ctx.length)return {i:i,t:''};
+   const one=async(instr,qq)=>{
+    const body={action:'ask',q:'1) '+qq,token:askTok(),ctx:[instr].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
+    let j=await postAsk(body);
+    if(!j||!j.ok||j.source==='chat'||j.source==='none'){
+     j=await postAsk(Object.assign({},body,{q:'من كتب جهار، أجب عن السؤال ده واذكر كود المعيار:\n1) '+qq}));
+    }
+    return (j&&j.ok&&j.answer&&j.source==='books')?String(j.answer):'';
+   };
+   let raw=await one(A_INSTR,qs[i]);
+   let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
+   if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
+   return {i:i,t:isPlaceholder(seg)?'':seg};
   });
   const res=await Promise.all(jobs);
   res.forEach(r=>{
    if(!r.t)return;
-   const seg=splitAnswer(r.t,1);
-   const one=cleanAns(seg[0]||r.t);
-   if(one){lines[r.i]=one;save[qkey(qs[r.i])]=one;}
+   lines[r.i]=r.t;save[qkey(qs[r.i])]=r.t;
   });
   if(onUpdate){try{onUpdate(lines.slice(0));}catch(e){}}
  }
@@ -652,7 +659,9 @@ async function ask(){
   if(q) stat('بدور في المعايير…');
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
-  const ctx=q?[A_INSTR].concat(askCtx(q)):[];
+  const ctxParts=q?askCtx(q):[];
+  if(q&&!ctxParts.length){showBooks('مش موجود في الكتب');return;}
+  const ctx=[A_INSTR].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   const sent=q;qEl.value='';
