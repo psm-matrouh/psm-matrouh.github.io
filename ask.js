@@ -425,6 +425,11 @@ async function askMany(qs,aud,onUpdate){
  for(let s=0;s<todo.length;s+=BATCH){
   const idxs=todo.slice(s,s+BATCH);
   const jobs=idxs.map(async i=>{
+   const loc=localTry(qs[i]);
+   if(loc&&loc.ans!=null&&loc.conf>=0.45&&loc.code){
+    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:qs[i].slice(0,60),code:loc.code,conf:loc.conf,src:'local'});}catch(e){}
+    return {i:i,t:String(loc.ans)+' — ('+String(loc.code).toUpperCase()+')'};
+   }
    const ctx=askCtx(qs[i]);
    /* مفيش مقاطع من الكتب = مفيش سؤال للسيرفر خالص (ممنوع رد من معرفته العامة) */
    if(!ctx.length)return {i:i,t:''};
@@ -436,6 +441,7 @@ async function askMany(qs,aud,onUpdate){
     }
     return (j&&j.ok&&j.answer&&j.source==='books')?String(j.answer):'';
    };
+   try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.model++;window.__askStats.last.push({q:qs[i].slice(0,60),code:ctx[1]?ctx[1].code:'',src:'model'});}catch(e){}
    let raw=await one(A_INSTR,qs[i]);
    let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
    if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
@@ -451,6 +457,214 @@ async function askMany(qs,aud,onUpdate){
  cPut(save);
  return qs.map((qq,i)=>((i+1)+') '+(lines[i]||'مش موجود في الكتب'))).join('\n');
 }
+/* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
+   يجاوب سؤال الاختيار من متعدد و«نعم/لا» من نص المعيار المختار نفسه
+   (نص المعيار + المقصود من المعيار + عناصر القياس)، من غير أي موديل.
+   الموديل بيتسأل بس لما الثقة المحلية قليلة. الشكل الظاهر ما اتغيرش:
+   «نص الإجابة — (كود المعيار)». */
+const L_SYN={
+ 'ذوي':['اسر','اهل'],'اسر':['ذوي'],'اهل':['اسر'],
+ 'عامل':['موظف'],'موظف':['عامل'],'عاملين':['موظفين'],'موظفين':['عاملين'],'عاملون':['موظفين'],'موظفون':['عاملين'],
+ 'كفاء':['اكفاء','كفء'],'اكفاء':['كفاء','كفء'],'كفء':['اكفاء'],
+ 'مريض':['مرضي'],'رضا':['رضاء'],'توقف':['تعطل','انقطاع'],'تعطل':['توقف'],'انقطاع':['توقف'],
+ 'عربه':['عربات'],'عربات':['عربه'],'دواء':['ادويه'],'ادويه':['دواء'],
+ 'غذاء':['اغذيه'],'اغذيه':['غذاء'],'اكلينيكي':['سريري'],'سريري':['اكلينيكي'],
+ 'مستلزم':['مستلزمات'],'انتحار':['انتحاري'],'تخدير':['تخديري'],'تخديري':['تخدير'],
+ 'تقييد':['تقيد'],'تقيد':['تقييد'],'سنه':['سنوي'],'سنوي':['سنه'],
+ 'الات':['معدات','اجهزه'],'ادوات':['معدات','اجهزه'],'معدات':['الات','ادوات','اجهزه'],'اجهزه':['معدات','الات'],
+ 'اختيار':['تختار','يختار'],'تختار':['اختيار'],'يختار':['اختيار'],
+ 'تعامل':['معالجه'],'معالجه':['تعامل'],'طريقه':['اسلوب'],'اسلوب':['طريقه'],
+ 'تهيئه':['تاهيل','توجيه'],'تاهيل':['تهيئه','توجيه'],'توجيه':['تهيئه','تاهيل']
+};
+let L_RANK='cov',L_RK_K=0.25;
+const L_QSTOP=new Set(('ما ماذا متي متي اين كيف لماذا هل كم كام ايضا كذلك حيث بحيث الذي التي الذين اللي اي ايه ايهما كل بعض عند لدي وفق وفقا بحسب علي في من الي عن مع او ثم لكن بل قد كان كانت يكون تكون هذا هذه ذلك تلك هو هي هم ان انه يتم تم لا لم لن ليس غير سوف جدا فقط اكثر اقل يجب لازم ضروري برنامج سياسه اجراء اجراءات معيار معايير متطلبات التاليه التالي الاتيه مما سبق ورد ذكر تقدم ليس شي شيء').split(' ').map(normAr));
+function lConceptOf(w){
+ const st=aStem(w);
+ if(!st||st.length<2||L_QSTOP.has(st)||L_QSTOP.has(w)) return null;
+ if(/^[0-9]+$/.test(st)) return null;
+ return st;
+}
+function lConcepts(text){
+ const ws=normAr(text).split(' ').filter(Boolean);
+ const out=[],seen={};
+ for(const w of ws){
+  const st=lConceptOf(w);
+  if(!st||seen[st]) continue;
+  const forms=[st],sy=L_SYN[st]||[];
+  for(const x of sy){const k=aStem(normAr(x)); if(k&&forms.indexOf(k)<0) forms.push(k);}
+  seen[st]=1; for(const f of forms) seen[f]=1;
+  out.push({k:st,forms:forms,w:aIdf(st)});
+ }
+ return out;
+}
+function lPhrases(text){
+ const ws=normAr(text).split(' ').map(aStem).filter(x=>x&&x.length>=2);
+ const out=[];
+ for(let n=3;n>=2;n--) for(let i=0;i+n<=ws.length;i++) out.push(ws.slice(i,i+n).join(' '));
+ return out;
+}
+function lClauseSet(c){
+ if(!c._set){const s=new Set(String(c.s2||'').split(' ').filter(Boolean));c._set=s;c._ws=' '+String(c.s2||'')+' ';}
+ return c;
+}
+function lHas(set,tok){
+ if(set.has(tok)) return true;
+ if(tok.length>=4&&tok.charAt(0)==='ا'&&set.has(tok.slice(1))) return true;
+ if(tok.length>=5){
+  for(const w of set){ if(w.length>=5&&(w.indexOf(tok)===0||tok.indexOf(w)===0)) return true; }
+ }
+ return false;
+}
+function lScoreText(text,cls){
+ const cs=lConcepts(text), phs=lPhrases(text);
+ let best=null;
+ for(const c of cls){
+  const cc=lClauseSet(c), set=cc._set, ws=cc._ws;
+  let hit=0,tot=0;
+  for(const con of cs){
+   tot+=con.w;
+   for(const f of con.forms){ if(lHas(set,f)){hit+=con.w;break;} }
+  }
+  let ph=0;
+  for(const p of phs){ if(ws.indexOf(' '+p+' ')!==-1){ph++; if(ph>=2)break;} }
+  const cov=tot?hit/tot:0;
+  const v=cov+0.09*ph;
+  if(!best||v>best.v) best={cov:cov,abs:hit,ph:ph,v:v,n:cs.length,cl:c};
+ }
+ return best||{cov:0,abs:0,ph:0,v:0,n:cs.length,cl:null};
+}
+/* ---------- قراءة السؤال ---------- */
+function lChain(text,order,re){
+ const out=[];let m;re.lastIndex=0;
+ while((m=re.exec(text))){
+  const k=String(m[1]).toLowerCase().replace(/[ـ]/g,'');
+  const idx=order.indexOf(k);
+  if(idx>=0) out.push({idx:idx,key:k,start:m.index,end:re.lastIndex});
+  if(re.lastIndex===m.index) re.lastIndex++;
+ }
+ let best=[];
+ for(let i=0;i<out.length;i++){
+  if(out[i].idx!==0) continue;
+  const ch=[out[i]];
+  for(let j=i+1;j<out.length;j++){
+   if(out[j].idx===ch[ch.length-1].idx+1&&out[j].start>=ch[ch.length-1].end) ch.push(out[j]);
+  }
+  if(ch.length>best.length) best=ch;
+ }
+ return best.length>=2?best:[];
+}
+function lParseQ(q){
+ const raw=String(q||'').replace(/\s+/g,' ').trim();
+ const res={raw:raw,kind:'mc',stem:raw,opts:[],neg:false};
+ if(/نعم\s*[\/\u060c]?\s*لا|نعم\s*او\s*لا/.test(raw)){
+  res.kind='yn';
+  res.stem=raw.replace(/[:：]?\s*نعم\s*[\/\u060c]?\s*لا\s*$/,'').replace(/نعم\s*[\/\u060c]?\s*لا/,'').trim();
+  res.opts=[{key:'نعم',t:'نعم'},{key:'لا',t:'لا'}];
+  return res;
+ }
+ let ch=lChain(raw,['a','b','c','d','e'],/(?:^|[\s،:؛(])([a-e])(?:\s*[)\].\-–:]|\s)\s*/gi);
+ if(!ch.length) ch=lChain(raw,['أ','ا','ب','ج','د','ه','و','ز'],/(?:^|[\s،:؛(])([أ-ي])\s*[)\].\-–]\s*/g);
+ if(ch.length>=2){
+  res.stem=raw.slice(0,ch[0].start).replace(/[:：\-–]\s*$/,'').trim();
+  res.opts=ch.map(function(mk,i){
+   const t=raw.slice(mk.end,i+1<ch.length?ch[i+1].start:raw.length).replace(/[،؛]\s*$/,'').trim();
+   return {key:mk.key,t:t};
+  }).filter(function(o){return o.t;});
+ }else{
+  const parts=raw.split(/\s*\/\s*/).map(function(x){return x.trim();}).filter(Boolean);
+  if(parts.length>=3){
+   const f=parts[0],ci=Math.max(f.lastIndexOf(':'),f.lastIndexOf('：'));
+   let first=f;
+   if(ci>0){res.stem=f.slice(0,ci).replace(/[:：\-–]\s*$/,'').trim();first=f.slice(ci+1).trim();}
+   res.opts=[{key:'1',t:first}].concat(parts.slice(1).map(function(t,i){return {key:String(i+2),t:t};}));
+  }
+ }
+ return res;
+}
+/* ---------- الاختيار ---------- */
+const L_ALLRE=/^(كل|جميع|كلا|جميع)\s*(ما\s*)?(سبق|ورد|ذكر|تقدم)/;
+const L_NONERE=/^(ليس|لا|لاشي|ولا)\s*(شي|شئ)?\s*(ما\s*)?(سبق|ورد|ذكر)|^لا\s*شي/;
+function localAnswer(q,std){
+ try{
+  const P=lParseQ(q);
+  if(!P.opts||P.opts.length<2) return null;
+  const cls=(std&&(std._cl||aClauses(std)))||[];
+  if(!cls.length) return null;
+  const sc=P.opts.map(function(o){return lScoreText(o.t,cls);});
+  const neg=/(لا\s*تشمل|لا\s*يشمل|لا\s*يتضمن|ماعدا|ما\s*عدا|باستثناء|غير\s*مشمول|لا\s*يدخل|لا\s*يعتبر)/.test(P.stem);
+  if(P.kind==='yn'){
+   const s=lScoreText(P.stem,cls), cov=s.cov;
+   const only=/فقط/.test(P.stem), clauseOnly=cls.some(function(c){return /فقط/.test(String(c.t||''));});
+   const stmtNeg=/(ليس|لا\s*يجب|غير\s*مطلوب|غير\s*ضروري|لا\s*يشمل|ممنوع|لا\s*يتم|لا\s*يوجد|لا\s*تحتاج|لا\s*يحتاج|بدون|لا\s*يلزم)/.test(P.stem);
+   let ans=null,conf=0,why='';
+   if(only&&!clauseOnly){ans='لا';conf=0.55+0.45*cov;why='فقط';}
+   else if(stmtNeg){ans=cov>=0.45?'لا':'نعم';conf=(cov>=0.45||cov<=0.35)?0.5:0;why='نفي';}
+   else if(cov>=0.55){ans='نعم';conf=0.45+(cov-0.55);why='مطابقة';}
+   else if(cov<=0.45){ans='لا';conf=0.45+(0.45-cov);why='مطابقة ضعيفة';}
+   else{ans=null;conf=0;why='حدود';}
+   return {kind:'yn',ans:ans,cov:cov,conf:conf,why:why,code:std.code,ph:s.ph};
+  }
+  const idxs=[],special={all:-1,none:-1,both:-1};
+  P.opts.forEach(function(o,i){
+   const t=normAr(o.t);
+   if(L_ALLRE.test(t)) special.all=i;
+   else if(L_NONERE.test(t)) special.none=i;
+   else if(/^[a-e]\s*(&|و|and|,)\s*[a-e]$/i.test(String(o.t).trim())) special.both=i;
+   else idxs.push(i);
+  });
+  if(!idxs.length) return null;
+  if(neg){
+   const srt=idxs.slice().sort(function(a,b){return sc[a].cov-sc[b].cov;});
+   const top=srt[0],sec=srt[1];
+   const gap=sec!==undefined?sc[sec].cov-sc[top].cov:1;
+   return {kind:'mc',idx:top,ans:P.opts[top].t,cov:sc[top].cov,gap:gap,conf:0.3+gap*1.6,why:'أقل تطابقًا (سؤال منفي)',code:std.code,
+    dbg:sc.map(function(s,i){return {k:P.opts[i].key,cov:+s.cov.toFixed(2),ph:s.ph};})};
+  }
+  if(special.all>=0){
+   const covs=idxs.map(function(i){return sc[i].cov;});
+   const mn=Math.min.apply(null,covs),mean=covs.reduce(function(a,b){return a+b;},0)/covs.length;
+   if(mn>=0.5&&mean>=0.62) return {kind:'mc',idx:special.all,ans:P.opts[special.all].t,cov:mn,gap:mn,conf:0.3+mn,why:'كل ما سبق',code:std.code};
+  }
+  if(special.none>=0){
+   const mx=Math.max.apply(null,idxs.map(function(i){return sc[i].cov;}));
+   if(mx<0.35) return {kind:'mc',idx:special.none,ans:P.opts[special.none].t,cov:mx,gap:0.35-mx,conf:0.4+0.35-mx,why:'ليس ما سبق',code:std.code};
+  }
+  if(special.both>=0){
+   const refs=(String(P.opts[special.both].t).match(/[a-eA-E]/g)||[]).map(function(x){return x.toLowerCase();});
+   const ridx=refs.map(function(k){return P.opts.findIndex(function(o){return String(o.key).toLowerCase()===k;});}).filter(function(i){return i>=0&&idxs.indexOf(i)>=0;});
+   if(ridx.length===2){
+    const mxr=Math.max.apply(null,ridx.map(function(i){return sc[i].cov;}));
+    const mnr=Math.min.apply(null,ridx.map(function(i){return sc[i].cov;}));
+    const others=idxs.filter(function(i){return ridx.indexOf(i)<0;});
+    const mxo=others.length?Math.max.apply(null,others.map(function(i){return sc[i].cov;})):0;
+    if(mxr>=0.5&&mnr>=0.08&&mxr>=mxo-0.02) return {kind:'mc',idx:special.both,ans:P.opts[special.both].t,cov:mxr,gap:0.1,conf:0.5,why:'A و B',code:std.code};
+   }
+  }
+  let mxAbs=0; for(const i of idxs) if(sc[i].abs>mxAbs) mxAbs=sc[i].abs;
+  const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0);};
+  const srt=idxs.slice().sort(function(a,b){return rk(b)-rk(a);});
+  const top=srt[0],sec=srt[1];
+  const gap=sec!==undefined?(rk(top)-rk(sec))/(Math.abs(rk(top))||1):1;
+  let conf=0.3+gap*1.7;
+  if(sc[top].cov>=0.6) conf+=0.1;
+  if(sc[top].ph>0&&(!sec||sc[sec].ph===0)) conf+=0.08;
+  return {kind:'mc',idx:top,ans:P.opts[top].t,cov:sc[top].cov,gap:gap,conf:conf,why:'أعلى تطابق',code:std.code,
+   dbg:sc.map(function(s,i){return {k:P.opts[i].key,t:P.opts[i].t.slice(0,40),cov:+s.cov.toFixed(2),ph:s.ph};})};
+ }catch(e){return null;}
+}
+function localTry(q){
+ try{
+  const r=aRank(q);
+  let top=r.rows[0];
+  if(!top) return null;
+  const a=localAnswer(q,top.s);
+  if(!a) return null;
+  a.std=top.s.code;
+  a.top2=r.rows[1]?r.rows[1].s.code:'';
+  return a;
+ }catch(e){return null;}
+}
+
 /* ---------- UI ---------- */
 const css=`
 #askFab{position:fixed;top:auto;bottom:14px;left:14px;right:auto;width:auto;max-width:calc(100vw - 40px);z-index:10050;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:11px 18px;font:700 14px Tahoma;box-shadow:0 8px 22px #0f327055;cursor:pointer;display:flex;align-items:center;gap:8px}
@@ -657,6 +871,14 @@ async function ask(){
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
   if(q) stat('بدور في المعايير…');
+  /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
+  if(q&&!file){
+   const loc=localTry(q);
+   if(loc&&loc.ans!=null&&loc.conf>=0.45&&loc.code){
+    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:q.slice(0,60),code:loc.code,conf:loc.conf,src:'local'});}catch(e){}
+    stat('');showBooks(String(loc.ans)+' — ('+String(loc.code).toUpperCase()+')');return;
+   }
+  }
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
@@ -812,5 +1034,7 @@ function exportPng(){
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
  });
 }
+
+try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;}};}catch(e){}
 })();
 
