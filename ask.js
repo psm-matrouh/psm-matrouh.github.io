@@ -645,6 +645,10 @@ function lParseQ(q){
    res.opts=[{key:'1',t:first}].concat(parts.slice(1).map(function(t,i){return {key:String(i+2),t:t};}));
   }
  }
+ if(!res.opts.length){
+  const isQ=/[؟?]/.test(raw)||/(^|\s)(ايه|إيه|ايوه|ما|ماذا|كيف|لماذا|هل|امتي|متي|فين|أين|كام|كم)\s/.test(raw);
+  if(!isQ){res.kind='yn';res.stmt=1;res.opts=[{key:'نعم',t:'نعم'},{key:'لا',t:'لا'}];res.stem=raw;}
+ }
  if(res.opts.length===2){
   const o0=normAr(res.opts[0].t).replace(/[^\u0621-\u064A]/g,''),o1=normAr(res.opts[1].t).replace(/[^\u0621-\u064A]/g,'');
   if((o0==='نعم'&&o1==='لا')||(o0==='لا'&&o1==='نعم')){
@@ -767,13 +771,22 @@ function localAnswer(q,std){
   });
   const neg=/(لا\s*تشمل|لا\s*يشمل|لا\s*يتضمن|ماعدا|ما\s*عدا|باستثناء|غير\s*مشمول|لا\s*يدخل|لا\s*يعتبر)/.test(P.stem);
   if(P.kind==='yn'){
-   const s=lScoreText(P.stem,cls), cov=s.cov;
+   const s=lScoreText(P.stem,cls); let cov=s.cov;
+   const stmtNeg0=/(ليس|لا\s*يجب|غير\s*مطلوب|غير\s*ضروري|لا\s*يشمل|ممنوع|لا\s*يتم|لا\s*يوجد|لا\s*تحتاج|لا\s*يحتاج|بدون|لا\s*يلزم)/.test(P.stem);
+   if(!stmtNeg0&&std){
+    try{
+     const full={t:[String(std.text_ar||''),String(std.intent_ar||'')].concat((std._els||[]).map(function(e){return String(e&&e.text_ar||'');})).join(' ')};
+     full.n=normAr(full.t); full.s2=full.n.split(' ').map(aStem).join(' ');
+     const cf=lScoreText(P.stem,[full]).cov;
+     if(cf>cov) cov=cf;
+    }catch(e){}
+   }
    const only=/فقط/.test(P.stem), clauseOnly=cls.some(function(c){return /فقط/.test(String(c.t||''));});
    const stmtNeg=/(ليس|لا\s*يجب|غير\s*مطلوب|غير\s*ضروري|لا\s*يشمل|ممنوع|لا\s*يتم|لا\s*يوجد|لا\s*تحتاج|لا\s*يحتاج|بدون|لا\s*يلزم)/.test(P.stem);
    let ans=null,conf=0,why='';
    if(only&&!clauseOnly){ans='لا';conf=0.55+0.45*cov;why='فقط';}
    else if(stmtNeg){ans=cov>=0.45?'لا':'نعم';conf=(cov>=0.45||cov<=0.35)?0.5:0;why='نفي';}
-   else if(cov>=0.55){ans='نعم';conf=0.45+(cov-0.55);why='مطابقة';}
+   else if(cov>=(P.stmt?0.30:0.55)){ans='نعم';conf=0.45+(cov-(P.stmt?0.30:0.55));why='مطابقة';}
    else if(cov<=0.45){ans='لا';conf=0.45+(0.45-cov);why='مطابقة ضعيفة';}
    else{ans=null;conf=0;why='حدود';}
    return {kind:'yn',ans:ans,cov:cov,conf:conf,why:why,code:std.code,ph:s.ph};
@@ -838,6 +851,30 @@ function localAnswer(q,std){
 }
 /* إشارات موضوعية من كتب جهار: السؤال عن «برنامج التهيئة/التأهيل العام» معياره WFM.07 */
 const L_TOPIC=[{re:/(تهيي|تاهي|توجيه)[^\s]*\s+(العام|العامه)/,code:'WFM.07'}];
+function lCodeMeta(stem,refTexts,rows){
+ try{
+  const qs2=String(stem||'')+' '+refTexts.join(' ');
+  const S=lCodeScore(qs2,'');
+  const eng={};let mx=0;
+  (rows||[]).slice(0,5).forEach(function(r){eng[r.s.code]=r.sc;if(r.sc>mx)mx=r.sc;});
+  if(!mx)mx=1;
+  const cands={};
+  (rows||[]).slice(0,5).forEach(function(r){cands[r.s.code]=1;});
+  Object.keys(S.cos).sort(function(a,b){return S.cos[b]-S.cos[a];}).slice(0,5).forEach(function(c){cands[c]=1;});
+  let best=null;
+  for(const c in cands){
+   let mn=1;
+   for(const t of refTexts){
+    const cl=lCodeClauses(c);
+    const cv=(cl&&cl.length)?lScoreText(t,cl).cov:0;
+    if(cv<mn)mn=cv;
+   }
+   const v=3.0*((eng[c]||0)/mx)+1.2*(S.cos[c]||0)+0.3*(S.rare[c]||0)+0.8*mn;
+   if(!best||v>best.v) best={code:c,v:v,mn:mn};
+  }
+  return best?best.code:null;
+ }catch(e){return null;}
+}
 function lNear(q){
  try{
   const P=lParseQ(q);
@@ -881,17 +918,24 @@ function localTry(q){
     try{
      if(a.kind==='mc'&&a.opts&&a.opts.length){
       const body=normAr(String(a.ans||''));
-      if(/^[a-e]\s*(&|و|and)/.test(String(a.ans||'').trim())||/كل\s*ما\s*سبق/.test(body)){
+      if(/^[a-e]\s*(&|و|and)/i.test(String(a.ans||'').trim())||/كل\s*ما\s*سبق/.test(body)){
        const refs=/^[a-e]/i.test(String(a.ans||'').trim())?(String(a.ans).match(/[a-eA-E]/g)||[]).map(function(x){return x.toLowerCase();}):null;
-       at=a.opts.filter(function(o){
+       const _refTxt=a.opts.filter(function(o){
         const k=String(o.key).toLowerCase();
         if(refs) return refs.indexOf(k)>=0;
         return !/^(كل|جميع|كلا|ليس|لا)\s*(ما\s*)?(سبق|ورد|ذكر|تقدم)|^لا\s*شي/.test(normAr(o.t));
-       }).map(function(o){return o.t;}).join(' ');
+       }).map(function(o){return o.t;});
+       at=_refTxt.join(' ');
+       a._meta=_refTxt;
       }
      }
     }catch(e){}
-    const pk=lCodePick(q,at,r.rows);
+    let pk=null;
+    if(a._meta&&a._meta.length){
+     const st=lParseQ(q).stem||q;
+     const rs2=aRank(st);
+     pk=lCodeMeta(st,a._meta,rs2.rows.length?rs2.rows:r.rows);
+    }else pk=lCodePick(q,at,r.rows);
     if(pk&&pk!==a.code){a.codeOld=a.code;a.code=pk;a.codeSwap=1;}
    }
   }catch(e){}
@@ -1375,6 +1419,6 @@ function exportPng(){
  });
 }
 
-try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t,w2){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;if(w2!=null)L_ABS2_W=+w2;},setT:function(v){L_CLF_T=+v||0.45;},splitQ:splitQuestions,clean:cleanAns};}catch(e){}
+try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t,w2){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;if(w2!=null)L_ABS2_W=+w2;},setT:function(v){L_CLF_T=+v||0.45;},splitQ:splitQuestions,clean:cleanAns,meta:lCodeMeta,cosf:lCodeScore,clf:lCodeClauses,score:lScoreText};}catch(e){}
 })();
 
