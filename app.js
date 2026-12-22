@@ -267,21 +267,25 @@ async function boot(){
      علامة psmTabAuth بتتكتب وقت الدخول وبتتشال مع أي خروج. */
   try{
     let tab=false;try{tab=sessionStorage.getItem('psmTabAuth')==='1'}catch(_){}
+    /* ٢٢ ديسمبر: الرجوع من صفحة داخل الموقع (الألعاب وغيرها اللي بتتفتح في تاب جديد)
+       مكانش معاه علامة psmTabAuth، فكان البرنامج بيعمل خروج ويمسح الجلسة من الجهاز كلها.
+       التاب ده مش فتح جديد للبرنامج، هو امتداد للتاب اللي فتحه: بنعتبره مسموح. */
+    if(!tab){try{
+      const rf=document.referrer||'';
+      const sub=/(^|\/)(gsr|spot|spot2|survival|quiz|quiz-play|mahkama|mahkama-play|minutes|policy|ramadan|ramadan-admin|survey|attendance|pe-survey|test)\.html/i;
+      if(rf.indexOf(location.origin+'/')===0&&sub.test(rf)){tab=true;sessionStorage.setItem('psmTabAuth','1');sessionStorage.setItem('psmSessStart',String(Date.now()))}
+    }catch(_){}}
     try{sessionStorage.removeItem('psmLoginOk')}catch(_){}
+    /* ٢٢ ديسمبر: تاب جديد مالوش علامة دخول = نعرض شاشة الدخول بس، ومنمسحش جلسة
+       التابات التانية. الخروج ومسح الجلسة بقوا في زرار «خروج» بس. */
     if(!tab){
       const cur=(await sb.auth.getSession()).data.session;
-      if(cur){
-        try{await sb.auth.signOut({scope:'local'})}catch(_){}
-        try{
-          const still=(await sb.auth.getSession()).data.session;
-          if(still)Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>{try{localStorage.removeItem(k)}catch(_){}});
-        }catch(_){}
-      }
+      if(cur)window.__psmNeedLogin=1;
     }
   }catch(_){}
   const {data:{session}}=await sb.auth.getSession();
   const rh=location.hash.match(/^#reset=([a-f0-9]{64})$/);
-  if(!session){show('login');
+  if(window.__psmNeedLogin||!session){show('login');
     /* اسم المستخدم اللي دخل بيه آخر مرة بيتعبّى لوحده؛ كلمة المرور بيسيبها للمتصفح */
     try{const lu=localStorage.getItem('psm_last_user')||'';const eu=$('#em');if(lu&&eu&&!eu.value){eu.value=lu;const pwx=$('#pw');if(pwx)pwx.focus()}}catch(_){}
     if(rh)setTimeout(()=>resetPw(rh[1]),150);return}
@@ -1245,10 +1249,13 @@ async games(){
   const myF=()=>{const el=$('#gm_f');const id=(el&&el.value)||(me&&me.facility_id)||'';const f=facs.find(x=>x.id===id);return f||null};
   const SP_URL=()=>{const f=myF();return base+'spot.html'+(f&&f.code?('?h='+encodeURIComponent(f.code)):'')};
   window.gmCopy=(k)=>{const u=k==='spot'?SP_URL():k==='survival'?base+'survival.html':k==='quiz'?base+'quiz-play.html':k==='mahkama'?base+'mahkama-play.html':base+'gsr.html';const done=()=>alert('تم نسخ رابط اللعبة. أرسله لفريقك: لا يحتاج تسجيل دخول ولا يفتح أي جزء آخر من الموقع.');try{navigator.clipboard.writeText(u).then(done,()=>prompt('انسخ الرابط:',u))}catch(e){prompt('انسخ الرابط:',u)}};
-  window.gmOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(SP_URL(),'_blank','noopener')};
-  window.svOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'survival.html','_blank','noopener')};
-  window.qzOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'quiz.html','_blank','noopener')};
-  window.mkOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(base+'mahkama.html','_blank','noopener')};
+  /* app=1: علامة إن البرنامج هو اللي فتح اللعبة — التاب الجديد مابياخدش sessionStorage،
+     واللعبة كانت بترجع للبرنامج وتعمل خروج. العلامة دي بتخلي الرجوع آمن. */
+  const appUrl=u=>u+((u.indexOf('?')>=0)?'&':'?')+'app=1';
+  window.gmOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(appUrl(SP_URL()),'_blank','noopener')};
+  window.svOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(appUrl(base+'survival.html'),'_blank','noopener')};
+  window.qzOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(appUrl(base+'quiz.html'),'_blank','noopener')};
+  window.mkOpen=()=>{try{sessionStorage.setItem('psmGameNav','1')}catch(e){};window.open(appUrl(base+'mahkama.html'),'_blank','noopener')};
   const hq=isHQ();
   const fsel=hq?'<div class="card" style="padding:10px 14px;margin-bottom:12px"><b style="color:var(--navy)">المستشفى الذي يُنسب إليه رابط اللعبة:</b> <select id="gm_f" onchange="gmRefresh()" style="margin-inline-start:8px">'+facs.filter(f=>f.status!=='archived').map(f=>'<option value="'+f.id+'">'+esc(f.name_ar)+'</option>').join('')+'</select></div>':'';
   const GAMES=[
