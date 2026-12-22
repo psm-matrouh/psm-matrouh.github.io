@@ -319,8 +319,11 @@ function askCtx(q){
  }
  const title=(TITLES&&TITLES[String(s.code||'').toUpperCase()])||'';
  const bk=manName(s._man);
- const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+out.map((t,i)=>(i?'• ':'')+t).join('\n');
- return [{book:bk,code:s.code,text:body.slice(0,1400)}];
+ const qt=normAr(q).split(' ').filter(t=>t.length>=3&&!STOP.has(t));
+ const sc1=t=>{const nt=normAr(t);let h=0;qt.forEach(x=>{if(nt.indexOf(x)>=0)h++;});return h;};
+ const ord=out.map((t,i)=>({t:t,i:i,s:sc1(t)})).sort((a,b)=>b.s-a.s||a.i-b.i).map(x=>x.t);
+ const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+ord.map((t,i)=>(i?'• ':'')+t).join('\n');
+ return [{book:bk,code:s.code,text:body.slice(0,2800)}];
 }
 
 /* ---------- multi-question (pasted form / exam) support ---------- */
@@ -394,12 +397,17 @@ const A_INSTR={book:'',code:'',text:'إجابة علمية جافة من الم�
 const A_STRICT={book:'',code:'',text:'من المقاطع المرفقة، اكتب نص الإجابة المطلوبة صريحًا في سطر واحد بالشكل: <نص الإجابة> — (كود المعيار). ممنوع كلمة «الإجابة» أو أي كلام عام: لازم تنص الاختيار الصحيح بنصه أو «نعم»/«لا». ممنوع هزار أو شرح أو إيموجي. لو مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
 const isPlaceholder=t=>{const b=String(t||'').split('—')[0].replace(/[*_]/g,'').trim();return !b||/^(الإجابة|الجواب|الاجابة|إجابة)$/.test(b);};
 /* نظافة الرد الظاهر: «الإجابة — (الكود)» وبس، وأي كلام زيادة بعد الكود يتشال */
-function cleanAns(s){
+function cleanAns(s,fbCode){
  let t=String(s||'').replace(/\s+/g,' ').trim();
  if(!t)return 'مش موجود في الكتب';
  if(/مش موجود|غير موجود|مش متوفر/.test(t.slice(0,60)))return 'مش موجود في الكتب';
  const m=t.match(/^(.*?)\s*[—–-]*\s*\(?\s*([A-Za-z]{2,4}\s?\.\s?\d{1,2})\s*\)?/);
- if(!m)return 'مش موجود في الكتب';
+ if(!m){
+  const fb=String(fbCode||'').trim();
+  if(fb){const b2=t.replace(/[*_]{1,2}/g,'').replace(/[<>]/g,'').replace(/^(الإجابة|الجواب)\s*[—–:\-]*\s*/,'').replace(/[\s—–\-:]+$/,'').trim();
+   if(b2&&!/مش موجود|غير موجود|مش متوفر/.test(b2.slice(0,60)))return b2+' — ('+fb.toUpperCase()+')';}
+  return 'مش موجود في الكتب';
+ }
  let body=m[1].replace(/[*_]{1,2}/g,'').replace(/^\d+\)\s*/,'').replace(/^الإجابة\s*[—–:\-]*\s*/,'').replace(/[<>]/g,'').replace(/[\s—–\-:]+$/,'').trim();
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
@@ -421,7 +429,7 @@ async function askMany(qs,aud,onUpdate){
  const todo=[];
  qs.forEach((qq,i)=>{const k=qkey(qq);const v=cache[k];if(v&&!isPlaceholder(v))lines[i]=v;else todo.push(i)});
  const save={};
- const BATCH=5;
+ const BATCH=2;
  for(let s=0;s<todo.length;s+=BATCH){
   const idxs=todo.slice(s,s+BATCH);
   const jobs=idxs.map(async i=>{
@@ -437,8 +445,9 @@ async function askMany(qs,aud,onUpdate){
     return (j&&j.ok&&j.answer&&j.source==='books')?String(j.answer):'';
    };
    let raw=await one(A_INSTR,qs[i]);
-   let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
-   if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
+   const fbc=(ctx[0]&&ctx[0].code)||'';
+   let seg=cleanAns(splitAnswer(raw,1)[0]||raw,fbc);
+   if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw,fbc);}
    return {i:i,t:isPlaceholder(seg)?'':seg};
   });
   const res=await Promise.all(jobs);
@@ -447,6 +456,7 @@ async function askMany(qs,aud,onUpdate){
    lines[r.i]=r.t;save[qkey(qs[r.i])]=r.t;
   });
   if(onUpdate){try{onUpdate(lines.slice(0));}catch(e){}}
+  if(s+BATCH<todo.length)await new Promise(r=>setTimeout(r,1300));
  }
  cPut(save);
  return qs.map((qq,i)=>((i+1)+') '+(lines[i]||'مش موجود في الكتب'))).join('\n');
@@ -670,18 +680,9 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  txt.textContent=cleanAns((j.source==='books')?(j.answer||''):'');
+  txt.textContent=(j.source==='books')?cleanAns(j.answer||'',(ctxParts[0]&&ctxParts[0].code)||''):'مش موجود في الكتب';
   links.style.display='none'; links.innerHTML='';
-  badge.style.display='inline-block';
-  if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
-  else if(j.source==='chat'){badge.className='askBadge chat';badge.textContent='مساعد جهار'}
-  else if(j.source==='internet'){
-   badge.className='askBadge net';badge.textContent='من الإنترنت';
-   if(j.links&&j.links.length){links.style.display='block';links.innerHTML='<b>المصادر:</b><br>'+j.links.map((l,i)=>`${i+1}. <a href="${l.url}" target="_blank" rel="noopener">${l.title||l.url}</a>`).join('<br>');}
-  }else{
-   badge.style.display='none';
-   txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
-  }
+  badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
   ans.style.display='flex';
  }catch(e){think.style.display='none';qEl.value=sent;stat('مش قادر أرد دلوقتي، جرّب تاني بعد شوية');}
  finally{clearTimeout(ackT);think.style.display='none';}
