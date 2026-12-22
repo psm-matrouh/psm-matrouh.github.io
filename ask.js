@@ -428,13 +428,14 @@ async function askMany(qs,aud,onUpdate){
    const loc=localTry(qs[i]);
    if(loc&&loc.ans!=null&&loc.conf>=0.45&&loc.code){
     try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:qs[i].slice(0,60),code:loc.code,conf:loc.conf,src:'local'});}catch(e){}
-    return {i:i,t:String(loc.ans)+' — ('+String(loc.code).toUpperCase()+')'};
+    return {i:i,t:showAnswer(loc.ans,loc.code)};
    }
+   const _o=(loc&&loc.opts)||askOpts(qs[i]);
    const ctx=askCtx(qs[i]);
    /* مفيش مقاطع من الكتب = مفيش سؤال للسيرفر خالص (ممنوع رد من معرفته العامة) */
    if(!ctx.length)return {i:i,t:''};
    const one=async(instr,qq)=>{
-    const body={action:'ask',q:'1) '+qq,token:askTok(),ctx:[instr].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
+    const body={action:'ask',q:'1) '+qq,token:askTok(),ctx:[(_o?optInstr(_o):instr)].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
     let j=await postAsk(body);
     if(!j||!j.ok||j.source==='chat'||j.source==='none'){
      j=await postAsk(Object.assign({},body,{q:'من كتب جهار، أجب عن السؤال ده واذكر كود المعيار:\n1) '+qq}));
@@ -445,7 +446,13 @@ async function askMany(qs,aud,onUpdate){
    let raw=await one(A_INSTR,qs[i]);
    let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
    if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
-   return {i:i,t:isPlaceholder(seg)?'':seg};
+   if(isPlaceholder(seg)){
+    const pk=_o?pickOpt(raw,_o):null;
+    if(pk) return {i:i,t:showAnswer(pk.opt.t,(loc&&loc.code)||'')};
+    if(loc&&loc.ans!=null) return {i:i,t:showAnswer(loc.ans,loc.code,'راجع المعيار')};
+    return {i:i,t:showAnswer(raw||'مش قادر أحدد بالظبط',(loc&&loc.code)||'','راجع المعيار')};
+   }
+   return {i:i,t:seg};
   });
   const res=await Promise.all(jobs);
   res.forEach(r=>{
@@ -457,6 +464,27 @@ async function askMany(qs,aud,onUpdate){
  cPut(save);
  return qs.map((qq,i)=>((i+1)+') '+(lines[i]||'مش موجود في الكتب'))).join('\n');
 }
+
+/* ---------- اختيار الإجابة من رد الموديل، ومن غير «مش موجود في الكتب» ---------- */
+function askOpts(q){try{const P=lParseQ(q);return (P&&P.opts&&P.opts.length>=2)?P.opts:null;}catch(e){return null;}}
+function pickOpt(reply,opts){
+ if(!reply||!opts||!opts.length)return null;
+ const t=String(reply).replace(/\s+/g,' ').trim();
+ const m=t.match(/(?:^|[\s(\[،])([a-eA-E])\s*[\)\.\-–:]/);
+ if(m){const i='abcde'.indexOf(m[1].toLowerCase());if(i>=0&&opts[i])return{idx:i,opt:opts[i]};}
+ const n=normAr(t);
+ for(let i=0;i<opts.length;i++){const o=normAr(opts[i].t);if(o&&o.length>=4&&n.indexOf(o)>=0)return{idx:i,opt:opts[i]};}
+ return null;
+}
+function optInstr(opts){
+ return {book:'',code:'',text:'من المقاطع المرفقة، اختر الاختيار الصحيح من الاختيارات دي بس، واكتب نصه زي ما هو بالحرف في سطر واحد بالشكل: <نص الاختيار> — (كود المعيار). ممنوع شرح أو هزار أو كلام زيادة.\n'+opts.map(function(o){return String(o.key)+') '+String(o.t);}).join('\n')};
+}
+function showAnswer(ansText,code,note){
+ const body=String(ansText||'').replace(/\s+/g,' ').trim();
+ const cd=String(code||'').replace(/\s/g,'').toUpperCase();
+ return body+(cd?' — ('+cd+')':'')+(note?' · '+note:'');
+}
+
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
    يجاوب سؤال الاختيار من متعدد و«نعم/لا» من نص المعيار المختار نفسه
    (نص المعيار + المقصود من المعيار + عناصر القياس)، من غير أي موديل.
@@ -725,6 +753,7 @@ function localTry(q){
   const a=localAnswer(q,top.s);
   if(!a) return null;
   if(anchored) a.conf=Math.max(a.conf,0.6);
+  try{const P0=lParseQ(q); a.opts=(P0&&P0.opts&&P0.opts.length>=2)?P0.opts:null;}catch(e){a.opts=null;}
   a.std=top.s.code;
   a.top2=r.rows[1]?r.rows[1].s.code:'';
   return a;
@@ -938,18 +967,17 @@ async function ask(){
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
-  if(q&&!file){
-   const loc=localTry(q);
-   if(loc&&loc.ans!=null&&loc.conf>=0.45&&loc.code){
-    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:q.slice(0,60),code:loc.code,conf:loc.conf,src:'local'});}catch(e){}
-    stat('');showBooks(String(loc.ans)+' — ('+String(loc.code).toUpperCase()+')');return;
-   }
+  const loc0=q&&!file?localTry(q):null;
+  if(loc0&&loc0.ans!=null&&loc0.conf>=0.45&&loc0.code){
+   try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:q.slice(0,60),code:loc0.code,conf:loc0.conf,src:'local'});}catch(e){}
+   stat('');showBooks(showAnswer(loc0.ans,loc0.code));return;
   }
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
   if(q&&!ctxParts.length){stat('');showBooks('مش موجود في الكتب');return;}
-  const ctx=[A_INSTR].concat(ctxParts);
+  const _opts=(loc0&&loc0.opts)||askOpts(q);
+  const ctx=[_opts?optInstr(_opts):A_INSTR].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   const sent=q;qEl.value='';
@@ -958,7 +986,12 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  txt.textContent=cleanAns((j.source==='books')?(j.answer||''):'');
+  const _pk=_opts?pickOpt(j.answer||'',_opts):null;
+  if(_pk&&loc0&&loc0.code){ txt.textContent=showAnswer(_pk.opt.t,loc0.code); }
+  else if(_pk){ txt.textContent=showAnswer(_pk.opt.t,(loc0&&loc0.code)||''); }
+  else if(j.source==='books'&&j.answer&&!/مش موجود|غير موجود|مش متوفر/.test(String(j.answer).slice(0,40))){ txt.textContent=cleanAns(j.answer); }
+  else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
+  else { txt.textContent=showAnswer(j.answer||'مش قادر أحدد بالظبط',(loc0&&loc0.code)||'','راجع المعيار'); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
