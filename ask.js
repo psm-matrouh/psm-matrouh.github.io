@@ -76,6 +76,7 @@ function audience(q){
  const fac=phc?'phc':(hosp?'hospital':'hospital');
  let ids=Object.keys(MANUALS).filter(id=>(MANUALS[id].facility_type||'hospital')===fac);
  if(prov){const p=ids.filter(id=>isProv(MANUALS[id]));if(p.length)ids=p;}
+ if(fac==='hospital'&&!prov){const main=ids.filter(id=>!isProv(MANUALS[id]));if(main.length)ids=main;}
  if(!ids.length)ids=Object.keys(MANUALS);
  return {fac:fac,prov:prov,ids:ids};
 }
@@ -89,6 +90,15 @@ function qTokens(nq){
  for(const t of base){const sy=SYN[t];if(sy)for(const w of sy){const nw=normAr(w);if(out.indexOf(nw)<0)out.push(nw);}}
  return out;
 }
+/* المقصود من المعيار: كل بند (أ) ب) ج) …) في سطر لوحده، والبند اللي فيه كلمات السؤال الأول */
+function fmtItems(txt,toks){
+ const t=String(txt||'').replace(/\s+/g,' ').trim();
+ if(!t)return '';
+ const parts=t.split(/\s+(?=(?:[أ-ي]|هـ)\s*\))/).map(x=>x.trim()).filter(Boolean);
+ if(parts.length<2)return t;
+ const sc=p=>{let n=0;for(const k of (toks||[])){const q=String(k).replace(/^ال/,'').slice(0,5);if(q.length>=3&&normAr(p).indexOf(q)>=0)n++;}return n;};
+ return parts.map((p,i)=>({p:p,i:i,s:sc(p)})).sort((a,b)=>b.s-a.s||a.i-b.i).map(x=>'- '+x.p).join('\n');
+}
 function mkExcerpt(s,codeHit){
  const toks=s._t||[];
  const bk=manName(s._man);
@@ -100,7 +110,8 @@ function mkExcerpt(s,codeHit){
  }
  const elTxt=mels.length?'\nعناصر القياس المطلوبة (اسردها كلها نقطة نقطة بنفس الترتيب):\n'+mels.map((e,i)=>'- '+((e.code&&!/^\d+$/.test(String(e.code)))?('('+e.code+') '):(i+1)+') ')+e.text_ar).join('\n'):'';
  const shareIntent=(()=>{const a=normAr(s.text_ar||'').split(' ').filter(t=>t.length>=4&&!STOP.has(t));const b=normAr(s.intent_ar||'');if(!a.length||!b)return false;return a.filter(t=>b.indexOf(t)>=0).length>=2;})();
- const intTxt=shareIntent?('\nالقصد: '+String(s.intent_ar||'')):'';
+ let intTxt='';
+ if(shareIntent){const it=fmtItems(String(s.intent_ar||''),toks);intTxt=it?('\nالمقصود من المعيار (بند بند، الأقرب للسؤال الأول):\n'+it):'';}
  const tiTxt=s._ti?String(s._ti).replace(String(s.text_ar||'').split('|')[0].trim(),'').replace(/\s*—\s*$/,'').trim():'';
  const headTxt=(tiTxt?'العنوان: '+tiTxt+'\n':'')+'['+bk+'] '+String(s.text_ar||'');
  return{book:bk,code:s.code,text:(headTxt+intTxt+elTxt).slice(0,1800)};
@@ -249,7 +260,7 @@ function splitAnswer(t,n){
  }
  return out;
 }
-const MCACHE='askMultiV5';
+const MCACHE='askMultiV6';
 function cGet(){try{return JSON.parse(localStorage.getItem(MCACHE)||'{}')||{}}catch(e){return {}}}
 function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
@@ -284,7 +295,7 @@ async function askMany(qs,aud){
    if(f&&f.length){const ai=retrieve(qs[i],undefined,f.slice(0,2));for(const x of ai){if(!h.some(y=>y.code===x.code))h.push(x);}}
    for(const x of h){if(ctx.length>=MAXC)break;if(!seen[x.code]){seen[x.code]=1;ctx.push({book:x.book,code:x.code,text:String(x.text||'').slice(0,1800)});}}
   });
-  const instr={book:'',code:'',text:'في الرسالة كذا سؤال. أجب عن كل سؤال في سطر منفصل بالشكل: «رقم) الإجابة — الكود». في أسئلة الاختيار من متعدد اكتب نص الاختيار الصحيح (مش حرفه بس)، وفي أسئلة الصح والخطأ اكتب «نعم» أو «لا». استخدم المقاطع المرفقة بس. لو السؤال مش موجود في المقاطع اكتب: مش موجود في الكتب. ده سؤال شغل: ممنوع أي هزار أو تعليق شخصي.'};
+  const instr={book:'',code:'',text:'في الرسالة كذا سؤال. أجب عن كل سؤال في سطر منفصل بالشكل: «رقم) الإجابة — الكود». في أسئلة الاختيار من متعدد اكتب نص الاختيار الصحيح (مش حرفه بس)، وفي أسئلة الصح والخطأ اكتب «نعم» أو «لا». استخدم المقاطع المرفقة بس. لو السؤال مش موجود في المقاطع اكتب: مش موجود في الكتب. ده سؤال شغل: ممنوع أي هزار أو تعليق شخصي. وبعد الكود اكتب السطر اللي بنيت عليه الإجابة من نص المعيار بين ⟦ و⟧ (اقتباس حرفي قصير من بند موجود في المقاطع). ولو مفيش بند يجاوب السؤال اكتب: مش موجود في الكتب.'};
   const qtext=idxs.map((i,k)=>(k+1)+') '+qs[i]).join('\n');
   const base={token:askTok(),ctx:[instr].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
   let j=await postAsk(Object.assign({action:'ask',q:qtext},base));
@@ -293,6 +304,7 @@ async function askMany(qs,aud){
   }
   const ansTxt=(j&&j.ok&&j.answer)?String(j.answer):'';
   const seg=splitAnswer(ansTxt,idxs.length);
+  for(let k=0;k<seg.length;k++)if(seg[k])seg[k]=seg[k].replace(/⟦[^⟧]*⟧/g,'').replace(/\s{2,}/g,' ').trim();
   let got=false;
   idxs.forEach((i,k)=>{if(seg[k]){lines[i]=seg[k];save[qkey(qs[i])]=seg[k];got=true}});
   if(!got&&ansTxt){lines[todo[s]]=ansTxt;save[qkey(qs[todo[s]])]=ansTxt;}
