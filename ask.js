@@ -515,7 +515,7 @@ function lHas(set,tok){
  }
  return false;
 }
-function lScoreText(text,cls){
+function lScoreText(text,cls,bonus){
  const cs=lConcepts(text), phs=lPhrases(text);
  let best=null;
  for(const c of cls){
@@ -528,7 +528,7 @@ function lScoreText(text,cls){
   let ph=0;
   for(const p of phs){ if(ws.indexOf(' '+p+' ')!==-1){ph++; if(ph>=2)break;} }
   const cov=tot?hit/tot:0;
-  const v=cov+0.09*ph;
+  const v=cov+0.09*ph+(bonus?bonus(c):0);
   if(!best||v>best.v) best={cov:cov,abs:hit,ph:ph,v:v,n:cs.length,cl:c};
  }
  return best||{cov:0,abs:0,ph:0,v:0,n:cs.length,cl:null};
@@ -581,6 +581,36 @@ function lParseQ(q){
  }
  return res;
 }
+
+/* لو المعيار فيه أكتر من قائمة «… ما يلي:» (زي برنامج التأهيل العام/القسم/الوظيفة)،
+   نختار القائمة اللي عنوانها بيشبه نص السؤال، وبنود الخيارات بتتقيّم جواها */
+function lSegments(std){
+ const it=String(std&&std.intent_ar||'');
+ if(!it) return null;
+ const parts=it.split(/ما\s*يلي\s*:?/);
+ if(parts.length<3) return null;
+ const segs=[];
+ for(let i=0;i<parts.length-1;i++){
+  const head=parts[i].slice(-200), body=parts[i+1];
+  if(!body||body.length<20) continue;
+  const c={t:body,n:normAr(body)};
+  c.s2=c.n.split(' ').map(aStem).join(' ');
+  const h={t:head,n:normAr(head)};
+  h.s2=h.n.split(' ').map(aStem).join(' ');
+  segs.push({head:h,cl:c});
+ }
+ return segs.length>=2?segs:null;
+}
+/* ---------- كتل المعيار: عنوان + بنوده (أ) ب) ج) …) ---------- */
+function lBlocks(cls){
+ const out=[]; let hdr=null;
+ for(const c of cls){
+  const t=String(c.t||'').trim();
+  if(/^([أ-ي]|[0-9٠-٩]+)\s*[\)\.\-–]/.test(t)) out.push(hdr||c);
+  else {hdr=c; out.push(c);}
+ }
+ return out;
+}
 /* ---------- الاختيار ---------- */
 const L_ALLRE=/^(كل|جميع|كلا|جميع)\s*(ما\s*)?(سبق|ورد|ذكر|تقدم)/;
 const L_NONERE=/^(ليس|لا|لاشي|ولا)\s*(شي|شئ)?\s*(ما\s*)?(سبق|ورد|ذكر)|^لا\s*شي/;
@@ -590,7 +620,31 @@ function localAnswer(q,std){
   if(!P.opts||P.opts.length<2) return null;
   const cls=(std&&(std._cl||aClauses(std)))||[];
   if(!cls.length) return null;
-  const sc=P.opts.map(function(o){return lScoreText(o.t,cls);});
+  let bonus=null;
+  try{
+   const blk=lBlocks(cls), hcov=new Map();
+   const stem=P.kind==='yn'?P.stem:(P.stem||q);
+   for(let i=0;i<cls.length;i++){
+    const h=blk[i]; if(!h) continue;
+    if(!hcov.has(h)) hcov.set(h,lScoreText(stem,[h]).cov);
+   }
+   bonus=function(c){const i=cls.indexOf(c);const h=i>=0?blk[i]:null;return h&&hcov.has(h)?0.45*hcov.get(h):0;};
+  }catch(e){bonus=null;}
+  /* اختيار القائمة الصح لو المعيار فيه قوائم متعددة */
+  let segPick=null;
+  try{
+   const segs=lSegments(std);
+   if(segs&&segs.length>=2){
+    let bestS=null;
+    for(const sg of segs){const sc0=lScoreText(P.stem,[sg.head]);if(!bestS||sc0.cov>bestS.cov)bestS={cov:sc0.cov,sg:sg};}
+    if(bestS&&bestS.cov>0) segPick=bestS.sg;
+   }
+  }catch(e){segPick=null;}
+  const sc=P.opts.map(function(o){
+   const base=lScoreText(o.t,cls,bonus);
+   if(segPick){const inSeg=lScoreText(o.t,[segPick.cl]);base.seg=inSeg.cov;base.v+=0.35*inSeg.cov;}
+   return base;
+  });
   const neg=/(لا\s*تشمل|لا\s*يشمل|لا\s*يتضمن|ماعدا|ما\s*عدا|باستثناء|غير\s*مشمول|لا\s*يدخل|لا\s*يعتبر)/.test(P.stem);
   if(P.kind==='yn'){
    const s=lScoreText(P.stem,cls), cov=s.cov;
@@ -641,7 +695,7 @@ function localAnswer(q,std){
    }
   }
   let mxAbs=0; for(const i of idxs) if(sc[i].abs>mxAbs) mxAbs=sc[i].abs;
-  const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0);};
+  const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0)+0.35*(sc[i].seg||0);};
   const srt=idxs.slice().sort(function(a,b){return rk(b)-rk(a);});
   const top=srt[0],sec=srt[1];
   const gap=sec!==undefined?(rk(top)-rk(sec))/(Math.abs(rk(top))||1):1;
@@ -652,11 +706,21 @@ function localAnswer(q,std){
    dbg:sc.map(function(s,i){return {k:P.opts[i].key,t:P.opts[i].t.slice(0,40),cov:+s.cov.toFixed(2),ph:s.ph};})};
  }catch(e){return null;}
 }
+/* إشارات موضوعية من كتب جهار: السؤال عن «برنامج التهيئة/التأهيل العام» معياره WFM.07 */
+const L_TOPIC=[{re:/(تهيي|تاهي|توجيه)[^\s]*\s+(العام|العامه)/,code:'WFM.07'}];
 function localTry(q){
  try{
   const r=aRank(q);
   let top=r.rows[0];
   if(!top) return null;
+  const nq0=normAr(q);
+  for(const t of L_TOPIC){
+   if(t.re.test(nq0)){
+    const aud0=audience(q);
+    const hit=IDX.filter(function(s){return s.code===t.code&&aud0.ids.indexOf(s._man)>=0;})[0];
+    if(hit&&(hit._cl||aClauses(hit)).length){top={s:hit,sc:top.sc};break;}
+   }
+  }
   const a=localAnswer(q,top.s);
   if(!a) return null;
   a.std=top.s.code;
