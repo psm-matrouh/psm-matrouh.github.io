@@ -1295,3 +1295,4 @@ function exportPng(){
 
 try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;}};}catch(e){}
 })();
+
