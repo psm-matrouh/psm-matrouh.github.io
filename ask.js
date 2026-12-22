@@ -145,8 +145,11 @@ function retrieve(q,k,forced){
  const ts=pool.map(s=>titleScore(s,toks,nq));
  const bestT=ts.length?Math.max.apply(null,ts):0;
  if(bestT>=12&&!codeM.length){
-  const tp=pool.filter((s,i)=>ts[i]>=bestT*0.6).map(s=>({s:s,ts:titleScore(s,toks,nq)}))
-   .sort((a,b)=>b.ts-a.ts).slice(0,5);
+  let tp=pool.filter((s,i)=>ts[i]>=bestT*0.6).map(s=>({s:s,ts:titleScore(s,toks,nq)}))
+   .sort((a,b)=>b.ts-a.ts);
+  /* الكتاب الأساسي قبل كتاب الاعتماد المبدئي لو السؤال مش بيذكر المبدئي */
+  if(!aud.prov){const main=tp.filter(x=>!isProv(MANUALS[x.s._man]));if(main.length)tp=main;}
+  tp=tp.slice(0,5);
   if(tp.length)return tp.map(x=>{x.s._t=toks;return mkExcerpt(x.s,true)});
  }
  return pool.map(s=>{
@@ -155,7 +158,7 @@ function retrieve(q,k,forced){
   for(const t of toks){const k=String(t).replace(/^ال/,'').slice(0,5);if(k.length<3)continue;if(n2.includes(k))sc+=idfW(t)*(head.includes(k)?1.4:1);}
   for(const c of codeM){if(normc(s.code)===normc(c))sc+=50;}
   if(nq.length>10&&s._n.includes(nq))sc+=10;
-  if(!aud.prov&&!isProv(MANUALS[s._man]))sc+=1;
+  if(!aud.prov&&!isProv(MANUALS[s._man]))sc*=1.35;
   return{s,sc};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc)
  .filter((x,i,a)=>i<6&&x.sc>=a[0].sc*0.45)
@@ -246,7 +249,7 @@ function splitAnswer(t,n){
  }
  return out;
 }
-const MCACHE='askMultiV4';
+const MCACHE='askMultiV5';
 function cGet(){try{return JSON.parse(localStorage.getItem(MCACHE)||'{}')||{}}catch(e){return {}}}
 function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
@@ -279,7 +282,7 @@ async function askMany(qs,aud){
    let h=retrieve(qs[i],undefined,null).slice(0,2);
    const f=picked[k];
    if(f&&f.length){const ai=retrieve(qs[i],undefined,f.slice(0,2));for(const x of ai){if(!h.some(y=>y.code===x.code))h.push(x);}}
-   for(const x of h){if(ctx.length>=MAXC)break;if(!seen[x.code]){seen[x.code]=1;ctx.push({book:x.book,code:x.code,text:String(x.text||'').slice(0,1400)});}}
+   for(const x of h){if(ctx.length>=MAXC)break;if(!seen[x.code]){seen[x.code]=1;ctx.push({book:x.book,code:x.code,text:String(x.text||'').slice(0,1800)});}}
   });
   const instr={book:'',code:'',text:'في الرسالة كذا سؤال. أجب عن كل سؤال في سطر منفصل بالشكل: «رقم) الإجابة — الكود». في أسئلة الاختيار من متعدد اكتب نص الاختيار الصحيح (مش حرفه بس)، وفي أسئلة الصح والخطأ اكتب «نعم» أو «لا». استخدم المقاطع المرفقة بس. لو السؤال مش موجود في المقاطع اكتب: مش موجود في الكتب. ده سؤال شغل: ممنوع أي هزار أو تعليق شخصي.'};
   const qtext=idxs.map((i,k)=>(k+1)+') '+qs[i]).join('\n');
