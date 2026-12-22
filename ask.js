@@ -404,6 +404,39 @@ function cleanAns(s){
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
 }
+/* تحويل إجابة بالحرف (a/b/c/d أو أ/ب/ج/د) لنص الاختيار من السؤال */
+const AR_LET='أبجدهوزحطي';
+function qOpts(q){
+ const s2=String(q||'').replace(/[\u200f\u200e]/g,'').replace(/\s+/g,' ').trim();
+ if(/نعم\s*\/\s*لا|نعم\s*أو\s*لا|نعم\/لا/.test(s2))return ['نعم','لا'];
+ const marks=[],re=/(^|\s)([a-e])\s+(?=\S)/g;let mm;
+ while((mm=re.exec(s2))){const ch=mm[2],at=mm.index+mm[1].length;if(marks.some(x=>x.c===ch))continue;marks.push({c:ch,at:at,end:at+1});}
+ const seq=marks.map(x=>x.c).join('');
+ if(marks.length>=2&&seq==='abcdefgh'.slice(0,marks.length)){
+  const its=marks.map((x,k)=>{const from=x.end,to=(k+1<marks.length)?marks[k+1].at:s2.length;return s2.slice(from,to).replace(/^[\s\.\)\-:]+/,'').trim();});
+  if(its.every(t=>t.length>0))return its;
+ }
+ const ci=Math.max(s2.lastIndexOf(':'),s2.lastIndexOf('：'));
+ if(ci>0){const tail=s2.slice(ci+1).trim();if(tail.indexOf('/')>0){const parts=tail.split(/\s*\/\s*/).map(t=>t.trim()).filter(Boolean);if(parts.length>=2)return parts;}}
+ return null;
+}
+function mapAns(q,ans){
+ try{
+  const a=String(ans||'');
+  const m=a.match(/^(.*?)\s*[—–-]\s*\(([A-Za-z]{2,4}\.?\s?\d{1,2})\)\s*$/);
+  if(!m)return a;
+  let body=m[1].replace(/[*_<>]/g,'').trim(), code=m[2].replace(/\s/g,'').toUpperCase();
+  const opts=qOpts(q);
+  if(!opts)return a;
+  const lat=body.match(/^\(?([a-eA-E])\)?$/);
+  const arb=body.match(/^\(?([أ-ي])\)?$/);
+  let idx=-1;
+  if(lat)idx=lat[1].toLowerCase().charCodeAt(0)-97;
+  else if(arb)idx=AR_LET.indexOf(arb[1]);
+  if(idx>=0&&idx<opts.length)return opts[idx]+' — ('+code+')';
+  return a;
+ }catch(e){return String(ans||'');}
+}
 async function postAsk(body){
  const ctrl=new AbortController();
  const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},25000);
@@ -437,7 +470,7 @@ async function askMany(qs,aud,onUpdate){
     return (j&&j.ok&&j.answer&&j.source==='books')?String(j.answer):'';
    };
    let raw=await one(A_INSTR,qs[i]);
-   let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
+   let seg=mapAns(qs[i],cleanAns(splitAnswer(raw,1)[0]||raw));
    if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
    return {i:i,t:isPlaceholder(seg)?'':seg};
   });
@@ -670,7 +703,7 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  txt.textContent=cleanAns((j.source==='books')?(j.answer||''):'');
+  txt.textContent=(j.source==='books')?mapAns(q,cleanAns(j.answer||'')):'مش موجود في الكتب';
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
