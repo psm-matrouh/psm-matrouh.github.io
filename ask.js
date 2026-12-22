@@ -405,8 +405,8 @@ function cleanAns(s){
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
 }
 /* ---------- الطبقة الرقمية: الموديل يختار أرقام بس، والنص والكود يتركبوا محليًا ---------- */
-const NUM_INSTR='أنت مصنّف. ممنوع الشرح وممنوع أي كلمة خارج الصيغة. البنود الحاكمة مرقمة [1] [2] [3] ... والاختيارات مرقمة. اختر رقم الاختيار الصحيح ورقم البند الذي يحسمه. لو أكثر من اختيار صحيح اكتب أرقامهم مفصولة بفاصلة. الرد بصيغة واحدة فقط: رقم_الاختيار|رقم_البند — مثال: 3|2';
-const NUM_INSTR_NEG='أنت مصنّف. ممنوع الشرح وممنوع أي كلمة خارج الصيغة. البنود الحاكمة مرقمة [1] [2] [3] ... والاختيارات مرقمة. اختر رقم الاختيار الذي لا تطلبه البنود الحاكمة، ورقم البند الذي يحسمه. لو أكثر من اختيار اكتب أرقامهم مفصولة بفاصلة. الرد بصيغة واحدة فقط: رقم_الاختيار|رقم_البند — مثال: 3|2';
+const NUM_INSTR='أنت مصنّف. ممنوع الشرح وممنوع أي كلمة خارج الصيغة. من البنود الحاكمة والاختيارات المرقمة تحت، اكتب نص الاختيار الصحيح كما هو مكتوب في الاختيارات بالحرف، في سطر واحد، بدون رقم وبدون كود معيار وبدون أي كلام آخر. لو مفيش اختيار صحيح في البنود اكتب: مش موجود في الكتب.';
+const NUM_INSTR_NEG='أنت مصنّف. ممنوع الشرح وممنوع أي كلمة خارج الصيغة. من البنود الحاكمة والاختيارات المرقمة تحت، اكتب نص الاختيار الذي لا تطلبه البنود الحاكمة كما هو مكتوب في الاختيارات بالحرف، في سطر واحد، بدون رقم وبدون كود معيار وبدون أي كلام آخر. لو مفيش اختيار صحيح في البنود اكتب: مش موجود في الكتب.';
 const NUM_NEG=/لا\s*تشمل|لا\s*يشمل|ماعدا|ما\s*عدا|باستثناء/;
 const NUM_YN=/نعم\s*\/\s*لا|نعم\s*أو\s*لا|نعم\/لا/;
 /* اختيارات السؤال: حروف a b c، أو نعم/لا، أو مفصولة بشرطة مائلة */
@@ -453,6 +453,25 @@ function parseNumReply(a){
  if(!m)return null;
  return {choices:m[1].split(',').map(x=>parseInt(x,10)),clause:m[2].replace(/\s/g,'').toUpperCase()};
 }
+/* مطابقة رد الموديل بأقرب اختيار مرقّم (بعد تطبيع العربي) */
+function matchChoice(ch,reply){
+ const r=String(reply||'').replace(/\s+/g,' ').trim();
+ if(!r)return '';
+ if(/^(لا،?\s*)?(مش|غير)\s*(موجود|متوفر)/.test(r))return '';
+ const nr=normAr(r);
+ let best='',bs=0;
+ (ch.items||[]).forEach(t=>{
+  const nt=normAr(t);
+  if(!nt)return;
+  if(nr.indexOf(nt)>=0){const sc=1000+nt.length;if(sc>bs){bs=sc;best=t;}return;}
+  const toks=nt.split(' ').filter(x=>x.length>1);
+  if(!toks.length)return;
+  const hit=toks.filter(x=>nr.indexOf(x)>=0).length;
+  const sc=(hit/toks.length)*100;
+  if(sc>=60&&sc>bs){bs=sc;best=t;}
+ });
+ return best;
+}
 /* الموديل يرجّع أرقام بس؛ نص الإجابة وكود المعيار يتركبوا هنا. فشل مرتين = '' */
 async function askNumeric(q,ctxParts,aud){
  try{
@@ -466,11 +485,9 @@ async function askNumeric(q,ctxParts,aud){
   for(let attempt=0;attempt<2;attempt++){
    const j=await postAsk(body);
    if(!j||!j.ok||j.source!=='books')continue;
-   const p=parseNumReply(j.answer);
-   if(!p)continue;
-   const picks=p.choices.filter(n=>n>=1&&n<=ch.items.length);
-   if(!picks.length)continue;
-   return picks.map(n=>ch.items[n-1]).join(' و ')+' — ('+code+')';
+   const hit=matchChoice(ch,j.answer);
+   if(!hit)continue;
+   return hit+' — ('+code+')';
   }
  }catch(e){}
  return '';
