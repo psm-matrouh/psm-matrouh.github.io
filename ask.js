@@ -246,7 +246,7 @@ function splitAnswer(t,n){
  }
  return out;
 }
-const MCACHE='askMultiV1';
+const MCACHE='askMultiV2';
 function cGet(){try{return JSON.parse(localStorage.getItem(MCACHE)||'{}')||{}}catch(e){return {}}}
 function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
