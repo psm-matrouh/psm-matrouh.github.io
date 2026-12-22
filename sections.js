@@ -5234,6 +5234,23 @@ try{
    +'<div style="color:'+t.mut+';font-size:12px;margin:2px 0 0">\u0635\u062f\u0642\u0629 \u062c\u0627\u0631\u064a\u0629 \u0639\u0646 \u0648\u0627\u0644\u062f\u0649 \u0648\u0648\u0627\u0644\u062f\u062a\u0649 \u0631\u062d\u0645\u0647\u0645\u0627 \u0627\u0644\u0644\u0647</div>'
    +'<div style="color:'+t.mut+';font-size:12px;margin-top:10px;line-height:1.8">النماذج استرشادية، ولكل مستشفى الحق في اختيار نموذج خاص به بما لا يخالف المعايير. أي تعديل على نموذج يُصدر بإصدار جديد ويُسحب القديم من التداول.</div>';
   var list=m.querySelector('#gf_list'),q=m.querySelector('#gf_q'),n=m.querySelector('#gf_n'),chBox=m.querySelector('#gf_ch'),more=m.querySelector('#gf_more'),sub=m.querySelector('#gf_sub');
+  /* مكان نتائج الباب: تحت الكارت اللي اتضغط عليه بالظبط، مش آخر الشبكة */
+  function place(){
+   var host=chBox,L=list,MB=more;
+   if(!host||!L||!MB)return;
+   if(CUR){
+    var b=null,bs=host.querySelectorAll('button[data-ch]'),i;
+    for(i=0;i<bs.length;i++){if(bs[i].getAttribute('data-ch')===CUR){b=bs[i];break}}
+    if(b){
+     /* آخر كارت في نفس صف الكارت المختار: النتائج تبدأ تحت الصف كله من غير فراغات */
+     var top=Math.round(b.getBoundingClientRect().top),last=b;
+     for(i=0;i<bs.length;i++){if(Math.abs(Math.round(bs[i].getBoundingClientRect().top)-top)<4)last=bs[i]}
+     host.insertBefore(L,last.nextSibling);host.insertBefore(MB,L.nextSibling);L.style.gridColumn='1/-1';MB.style.gridColumn='1/-1';return
+    }
+   }
+   if(L.parentNode!==host.parentNode){host.parentNode.insertBefore(L,host.nextSibling);host.parentNode.insertBefore(MB,L.nextSibling)}
+   L.style.gridColumn='';MB.style.gridColumn='';
+  }
   function gcard(code,ar,cnt,on,img){
    var ring=on?'box-shadow:0 0 0 3px rgba(27,79,163,.45);border-color:'+t.blue:'';
    return '<button type="button" data-ch="'+esc(code)+'" style="padding:0;border:1px solid #e3ebf8;border-radius:'+t.r+';background:#fff;overflow:hidden;cursor:pointer;text-align:right;font:inherit;'+ring+'">'
@@ -5269,7 +5286,7 @@ try{
   }
   chBox.addEventListener('click',function(e){
    var b=e.target.closest?e.target.closest('button[data-ch]'):null;if(!b)return;
-   CUR=b.getAttribute('data-ch')||'';SHOW=40;drawChips();draw();
+   CUR=b.getAttribute('data-ch')||'';SHOW=40;drawChips();place();draw();
   });
   list.addEventListener('click',function(e){
    var b=e.target.closest?e.target.closest('button[data-prev]'):null;if(!b)return;
@@ -5278,7 +5295,7 @@ try{
   q.oninput=function(){TERM=q.value;SHOW=40;draw()};
   load().then(function(){
    sub.textContent=DATA.forms.length+' نموذج استرشادي في '+CH.length+' بابًا، ولكل نموذج ملف شرحه. الملفات بصيغة Word قابلة للتعديل.';
-   drawChips();draw();
+   drawChips();draw();place();
   }).catch(function(e){
    sub.innerHTML='<span style="color:#b42318">تعذر تحميل فهرس النماذج — تأكد من الاتصال ثم أعد المحاولة.</span>';
    try{console.error('GAHAR_FORMS17',e)}catch(_){}
