@@ -397,8 +397,8 @@ function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
  localStorage.setItem(MCACHE,JSON.stringify(c));}catch(e){}}
 const qkey=s=>normAr(s).slice(0,180);
-const A_INSTR={book:'',code:'',text:'إجابة علمية جافة من المقاطع المرفقة بس. ممنوع تمامًا أي هزار أو دعابة أو تعليق شخصي أو إيموجي أو سؤال للمستخدم. اكتب سطر واحد بس بالشكل: <نص الإجابة نفسه> — (كود المعيار). ممنوع تكتب كلمة «الإجابة» أو «الجواب» لوحدها أو أي عبارة عامة؛ اكتب نص الإجابة المطلوب فعلًا: نص الاختيار الصحيح كامل، أو «نعم»/«لا». وبعد قوس الكود ممنوع أي كلمة زيادة. لو الإجابة مش موجودة في المقاطع اكتب: مش موجود في الكتب.'};
-const A_STRICT={book:'',code:'',text:'من المقاطع المرفقة، اكتب نص الإجابة المطلوبة صريحًا في سطر واحد بالشكل: <نص الإجابة> — (كود المعيار). ممنوع كلمة «الإجابة» أو أي كلام عام: لازم تنص الاختيار الصحيح بنصه أو «نعم»/«لا». ممنوع هزار أو شرح أو إيموجي. لو مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
+const A_INSTR={book:'',code:'',text:'ممنوع تمامًا أي ترحيب أو تعريف بالنفس أو مقدمة أو هزار. إجابة علمية جافة من المقاطع المرفقة بس. ممنوع تمامًا أي هزار أو دعابة أو تعليق شخصي أو إيموجي أو سؤال للمستخدم. اكتب سطر واحد بس بالشكل: <نص الإجابة نفسه> — (كود المعيار). ممنوع تكتب كلمة «الإجابة» أو «الجواب» لوحدها أو أي عبارة عامة؛ اكتب نص الإجابة المطلوب فعلًا: نص الاختيار الصحيح كامل، أو «نعم»/«لا». وبعد قوس الكود ممنوع أي كلمة زيادة. لو الإجابة مش موجودة في المقاطع اكتب: مش موجود في الكتب.'};
+const A_STRICT={book:'',code:'',text:'ممنوع أي ترحيب أو مقدمة أو هزار. من المقاطع المرفقة، اكتب نص الإجابة المطلوبة صريحًا في سطر واحد بالشكل: <نص الإجابة> — (كود المعيار). ممنوع كلمة «الإجابة» أو أي كلام عام: لازم تنص الاختيار الصحيح بنصه أو «نعم»/«لا». ممنوع هزار أو شرح أو إيموجي. لو مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
 const isPlaceholder=t=>{const b=String(t||'').split('—')[0].replace(/[*_]/g,'').trim();return !b||/^(الإجابة|الجواب|الاجابة|إجابة)$/.test(b);};
 /* نظافة الرد الظاهر: «الإجابة — (الكود)» وبس، وأي كلام زيادة بعد الكود يتشال */
 function cleanAns(s){
@@ -407,7 +407,11 @@ function cleanAns(s){
  if(/مش موجود|غير موجود|مش متوفر/.test(t.slice(0,60)))return 'مش موجود في الكتب';
  const m=t.match(/^(.*?)\s*[—–-]*\s*\(?\s*([A-Za-z]{2,4}\s?\.\s?\d{1,2})\s*\)?/);
  if(!m)return 'مش موجود في الكتب';
- let body=m[1].replace(/[*_]{1,2}/g,'').replace(/^\d+\)\s*/,'').replace(/^الإجابة\s*[—–:\-]*\s*/,'').replace(/[<>]/g,'').replace(/[\s—–\-:]+$/,'').trim();
+ const _pre=t.slice(0,t.indexOf(m[2]));
+ const _segs=_pre.split(/[.؟!…]+/).map(function(x){return x.trim();}).filter(Boolean);
+ let body=_segs.length?_segs[_segs.length-1]:m[1];
+ if(body.length<3) body=m[1];
+ body=body.replace(/[*_]{1,2}/g,'').replace(/^\d+\)\s*/,'').replace(/^(الإجابة|الجواب|الاجابة)\s*(هي|هو)?\s*[—–:\-]*\s*/,'').replace(/[<>]/g,'').replace(/[\s—–\-:(]+$/,'').trim();
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
 }
@@ -433,7 +437,7 @@ async function askMany(qs,aud,onUpdate){
  for(let s=0;s<todo.length;s+=BATCH){
   const idxs=todo.slice(s,s+BATCH);
   const jobs=idxs.map(async i=>{
-   const loc=localTry(qs[i]);
+   let loc=localTry(qs[i]); if(!loc) loc=lNear(qs[i]);
    if(loc&&loc.ans!=null&&loc.code&&(loc.conf>=0.35||loc.cov>=0.35)){
     try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:qs[i].slice(0,60),code:loc.code,conf:loc.conf,src:'local'});}catch(e){}
     return {i:i,t:showAnswer(loc.ans,loc.code)};
@@ -458,7 +462,7 @@ async function askMany(qs,aud,onUpdate){
     const pk=_o?pickOpt(raw,_o):null;
     if(pk) return {i:i,t:showAnswer(pk.opt.t,(loc&&loc.code)||'')};
     if(loc&&loc.ans!=null) return {i:i,t:showAnswer(loc.ans,loc.code,'راجع المعيار')};
-    return {i:i,t:showAnswer(raw||'مش قادر أحدد بالظبط',(loc&&loc.code)||'','راجع المعيار')};
+    return {i:i,t:showAnswer((loc&&loc.ans)||'مش قادر أحدد بالظبط',(loc&&loc.code)||'','راجع المعيار')};
    }
    if(/مش موجود في الكتب/.test(seg)&&loc&&loc.ans!=null) return {i:i,t:showAnswer(loc.ans,loc.code,'راجع المعيار')};
    return {i:i,t:seg};
@@ -621,6 +625,15 @@ function lParseQ(q){
    }else if(ln.length>=4&&/[:：]\s*$/.test(ln[0])){
     res.stem=ln[0].replace(/[:：]\s*$/,'').trim();
     res.opts=ln.slice(1).map(function(t,i){return {key:String(i+1),t:t};}).filter(function(o){return o.t;});
+   }
+  }
+  if(!res.opts.length){
+   const bl=rawL.split(/\n\s*\n/).map(function(b){return b.trim();}).filter(Boolean);
+   if(bl.length>=2){
+    const cand=bl[1].split(/\n+/).map(function(l){return l.trim();}).filter(Boolean);
+    let list=cand;
+    if(list.length<2) list=bl[1].split(/\s*[\/•]\s*/).map(function(x){return x.trim();}).filter(Boolean);
+    if(list.length>=2){res.stem=bl[0].replace(/[:：]\s*$/,'').trim();res.opts=list.map(function(t,i){return {key:String(i+1),t:t};});}
    }
   }
   if(res.opts.length>=2) return res;
@@ -825,6 +838,19 @@ function localAnswer(q,std){
 }
 /* إشارات موضوعية من كتب جهار: السؤال عن «برنامج التهيئة/التأهيل العام» معياره WFM.07 */
 const L_TOPIC=[{re:/(تهيي|تاهي|توجيه)[^\s]*\s+(العام|العامه)/,code:'WFM.07'}];
+function lNear(q){
+ try{
+  const P=lParseQ(q);
+  if(!P.opts||P.opts.length<2) return null;
+  const r=aRank(q); const top=r.rows[0]; if(!top) return null;
+  const cls=top.s._cl||aClauses(top.s); if(!cls.length) return null;
+  const sc=P.opts.map(function(o){return lScoreText(o.t,cls).cov;});
+  let bi=0; for(let i=1;i<sc.length;i++) if(sc[i]>sc[bi]) bi=i;
+  if(!(sc[bi]>0)) return null;
+  const code=lCodePick(q,P.opts[bi].t,r.rows)||top.s.code;
+  return {kind:P.kind,ans:P.opts[bi].t,idx:bi,cov:sc[bi],conf:0.3,why:'أقرب اختيار',code:code,opts:P.opts,std:top.s.code,top2:r.rows[1]?r.rows[1].s.code:''};
+ }catch(e){return null;}
+}
 function localTry(q){
  try{
   ANCHOR_ON=false;
@@ -840,7 +866,8 @@ function localTry(q){
     if(hit&&(hit._cl||aClauses(hit)).length){top={s:hit,sc:top.sc};anchored=true;ANCHOR_ON=true;break;}
    }
   }
-  const a=localAnswer(q,top.s);
+  let a=localAnswer(q,top.s);
+  if(!a) a=lNear(q);
   if(!a) return null;
   if(anchored) a.conf=Math.max(a.conf,0.6);
   try{const P0=lParseQ(q); a.opts=(P0&&P0.opts&&P0.opts.length>=2)?P0.opts:null;}catch(e){a.opts=null;}
@@ -850,7 +877,20 @@ function localTry(q){
   try{
    a.ret=top.s.code;
    if(!anchored&&a.ans!=null){
-    const at=(a.kind==='yn')?'':String(a.ans||'');
+    let at=(a.kind==='yn')?'':String(a.ans||'');
+    try{
+     if(a.kind==='mc'&&a.opts&&a.opts.length){
+      const body=normAr(String(a.ans||''));
+      if(/^[a-e]\s*(&|و|and)/.test(String(a.ans||'').trim())||/كل\s*ما\s*سبق/.test(body)){
+       const refs=/^[a-e]/i.test(String(a.ans||'').trim())?(String(a.ans).match(/[a-eA-E]/g)||[]).map(function(x){return x.toLowerCase();}):null;
+       at=a.opts.filter(function(o){
+        const k=String(o.key).toLowerCase();
+        if(refs) return refs.indexOf(k)>=0;
+        return !/^(كل|جميع|كلا|ليس|لا)\s*(ما\s*)?(سبق|ورد|ذكر|تقدم)|^لا\s*شي/.test(normAr(o.t));
+       }).map(function(o){return o.t;}).join(' ');
+      }
+     }
+    }catch(e){}
     const pk=lCodePick(q,at,r.rows);
     if(pk&&pk!==a.code){a.codeOld=a.code;a.code=pk;a.codeSwap=1;}
    }
@@ -1167,6 +1207,7 @@ async function ask(){
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
+  if(!loc0&&q&&!file){const nr=lNear(q);if(nr&&nr.ans!=null){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length){
    if(loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
    stat('');showBooks('مش موجود في الكتب');return;
@@ -1191,7 +1232,7 @@ async function ask(){
    else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
   }
   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
-  else { txt.textContent=showAnswer(j.answer||'مش قادر أحدد بالظبط',(loc0&&loc0.code)||'','راجع المعيار'); }
+  else { const nr2=(!loc0&&q)?lNear(q):null; txt.textContent=showAnswer((nr2&&nr2.ans)||'مش قادر أحدد بالظبط',(nr2&&nr2.code)||(loc0&&loc0.code)||'','راجع المعيار'); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
@@ -1334,6 +1375,6 @@ function exportPng(){
  });
 }
 
-try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t,w2){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;if(w2!=null)L_ABS2_W=+w2;},setT:function(v){L_CLF_T=+v||0.45;},splitQ:splitQuestions};}catch(e){}
+try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t,w2){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;if(w2!=null)L_ABS2_W=+w2;},setT:function(v){L_CLF_T=+v||0.45;},splitQ:splitQuestions,clean:cleanAns};}catch(e){}
 })();
 
