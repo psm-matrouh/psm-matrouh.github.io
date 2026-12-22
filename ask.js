@@ -292,35 +292,26 @@ function aRank(q){
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
  return {P:P,rows:rows,aud:aud};
 }
-/* المقاطع اللي تتبعت للموديل: معيار واحد بس، وبنوده المختارة */
+/* المقاطع اللي تتبعت للموديل: نص المعيار المختار كامل، من غير أي قص.
+   اختيار المعيار أصلاً دقيق، ونص المعيار الكامل أوضح للموديل من بنود مقصوصة:
+   كل قص كان بيقطع الجملة الحاسمة (زي جملة «نفس الدرج ونفس الترتيب» في MMS.05). */
 function askCtx(q){
  const r=aRank(q);
  const x=r.rows[0];
  if(!x)return [];
  const s=x.s;
- const out=[],seen={};
- const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
- add(s.text_ar);
- const all=(s._cl||[]);
- if(all.length<=8){
-  all.forEach(c=>{add(c.t)});
- }else{
-  x.hits.forEach(h=>{if(out.length<5&&h.sc>0)add(h.t)});
-  if(/(^|\s)(a|b|c|d|e)\s/.test(normAr(q))||/لا تشمل|ماعدا/.test(q)){
-   let added=0;
-   for(const c of all){
-    if(added>=4)break;
-    if(!/^[أ-ي]\)|^\d+\)/.test(String(c.t).trim()))continue;
-    const tt=String(c.t).replace(/\s+/g,' ').trim();
-    if(seen[tt])continue;
-    add(c.t);added++;
-   }
-  }
- }
+ const one=t=>String(t||'').replace(/\s+/g,' ').trim();
+ const parts=[];
+ const st=one(s.text_ar);
+ if(st)parts.push(st);
+ const it=String(s.intent_ar||'').replace(/\r/g,'').replace(/\n{3,}/g,'\n\n').trim();
+ if(it)parts.push('المقصود من المعيار:\n'+it);
+ const els=(s._els||[]).map(e=>one(e&&e.text_ar)).filter(Boolean);
+ if(els.length)parts.push('عناصر القياس:\n'+els.map(e=>'• '+e).join('\n'));
  const title=(TITLES&&TITLES[String(s.code||'').toUpperCase()])||'';
  const bk=manName(s._man);
- const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+out.map((t,i)=>(i?'• ':'')+t).join('\n');
- return [{book:bk,code:s.code,text:body.slice(0,1400)}];
+ const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+parts.join('\n');
+ return [{book:bk,code:s.code,text:body}];
 }
 
 /* ---------- multi-question (pasted form / exam) support ---------- */
@@ -383,8 +374,8 @@ function splitAnswer(t,n){
  }
  return out;
 }
-const MCACHE='askMultiV8';
-try{['askMultiV5','askMultiV6','askMultiV7'].forEach(k=>localStorage.removeItem(k));}catch(e){}
+const MCACHE='askMultiV9';
+try{['askMultiV5','askMultiV6','askMultiV7','askMultiV8'].forEach(k=>localStorage.removeItem(k));}catch(e){}
 function cGet(){try{return JSON.parse(localStorage.getItem(MCACHE)||'{}')||{}}catch(e){return {}}}
 function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
