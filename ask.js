@@ -36,7 +36,7 @@ function titleFits(ar,head){
 let IDX=null, MANUALS={};
 async function loadIdx(st){
  if(IDX)return IDX.length;
- try{const c=sessionStorage.getItem('askIdxV8');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length&&IDX[0]._tn!==undefined){aPrep();return IDX.length;}}}catch(e){}
+ try{const c=sessionStorage.getItem('askIdxV8');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length>=300&&Object.keys(MANUALS).length&&IDX[0]._tn!==undefined){aPrep();return IDX.length;}IDX=null;}}catch(e){IDX=null;}
  st('ثانية واحدة…');
  const chName={},chMan={},els={},all=[];
  {const rm=await sb.from('gahar_manuals').select('id,name_ar,facility_type,version');(rm.data||[]).forEach(m=>{MANUALS[m.id]=m;});}
@@ -345,6 +345,12 @@ function splitByMarkers(t,re){
 function splitQuestions(t){
  const raw=String(t||'').replace(/\r/g,'').trim();
  if(raw.length<8)return null;
+ /* ٠) لو فيه سطر فاضي ومش كل الفقرات أسئلة: النص ده سؤال واحد (متن + اختيارات) */
+ {const b0=raw.split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
+  if(b0.length>=2){
+   const qLike=b=>/[؟?]\s*$/.test(b)||(/^[\(\[]?\s*[0-9٠-٩]{1,3}\s*[\)\].\-–]/.test(b)&&b.length>=60);
+   if(!b0.every(qLike))return null;
+  }}
  /* ١) ترقيم بالأرقام: ١. / 1) / (2) / 3- — في أول السطر أو بعد علامة سؤال */
  const numRe=/(?:^|\n)[ \t]*[\(\[]?[ \t]*([0-9٠-٩]{1,3})[ \t]*[\)\].\-–][ \t]*/g;
  const numMarks=[];let mm;numRe.lastIndex=0;
@@ -428,14 +434,14 @@ async function askMany(qs,aud,onUpdate){
   const idxs=todo.slice(s,s+BATCH);
   const jobs=idxs.map(async i=>{
    const loc=localTry(qs[i]);
-   if(loc&&loc.ans!=null&&loc.conf>=0.45&&loc.code){
+   if(loc&&loc.ans!=null&&loc.code&&(loc.conf>=0.35||loc.cov>=0.35)){
     try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:qs[i].slice(0,60),code:loc.code,conf:loc.conf,src:'local'});}catch(e){}
     return {i:i,t:showAnswer(loc.ans,loc.code)};
    }
    const _o=(loc&&loc.opts)||askOpts(qs[i]);
    const ctx=askCtx(qs[i]);
    /* مفيش مقاطع من الكتب = مفيش سؤال للسيرفر خالص (ممنوع رد من معرفته العامة) */
-   if(!ctx.length)return {i:i,t:''};
+   if(!ctx.length)return {i:i,t:(loc&&loc.ans!=null)?showAnswer(loc.ans,loc.code,'راجع المعيار'):''};
    const one=async(instr,qq)=>{
     const body={action:'ask',q:'1) '+qq,token:askTok(),ctx:[(_o?optInstr(_o):instr)].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
     let j=await postAsk(body);
@@ -454,6 +460,7 @@ async function askMany(qs,aud,onUpdate){
     if(loc&&loc.ans!=null) return {i:i,t:showAnswer(loc.ans,loc.code,'راجع المعيار')};
     return {i:i,t:showAnswer(raw||'مش قادر أحدد بالظبط',(loc&&loc.code)||'','راجع المعيار')};
    }
+   if(/مش موجود في الكتب/.test(seg)&&loc&&loc.ans!=null) return {i:i,t:showAnswer(loc.ans,loc.code,'راجع المعيار')};
    return {i:i,t:seg};
   });
   const res=await Promise.all(jobs);
@@ -585,6 +592,7 @@ function lChain(text,order,re){
 }
 function lParseQ(q){
  const raw=String(q||'').replace(/\s+/g,' ').trim();
+ const rawL=String(q||'').replace(/\r/g,'').replace(/[ \t]+/g,' ').trim();
  const res={raw:raw,kind:'mc',stem:raw,opts:[],neg:false};
  if(/نعم\s*[\/\u060c]?\s*لا|نعم\s*او\s*لا/.test(raw)){
   res.kind='yn';
@@ -601,12 +609,33 @@ function lParseQ(q){
    return {key:mk.key,t:t};
   }).filter(function(o){return o.t;});
  }else{
+  /* اختيارات على أسطر: ١) 2) أ) a) — أو أسطر عريانة بعد متن منتهي بنقطتين */
+  const ln=rawL.split(/\n+/).map(function(l){return l.trim();}).filter(Boolean);
+  if(!res.opts.length&&ln.length>=3){
+   const mk=ln.map(function(l){return l.match(/^[\(\[]?\s*([0-9٠-٩]{1,3}|[أ-يa-e])\s*[\)\].\-–]\s*(.+)$/);});
+   const nMark=mk.filter(Boolean).length;
+   if(nMark>=2){
+    const fi=mk.findIndex(Boolean);
+    res.stem=ln.slice(0,fi).join(' ').trim();
+    res.opts=mk.filter(Boolean).map(function(m){return {key:m[1],t:m[2].trim()};}).filter(function(o){return o.t;});
+   }else if(ln.length>=4&&/[:：]\s*$/.test(ln[0])){
+    res.stem=ln[0].replace(/[:：]\s*$/,'').trim();
+    res.opts=ln.slice(1).map(function(t,i){return {key:String(i+1),t:t};}).filter(function(o){return o.t;});
+   }
+  }
+  if(res.opts.length>=2) return res;
   const parts=raw.split(/\s*\/\s*/).map(function(x){return x.trim();}).filter(Boolean);
   if(parts.length>=3){
    const f=parts[0],ci=Math.max(f.lastIndexOf(':'),f.lastIndexOf('：'));
    let first=f;
    if(ci>0){res.stem=f.slice(0,ci).replace(/[:：\-–]\s*$/,'').trim();first=f.slice(ci+1).trim();}
    res.opts=[{key:'1',t:first}].concat(parts.slice(1).map(function(t,i){return {key:String(i+2),t:t};}));
+  }
+ }
+ if(res.opts.length===2){
+  const o0=normAr(res.opts[0].t).replace(/[^\u0621-\u064A]/g,''),o1=normAr(res.opts[1].t).replace(/[^\u0621-\u064A]/g,'');
+  if((o0==='نعم'&&o1==='لا')||(o0==='لا'&&o1==='نعم')){
+   res.kind='yn';res.opts=[{key:'نعم',t:'نعم'},{key:'لا',t:'لا'}];
   }
  }
  return res;
@@ -643,7 +672,7 @@ function lBlocks(cls){
 }
 
 /* ---------- مصنّف محلي متعلَّم من بنك الأسئلة (TF-IDF + انحدار لوجستي) ---------- */
-let CLF=null,L_CLF_W=1.0,CLF_P=null;
+let CLF=null,L_CLF_W=1.0,CLF_P=null,L_CLF_T=0.45;
 function lClfSet(m){CLF=m||null;}
 function lClfLoad(){
  if(CLF) return Promise.resolve();
@@ -688,7 +717,9 @@ const L_NONERE=/^(ليس|لا|لاشي|ولا)\s*(شي|شئ)?\s*(ما\s*)?(سب�
 let ANCHOR_ON=false;
 /* اختيارات «مفيش حاجة/إلغاء/إتلاف/الصمت» شكلها إجابة امتحان غلط دايمًا تقريبًا */
 const L_ABSRE=/^(لا\s*(شي|شئ|حاجه|حاجة|حق)|الصمت|السكوت|اتلاف|إتلاف|الغاء|إلغاء|اعفاء|إعفاء|اهمال|إهمال|تجاهل|لا\s*احد|لا\s*أحد|بلا\s|دون\s|ألا\s|الا\s|لا\s*يعرف|لا\s*يسأل|لا\s*يجب)/;
-let L_ABS_W=0.55, L_NONE_T=0.15;
+const L_ABS2=/^(لا\s*(شي|شئ|حاجه|حاجة)|الصمت|السكوت|اتلاف|إتلاف)/;
+let L_ABS_W=0.55, L_ABS2_W=1.5, L_NONE_T=0.15;
+function lAbsPen(t){const n=normAr(t);return L_ABS2.test(n)?L_ABS2_W:(L_ABSRE.test(n)?L_ABS_W:0);}
 function localAnswer(q,std){
  try{
   const P=lParseQ(q);
@@ -755,7 +786,7 @@ function localAnswer(q,std){
    const mn=Math.min.apply(null,covs),mean=covs.reduce(function(a,b){return a+b;},0)/covs.length;
    if(mn>=0.5&&mean>=0.62) return {kind:'mc',idx:special.all,ans:P.opts[special.all].t,cov:mn,gap:mn,conf:0.3+mn,why:'كل ما سبق',code:std.code};
   }
-  if(special.none>=0){
+  if(special.none>=0&&!lAbsPen(P.opts[special.none].t)){
    const mx=Math.max.apply(null,idxs.map(function(i){return sc[i].cov;}));
    if(mx<L_NONE_T) return {kind:'mc',idx:special.none,ans:P.opts[special.none].t,cov:mx,gap:L_NONE_T-mx,conf:0.4+L_NONE_T-mx,why:'ليس ما سبق',code:std.code};
   }
@@ -772,16 +803,16 @@ function localAnswer(q,std){
   }
   if(CLF&&P.kind!=='yn'&&!ANCHOR_ON){
    try{
-    const adj=function(i){return (sc[i].clf||0)-(L_ABS_W&&L_ABSRE.test(normAr(P.opts[i].t))?L_ABS_W:0);};
+    const adj=function(i){return (sc[i].clf||0)-lAbsPen(P.opts[i].t);};
     const cs=idxs.map(adj).slice().sort(function(a,b){return b-a;});
-    if(cs.length&&(cs[0]-(cs[1]!==undefined?cs[1]:0))>=0.45){
+    if(cs.length&&(cs[0]-(cs[1]!==undefined?cs[1]:0))>=L_CLF_T){
      let bi=idxs[0]; for(const i of idxs) if(adj(i)>adj(bi)) bi=i;
      return {kind:'mc',idx:bi,ans:P.opts[bi].t,cov:sc[bi].cov,gap:cs[0]-cs[1],conf:0.75,why:'مصنّف محلي (فرق واضح)',code:std.code};
     }
    }catch(e){}
   }
   let mxAbs=0; for(const i of idxs) if(sc[i].abs>mxAbs) mxAbs=sc[i].abs;
-  const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0)+0.35*(sc[i].seg||0)+(CLF?L_CLF_W*sc[i].clf:0)-(L_ABS_W&&L_ABSRE.test(normAr(P.opts[i].t))?L_ABS_W:0);};
+  const rk=function(i){return sc[i].cov+0.09*sc[i].ph+(mxAbs?L_RK_K*sc[i].abs/mxAbs:0)+0.35*(sc[i].seg||0)+(CLF?L_CLF_W*sc[i].clf:0)-lAbsPen(P.opts[i].t);};
   const srt=idxs.slice().sort(function(a,b){return rk(b)-rk(a);});
   const top=srt[0],sec=srt[1];
   const gap=sec!==undefined?(rk(top)-rk(sec))/(Math.abs(rk(top))||1):1;
@@ -1040,6 +1071,7 @@ ov.querySelector('#askFile').onchange=e=>{
  ov.querySelector('#askPng').onclick=exportPng;
 }
 fab.onclick=openPanel;
+try{lClfLoad();}catch(e){}
 window.__askOpen=openPanel;
 
 const stat=t=>{if(ov)ov.querySelector('#askStat').textContent=t};
@@ -1128,14 +1160,17 @@ async function ask(){
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
   if(q&&!file){try{await lClfLoad();}catch(e){}}
   const loc0=q&&!file?localTry(q):null;
-  if(loc0&&loc0.ans!=null&&loc0.conf>=0.45&&loc0.code){
+  if(loc0&&loc0.ans!=null&&loc0.code&&(loc0.conf>=0.35||loc0.cov>=0.35)){
    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:q.slice(0,60),code:loc0.code,conf:loc0.conf,src:'local'});}catch(e){}
    stat('');showBooks(showAnswer(loc0.ans,loc0.code));return;
   }
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
-  if(q&&!ctxParts.length){stat('');showBooks('مش موجود في الكتب');return;}
+  if(q&&!ctxParts.length){
+   if(loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
+   stat('');showBooks('مش موجود في الكتب');return;
+  }
   const _opts=(loc0&&loc0.opts)||askOpts(q);
   const ctx=[_opts?optInstr(_opts):A_INSTR].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
@@ -1149,7 +1184,12 @@ async function ask(){
   const _pk=_opts?pickOpt(j.answer||'',_opts):null;
   if(_pk&&loc0&&loc0.code){ txt.textContent=showAnswer(_pk.opt.t,loc0.code); }
   else if(_pk){ txt.textContent=showAnswer(_pk.opt.t,(loc0&&loc0.code)||''); }
-  else if(j.source==='books'&&j.answer&&!/مش موجود|غير موجود|مش متوفر/.test(String(j.answer).slice(0,40))){ txt.textContent=cleanAns(j.answer); }
+  else if(j.source==='books'&&j.answer&&!/مش موجود|غير موجود|مش متوفر/.test(String(j.answer).slice(0,40))){
+   const ca=cleanAns(j.answer);
+   if(ca&&!/مش موجود في الكتب/.test(ca)){ txt.textContent=ca; }
+   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
+   else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
+  }
   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
   else { txt.textContent=showAnswer(j.answer||'مش قادر أحدد بالظبط',(loc0&&loc0.code)||'','راجع المعيار'); }
   links.style.display='none'; links.innerHTML='';
@@ -1294,6 +1334,6 @@ function exportPng(){
  });
 }
 
-try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;}};}catch(e){}
+try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t,w2){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;if(w2!=null)L_ABS2_W=+w2;},setT:function(v){L_CLF_T=+v||0.45;},splitQ:splitQuestions};}catch(e){}
 })();
 
