@@ -335,7 +335,22 @@ window.PSM_SECT=new Promise(function(res){
   if(started)return;started=true;
   var sc=document.createElement('script');
   sc.src='sections.min.js?v=20261222b';
+<<<<<<< ours
   sc.onload=function(){tries=0;try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1)};
+=======
+  sc.onload=function(){tries=0;try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1);
+   /* أقسام جوه sections (النماذج، التقارير، إشراك المرضى، مساحة التخزين) بتضاف لقائمة الرئيسية بعد ما الرئيسية تكون اتعرضت،
+      فالكروت دي كانت مش بتبان غير لما المستخدم يرجع للرئيسية تاني. بنعيد رسمها مرة واحدة لو لسه واقف على الرئيسية فوق. */
+   try{
+    var _h=(location.hash||'').replace('#','')||'home';
+    var _m=document.getElementById('main');
+    if(_h==='home'&&_m&&_m.querySelector('.mod')&&_m.scrollTop<10){
+     var _b=_m.querySelectorAll('.mod').length,_P=(0,eval)('PAGES');
+     if(_P&&typeof _P.home==='function'){_P.home();if(document.querySelectorAll('#main .mod').length>_b){try{window.scrollTo(0,0)}catch(e){}}}
+    }
+   }catch(e){}
+  };
+>>>>>>> theirs
   sc.onerror=function(){
    try{sc.parentNode&&sc.parentNode.removeChild(sc)}catch(e){}
    started=false;tries++;
