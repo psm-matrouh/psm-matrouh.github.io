@@ -690,7 +690,7 @@ function lBlocks(cls){
 
 /* ---------- مصنّف محلي متعلَّم من بنك الأسئلة (TF-IDF + انحدار لوجستي) ---------- */
 let CLF=null,L_CLF_W=1.0,CLF_P=null,L_CLF_T=0.45;
-function lClfSet(m){CLF=m||null;}
+function lClfSet(m){CLF=m||null;if(m&&m.kind==='svc'){L_CLF_W=0.5;L_CLF_T=0.2;}}
 function lClfLoad(){
  if(CLF) return Promise.resolve();
  if(!CLF_P) CLF_P=fetch('bank_model.json',{cache:'force-cache'}).then(function(r){return r.json();}).then(function(j){lClfSet(j);}).catch(function(){CLF_P=null;});
