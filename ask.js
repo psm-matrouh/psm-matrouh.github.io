@@ -394,10 +394,10 @@ const A_INSTR={book:'',code:'',text:'إجابة علمية جافة من الم�
 /* نظافة الرد الظاهر: «الإجابة — (الكود)» وبس، وأي كلام زيادة بعد الكود يتشال */
 function cleanAns(s){
  let t=String(s||'').replace(/\s+/g,' ').trim();
- if(!t)return '';
+ if(!t)return 'مش موجود في الكتب';
  if(/مش موجود|غير موجود|مش متوفر/.test(t.slice(0,60)))return 'مش موجود في الكتب';
  const m=t.match(/^(.*?)\s*[—–-]*\s*\(?\s*([A-Za-z]{2,4}\s?\.\s?\d{1,2})\s*\)?/);
- if(!m)return t;
+ if(!m)return 'مش موجود في الكتب';
  let body=m[1].replace(/^\d+\)\s*/,'').replace(/^الإجابة\s*[—–:\-]*\s*/,'').replace(/[\s—–\-:]+$/,'').trim();
  if(!body)body='الإجابة';
  return body+' — ('+m[2].replace(/\s/g,'').toUpperCase()+')';
@@ -419,7 +419,7 @@ async function askMany(qs,aud,onUpdate){
  const todo=[];
  qs.forEach((qq,i)=>{const k=qkey(qq);if(cache[k])lines[i]=cache[k];else todo.push(i)});
  const save={};
- const BATCH=3;
+ const BATCH=5;
  for(let s=0;s<todo.length;s+=BATCH){
   const idxs=todo.slice(s,s+BATCH);
   const jobs=idxs.map(async i=>{
@@ -429,7 +429,8 @@ async function askMany(qs,aud,onUpdate){
    if(ctx.length&&(!j||!j.ok||j.source==='chat'||j.source==='none')){
     j=await postAsk(Object.assign({},body,{q:'من كتب جهار، أجب عن السؤال ده واذكر كود المعيار:\n1) '+qs[i]}));
    }
-   return {i:i,t:(j&&j.ok&&j.answer)?String(j.answer):''};
+   const okBooks=!!(j&&j.ok&&j.answer&&j.source==='books');
+   return {i:i,t:okBooks?String(j.answer):''};
   });
   const res=await Promise.all(jobs);
   res.forEach(r=>{
@@ -660,7 +661,7 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  txt.textContent=cleanAns(j.answer||'');
+  txt.textContent=cleanAns((j.source==='books')?(j.answer||''):'');
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
