@@ -12,7 +12,7 @@
      a new page next to missing scripts.
    - A missing script/style/image now fails as a network error instead of
      returning offline.html, so the page's own fallback shows a message. */
-const CACHE = 'psm-shell-v117890';
+const CACHE = 'psm-shell-v117891';
 // All-images cache: filled automatically by the page on first home screen (no tap), served first for same-origin images. Survives deploys.
 const OFFIMG = 'psm-offline-img-v1';
 // Cross-origin image cache (facility logos on Supabase storage, GAHAR video thumbs).
