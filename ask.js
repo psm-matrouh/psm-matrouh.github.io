@@ -121,6 +121,78 @@ function countAnswer(q){
  return {items:items,books:[...new Set(rows.map(s=>manName(s._man)))]};
 }
 
+
+/* ---------- multi-question (pasted form / exam) support ---------- */
+const AR_D='٠١٢٣٤٥٦٧٨٩';
+const QHEAD=/^\s*[\(\[]?\s*[0-9٠-٩]{1,3}\s*[\)\].\-–]\s*\S/;
+function splitQuestions(t){
+ const lines=String(t||'').split(/\r?\n/);
+ if(lines.filter(l=>QHEAD.test(l)).length<2)return null;
+ const out=[];let cur='';
+ for(const l of lines){
+  if(QHEAD.test(l)){if(cur.trim())out.push(cur.trim());cur=l.replace(/^\s*[\(\[]?\s*[0-9٠-٩]{1,3}\s*[\)\].\-–]\s*/,'');}
+  else if(cur)cur+=' '+l.trim();
+ }
+ if(cur.trim())out.push(cur.trim());
+ return out.length>1?out:null;
+}
+function splitAnswer(t,n){
+ const out=new Array(n).fill('');let cur=-1;
+ for(const ln of String(t||'').split(/\n+/)){
+  const m=ln.match(/^\s*[\(\[]?\s*([0-9٠-٩]{1,2})\s*[\)\].\-–:]\s*(.*)$/);
+  if(m){const k=parseInt(String(m[1]).replace(/[٠-٩]/g,d=>AR_D.indexOf(d)),10)-1;
+   if(k>=0&&k<n){cur=k;out[k]=m[2].trim();continue;}}
+  if(cur>=0&&ln.trim())out[cur]+=(out[cur]?' ':'')+ln.trim();
+ }
+ return out;
+}
+const MCACHE='askMultiV1';
+function cGet(){try{return JSON.parse(localStorage.getItem(MCACHE)||'{}')||{}}catch(e){return {}}}
+function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
+ if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
+ localStorage.setItem(MCACHE,JSON.stringify(c));}catch(e){}}
+const qkey=s=>normAr(s).slice(0,180);
+async function postAsk(body){
+ const ctrl=new AbortController();
+ const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},90000);
+ try{
+  const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctrl.signal});
+  return await r.json();
+ }catch(e){return null}finally{clearTimeout(to)}
+}
+/* A pasted form is one message with many questions: each question is retrieved
+   on its own, then questions go to the assistant in small batches so every
+   answer keeps its own standard code. Answers are cached per question. */
+async function askMany(qs,aud){
+ const cache=cGet();
+ const lines=new Array(qs.length).fill('');
+ const todo=[];
+ qs.forEach((qq,i)=>{const k=qkey(qq);if(cache[k])lines[i]=cache[k];else todo.push(i)});
+ const save={};
+ const BATCH=3;
+ for(let s=0;s<todo.length;s+=BATCH){
+  const idxs=todo.slice(s,s+BATCH);
+  const ctx=[],seen={};
+  for(const i of idxs){
+   const h=retrieve(qs[i],undefined,null).slice(0,3);
+   for(const x of h){if(!seen[x.code]){seen[x.code]=1;ctx.push({book:x.book,code:x.code,text:String(x.text||'').slice(0,1200)});}}
+  }
+  const instr={book:'',code:'',text:'في الرسالة كذا سؤال. أجب عن كل سؤال في سطر منفصل بالشكل: «رقم) الإجابة — الكود». في أسئلة الاختيار من متعدد اكتب نص الاختيار الصحيح (مش حرفه بس)، وفي أسئلة الصح والخطأ اكتب «نعم» أو «لا». استخدم المقاطع المرفقة بس. لو السؤال مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
+  const qtext=idxs.map((i,k)=>(k+1)+') '+qs[i]).join('\n');
+  const base={token:askTok(),ctx:[instr].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
+  let j=await postAsk(Object.assign({action:'ask',q:qtext},base));
+  if(ctx.length&&(!j||!j.ok||j.source==='chat'||j.source==='none')){
+   j=await postAsk(Object.assign({action:'ask',q:'من كتب جهار، أجب عن الأسئلة دي واذكر كود كل معيار:\n'+qtext},base));
+  }
+  const ansTxt=(j&&j.ok&&j.answer)?String(j.answer):'';
+  const seg=splitAnswer(ansTxt,idxs.length);
+  let got=false;
+  idxs.forEach((i,k)=>{if(seg[k]){lines[i]=seg[k];save[qkey(qs[i])]=seg[k];got=true}});
+  if(!got&&ansTxt){lines[todo[s]]=ansTxt;save[qkey(qs[todo[s]])]=ansTxt;}
+ }
+ cPut(save);
+ return qs.map((qq,i)=>((i+1)+') '+(lines[i]||'مش موجود في الكتب'))).join('\n');
+}
 /* ---------- UI ---------- */
 const css=`
 #askFab{position:fixed;top:auto;bottom:14px;left:14px;right:auto;width:auto;max-width:calc(100vw - 40px);z-index:10050;background:linear-gradient(180deg,#1b4fa3,#0f3270);color:#fff;border:0;border-radius:999px;padding:11px 18px;font:700 14px Tahoma;box-shadow:0 8px 22px #0f327055;cursor:pointer;display:flex;align-items:center;gap:8px}
@@ -306,6 +378,18 @@ async function ask(){
  try{
   await loadIdx(stat);
   stat('ثانية واحدة…'); thinkTxt.textContent='بفكر…';
+  /* فورم ملزوق فيه كذا سؤال: نحل كل سؤال لوحده */
+  const multi=(q&&!file)?splitQuestions(q):null;
+  if(multi&&multi.length>1){
+   stat('بسأل جهار…');
+   const mAud=audience(q);
+   const mTxt=await askMany(multi,mAud);
+   clearTimeout(ackT); think.style.display='none';
+   qEl.value=''; stat('');
+   badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
+   txt.textContent=mTxt;
+   return;
+  }
   const aud=q?audience(q):null;
   const direct=q?countAnswer(q):null;
   const miss=q?codeOutside(q):null;
