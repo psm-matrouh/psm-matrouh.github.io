@@ -57,7 +57,7 @@ async function loadIdx(st){
  });
  IDX=all;
  aPrep();
- try{sessionStorage.setItem('askIdxV8',JSON.stringify({s:all.map(s=>({id:s.id,code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar,_ch:s._ch,_man:s._man,_els:s._els,_n:s._n,_n2:s._n2,_ti:s._ti,_tn:s._tn}))}));}catch(e){}
+ try{sessionStorage.setItem('askIdxV8',JSON.stringify({s:all.map(s=>({id:s.id,code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar,_ch:s._ch,_man:s._man,_els:s._els,_n:s._n,_n2:s._n2,_ti:s._ti,_tn:s._tn})),m:MANUALS}));}catch(e){}
  return all.length;
 }
 /* ---------- book (manual) awareness ---------- */
