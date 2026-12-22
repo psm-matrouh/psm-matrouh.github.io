@@ -713,16 +713,18 @@ function localTry(q){
   const r=aRank(q);
   let top=r.rows[0];
   if(!top) return null;
+  let anchored=false;
   const nq0=normAr(q);
   for(const t of L_TOPIC){
    if(t.re.test(nq0)){
     const aud0=audience(q);
     const hit=IDX.filter(function(s){return s.code===t.code&&aud0.ids.indexOf(s._man)>=0;})[0];
-    if(hit&&(hit._cl||aClauses(hit)).length){top={s:hit,sc:top.sc};break;}
+    if(hit&&(hit._cl||aClauses(hit)).length){top={s:hit,sc:top.sc};anchored=true;break;}
    }
   }
   const a=localAnswer(q,top.s);
   if(!a) return null;
+  if(anchored) a.conf=Math.max(a.conf,0.6);
   a.std=top.s.code;
   a.top2=r.rows[1]?r.rows[1].s.code:'';
   return a;
