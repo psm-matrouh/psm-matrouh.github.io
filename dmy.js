@@ -1,3 +1,20 @@
+/* ٢٢ ديسمبر ٢٠٢٦ — إصلاح: الرجوع من صفحة داخل الموقع (الألعاب وغيرها اللي بتتفتح في تاب
+   جديد) كان بيطلّع المستخدم من البرنامج. التاب الجديد مالوش علامة psmTabAuth، و boot()
+   في app.min.js بيعمل تسجيل خروج ويمسح الجلسة من الجهاز. هنا بنعلّم التاب إنه جاي من صفحة
+   داخل البرنامج قبل ما البرنامج يشتغل، فالجلسة بتفضل شغالة. مفيش أي تغيير في الشكل أو الوظائف. */
+(function(){
+  try{
+    if(!/\/quality\.html$/.test(location.pathname))return;
+    if(sessionStorage.getItem('psmTabAuth')==='1')return;
+    var rf=document.referrer||'';
+    if(rf.indexOf(location.origin+'/')!==0)return;
+    var nm=rf.split('?')[0].split('#')[0].split('/').pop().toLowerCase();
+    var ok=['gsr.html','spot.html','spot2.html','survival.html','quiz.html','quiz-play.html','mahkama.html','mahkama-play.html','minutes.html','policy.html','ramadan.html','ramadan-admin.html','survey.html','attendance.html','pe-survey.html','test.html'];
+    if(ok.indexOf(nm)<0)return;
+    sessionStorage.setItem('psmTabAuth','1');
+    if(!sessionStorage.getItem('psmSessStart'))sessionStorage.setItem('psmSessStart',String(Date.now()));
+  }catch(e){}
+})();
 /* مكوّن التاريخ العربي الموحّد: يوم / شهر / سنة + قراءة عربية.
    الاستخدام: PSM_DMY.cell({id:'rs_f', value:'2026-12-09'}) أو cell({attr:' data-due="12"', value:...})
    القيمة المحفوظة تفضل ISO في input مخفي بنفس id/السمة القديمة، فأي كود قديم بيقرأ .value يشتغل زي ما هو. */
