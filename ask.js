@@ -246,7 +246,7 @@ function splitAnswer(t,n){
  }
  return out;
 }
-const MCACHE='askMultiV2';
+const MCACHE='askMultiV3';
 function cGet(){try{return JSON.parse(localStorage.getItem(MCACHE)||'{}')||{}}catch(e){return {}}}
 function cPut(o){try{const c=cGet();Object.assign(c,o);const ks=Object.keys(c);
  if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>{delete c[k]});
@@ -269,16 +269,16 @@ async function askMany(qs,aud){
  const todo=[];
  qs.forEach((qq,i)=>{const k=qkey(qq);if(cache[k])lines[i]=cache[k];else todo.push(i)});
  const save={};
- const BATCH=2, MAXC=4;
+ const BATCH=1, MAXC=3;
  for(let s=0;s<todo.length;s+=BATCH){
   const idxs=todo.slice(s,s+BATCH);
   const picked=await Promise.all(idxs.map(i=>pickCodes(qs[i])));
   const ctx=[],seen={};
   idxs.forEach((i,k)=>{
-   let h=[];
+   /* الأولوية لعناوين المعايير (المطابقة المحلية)، وبعدها اختيار الـmatcher لو أضاف كود جديد */
+   let h=retrieve(qs[i],undefined,null).slice(0,2);
    const f=picked[k];
-   if(f&&f.length)h=retrieve(qs[i],undefined,f.slice(0,2)).slice(0,2);
-   if(!h.length)h=retrieve(qs[i],undefined,null).slice(0,3);
+   if(f&&f.length){const ai=retrieve(qs[i],undefined,f.slice(0,2));for(const x of ai){if(!h.some(y=>y.code===x.code))h.push(x);}}
    for(const x of h){if(ctx.length>=MAXC)break;if(!seen[x.code]){seen[x.code]=1;ctx.push({book:x.book,code:x.code,text:String(x.text||'').slice(0,1400)});}}
   });
   const instr={book:'',code:'',text:'في الرسالة كذا سؤال. أجب عن كل سؤال في سطر منفصل بالشكل: «رقم) الإجابة — الكود». في أسئلة الاختيار من متعدد اكتب نص الاختيار الصحيح (مش حرفه بس)، وفي أسئلة الصح والخطأ اكتب «نعم» أو «لا». استخدم المقاطع المرفقة بس. لو السؤال مش موجود في المقاطع اكتب: مش موجود في الكتب. ده سؤال شغل: ممنوع أي هزار أو تعليق شخصي.'};
