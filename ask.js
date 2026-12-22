@@ -612,39 +612,6 @@ async function pickCodes(q){
  }catch(e){return null;}
 }
 
-/* نتحقق إن الإجابة نصها فعلاً واحد من اختيارات السؤال قبل ما نخزّنها */
-function ansIsChoice(q,ans){
- try{
-  const body=String(ans||'').split('—')[0].replace(/[*_]/g,'').trim();
-  if(!body)return false;
-  const nb=normAr(body);
-  const m=q.match(/(?:^|\s)([a-e])\s+(?=\S)/g)||[];
-  let opts=[];
-  const s2=String(q||'').replace(/[\u200f\u200e]/g,'').replace(/\s+/g,' ').trim();
-  if(/نعم\s*\/\s*لا|نعم\s*أو\s*لا|نعم\/لا/.test(s2))opts=['نعم','لا'];
-  else{
-   const ci=Math.max(s2.lastIndexOf(':'),s2.lastIndexOf('：'));
-   if(ci>0&&s2.slice(ci+1).indexOf('/')>0)opts=s2.slice(ci+1).split(/\s*\/\s*/).map(x=>x.trim()).filter(Boolean);
-   else{const marks=[];const re=/(^|\s)([a-e])\s+(?=\S)/g;let mm;while((mm=re.exec(s2))){marks.push({c:mm[2],at:mm.index+mm[1].length,end:mm.index+mm[1].length+1});}
-    opts=marks.map((x,k)=>{const from=x.end,to=(k+1<marks.length)?marks[k+1].at:s2.length;return s2.slice(from,to).replace(/^[\s\.\)\-:]+/,'').trim();});}
-  }
-  if(!opts.length)return false;
-  return opts.some(o=>{const no=normAr(o);return no&&(nb===no||nb.indexOf(no)>=0||no.indexOf(nb)>=0);});
- }catch(e){return false;}
-}
-/* السطر المسند: أقرب بند في المقاطع لكلمات السؤال */
-function supLine(q,ctxParts){
- try{
-  const t=String((ctxParts&&ctxParts[0]&&ctxParts[0].text)||'');
-  const lines=t.split('\n').slice(1).map(x=>x.replace(/^[•\-\[\]0-9\.\s]+/,'').trim()).filter(x=>x.length>25);
-  if(!lines.length)return '';
-  const qt=normAr(q).split(' ').filter(x=>x.length>=3&&!STOP.has(x));
-  if(!qt.length)return lines[0].slice(0,160);
-  let best='',bs=-1;
-  lines.forEach(l=>{const nl=normAr(l);let h=0;qt.forEach(x=>{if(nl.indexOf(x)>=0)h++;});if(h>bs){bs=h;best=l;}});
-  return bs>0?best.slice(0,170):'';
- }catch(e){return '';}
-}
 async function ask(){
  const qEl=ov.querySelector('#askQ');
  const q=qEl.value.trim();
@@ -694,8 +661,6 @@ async function ask(){
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
   if(q&&!ctxParts.length){stat('');showBooks('مش موجود في الكتب');return;}
-  const ck=q?qkey(q):'';
-  if(ck){const cv=cGet()[ck];if(cv&&!isPlaceholder(cv)){stat('');clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=cv;return;}}
   const ctx=[A_INSTR].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
@@ -705,10 +670,7 @@ async function ask(){
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
-  const _ans=cleanAns((j.source==='books')?(j.answer||''):'');
-  const _sup=(j.source==='books'&&!isPlaceholder(_ans))?supLine(q,ctxParts):'';
-  txt.textContent=_sup?(_ans+'\nالسطر المسند: '+_sup):_ans;
-  if(ck&&j.source==='books'&&!isPlaceholder(_ans)&&ansIsChoice(q,_ans)){try{const o={};o[ck]=txt.textContent;cPut(o);}catch(e){}}
+  txt.textContent=cleanAns((j.source==='books')?(j.answer||''):'');
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
