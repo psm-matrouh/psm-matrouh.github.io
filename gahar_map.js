@@ -588,3 +588,73 @@ try{
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
 })();
+
+/* ===== صلاحيات الألعاب: تكات لكل لعبة في مصفوفة الصلاحيات + إخفاء الألعاب المقفولة ===== */
+(function(){
+  var GAMES=[['g_spot','اكتشف الخطأ'],['g_surv','سلم النجاة'],['g_quiz','تحدي سلامة المرضى'],['g_mahk','محكمة التدريب']];
+  var KEY={'اكتشف الخطأ':'g_spot','سلم النجاة':'g_surv','تحدي سلامة المرضى':'g_quiz','محكمة التدريب':'g_mahk'};
+  function meObj(){ try{ if(typeof me!=='undefined'&&me) return me; }catch(e){} return null; }
+  function isSup(){ var m=meObj(); return !!(m&&(m.role==='master_admin'||m.role==='super_admin')); }
+  function allowed(k){
+    var m=meObj(); if(!m) return true;
+    if(m.role==='master_admin'||m.role==='super_admin') return true;
+    var mods=Array.isArray(m.modules)?m.modules:[];
+    return mods.indexOf(k)>=0;
+  }
+  /* 1) تكات الألعاب في مصفوفة الصلاحيات (للماستر/السوبر) */
+  function addCols(){
+    if(!isSup()) return;
+    var tbl=document.querySelector('#main table.mx');
+    if(!tbl||tbl.getAttribute('data-gx')) return;
+    var head=tbl.querySelector('thead tr'), rows=tbl.querySelectorAll('tbody tr');
+    if(!head||!rows.length) return;
+    var hasCb=rows[0].querySelector('input[type=checkbox][onchange*="permToggle"]');
+    if(!hasCb) return;
+    tbl.setAttribute('data-gx','1');
+    GAMES.forEach(function(g){
+      var th=document.createElement('th');
+      th.innerHTML=g[1]+'<br><span style="font-size:11px;font-weight:400">لعبة</span>';
+      head.appendChild(th);
+    });
+    var ids=[];
+    Array.prototype.forEach.call(rows,function(tr){
+      var cb=tr.querySelector('input[type=checkbox][onchange*="permToggle"]');
+      var uid=null;
+      if(cb){ var m=/permToggle\('([^']+)'/.exec(cb.getAttribute('onchange')||''); if(m) uid=m[1]; }
+      ids.push(uid);
+      GAMES.forEach(function(g){
+        var td=document.createElement('td'), i=document.createElement('input');
+        i.type='checkbox';
+        if(uid){ i.setAttribute('onchange',"permToggle('"+uid+"','"+g[0]+"',this)"); }
+        else { i.disabled=true; }
+        td.appendChild(i); tr.appendChild(td);
+      });
+    });
+    try{
+      sb.from('profiles').select('id,role,modules').then(function(r){
+        var map={}; (r&&r.data||[]).forEach(function(p){ map[p.id]=p });
+        Array.prototype.forEach.call(rows,function(tr,idx){
+          var p=map[ids[idx]]; if(!p) return;
+          var sup=(p.role==='master_admin'||p.role==='super_admin');
+          var mods=Array.isArray(p.modules)?p.modules:[];
+          var all=tr.querySelectorAll('input[type=checkbox]');
+          var extra=Array.prototype.slice.call(all,all.length-GAMES.length);
+          extra.forEach(function(cb,k){ cb.checked = sup ? true : mods.indexOf(GAMES[k][0])>=0; });
+        });
+      });
+    }catch(e){}
+  }
+  /* 2) إخفاء الألعاب المقفولة في صفحة الألعاب */
+  function sweep(){
+    var cards=document.querySelectorAll('#main .card');
+    for(var i=0;i<cards.length;i++){
+      var h=cards[i].querySelector('h3'); if(!h) continue;
+      var k=KEY[(h.textContent||'').trim()]; if(!k) continue;
+      cards[i].style.display = allowed(k)?'':'none';
+    }
+  }
+  function tick(){ try{ addCols(); sweep(); }catch(e){} }
+  try{ new MutationObserver(function(){ setTimeout(tick,120); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+  setInterval(tick,1200);
+  window.addEventListener('hashchange',function(){ setTimeout(tick,80); });
+})();
