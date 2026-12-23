@@ -21,11 +21,11 @@ window.GMAP={
      <script src="gahar_map.js?v=...">
    لأن المتصفح بيخزّن gahar_map.js، ولو رقمه ما اتغيّرش هيفضل القديم شغال
    ويحمّل نسخة قديمة من minutes_tab.js من غير ما حد ياخد باله.
-   إصدار هذا الملف الآن: 20261209h  (نفس رقم ?v= في quality.html)
+   إصدار هذا الملف الآن: 20261223a  (نفس رقم ?v= في quality.html)
    ========================================================= */
 /* --- تبويب محاضر الاجتماعات داخل صفحة تقييم أداء اللجان (ملف منفصل) --- */
 (function(){
-  var MIN_V='20261212a';
+  var MIN_V='20261223a';
   if(document.getElementById('mins-tab-js'))return;
   var s=document.createElement('script');
   s.id='mins-tab-js';s.async=true;s.src='minutes_tab.js?v='+MIN_V;
