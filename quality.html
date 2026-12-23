@@ -334,7 +334,7 @@ window.PSM_SECT=new Promise(function(res){
  function ld(){
   if(started)return;started=true;
   var sc=document.createElement('script');
-  sc.src='sections.min.js?v=20261223a';
+  sc.src='sections.min.js?v=20261223b';
   sc.onload=function(){tries=0;try{window.__psmAfterSections&&window.__psmAfterSections()}catch(e){}res(1);
    /* أقسام جوه sections (النماذج، التقارير، إشراك المرضى، مساحة التخزين) بتضاف لقائمة الرئيسية بعد ما الرئيسية تكون اتعرضت،
       فالكروت دي كانت مش بتبان غير لما المستخدم يرجع للرئيسية تاني. بنعيد رسمها مرة واحدة لو لسه واقف على الرئيسية فوق. */
