@@ -352,7 +352,7 @@
         UID=ss.user.id;
         return c.from('profiles').select('role').eq('id',ss.user.id).maybeSingle().then(function(p){
           ROLE=(p&&p.data&&p.data.role)||null;
-          var ok=!!(p&&p.data&&(p.data.role==='master_admin'||p.data.role==='super_admin'));
+          var ok=!!(p&&p.data&&(p.data.role==='master_admin'||p.data.role==='super_admin'||p.data.role==='patient_safety_officer'));
           if(ok){ALLOW=true;hookUploads();start();return}
           retry();
         });
@@ -360,4 +360,33 @@
     }catch(e){retry()}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',gate);else gate();
+})();
+
+
+/* ===== إخفاء «حضور المحاضرات» و«الاستبيانات» عن حسابات المستشفيات (الماستر/السوبر بس) ===== */
+(function(){
+  function isSup(){
+    try{ return !!(window.me && (me.role==='master_admin'||me.role==='super_admin')); }catch(e){ return false; }
+  }
+  if(isSup()) return;
+  try{
+    if(typeof window.modAllowed==='function' && !window.modAllowed.__hsGate){
+      var orig=window.modAllowed;
+      var wrapped=function(t){
+        if(t==='svy') return isSup();
+        return orig.apply(this,arguments);
+      };
+      wrapped.__hsGate=1;
+      window.modAllowed=wrapped;
+    }
+  }catch(e){}
+  function sweep(){
+    if(isSup()) return;
+    var a=document.getElementById('trnatt_card'); if(a&&a.parentNode) a.parentNode.removeChild(a);
+    var b=document.getElementById('svy_trn_card'); if(b&&b.parentNode) b.parentNode.removeChild(b);
+  }
+  try{
+    new MutationObserver(function(){ setTimeout(sweep,0); }).observe(document.body,{childList:true,subtree:true});
+  }catch(e){}
+  setInterval(sweep,800);
 })();
