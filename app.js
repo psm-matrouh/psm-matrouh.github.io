@@ -123,7 +123,7 @@ $('#lf').addEventListener('submit',async e=>{
     if(off){showOff();return}
     $('#le').textContent='بيانات الدخول غير صحيحة';return
   }
-  try{sessionStorage.setItem('psmSessStart',String(Date.now()));sessionStorage.setItem('psmLoginOk','1');sessionStorage.setItem('psmTabAuth','1')}catch(_){}
+  try{sessionStorage.setItem('psmSessStart',String(Date.now()));sessionStorage.setItem('psmLoginOk','1');sessionStorage.setItem('psmTabAuth','1');localStorage.setItem('psmTabAuthUntil',String(Date.now()+2592e6))}catch(_){}
   try{localStorage.setItem('psm_last_user',uv)}catch(_){}
   /* بعد نجاح الدخول بنعمل تنقّل حقيقي (إعادة تحميل) بدل ما نكمل في نفس الصفحة:
      المتصفح بيسجّل اسم المستخدم وكلمة المرور لما يشوف submit + تنقّل، مش مع submit
@@ -261,19 +261,19 @@ let psmBootGen=0; /* رقم جيل: أي boot() جديد بيلغي أي إعا�
 async function boot(){
   psmBootGen++;const myGen=psmBootGen;
   try{const om=sessionStorage.getItem('psm_out_msg');if(om){sessionStorage.removeItem('psm_out_msg');const le=$('#le');if(le)le.textContent=om}}catch(_){}
-  /* فادي (١٨ ديسمبر): البرنامج يفتح على شاشة الدخول كل مرة، وهو اللي بيدوس «دخول» —
-     ميدخلش لوحده. الاستثناء: إعادة التحميل جوه نفس التاب بعد الدخول (تحديث الصفحة
-     أو تحديث البرنامج) — الجلسة بتفضل شغالة. أي فتح جديد للتطبيق بيطلب الدخول.
-     علامة psmTabAuth بتتكتب وقت الدخول وبتتشال مع أي خروج. */
+  /* ٢٣ ديسمبر (فادي): مش عايز يشوف شاشة الدخول كل مرة يفتح البرنامج. علامة الدخول
+     بقت في localStorage بمدة ٣٠ يوم للجهاز (psmTabAuthUntil) بدل sessionStorage،
+     فقفل التاب أو فتح البرنامج من جديد مابيطلبش دخول. جهاز جديد من غير العلامة
+     (أو عدّت الـ٣٠ يوم) بيفتح على شاشة الدخول، والخروج بيمسح العلامة. */
   try{
-    let tab=false;try{tab=sessionStorage.getItem('psmTabAuth')==='1'}catch(_){}
+    let tab=false;try{tab=Number(localStorage.getItem('psmTabAuthUntil')||0)>Date.now()}catch(_){}
     /* ٢٢ ديسمبر: الرجوع من صفحة داخل الموقع (الألعاب وغيرها اللي بتتفتح في تاب جديد)
        مكانش معاه علامة psmTabAuth، فكان البرنامج بيعمل خروج ويمسح الجلسة من الجهاز كلها.
        التاب ده مش فتح جديد للبرنامج، هو امتداد للتاب اللي فتحه: بنعتبره مسموح. */
     if(!tab){try{
       const rf=document.referrer||'';
       const sub=/(^|\/)(gsr|spot|spot2|survival|quiz|quiz-play|mahkama|mahkama-play|minutes|policy|ramadan|ramadan-admin|survey|attendance|pe-survey|test)\.html/i;
-      if(rf.indexOf(location.origin+'/')===0&&sub.test(rf)){tab=true;sessionStorage.setItem('psmTabAuth','1');sessionStorage.setItem('psmSessStart',String(Date.now()))}
+      if(rf.indexOf(location.origin+'/')===0&&sub.test(rf)){tab=true;try{localStorage.setItem('psmTabAuthUntil',String(Date.now()+2592e6))}catch(_){}sessionStorage.setItem('psmTabAuth','1');sessionStorage.setItem('psmSessStart',String(Date.now()))}
     }catch(_){}}
     try{sessionStorage.removeItem('psmLoginOk')}catch(_){}
     /* ٢٢ ديسمبر: تاب جديد مالوش علامة دخول = نعرض شاشة الدخول بس، ومنمسحش جلسة
@@ -2201,7 +2201,7 @@ window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)
 const IDLE_MIN=43200, WARN_MIN=10, CAP_H=8760;
 let lastAct=Date.now(), idleTimer=null;
 function stampSess(){try{if(!sessionStorage.getItem('psmSessStart'))sessionStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}}
-function clearSess(){try{sessionStorage.removeItem('psmSessStart')}catch(_){}try{sessionStorage.removeItem('psmTabAuth')}catch(_){}}
+function clearSess(){try{sessionStorage.removeItem('psmSessStart')}catch(_){}try{sessionStorage.removeItem('psmTabAuth')}catch(_){}try{localStorage.removeItem('psmTabAuthUntil')}catch(_){}}
 ['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
 async function sessEnd(t){try{sessionStorage.setItem('psm_out_msg',t)}catch(_){}
   clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}
