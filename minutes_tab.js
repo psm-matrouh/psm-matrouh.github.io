@@ -366,27 +366,24 @@
 /* ===== إخفاء «حضور المحاضرات» و«الاستبيانات» عن حسابات المستشفيات (الماستر/السوبر بس) ===== */
 (function(){
   function isSup(){
-    try{ return !!(window.me && (me.role==='master_admin'||me.role==='super_admin')); }catch(e){ return false; }
+    try{ return typeof me!=='undefined' && me && (me.role==='master_admin'||me.role==='super_admin'); }catch(e){ return false; }
   }
-  if(isSup()) return;
-  try{
-    if(typeof window.modAllowed==='function' && !window.modAllowed.__hsGate){
-      var orig=window.modAllowed;
-      var wrapped=function(t){
-        if(t==='svy') return isSup();
-        return orig.apply(this,arguments);
-      };
-      wrapped.__hsGate=1;
-      window.modAllowed=wrapped;
-    }
-  }catch(e){}
+  function wrapMod(){
+    try{
+      if(typeof window.modAllowed==='function' && !window.modAllowed.__hsGate){
+        var o=window.modAllowed;
+        var w=function(t){ if(t==='svy') return isSup(); return o.apply(this,arguments); };
+        w.__hsGate=1; window.modAllowed=w;
+      }
+    }catch(e){}
+  }
   function sweep(){
+    wrapMod();
     if(isSup()) return;
     var a=document.getElementById('trnatt_card'); if(a&&a.parentNode) a.parentNode.removeChild(a);
     var b=document.getElementById('svy_trn_card'); if(b&&b.parentNode) b.parentNode.removeChild(b);
+    try{ if((location.hash||'').replace('#','')==='svy') location.hash='home'; }catch(e){}
   }
-  try{
-    new MutationObserver(function(){ setTimeout(sweep,0); }).observe(document.body,{childList:true,subtree:true});
-  }catch(e){}
-  setInterval(sweep,800);
+  try{ new MutationObserver(function(){ setTimeout(sweep,0); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+  setInterval(sweep,600);
 })();
