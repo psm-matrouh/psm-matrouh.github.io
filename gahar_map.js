@@ -571,3 +571,20 @@ try{
  window.fetch.__gaharLangFix=1;
 }catch(e){try{console.error('GAHAR_LANG_FIX',e)}catch(_){}}
 })();
+
+/* إخفاء كروت «حضور المحاضرات» و«الاستبيانات» عن حسابات المستشفيات — CSS ثابت بدون وميض */
+(function(){
+  function role(){ try{ if(typeof me!=='undefined'&&me&&me.role) return me.role; }catch(e){} return null; }
+  var tries=0;
+  function go(){
+    var r=role();
+    if(!r){ if(++tries<600) setTimeout(go,400); return; }
+    if(r==='master_admin'||r==='super_admin') return;
+    if(document.getElementById('psm-hide-trn-cards')) return;
+    var st=document.createElement('style');
+    st.id='psm-hide-trn-cards';
+    st.textContent='#trnatt_card,#svy_trn_card{display:none!important}';
+    (document.head||document.documentElement).appendChild(st);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+})();
