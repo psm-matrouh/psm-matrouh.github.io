@@ -29,6 +29,10 @@
     if(!MFAC||MFAC==='all'){
       if(fsel){var o=fsel.querySelector('option[value]:not([value=""]):not([value="all"])');MFAC=o?o.value:null}
     }
+    // حسابات المستشفيات: مفيش قائمة منشآت في الصفحة، فالمنشأة هي منشأة المستخدم نفسه
+    if(!MFAC){
+      try{ if(typeof me!=='undefined' && me && me.facility_id) MFAC=me.facility_id; }catch(e){}
+    }
     var btnE=bar.querySelector('[data-mtab="eval"]'),btnM=bar.querySelector('[data-mtab="mins"]');
     var ON='background:linear-gradient(180deg,#2f6fd6,#1b4fa3);color:#fff;box-shadow:0 3px 0 #0f3270,0 6px 14px #0f32703a;border:0';
     var OFF='background:#fff;color:#1b4fa3;box-shadow:inset 0 0 0 2px #d5e0f2;border:0';
@@ -365,18 +369,15 @@
 
 /* ===== إخفاء «حضور المحاضرات» و«الاستبيانات» عن حسابات المستشفيات (الماستر/السوبر بس) ===== */
 (function(){
-  function role(){
-    try{ if(typeof me!=='undefined' && me && me.role) return me.role; }catch(e){}
-    try{ if(window.me && window.me.role) return window.me.role; }catch(e){}
-    return null;
+  function isSup(){
+    try{ return !!(window.me && (me.role==='master_admin'||me.role==='super_admin')); }catch(e){ return false; }
   }
-  function isSup(){ var r=role(); return r==='master_admin'||r==='super_admin'; }
-  function known(){ return role()!==null; }
+  if(isSup()) return;
   try{
     if(typeof window.modAllowed==='function' && !window.modAllowed.__hsGate){
       var orig=window.modAllowed;
       var wrapped=function(t){
-        if(t==='svy' && known() && !isSup()) return false;
+        if(t==='svy') return isSup();
         return orig.apply(this,arguments);
       };
       wrapped.__hsGate=1;
@@ -384,12 +385,12 @@
     }
   }catch(e){}
   function sweep(){
-    if(!known()||isSup()) return;
+    if(isSup()) return;
     var a=document.getElementById('trnatt_card'); if(a&&a.parentNode) a.parentNode.removeChild(a);
     var b=document.getElementById('svy_trn_card'); if(b&&b.parentNode) b.parentNode.removeChild(b);
-    if(location.hash==='#svy'){ try{ location.hash='#home'; }catch(e){} }
   }
-  try{ new MutationObserver(function(){ setTimeout(sweep,0); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
-  setInterval(sweep,700);
-  window.addEventListener('hashchange',function(){ setTimeout(sweep,50); });
+  try{
+    new MutationObserver(function(){ setTimeout(sweep,0); }).observe(document.body,{childList:true,subtree:true});
+  }catch(e){}
+  setInterval(sweep,800);
 })();
