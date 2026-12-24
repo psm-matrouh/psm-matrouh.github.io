@@ -748,6 +748,9 @@ async function bpAskOne(botId,q,ms){
   if(!jc||!jc.conversation||!jc.conversation.id)throw new Error('noconv');
   cid=jc.conversation.id; bpLS(ck,cid);
  }
+ /* لقطة الرسائل قبل الإرسال: أي رسالة موجودة أصلاً متتحسبش رد (24 Dec) */
+ let seen={};
+ try{ const rs=await fetch(base+'/conversations/'+cid+'/messages',{headers:{'x-user-key':key}}); const js=await rs.json(); for(const m of ((js&&js.messages)||[]))if(m&&m.id)seen[m.id]=1; }catch(e){}
  const rm=await fetch(base+'/messages',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:JSON.stringify({conversationId:cid,payload:{type:'text',text:String(q)}})});
  if(!rm.ok)throw new Error('send'+rm.status);
  while(Date.now()-t0<ms){
@@ -760,10 +763,13 @@ async function bpAskOne(botId,q,ms){
    const m=arr[i]; const pl=m&&m.payload;
    if(!pl||pl.type!=='text'||!pl.text)continue;
    if(m.direction==='outgoing')continue;
+   if(m.id&&seen[m.id])continue;
    /* الرد الجديد بس: أي رسالة أقدم من لحظة الإرسال تتجاهل (24 Dec) */
    try{ const ct=m.createdAt?new Date(m.createdAt).getTime():0; if(ct&&ct<t0-1000)continue; }catch(e){}
    const txt=String(pl.text);
    if(!txt.trim()||txt.trim()===String(q).trim())continue;
+   /* متكررش رد اتبعت قبل كده لسؤال تاني (رد متأخر) */
+   try{ const prev=JSON.parse(bpLS('bpPrevAns')||'[]'); if(prev.indexOf(txt)>=0)continue; prev.push(txt); while(prev.length>8)prev.shift(); bpLS('bpPrevAns',JSON.stringify(prev)); }catch(e){}
    return txt;
   }
  }
