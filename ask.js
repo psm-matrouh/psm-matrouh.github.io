@@ -1111,14 +1111,29 @@ function phcTop(q,k){
  try{
   const nq=normAr(q);
   const toks=qTokens(nq).filter(function(t){return t.length>=4;});
-  const ph=[];
-  for(let i=0;i<Math.min(toks.length,6);i++){ ph.push(toks[i]+' '+toks[i+1]); }
   const rows=IDX.filter(function(s){return /^EQR/i.test(String(s.code||''));});
+  if(!rows.length)return [];
+  /* تكرار الكلمة في معايير EQR: الكلمات العامة (سياسة، إجراء، المستشفى) وزنها صفر */
+  const df={};
+  rows.forEach(function(s){
+   const seen={};
+   const all=((s._n2||s._n||'')+'');
+   for(const t of toks){ const k2=t.slice(0,5); if(!k2||seen[k2])continue; seen[k2]=1; if(all.indexOf(k2)>=0)df[k2]=(df[k2]||0)+1; }
+  });
+  const N=rows.length;
+  const idf=function(t){ const k2=t.slice(0,5); const d=df[k2]||0; if(!d)return 0; const w=Math.log(1+N/d); return w<0.25?0:w; };
+  const elsOf=function(s){ try{return (s._els||[]).map(function(e){return normAr(e.text_ar||'');}).join(' ');}catch(e){return '';} };
   const scored=rows.map(function(s){
-   const n2=String(s._n2||s._n||'');
-   let sc=0;
-   for(const t of toks){ const k2=t.slice(0,5); if(k2.length<4)continue; if(n2.indexOf(k2)>=0)sc+=(t.length>=6?3:2); }
-   for(const t of ph){ if(t&&n2.indexOf(t)>=0)sc+=4; }
+   const nAll=String(s._n2||s._n||'');
+   const nEls=elsOf(s);
+   let sc=0, hits=0;
+   for(const t of toks){
+    const k2=t.slice(0,5); if(k2.length<4)continue;
+    const w=idf(t); if(!w)continue;
+    if(nEls.indexOf(k2)>=0){ sc+=w*3.0; hits++; }
+    else if(nAll.indexOf(k2)>=0){ sc+=w*1.6; hits++; }
+   }
+   if(hits<1)return {s:s,sc:0};
    return {s:s,sc:sc};
   }).filter(function(x){return x.sc>0}).sort(function(a,b){return b.sc-a.sc});
   return scored.slice(0,k||3);
