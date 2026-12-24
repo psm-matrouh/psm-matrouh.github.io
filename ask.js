@@ -1841,12 +1841,6 @@ async function ask(){
   if(!loc0&&q&&!file){const nr=lNear(q);if(nr&&nr.ans!=null){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
   /* مفيش سياق من كتب جهار: ممنوع نقفل الباب بكلمة «مش موجود في الكتب» — الموديل يقرر (كتب/إنترنت/كلام) */
-  /* تهدئة: لو الموديل فشل/اتقطع، بنستنى ٦٠ ثانية وبعدها بنجرب تاني (مش نقفله الجلسة) (24 Dec) */
-  try{
-   if((window.__mdlDown||0)>Date.now()){
-    stat('');showChat(gapAnswer(q));return;
-   }
-  }catch(e){}
   const _opts=(loc0&&loc0.opts)||askOpts(q);
   const ctx=[_opts?optInstr(_opts):A_INSTR].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر… (ممكن تاخد لحد دقيقة)';
