@@ -665,6 +665,7 @@ function topicAnswer(q){
    قايمة بوتات: زوّد سطر واحد بس عشان تضيف بوت جديد. الوسيط بيجرب بالترتيب،
    ولو بوت فشل/خلص سقفه/ما ردّش في وقته بينتقل للي بعده، وآخر حل المحلي. */
 const BP_BOTS=[
+ {id:'00000000-0000-0000-0000-000000000000', label:'broken-test'},
  {id:'66b1bc05-8581-4fc2-940e-7c3e60ad8398', label:'gahar-main'},
  /* {id:'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', label:'backup-1'}, */
 ];
