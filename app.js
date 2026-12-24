@@ -373,9 +373,12 @@ async function boot(){
     sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',p.id).then(()=>{});
     applyBrand();show('app');buildNav();go(location.hash.slice(1)||'home');if(p.must_change_password)setTimeout(pwPrompt,500);
   }
-  loadFacs().then(()=>{applyBrand();try{const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;const av=localStorage.getItem('avatar_'+(me&&me.id))||'';const url=hf&&hf.logo_url?hf.logo_url:(av==='male'?'nurse.webp':av==='female'?'doc.webp':'logo.webp');document.querySelectorAll('#main .hero img').forEach(i=>{i.src=url});if(typeof buildNav==='function'&&me&&me.full_name)buildNav();
-   /* ٢٤ ديسمبر: الرئيسية/الملف الشخصي كانوا بيرسموا «—» بدل اسم المنشأة لأن القائمة بتوصل بعد الرسم */
-   if(typeof go==='function'&&me&&me.facility_id&&(route==='home'||route==='me')&&facs.some(x=>x.id===me.facility_id)){try{go(route)}catch(e){}}}catch(e){}}).catch(()=>{});
+  loadFacs().then(()=>{applyBrand();try{const hf=me&&me.facility_id?facs.find(x=>x.id===me.facility_id):null;const av=localStorage.getItem('avatar_'+(me&&me.id))||'';const url=hf&&hf.logo_url?hf.logo_url:(av==='male'?'nurse.webp':av==='female'?'doc.webp':'logo.webp');
+   /* ٢٤ ديسمبر: شعار الهيدر بيتثبت بدالة، وبتتنادى تاني بعد أي إعادة رسم — وإلا الصفحة تفضل بدواير فاضية */
+   const patchHero=()=>{try{document.querySelectorAll('#main .hero img').forEach(i=>{i.src=url})}catch(e){}};
+   patchHero();if(typeof buildNav==='function'&&me&&me.full_name)buildNav();
+   /* الرئيسية/الملف الشخصي كانوا بيرسموا «—» بدل اسم المنشأة لأن القائمة بتوصل بعد الرسم */
+   if(typeof go==='function'&&me&&me.facility_id&&(route==='home'||route==='me')&&facs.some(x=>x.id===me.facility_id)){try{go(route)}catch(e){}patchHero()}}catch(e){}}).catch(()=>{});
   startSessWatch();
 }
 function applyBrand(){
