@@ -490,6 +490,8 @@ function isCasual(q){
  const s=casNorm(raw);
  if(!s)return null;
  if(STD_WORDS.test(s))return null;
+ /* سؤال طويل مش تحية: التحية لازم تكون قصيرة أو تبدأ بصيغة تحية صريحة (24 Dec) */
+ if(s.length>22&&!/^(صباح|مساء|اهلا|السلام|هاي|هلا|hello|hi|ازيك|عامله ايه|اخبارك|شكرا|متشكر|مبروك|باي|سلام)/.test(s))return null;
  if(/(انت مين|اسمك ايه|بتعمل ايه|بتعرف تعمل ايه|مين عملك|انت ايه)/.test(s))return 'about';
  if(/(شكرا|متشكر|تسلم|ربنا يخليك|جزاك الله)/.test(s))return 'thanks';
  if(/(مبروك|الف مبروك|عقبال)/.test(s))return 'congrats';
