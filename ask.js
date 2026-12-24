@@ -919,13 +919,40 @@ function lNear(q){
   return {kind:P.kind,ans:P.opts[bi].t,idx:bi,cov:sc[bi],conf:0.3,why:'أقرب اختيار',code:code,opts:P.opts,std:top.s.code,top2:r.rows[1]?r.rows[1].s.code:''};
  }catch(e){return null;}
 }
+/* كارت المعيار: لو السؤال فيه كود صريح والمحرك المحلي مالقاش إجابة بند، نعرض نص المعيار نفسه من الكتب */
+function codeCard(q){
+ try{
+  const ct=(codeTokens(q)||[]).map(normc).filter(Boolean);
+  if(!ct.length)return null;
+  const a=audience(q);
+  const hits=IDX.filter(function(s){return ct.indexOf(normc(s.code))>=0 && a.ids.indexOf(s._man)>=0 && (!a.prov||!isProv(MANUALS[s._man]));});
+  if(!hits.length)return null;
+  const s=hits[0];
+  const head=String(s.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim();
+  const intent=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
+  let t=head;
+  if(intent && intent!==head) t+='\n'+intent;
+  t=t.slice(0,900);
+  if(!t)return null;
+  return {code:s.code,text:t,book:(MANUALS[s._man]||{}).name_ar||''};
+ }catch(e){ return null; }
+}
 function localTry(q){
  try{
   ANCHOR_ON=false;
   const r=aRank(q);
   let top=r.rows[0];
-  if(!top) return null;
   let anchored=false;
+  /* كود صريح في السؤال: نثبت على المعيار صاحب الكود بدل الترتيب بالتشابه */
+  try{
+   const _ct=(codeTokens(q)||[]).map(normc).filter(Boolean);
+   if(_ct.length){
+    const _a=audience(q);
+    const _hit=IDX.filter(function(s){return _ct.indexOf(normc(s.code))>=0 && _a.ids.indexOf(s._man)>=0 && (!_a.prov||!isProv(MANUALS[s._man]));})[0];
+    if(_hit&&(_hit._cl||aClauses(_hit)).length){top={s:_hit,sc:top?top.sc:99};anchored=true;ANCHOR_ON=true;}
+   }
+  }catch(e){}
+  if(!top) return null;
   const nq0=normAr(q);
   for(const t of L_TOPIC){
    if(t.re.test(nq0)){
@@ -1283,6 +1310,8 @@ async function ask(){
    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:q.slice(0,60),code:loc0.code,conf:loc0.conf,src:'local'});}catch(e){}
    stat('');showBooks(showAnswer(loc0.ans,loc0.code));return;
   }
+  const _cc=(!loc0&&q&&!file)?codeCard(q):null;
+  if(_cc){stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
