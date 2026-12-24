@@ -1832,7 +1832,7 @@ async function ask(){
        _t+='\n\nالاختيارات:\n'+_pa.opt.t;
        stat('');showBooks(_t);return;
       }
-      stat('');showChat(gapAnswer(q,1));return;
+      /* بدل سطر الفجوة: نكمل للمسار العام (موديل/بوت/بحث) — 24 Dec */
      }else{
       const _ta0=topicAnswer(q);
       if(_ta0){stat('');showBooks(_ta0);return;}
