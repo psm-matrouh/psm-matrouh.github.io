@@ -767,17 +767,20 @@ async function bpAskOne(botId,q,ms){
 }
 async function bpAsk(q){
  const hit=bpCacheGet(q); if(hit)return {text:hit,cached:true,bot:'cache'};
+ /* قاطع: ٣ فشل ورا بعض = تخطي البوت ١٠ دقايق والرد محلي على طول (24 Dec) */
+ try{ const sk=+(bpLS('bpSkipUntil')||0); if(Date.now()<sk)return null; }catch(e){}
  for(let i=0;i<BP_BOTS.length;i++){
   const b=BP_BOTS[i];
   for(let att=0;att<2;att++){
    const ms=(att?BP_MS_NEXT:((i===0)?BP_MS_FIRST:BP_MS_NEXT));
    let t=null;
    try{ t=await bpAskOne(b.id,q,ms); }catch(e){ t=null; }
-   if(t&&String(t).trim()){ bpStat(b.id,true); bpCachePut(q,t); return {text:t,bot:b.label||b.id}; }
+   if(t&&String(t).trim()){ bpStat(b.id,true); bpCachePut(q,t); try{bpLS('bpFailStreak','0');}catch(e){} return {text:t,bot:b.label||b.id}; }
    if(att===0)await new Promise(z=>setTimeout(z,1000));
   }
   bpStat(b.id,false);
  }
+ try{ const n=+(bpLS('bpFailStreak')||0)+1; bpLS('bpFailStreak',String(n)); if(n>=3)bpLS('bpSkipUntil',String(Date.now()+600000)); }catch(e){}
  return null;
 }
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
