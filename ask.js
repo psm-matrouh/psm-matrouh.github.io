@@ -703,7 +703,9 @@ function bpCtx(q){
  try{
   const r=aRank(q);
   if(!r||!r.rows||!r.rows.length)return '';
-  const tops=r.rows.slice(0,5);
+  let n=3, cap=600;
+  try{ if(r.rows.length>1){ const a1=r.rows[0].sc||0, b1=r.rows[1].sc||0; if(!b1||(a1/b1)<1.5){ n=5; cap=700; } } }catch(e){}
+  const tops=r.rows.slice(0,n);
   const out=[];
   for(let i=0;i<tops.length;i++){
    const st=tops[i].s;
@@ -715,38 +717,11 @@ function bpCtx(q){
    const els=(st._els||[]).map(function(e){return String(e.text_ar||'').replace(/\s+/g,' ').trim();}).filter(Boolean);
    if(els.length)parts.push('عناصر القياس: '+els.slice(0,6).join(' • '));
    let body=parts.join('\n');
-   if(body.length>1200)body=body.slice(0,1200);
+   if(body.length>cap)body=body.slice(0,cap);
    out.push((i+1)+') ['+manName(st._man)+'] '+(st.code||'')+'\n'+body);
   }
   return out.join('\n\n');
  }catch(e){return '';}
-}
-async function bpAskOne(botId,q,ms){
- const ac=new AbortController(); const to=setTimeout(function(){try{ac.abort()}catch(e){}},ms);
- try{
-  const base='https://chat.botpress.cloud/'+botId;
-  const k=await bpUserFor(botId);
-  const conv=await bpConvFor(botId,k);
-  const uid=bpLS('bpUID_'+botId)||'';
-  const before=await fetch(base+'/conversations/'+conv+'/messages',{headers:{'x-user-key':k},signal:ac.signal});
-  const bj=await before.json();
-  const seen={}; (bj.messages||[]).forEach(function(m){seen[m.id]=1});
-  let _msg=q;
-  try{ const _ctx=bpCtx(q); if(_ctx)_msg=q+'\n\nمقتطفات من كتب جهار:\n'+_ctx+'\n\n(جاوب من المقتطفات دي بالعربي المصري، واذكر كود المعيار، ولو مش كفاية قول مش موجود في الكتب)'; }catch(e){}
-  const post=await fetch(base+'/messages',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:JSON.stringify({conversationId:conv,payload:{type:'text',text:_msg}}),signal:ac.signal});
-  if(!post.ok)throw new Error('post'+post.status);
-  for(let i=0;i<26;i++){
-   await new Promise(function(r){setTimeout(r,500)});
-   if(ac.signal.aborted)break;
-   const rr=await fetch(base+'/conversations/'+conv+'/messages',{headers:{'x-user-key':k},signal:ac.signal});
-   const jj=await rr.json();
-   const ms2=(jj.messages||[]).filter(function(m){return !seen[m.id]});
-   let last=null;
-   for(const m of ms2){ const p=m.payload||{}; if(p.type==='text'&&p.text&&String(m.userId||'')!==String(uid))last=p.text; }
-   if(last)return last;
-  }
-  return null;
- }catch(e){return null;}finally{clearTimeout(to);}
 }
 try{window.__bpSet=function(a){try{BP_BOTS.length=0;for(var i=0;i<(a||[]).length;i++)BP_BOTS.push(a[i]);return BP_BOTS.length;}catch(e){return -1}};}catch(e){}
 async function bpAsk(q){
