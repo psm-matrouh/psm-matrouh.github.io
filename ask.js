@@ -799,6 +799,48 @@ async function askAppsModel(q){
   return clean;
  }catch(e){ window.__lastModelReason='fail'; return null; }
 }
+/* بحث على النت: يتفعل أول ما action=search يبقى موجود في الـendpoint (24 Dec) */
+async function askWebSearch(q){
+ try{
+  const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},10000);
+  const _mt=Date.now();
+  let j=null;
+  try{
+   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'search',token:tok,q:q})});
+   j=await r.json();
+  }finally{clearTimeout(ato); tmark('search',Date.now()-_mt);}
+  if(!j||!j.ok)return null;
+  let arr=j.results||j.items||j.data||null;
+  if(!Array.isArray(arr)||!arr.length)return null;
+  const lines=[];
+  for(let i=0;i<Math.min(arr.length,4);i++){
+   const it=arr[i]||{};
+   const t=String(it.title||it.name||'').slice(0,120);
+   const u=String(it.url||it.link||'').slice(0,200);
+   const sn=String(it.snippet||it.text||it.content||it.description||'').slice(0,400);
+   if(sn||t)lines.push((i+1)+') '+t+(u?' — '+u:'')+(sn?'\n'+sn:''));
+  }
+  if(!lines.length)return null;
+  const ctxText='نتايج بحث من الإنترنت (مش من كتب جهار):\n'+lines.join('\n\n');
+  return await askAppsModelWithCtx(q,[ctxText]);
+ }catch(e){ return null; }
+}
+/* نداء الموديل بسياق جاهز (لبحث النت) */
+async function askAppsModelWithCtx(q,ctxParts){
+ try{
+  const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},10000);
+  const _mt=Date.now();
+  let j=null;
+  try{
+   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'ask',token:tok,q:q,ctx:ctxParts,file:null,aud:'',prov:false,books:[],web:true})});
+   j=await r.json();
+  }finally{clearTimeout(ato); tmark('webmodel',Date.now()-_mt);}
+  if(!j||!j.ok||!j.answer||!String(j.answer).trim())return null;
+  return String(j.answer);
+ }catch(e){ return null; }
+}
 function relOK(q,txt){
  try{
   const t=String(txt||'').trim();
@@ -853,6 +895,13 @@ async function bpAsk(q,budget){
   bpStat(b.id,false);
  }
  try{ const n=+(bpLS('bpFailStreak')||0)+1; bpLS('bpFailStreak',String(n)); if(n>=3)bpLS('bpSkipUntil',String(Date.now()+1800000)); }catch(e){}
+ /* ٣) بحث النت: يتفعل تلقائيًا لو الـendpoint بقى بيدعم action=search (24 Dec) */
+ try{
+  if(Date.now()<dl-2000){
+   const _w=await askWebSearch(q);
+   if(_w&&String(_w).trim()){ bpCachePut(q,_w); return {text:_w,bot:'web'}; }
+  }
+ }catch(e){}
  return null;
 }
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
@@ -1303,7 +1352,7 @@ function phcAnswer(q){
 /* أقرب المعايير: بدل «مش موجود» — أقرب ٣ معايير من الكتب بنصهم */
 /* ممنوع نعرض معايير مش بتاعة السؤال: سطر واحد + تسجيل الفجوة (24 Dec) */
 function logGap(q){try{const k='askGaps';const m=JSON.parse(localStorage.getItem(k)||'{}');const key=casNorm(q);m[key]={q:String(q).slice(0,200),n:((m[key]&&m[key].n)||0)+1,ts:Date.now()};const ks=Object.keys(m);if(ks.length>200){ks.sort(function(a,b){return (m[a].ts||0)-(m[b].ts||0);});for(let i=0;i<ks.length-200;i++)delete m[ks[i]];}localStorage.setItem(k,JSON.stringify(m));}catch(e){}}
-function gapAnswer(q){var r=window.__lastModelReason||'none';try{var g=JSON.parse(localStorage.getItem('askGapReasons')||'{}');g[r]=(g[r]||0)+1;localStorage.setItem('askGapReasons',JSON.stringify(g));}catch(e){}logGap(q);return 'مش قادر أجاوب السؤال ده دلوقتي — جرّب تعيد صياغته.';}
+function gapAnswer(q,site){var r=(window.__lastModelReason||'none');var k=(site||0)+':'+r;try{var g=JSON.parse(localStorage.getItem('askGapReasons')||'{}');g[k]=(g[k]||0)+1;localStorage.setItem('askGapReasons',JSON.stringify(g));}catch(e){}logGap(q);return 'مش قادر أجاوب السؤال ده دلوقتي — جرّب تعيد صياغته.';}
 function nearList(q){
  try{
   /* خريطة المواضيع الأول: البحث النصي ميجوزش يغلب موضوع واضح */
@@ -1771,7 +1820,7 @@ async function ask(){
        _t+='\n\nالاختيارات:\n'+_pa.opt.t;
        stat('');showBooks(_t);return;
       }
-      stat('');showChat(gapAnswer(q));return;
+      stat('');showChat(gapAnswer(q,1));return;
      }else{
       const _ta0=topicAnswer(q);
       if(_ta0){stat('');showBooks(_ta0);return;}
@@ -1831,7 +1880,7 @@ async function ask(){
    const _bp=await bpAsk(q,15000);
    if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=cleanBp(_bp.text);pushHist('bot',txt.textContent);return;}
    /* البوت والموديل فشلوا: سطر الفجوة (nearList اتشال) */
-   stat('');showChat(gapAnswer(q));
+   stat('');showChat(gapAnswer(q,2));
    return;
   }
   if(_nl){stat('');showBooks(_nl);return;}
@@ -1868,7 +1917,7 @@ async function ask(){
    clearTimeout(ackT);think.style.display='none';qEl.value=sent;
    ans.style.display='flex';links.style.display='none';links.innerHTML='';
    badge.style.display='none';
-   txt.textContent=gapAnswer(q);
+   txt.textContent=gapAnswer(q,3);
    pushHist('bot',txt.textContent);
    return;
   }
@@ -1884,7 +1933,7 @@ async function ask(){
    else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
   }
   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
-  else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q); } pushHist('bot',txt.textContent); }
+  else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q,4); } pushHist('bot',txt.textContent); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
@@ -1897,7 +1946,7 @@ async function ask(){
    txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
   }
   ans.style.display='flex';
- }catch(e){try{if(!(e&&e.name==='AbortError'))window.__mdlDown=Date.now()+60000;}catch(_md){}think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';const _cx=(q?askCtx(q):[]);const _top=_cx&&_cx.length?_cx[0]:null;if(_top&&_top.code){badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=((e&&e.name==='AbortError')?'السؤال أخد وقت أطول من اللازم':'مش قادر أوصل للمساعد دلوقتي')+' — راجع المعيار بنفسك ('+_top.code+'):\n'+String(_top.text||'').slice(0,500);}else{badge.style.display='none';txt.textContent=gapAnswer(q);}pushHist('bot',txt.textContent);}catch(_e){}}
+ }catch(e){try{if(!(e&&e.name==='AbortError'))window.__mdlDown=Date.now()+60000;}catch(_md){}think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';const _cx=(q?askCtx(q):[]);const _top=_cx&&_cx.length?_cx[0]:null;if(_top&&_top.code){badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=((e&&e.name==='AbortError')?'السؤال أخد وقت أطول من اللازم':'مش قادر أوصل للمساعد دلوقتي')+' — راجع المعيار بنفسك ('+_top.code+'):\n'+String(_top.text||'').slice(0,500);}else{badge.style.display='none';txt.textContent=gapAnswer(q,5);}pushHist('bot',txt.textContent);}catch(_e){}}
  finally{clearTimeout(ackT);think.style.display='none';}
 }
 
