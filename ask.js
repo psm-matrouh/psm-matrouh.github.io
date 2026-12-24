@@ -1103,11 +1103,46 @@ function lNear(q){
   return {kind:P.kind,ans:P.opts[bi].t,idx:bi,cov:sc[bi],conf:0.3,why:'أقرب اختيار',code:code,opts:P.opts,std:top.s.code,top2:r.rows[1]?r.rows[1].s.code:''};
  }catch(e){return null;}
 }
+/* ترتيب معايير الرعاية الأولية: مطابقة كلمات على النص الكامل (المقصود + العناصر)،
+   لأن نصوص EQR قصيرة والمقصود طويل. (24 Dec) */
+function phcTop(q,k){
+ try{
+  const nq=normAr(q);
+  const toks=qTokens(nq).filter(function(t){return t.length>=4;});
+  const ph=[];
+  for(let i=0;i<Math.min(toks.length,6);i++){ ph.push(toks[i]+' '+toks[i+1]); }
+  const rows=IDX.filter(function(s){return /^EQR/i.test(String(s.code||''));});
+  const scored=rows.map(function(s){
+   const n2=String(s._n2||s._n||'');
+   let sc=0;
+   for(const t of toks){ const k2=t.slice(0,5); if(k2.length<4)continue; if(n2.indexOf(k2)>=0)sc+=(t.length>=6?3:2); }
+   for(const t of ph){ if(t&&n2.indexOf(t)>=0)sc+=4; }
+   return {s:s,sc:sc};
+  }).filter(function(x){return x.sc>0}).sort(function(a,b){return b.sc-a.sc});
+  return scored.slice(0,k||3);
+ }catch(e){return [];}
+}
 /* أقرب المعايير: بدل «مش موجود» — أقرب ٣ معايير من الكتب بنصهم */
 function nearList(q){
  try{
   /* خريطة المواضيع الأول: البحث النصي ميجوزش يغلب موضوع واضح */
   try{const _tA=topicAnswer(q); if(_tA)return _tA;}catch(e){}
+  /* رعاية أولية: ترتيب خاص على معايير EQR */
+  try{
+   if(audience(q).fac==='phc'){
+    const pr=phcTop(q,3);
+    if(pr.length){
+     LASTSTD=pr[0].s.code||LASTSTD;
+     const ls=[];
+     for(let i=0;i<pr.length;i++){
+      const st=pr[i].s;
+      const head=String(st.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,230);
+      ls.push((i+1)+') ('+(st.code||'')+') '+head);
+     }
+     return 'أقرب المعايير لسؤالك:\n'+ls.join('\n');
+    }
+   }
+  }catch(e){}
   const r=aRank(q);
   if(!r||!r.rows||!r.rows.length)return null;
   const top=r.rows.slice(0,3);
