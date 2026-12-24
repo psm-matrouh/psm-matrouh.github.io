@@ -537,6 +537,122 @@ function casualReply(q){
  return arr[Math.floor(Math.random()*arr.length)];
 }
 
+/* ===== خريطة المواضيع (Topic map) — 24 Dec 2026 =====
+   كلمات ومصطلحات شائعة → أكواد المعايير الصح. بتتقدم على البحث النصي،
+   وكل كود هنا متأكدين إنه موجود فعلًا في الفهرس (بيتم فلترته وقت التشغيل). */
+const T_MAP=[
+ {label:'السقوط', w:['سقوط','سقط','وقع','وقعت','يقع','وقوع','انزلاق','اتزحلق','تعثر','اتعثر','fall','falls'], p:[/من السرير/,/علي الارض/,/وقع من/], codes:['ICD.10','GSR.05']},
+ {label:'مكافحة العدوى والتعقيم', w:['عدوي','تعقيم','تطهير','معقم','مطهر','معقمات','مطهرات','التعقيم','نطهر','طهر','نتطهر','مطهره','infect','infection','hygiene'], p:[/نظافه الايدي/,/نظافه اليدين/,/غسل الايدي/,/مكافحه العدوي/,/hand hygiene/], codes:['IPC.02','IPC.01','IPC.04','GSR.22','IPC.14','IPC.06']},
+ {label:'الأدوية والجرعات', w:['دواء','ادويه','دوا','جرعه','جرعات','كهارل','بوتاسيوم','medication','medications'], p:[/high alert/,/عاليه الخطوره/,/متشابهه شكل/,/متشابهه نطق/], codes:['MMS.06','GSR.20','MMS.15','MMS.17','MMS.07']},
+ {label:'التسليم والتسلم بين الورديات', w:['ورديه','ورديات','تسليم','تسلم','handover','shift'], p:[/تسليم وتسلم/,/تسليم الورديه/], codes:['ACT.08','GSR.04']},
+ {label:'التعريف الصحيح بالمريض', w:['هويه','تعريف','identification','اسمه','اسم','يعرف','اعرفه','اعرف','مشعارف'], p:[/تعريف المريض/,/اسوره/,/id band/], codes:['GSR.01','ACT.03']},
+ {label:'الألم', w:['الم','الام','وجع','بيوجع','توجع','اوجاع','pain'], p:[/تقييم الالم/,/علاج الالم/], codes:['ICD.09']},
+ {label:'قرح الفراش', w:['قرح','قرحه','ulcer','فراش'], p:[/pressure ulcer/,/bed sore/,/قرح الفراش/], codes:['ICD.11','GSR.06']},
+ {label:'الحريق والدخان', w:['حريق','حرائق','حروق','دخان','اطفاء','اطفائيه','اخلاء','fire'], p:[/خطه الحريق/,/تدريبات الحريق/], codes:['EFS.03','EFS.04','GSR.23','GSR.24']},
+ {label:'الإبلاغ عن الحوادث والأحداث العارضة', w:['حادث','حادثه','حوادث','ابلاغ','بلاغ','بلاغات','ابلغ','نبلغ','تبليغ','يبلغ','incident','occurrence','report'], p:[/حدث عارض/,/وقائع وشيكه/,/حدث جسيم/,/نظام الابلاغ/], codes:['QPI.10','QPI.11']},
+ {label:'الموافقة المستنيرة', w:['موافقه','consent'], p:[/موافقه مستنيره/,/رفض العلاج/], codes:['PCC.08','PCC.09']},
+ {label:'الشكاوى والمقترحات', w:['شكوي','شكاوى','مقترحات','complaint','complaints'], p:[], codes:['PCC.16','PCC.15']},
+ {label:'الخصوصية والسرية والكرامة', w:['خصوصيه','سريه','كرامه','privacy'], p:[], codes:['PCC.13','IMT.05']},
+ {label:'القيود والعزل', w:['قيود','تقييد','قيد','عزل','restraint'], p:[], codes:['CSS.12','IPC.12']},
+ {label:'الحقن الآمن والقسطرة الوريدية', w:['حقن','حقنت','حقنه','نحقن','يحقن','حقنو','ابره','ابر','قسطره','كانيولا','injection','iv'], p:[], codes:['IPC.08','IPC.10']},
+ {label:'الجراحة والتحقق الجراحي', w:['جراحه','جراحي','عمليه','عمليات','surgery','surgical'], p:[/time out/,/timeout/,/وسم موضع/,/عد الشاش/,/قبل الشق/], codes:['SAS.07','SAS.05','SAS.09']},
+ {label:'الإنعاش وتدهور الحالة', w:['انعاش','تدهور','arrest','deterioration'], p:[/توقف القلب/,/كود ازرق/,/تدهور الحاله/], codes:['CSS.05','GSR.10','ICD.22','GSR.11']},
+ {label:'الإنذارات الحرجة', w:['انذار','انذارات','alarm','alarms'], p:[], codes:['CSS.02','GSR.08']},
+ {label:'الأوامر الشفهية والهاتفية', w:['شفهي','شفهيه','تليفوني','هاتفي','verbal'], p:[/امر شفهي/,/اوامر شفهيه/], codes:['ICD.18','GSR.02']},
+ {label:'النتائج الحرجة', w:['حرجه','حرج','critical'], p:[/نتائج حرجه/,/نتيجه حرجه/], codes:['ICD.19','GSR.03']},
+ {label:'نقل الدم ومكوناته', w:['دم','تبرع','transfusion','blood'], p:[/نقل الدم/,/بنك الدم/], codes:['ICD.21','DAS.25','DAS.30']},
+ {label:'التدريب والتهيئة', w:['تدريب','تدريبات','تعليم','تهيئه','تاهيل','training'], p:[/تعليم مستمر/,/العاملين الجدد/], codes:['WFM.08','WFM.07']},
+ {label:'تقييم أداء العاملين', w:['كفاءه','performance','الاداء'], p:[/تقييم الاداء/,/تقييم اداء/,/مراجعه الاقران/], codes:['WFM.09','WFM.13','WFM.14']},
+ {label:'السجل الطبي والتوثيق', w:['سجل','سجلات','توثيق','documentation','record','records'], p:[/سجل طبي/,/ملف المريض/,/السجل الطبي/], codes:['IMT.08','IMT.09','IMT.03']},
+ {label:'المياه والمرافق', w:['مياه','كهرباء','مرافق','مولد','utilities','water'], p:[/مياه الغسيل/,/انقطاع التيار/], codes:['EFS.12','EFS.11','GSR.28']},
+ {label:'الأجهزة الطبية وصيانتها', w:['جهاز','اجهزه','صيانه','معايره','equipment'], p:[/اجهزه طبيه/,/جهاز طبي/], codes:['EFS.10','GSR.27']},
+ {label:'أمن المستشفى', w:['امن','security'], p:[], codes:['EFS.09']},
+ {label:'الطوارئ والكوارث', w:['طوارئ','كارثه','كوارث','emergency','disaster'], p:[], codes:['EFS.13','ICD.03']},
+ {label:'التغذية', w:['تغذيه','غذاء','nutrition','diet'], p:[], codes:['ICD.13','IPC.20']},
+ {label:'حقوق المرضى', w:['حقوق','rights'], p:[/حقوق المرضي/,/حقوق المريض/], codes:['PCC.02','PCC.03']},
+ {label:'رضا المرضى', w:['رضا','satisfaction'], p:[], codes:['PCC.15']},
+ {label:'الخروج والتحويل', w:['خروج','تحويل','discharge'], p:[/ملخص الخروج/], codes:['ACT.15','ACT.14']},
+ {label:'الاختصارات والرموز', w:['اختصارات','رموز','abbreviation','abbreviations'], p:[], codes:['IMT.04','GSR.29']},
+ {label:'الخروج ضد النصيحة الطبية ورفض العلاج', w:['يمشي','ماشي','يرفض','رفض','رفضه','هروب'], p:[/عايز يمشي/,/مشي من المستشفي/,/ضد النصيحه/], codes:['PCC.10','ACT.14']},
+ {label:'الانتحار والسلامة النفسية', w:['انتحار','suicide'], p:[], codes:['CSS.11']},
+ {label:'المرض النفسي', w:['نفسي','نفسيه','psychiatric'], p:[], codes:['CSS.11','PCC.12']},
+ {label:'سلامة البيئة والمنشأة', w:['بيئه','سلامه','environment'], p:[/سلامه البيئه/,/سلامه المنشأه/], codes:['EFS.02','GSR.26']},
+ {label:'المواد الخطرة والنفايات', w:['نفايات','خطره','hazardous'], p:[], codes:['EFS.06','GSR.25']},
+ {label:'الاعتماد والزيارة التقييمية', w:['اعتماد','تقييمي','accreditation'], p:[], codes:['APC.01','APC.03']},
+ {label:'مؤشرات الأداء', w:['مؤشر','مؤشرات','kpi','indicators'], p:[], codes:['QPI.05','QPI.06']},
+ {label:'إدارة المخاطر', w:['مخاطر','risk'], p:[], codes:['QPI.09','QPI.01']},
+ {label:'تحسين الجودة', w:['جوده','تحسين','quality'], p:[], codes:['QPI.02','QPI.03','QPI.12']},
+ {label:'السجلات والنسخ الاحتياطي', w:['نسخ','احتياطي','backup'], p:[], codes:['IMT.12','IMT.06']}
+];
+function tNormWords(q){
+ const s=casNorm(q); if(!s)return [];
+ return s.split(/[^\u0621-\u064A0-9a-zA-Z]+/).filter(Boolean).map(function(w){
+  let x=w.replace(/^(وال|بال|كال|فال|لل)/,''); x=x.replace(/^ال/,''); x=x.replace(/^(و|ف)(?=[\u0621-\u064A]{4,})/,'');
+  return {raw:w,stem:x};
+ });
+}
+function topicOf(q){
+ try{
+  const s=casNorm(q); if(!s)return null;
+  const ws=tNormWords(q); if(!ws.length)return null;
+  let best=null;
+  for(let i=0;i<T_MAP.length;i++){
+   const t=T_MAP[i]; let sc=0;
+   for(let j=0;j<(t.w||[]).length;j++){
+    const st=t.w[j];
+    for(let k=0;k<ws.length;k++){
+     const raw=ws[k].raw, w=ws[k].stem;
+     let hit=(raw===st||w===st);
+     if(!hit&&st.length>=4)hit=(w.indexOf(st)===0||raw.indexOf(st)===0);
+     if(hit){sc+=1;break;}
+    }
+   }
+   for(let j=0;j<(t.p||[]).length;j++){ if(t.p[j].test(s))sc+=2; }
+   if(sc&&(!best||sc>best.sc))best={t:t,sc:sc};
+  }
+  return best?best.t:null;
+ }catch(e){return null;}
+}
+function topicCodes(t,q){
+ try{
+  if(!t||!t.codes||!IDX)return [];
+  const aud=audience(q);
+  const out=[];
+  for(let i=0;i<t.codes.length;i++){
+   const c=t.codes[i];
+   const hits=IDX.filter(function(s){return normc(s.code)===normc(c);});
+   if(!hits.length)continue;
+   let pick=hits;
+   try{
+    if(aud&&aud.ids&&aud.ids.length){
+     const inAud=hits.filter(function(s){return aud.ids.indexOf(s._man)>=0;});
+     const main=inAud.filter(function(s){return !isProv(MANUALS[s._man]);});
+     if(main.length)pick=main; else if(inAud.length)pick=inAud;
+    }
+   }catch(e){}
+   out.push({code:pick[0].code,row:pick[0]});
+  }
+  return out;
+ }catch(e){return [];}
+}
+function topicAnswer(q){
+ try{
+  const t=topicOf(q); if(!t)return null;
+  const cs=topicCodes(t,q); if(!cs.length)return null;
+  const lines=[];
+  for(let i=0;i<cs.length;i++){
+   const cb=cardByCode(cs[i].code,q);
+   const head=cb?(cb.head||''):String(cs[i].row.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim();
+   lines.push((i+1)+') ('+cs[i].code+') '+head.slice(0,190));
+  }
+  const top=cardByCode(cs[0].code,q);
+  let out='الموضوع: '+t.label+'. المعايير اللي تخصه من كتب جهار:\n'+lines.join('\n');
+  if(top&&top.text)out+='\n\nنص المعيار ('+cs[0].code+'):\n'+String(top.text).slice(0,700);
+  LASTSTD=cs[0].code||LASTSTD;
+  return out;
+ }catch(e){return null;}
+}
+
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
    يجاوب سؤال الاختيار من متعدد و«نعم/لا» من نص المعيار المختار نفسه
    (نص المعيار + المقصود من المعيار + عناصر القياس)، من غير أي موديل.
@@ -1366,6 +1482,18 @@ async function ask(){
   }
   const _cas=q?casualReply(q):null;
   if(_cas){stat('');showChat(_cas);return;}
+  /* خريطة المواضيع: الموضوع الواضح في السؤال يسبق البحث النصي (24 Dec) */
+  let _topicTxt=null,_ynShape=false;
+  if(q&&!file){
+   try{
+    const _cn=casNorm(q);
+    _ynShape=/^(هل|صح|ينفع|يجوز|مسموح|ممنوع|لازم|يجب|ممكن|هل لازم|هل يجب)/.test(_cn);
+    const _ct=(codeTokens(q)||[]).length;
+    let _opts0=null; try{const _P=lParseQ(q); if(_P&&_P.opts&&_P.opts.length>=2)_opts0=_P.opts;}catch(e){}
+    if(!_ct&&!_opts0&&!_ynShape)_topicTxt=topicAnswer(q);
+   }catch(e){}
+   if(_topicTxt){stat('');showBooks(_topicTxt);return;}
+  }
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
   if(q&&!file){try{await lClfLoad();}catch(e){}}
@@ -1386,6 +1514,10 @@ async function ask(){
    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:q.slice(0,60),code:loc0.code,conf:loc0.conf,src:'local'});}catch(e){}
    LASTSTD=loc0.code||LASTSTD;
    stat('');showBooks(showAnswer(loc0.ans,loc0.code));return;
+  }
+  /* سؤال بصيغة نعم/لا والمحرك المحلي ماردّش: خريطة المواضيع قبل البحث النصي */
+  if(!loc0&&q&&!file&&_ynShape){
+   try{const _tt2=topicAnswer(q); if(_tt2){stat('');showBooks(_tt2);return;}}catch(e){}
   }
   const _cc=(!loc0&&q&&!file)?codeCard(q):null;
   if(_cc){LASTSTD=_cc.code;stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
