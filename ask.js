@@ -787,7 +787,16 @@ async function askAppsModel(q){
    const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'ask',token:tok,q:q,ctx:ctx,file:null,aud:a?a.fac:'',prov:a?a.prov:false,books:a?a.ids.map(manName):[]})});
    j=await r.json();
   }finally{clearTimeout(ato);}
-  if(j&&j.ok&&j.answer&&String(j.answer).trim())return String(j.answer);
+  if(j&&j.ok&&j.answer&&String(j.answer).trim()){
+   const ans=String(j.answer);
+   /* حماية: لو الرد مش ليه علاقة بالسؤال (رد متأخر/سياق لاصق) نرفضه ونرجع للكتب (24 Dec) */
+   try{
+    const nq=casNorm(q); const na=casNorm(ans);
+    const toks=nq.split(' ').filter(function(w){return w.length>3;});
+    if(toks.length){ let hit=0; for(const w of toks){ if(na.indexOf(w)>=0)hit++; } if(!hit)return null; }
+   }catch(e){}
+   return ans;
+  }
  }catch(e){}
  return null;
 }
