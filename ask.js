@@ -736,11 +736,10 @@ try{window.__bpSet=function(a){try{BP_BOTS.length=0;for(var i=0;i<(a||[]).length
 function askCacheGet(q){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');const e=m[casNorm(q)];if(e&&e.v)return e.v;return null;}catch(e){return null;}}
 function askCachePut(q,v){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');m[casNorm(q)]={t:Date.now(),v:v};const ks=Object.keys(m);if(ks.length>400)delete m[ks[0]];localStorage.setItem('askCacheV1',JSON.stringify(m));}catch(e){}}
 /* نداء بوت واحد: مستخدم -> محادثة -> رسالة -> انتظار الرد (24 Dec) */
-function bpDbg(o){try{window.__bpDbg=window.__bpDbg||[];window.__bpDbg.push(o);if(window.__bpDbg.length>60)window.__bpDbg.shift();}catch(e){}}
 async function bpAskOne(botId,q,ms){
- const t0=Date.now(); bpDbg({s:'start',bot:botId.slice(0,8),ms:ms});
+ const t0=Date.now();
  const base='https://chat.botpress.cloud/'+botId;
- let key=null; try{ key=await bpUserFor(botId); }catch(e){ bpDbg({s:'userthrow',e:String(e).slice(0,80)}); throw e; } bpDbg({s:'user',ok:!!key});
+ const key=await bpUserFor(botId);
  const ck='bpConv_'+botId;
  let cid=bpLS(ck);
  if(!cid){
@@ -749,9 +748,7 @@ async function bpAskOne(botId,q,ms){
   if(!jc||!jc.conversation||!jc.conversation.id)throw new Error('noconv');
   cid=jc.conversation.id; bpLS(ck,cid);
  }
- let rm=null;
- try{ rm=await fetch(base+'/messages',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:JSON.stringify({conversationId:cid,payload:{type:'text',text:String(q)}})}); }catch(e){ bpDbg({s:'sendthrow',e:String(e).slice(0,80)}); throw e; }
- bpDbg({s:'send',status:rm?rm.status:0});
+ const rm=await fetch(base+'/messages',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:JSON.stringify({conversationId:cid,payload:{type:'text',text:String(q)}})});
  if(!rm.ok)throw new Error('send'+rm.status);
  while(Date.now()-t0<ms){
   await new Promise(z=>setTimeout(z,700));
@@ -767,16 +764,31 @@ async function bpAskOne(botId,q,ms){
    try{ const ct=m.createdAt?new Date(m.createdAt).getTime():0; if(ct&&ct<t0-1000)continue; }catch(e){}
    const txt=String(pl.text);
    if(!txt.trim()||txt.trim()===String(q).trim())continue;
-   bpDbg({s:'found',len:txt.length}); return txt;
+   return txt;
   }
  }
- bpDbg({s:'noreply',el:Date.now()-t0});
+ return null;
+}
+/* الموديل من Apps Script: بديل بوت بريس لما يفشل (24 Dec) */
+async function askAppsModel(q){
+ try{
+  const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+  let ctx=[]; try{ ctx=q?askCtx(q):[]; }catch(e){}
+  let a=null; try{ a=audience(q); }catch(e){}
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},25000);
+  let j=null;
+  try{
+   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'ask',token:tok,q:q,ctx:ctx,file:null,aud:a?a.fac:'',prov:a?a.prov:false,books:a?a.ids.map(manName):[]})});
+   j=await r.json();
+  }finally{clearTimeout(ato);}
+  if(j&&j.ok&&j.answer&&String(j.answer).trim())return String(j.answer);
+ }catch(e){}
  return null;
 }
 async function bpAsk(q){
  const hit=bpCacheGet(q); if(hit)return {text:hit,cached:true,bot:'cache'};
  /* قاطع: ٣ فشل ورا بعض = تخطي البوت ١٠ دقايق والرد محلي على طول (24 Dec) */
- try{ const sk=+(bpLS('bpSkipUntil')||0); if(Date.now()<sk)return null; }catch(e){}
+ try{ const sk=+(bpLS('bpSkipUntil')||0); if(Date.now()<sk){ const _m=await askAppsModel(q); if(_m&&_m.trim()){ bpCachePut(q,_m); return {text:_m,bot:'apps'}; } return null; } }catch(e){}
  for(let i=0;i<BP_BOTS.length;i++){
   const b=BP_BOTS[i];
   for(let att=0;att<2;att++){
@@ -789,6 +801,8 @@ async function bpAsk(q){
   bpStat(b.id,false);
  }
  try{ const n=+(bpLS('bpFailStreak')||0)+1; bpLS('bpFailStreak',String(n)); if(n>=3)bpLS('bpSkipUntil',String(Date.now()+600000)); }catch(e){}
+ /* بوت بريس فشل أو متخطى: الموديل من Apps Script قبل ما نرجع للكتب (24 Dec) */
+ try{ const _m=await askAppsModel(q); if(_m&&_m.trim()){ bpCachePut(q,_m); return {text:_m,bot:'apps'}; } }catch(e){}
  return null;
 }
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
