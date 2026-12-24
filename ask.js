@@ -512,6 +512,21 @@ const CASUAL_B=[
  'في رعاية الله يا فندم 👋 أنا هنا في أي وقت تحتاجني.',
  'سلام يا فندم 🌿 لو رجعت ومعاك سؤال في المعايير، أنا مستنيك.'
 ];
+const JOKE_RE=/(نكتة|نكته|نكت|ضحكني|ضحكنا|ضحك|اضحك|هزار|فكاهة|فكاهه|حاجة تضحك|حاجه تضحك|حاجة تفرح|joke|funny)/i;
+const JOKES=[
+ 'مرة مريض سأل الممرضة: هو أنا محتاج موافقة مستنيرة على أكل المستشفى؟ قالتله: لأ يا حبيبي، ده محتاج شجاعة بس 😄',
+ 'فريق سلامة المرضى اجتمعوا يكتبوا خطة تحسين… فطلعوا بخطة إنهم يجتمعوا تاني 😄',
+ 'قالوا للمعايير: إحنا هنطبّقكم بالكامل. قالت: طيب ابدأوا بالتوثيق. قالوا: توثيق إيه؟ قالت: بالظبط كده 😄',
+ 'أكتر حاجة بحبها في المعايير؟ إنها بتخلص. (الحقيقة: كل ما تخلص معيار، تفتح اللي بعده 😄)',
+ 'مرة الدكتور قال للفريق: لازم نسلّم الوردية بدقة. الفريق سأل: بالورق ولا بالكلام؟ قال: بالاتنين… عشان الاجتماع الجاي يبقى أقصر 😄',
+ 'سؤال فلسفي: لو حطينا كل سياسات المستشفى في ملف واحد، هيتحمّل؟ لأ… بس الطابعة هتشتكي 😄',
+ 'واحد دخل يقول للمسؤول: أنا عايز أعمل حدث عارض. قاله: خير؟ قال: لأ، سلام — أنا بس عايز أعرف الإجراء 😄'
+];
+function jokeReply(q){
+ const t=String(q||'');
+ if(!JOKE_RE.test(t))return null;
+ return JOKES[Math.floor(Math.random()*JOKES.length)];
+}
 function casualReply(q){
  const k=isCasual(q); if(!k)return null;
  let arr=CASUAL_G;
@@ -1332,6 +1347,8 @@ async function ask(){
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
   const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;pushHist('bot',t);LASTSTD=null;};
   if(q&&!file)pushHist('user',q);
+  const _jk=q?jokeReply(q):null;
+  if(_jk&&!file){stat('');showChat(_jk);return;}
   if(q&&!file&&isFollow(q)&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)){
    const _fq=casNorm(q);
    if(!LASTSTD){ stat(''); showChat('ليه/ازاي إيه يا فندم؟ 😊 اكتب السؤال الأول (أو كود المعيار) وأنا أشرحلك من كتب جهار.'); return; }
