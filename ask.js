@@ -746,7 +746,7 @@ async function bpAskOne(botId,q,ms){
   if(!jc||!jc.conversation||!jc.conversation.id)throw new Error('noconv');
   cid=jc.conversation.id; bpLS(ck,cid);
  }
- const rm=await fetch(base+'/conversations/'+cid+'/messages',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:JSON.stringify({payload:{type:'text',text:String(q)}})});
+ const rm=await fetch(base+'/messages',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:JSON.stringify({conversationId:cid,payload:{type:'text',text:String(q)}})});
  if(!rm.ok)throw new Error('send'+rm.status);
  while(Date.now()-t0<ms){
   await new Promise(z=>setTimeout(z,700));
