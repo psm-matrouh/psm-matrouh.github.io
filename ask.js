@@ -777,12 +777,12 @@ async function bpAskOne(botId,q,ms){
  return null;
 }
 /* الموديل من Apps Script: بديل بوت بريس لما يفشل (24 Dec) */
-async function askAppsModel(q){
+async function askAppsModel(q,maxMs){
  try{
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   let ctx=[]; try{ ctx=q?askCtx(q):[]; }catch(e){}
   let a=null; try{ a=audience(q); }catch(e){}
-  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},Math.max(2000,Math.min(8000,maxMs||8000)));
   const _mt=Date.now();
   let j=null;
   try{
@@ -800,7 +800,7 @@ async function askAppsModel(q){
  }catch(e){ window.__lastModelReason='fail'; return null; }
 }
 /* بحث على النت: يتفعل أول ما action=search يبقى موجود في الـendpoint (24 Dec) */
-async function askWebSearch(q){
+async function askWebSearch(q,maxMs){
  try{
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
@@ -879,7 +879,7 @@ async function bpAsk(q,budget){
  /* ١) الموديل (Apps Script) الأول (24 Dec) */
  try{
   if(Date.now()<dl-1500){
-   const _m=await askAppsModel(q);
+   const _m=await askAppsModel(q,Math.min(8000,dl-Date.now()-1500));
    if(_m&&_m.trim()){
     const _c=sanitizeCodes(_m);
     if(_c&&_c.trim()){ bpCachePut(q,_c); return {text:_c,bot:'apps'}; }
@@ -911,7 +911,7 @@ async function bpAsk(q,budget){
  /* ٣) بحث النت: يتفعل تلقائيًا لو الـendpoint بقى بيدعم action=search (24 Dec) */
  try{
   if(Date.now()<dl-2000){
-   const _w=await askWebSearch(q);
+   const _w=await askWebSearch(q,Math.min(10000,dl-Date.now()-1000));
    if(_w&&String(_w).trim()){ bpCachePut(q,_w); return {text:_w,bot:'web'}; }
   }
  }catch(e){}
