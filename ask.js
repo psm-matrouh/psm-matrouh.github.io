@@ -488,8 +488,7 @@ function isCasual(q){
  if(/(شكرا|متشكر|تسلم|ربنا يخليك|جزاك الله)/.test(s))return 'thanks';
  if(/(مبروك|الف مبروك|عقبال)/.test(s))return 'congrats';
  if(/(باي|سلام|تصبح علي خير|اشوفك|مع السلامه)/.test(s))return 'bye';
- if(s.length<=40)return 'greet';
- return null;
+ return 'greet';
 }
 const CASUAL_G=[
  'صباح الفل يا فندم 🌞 أنا جهار، تحت أمرك في أي سؤال عن معايير GAHAR — وكمان بهزر معاك لو حبيت.',
@@ -1360,8 +1359,10 @@ async function ask(){
     const _a=String(loc0.ans).replace(/\s+/g,' ').trim();
     const _yn=/^(نعم|لا|أيوه|ايوه|كلا)(\s|$|[.،—(])/.test(_a);
     const _q=casNorm(q);
-    const _isYN=/(هل|لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|مسموحه|مسموحه|هل يجب|هل يمكن|هل يوجد|هل توجد)/.test(_q);
-    if(_yn&&!_isYN)loc0=null;
+    const _hasQ=/[؟?]/.test(String(q||''));
+    const _isYN=/(هل|أليس|الا ان|ألا)/.test(_q) || (_hasQ && /(لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|يمكن|مسموحه)/.test(_q));
+    const _short=_q.split(' ').filter(Boolean).length<3;
+    if(_yn&&(!_isYN||_short))loc0=null;
    }
   }catch(e){}
   if(loc0&&loc0.ans!=null&&loc0.code&&(loc0.conf>=0.35||loc0.cov>=0.35)){
