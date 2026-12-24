@@ -290,8 +290,7 @@ function aRank(q){
   let p1=0,p2=0;
   for(const k in P.PH){if((s._ts2||'').indexOf(k)>=0){const v=P.PH[k];if(v>p1){p2=p1;p1=v;}else if(v>p2)p2=v;}}
   const tpb=p1*2.0+0.5*p2;
-  let sc=top.sc+0.35*sec.sc+tsc+tpb+(top.rare>=2?6:0);
-  try{ if(aud.fac==='phc'&&/^EQR/i.test(String(s.code||'')))sc*=1.9; }catch(e){}
+  const sc=top.sc+0.35*sec.sc+tsc+tpb+(top.rare>=2?6:0);
   return {s:s,sc:sc,hits:hits};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
  return {P:P,rows:rows,aud:aud};
@@ -644,8 +643,6 @@ function topicCodes(t,q){
 }
 function topicAnswer(q){
  try{
-  /* أسئلة الرعاية الأولية: البحث في كتب EQR هو الصح، مش خريطة أكواد المستشفيات */
-  try{ if(audience(q).fac==='phc')return null; }catch(e){}
   const t=topicOf(q); if(!t)return null;
   const cs=topicCodes(t,q); if(!cs.length)return null;
   const lines=[];
@@ -1111,9 +1108,7 @@ function nearList(q){
  try{
   /* خريطة المواضيع الأول: البحث النصي ميجوزش يغلب موضوع واضح */
   try{const _tA=topicAnswer(q); if(_tA)return _tA;}catch(e){}
-  const _ph=(function(){try{return audience(q).fac==='phc';}catch(e){return false;}})();
   const r=aRank(q);
-  if(_ph&&r&&r.rows){const eqr=r.rows.filter(function(x){return /^EQR/i.test(String(x.s.code||''));}); if(eqr.length)r.rows=eqr.concat(r.rows.filter(function(x){return !/^EQR/i.test(String(x.s.code||''));}));}
   if(!r||!r.rows||!r.rows.length)return null;
   const top=r.rows.slice(0,3);
   if(top[0]&&top[0].s)LASTSTD=top[0].s.code||LASTSTD;
@@ -1544,6 +1539,10 @@ async function ask(){
     if(!_explicitCode){
      let _phc=false; try{_phc=(audience(q).fac==='phc');}catch(e){}
      if(_phc){
+      /* رعاية أولية: البوت مباشرة، والأقرب المحلي fallback بس (24 Dec) */
+      stat('بدور في كتاب الرعاية الأولية…');
+      const _pb=await bpAsk(q,15000);
+      if(_pb&&_pb.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=cleanBp(_pb.text);pushHist('bot',txt.textContent);return;}
       const _pn=nearList(q);
       if(_pn){stat('');showBooks(_pn);return;}
      }else{
