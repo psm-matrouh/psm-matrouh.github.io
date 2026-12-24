@@ -1367,7 +1367,17 @@ async function ask(){
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
   if(q&&!file){try{await lClfLoad();}catch(e){}}
-  const loc0=q&&!file?localTry(q):null;
+  let loc0=q&&!file?localTry(q):null;
+  /* إجابة «نعم/لا» على سؤال مش من نوع نعم/لا = إجابة ملفّقة: نرفضها ونروح لأقرب المعايير */
+  try{
+   if(loc0&&loc0.ans!=null){
+    const _a=String(loc0.ans).replace(/\s+/g,' ').trim();
+    const _yn=/^(نعم|لا|أيوه|ايوه|كلا)(\s|$|[.،—(])/.test(_a);
+    const _q=casNorm(q);
+    const _isYN=/(هل|لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|مسموحه|مسموحه|هل يجب|هل يمكن|هل يوجد|هل توجد)/.test(_q);
+    if(_yn&&!_isYN)loc0=null;
+   }
+  }catch(e){}
   if(loc0&&loc0.ans!=null&&loc0.code&&(loc0.conf>=0.35||loc0.cov>=0.35)){
    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:q.slice(0,60),code:loc0.code,conf:loc0.conf,src:'local'});}catch(e){}
    LASTSTD=loc0.code||LASTSTD;
