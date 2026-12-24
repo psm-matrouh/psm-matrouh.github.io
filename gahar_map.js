@@ -658,3 +658,48 @@ try{
   setInterval(tick,1200);
   window.addEventListener('hashchange',function(){ setTimeout(tick,80); });
 })();
+
+/* ===== صلاحية «الملف الشخصي»: تكة في مصفوفة الصلاحيات (٢٤ ديسمبر ٢٠٢٦) ===== */
+(function(){
+  var KEY='me', LABEL='الملف الشخصي';
+  function meObj(){ try{ if(typeof me!=='undefined'&&me) return me; }catch(e){} return null; }
+  function isSup(){ var m=meObj(); return !!(m&&(m.role==='master_admin'||m.role==='super_admin')); }
+  function addCol(){
+    if(!isSup()) return;
+    var tbl=document.querySelector('#main table.mx');
+    if(!tbl||tbl.getAttribute('data-mxme')) return;
+    var head=tbl.querySelector('thead tr'), rows=tbl.querySelectorAll('tbody tr');
+    if(!head||!rows.length) return;
+    if(!rows[0].querySelector('input[type=checkbox][onchange*="permToggle"]')) return;
+    tbl.setAttribute('data-mxme','1');
+    var th=document.createElement('th');
+    th.innerHTML=LABEL+'<br><span style="font-size:11px;font-weight:400">صفحة</span>';
+    head.appendChild(th);
+    var ids=[];
+    Array.prototype.forEach.call(rows,function(tr){
+      var cb=tr.querySelector('input[type=checkbox][onchange*="permToggle"]'), uid=null;
+      if(cb){ var m=/permToggle\('([^']+)'/.exec(cb.getAttribute('onchange')||''); if(m) uid=m[1]; }
+      ids.push(uid);
+      var td=document.createElement('td'), i=document.createElement('input'); i.type='checkbox';
+      if(uid){ i.setAttribute('onchange',"permToggle('"+uid+"','"+KEY+"',this)"); } else { i.disabled=true; }
+      td.appendChild(i); tr.appendChild(td);
+    });
+    try{
+      sb.from('profiles').select('id,role,modules').then(function(r){
+        var map={}; (r&&r.data||[]).forEach(function(p){ map[p.id]=p });
+        Array.prototype.forEach.call(rows,function(tr,idx){
+          var p=map[ids[idx]]; if(!p) return;
+          var sup=(p.role==='master_admin'||p.role==='super_admin');
+          var mods=Array.isArray(p.modules)?p.modules:[];
+          var cbs=tr.querySelectorAll('input[type=checkbox]');
+          var last=cbs[cbs.length-1];
+          if(last) last.checked = sup ? true : mods.indexOf(KEY)>=0;
+        });
+      });
+    }catch(e){}
+  }
+  function tick(){ try{ addCol(); }catch(e){} }
+  try{ new MutationObserver(function(){ setTimeout(tick,140); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+  setInterval(tick,1500);
+  window.addEventListener('hashchange',function(){ setTimeout(tick,90); });
+})();
