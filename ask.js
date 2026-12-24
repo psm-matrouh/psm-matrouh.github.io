@@ -1046,6 +1046,8 @@ function lNear(q){
 /* أقرب المعايير: بدل «مش موجود» — أقرب ٣ معايير من الكتب بنصهم */
 function nearList(q){
  try{
+  /* خريطة المواضيع الأول: البحث النصي ميجوزش يغلب موضوع واضح */
+  try{const _tA=topicAnswer(q); if(_tA)return _tA;}catch(e){}
   const r=aRank(q);
   if(!r||!r.rows||!r.rows.length)return null;
   const top=r.rows.slice(0,3);
@@ -1465,6 +1467,20 @@ async function ask(){
   if(q&&!file)pushHist('user',q);
   const _jk=q?jokeReply(q):null;
   if(_jk&&!file){stat('');showChat(_jk);return;}
+  /* خريطة المواضيع: الموضوع الواضح يسبق الكلام العادي والمتابعة والبحث النصي (24 Dec) */
+  let _ynShape=false;
+  if(q&&!file){
+   try{
+    const _cn=casNorm(q);
+    _ynShape=/^(هل|صح|ينفع|يجوز|مسموح|ممنوع|لازم|يجب|ممكن|هل لازم|هل يجب)/.test(_cn);
+    const _ct=(codeTokens(q)||[]).length;
+    let _opts0=null; try{const _P=lParseQ(q); if(_P&&_P.opts&&_P.opts.length>=2)_opts0=_P.opts;}catch(e){}
+    if(!_ct&&!_opts0&&!_ynShape){
+     const _ta0=topicAnswer(q);
+     if(_ta0){stat('');showBooks(_ta0);return;}
+    }
+   }catch(e){}
+  }
   if(q&&!file&&isFollow(q)&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)){
    const _fq=casNorm(q);
    if(!LASTSTD){ stat(''); showChat('ليه/ازاي إيه يا فندم؟ 😊 اكتب السؤال الأول (أو كود المعيار) وأنا أشرحلك من كتب جهار.'); return; }
@@ -1482,18 +1498,6 @@ async function ask(){
   }
   const _cas=q?casualReply(q):null;
   if(_cas){stat('');showChat(_cas);return;}
-  /* خريطة المواضيع: الموضوع الواضح في السؤال يسبق البحث النصي (24 Dec) */
-  let _topicTxt=null,_ynShape=false;
-  if(q&&!file){
-   try{
-    const _cn=casNorm(q);
-    _ynShape=/^(هل|صح|ينفع|يجوز|مسموح|ممنوع|لازم|يجب|ممكن|هل لازم|هل يجب)/.test(_cn);
-    const _ct=(codeTokens(q)||[]).length;
-    let _opts0=null; try{const _P=lParseQ(q); if(_P&&_P.opts&&_P.opts.length>=2)_opts0=_P.opts;}catch(e){}
-    if(!_ct&&!_opts0&&!_ynShape)_topicTxt=topicAnswer(q);
-   }catch(e){}
-   if(_topicTxt){stat('');showBooks(_topicTxt);return;}
-  }
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
   if(q&&!file){try{await lClfLoad();}catch(e){}}
@@ -1697,6 +1701,7 @@ function exportPng(){
  });
 }
 
+try{window.__topicDbg=function(q){try{const t=topicOf(q);const cs=t?topicCodes(t,q):[];const a=topicAnswer(q);return JSON.stringify({label:t?t.label:null,codes:cs.map(function(x){return x.code}),ok:!!a,head:a?a.slice(0,60):null});}catch(e){return 'ERR '+e.message;}};}catch(e){}
 try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t,w2){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;if(w2!=null)L_ABS2_W=+w2;},setT:function(v){L_CLF_T=+v||0.45;},splitQ:splitQuestions,clean:cleanAns,meta:lCodeMeta,cosf:lCodeScore,clf:lCodeClauses,score:lScoreText};}catch(e){}
 })();
 
