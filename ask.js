@@ -1585,7 +1585,7 @@ async function ask(){
   /* مفيش كود ومفيش إجابة محلية: أقرب المعايير من الكتب بدل «مش موجود» أو انتظار السيرفر */
   const _nl=(!loc0&&q&&!file)?nearList(q):null;
   /* سؤال مفتوح: البوت الأول، وأقرب المعايير fallback لو ما ردّش في ١٥ ثانية */
-  if(q&&!file&&!_opts){
+  if(q&&!file&&!askOpts(q)){
    stat('بدور في كتب جهار…');
    const _bp=await bpAsk(q,15000);
    if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=cleanBp(_bp.text);pushHist('bot',txt.textContent);return;}
