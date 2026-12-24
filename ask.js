@@ -964,11 +964,12 @@ function isFollow(q){
  if(s.length>32)return false;
  return /^(طب|طيب|ولو|كمّل|كمل|اشرح|اشرحلي|ليه|وبعدين|وبعد|مثال|تاني|اكتر|اكثر|زيد|فهمت|مش فاهم|وضح|يعني|بعد كده|وبعدها)/.test(s);
 }
-function cardByCode(code){
+function cardByCode(code,q){
  try{
   const c=normc(code); if(!c)return null;
-  const hits=IDX.filter(function(s){return normc(s.code)===c;});
+  let hits=IDX.filter(function(s){return normc(s.code)===c;});
   if(!hits.length)return null;
+  try{ if(q){ const a=audience(q); if(a&&a.ids&&a.ids.length){ const p=hits.filter(function(x){return a.ids.indexOf(x._man)>=0;}); if(p.length)hits=p; } } }catch(e){}
   const s=hits.filter(function(x){return !isProv(MANUALS[x._man]);})[0]||hits[0];
   const head=String(s.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim();
   const intent=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
@@ -1359,7 +1360,7 @@ async function ask(){
   const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;pushHist('bot',t);};
   if(q&&!file)pushHist('user',q);
   if(q&&!file&&isFollow(q)&&LASTSTD&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)){
-   const _fb=cardByCode(LASTSTD);
+   const _fb=cardByCode(LASTSTD,q);
    if(_fb){stat('');showBooks('تكملة على ('+LASTSTD+'):\n'+_fb.text);return;}
   }
   const _cas=q?casualReply(q):null;
