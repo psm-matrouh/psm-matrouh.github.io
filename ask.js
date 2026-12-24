@@ -134,6 +134,7 @@ function retrieve(q,k,forced){
  const codeM=codeTokens(q);
  const aud=audience(q);
  let pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
+ try{ if(aud.fac==='phc')pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0||/^EQR/i.test(String(s.code||''))); }catch(e){}
  if(forced&&forced.length){
   const byCode={};
   for(const s of pool){const nc=normc(s.code);if(!byCode[nc]&&forced.some(c=>normc(c)===nc))byCode[nc]=s;}
@@ -277,6 +278,8 @@ function aRank(q){
  const P=aParse(q);
  const aud=audience(q);
  let pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
+ /* رعاية أولية: ضم كل معايير EQR حتى لو كتابها مش متسجل كـphc (24 Dec) */
+ try{ if(aud.fac==='phc')pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0||/^EQR/i.test(String(s.code||''))); }catch(e){}
  if(!aud.prov)pool=pool.filter(s=>!isProv(MANUALS[s._man]));
  const rows=pool.map(s=>{
   const hits=(s._cl||[]).map(c=>Object.assign({t:c.t,k:c.k},aClauseHit(c,P))).sort((a,b)=>b.sc-a.sc);
@@ -287,7 +290,8 @@ function aRank(q){
   let p1=0,p2=0;
   for(const k in P.PH){if((s._ts2||'').indexOf(k)>=0){const v=P.PH[k];if(v>p1){p2=p1;p1=v;}else if(v>p2)p2=v;}}
   const tpb=p1*2.0+0.5*p2;
-  const sc=top.sc+0.35*sec.sc+tsc+tpb+(top.rare>=2?6:0);
+  let sc=top.sc+0.35*sec.sc+tsc+tpb+(top.rare>=2?6:0);
+  try{ if(aud.fac==='phc'&&/^EQR/i.test(String(s.code||'')))sc*=1.9; }catch(e){}
   return {s:s,sc:sc,hits:hits};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
  return {P:P,rows:rows,aud:aud};
@@ -640,6 +644,8 @@ function topicCodes(t,q){
 }
 function topicAnswer(q){
  try{
+  /* أسئلة الرعاية الأولية: البحث في كتب EQR هو الصح، مش خريطة أكواد المستشفيات */
+  try{ if(audience(q).fac==='phc')return null; }catch(e){}
   const t=topicOf(q); if(!t)return null;
   const cs=topicCodes(t,q); if(!cs.length)return null;
   const lines=[];
