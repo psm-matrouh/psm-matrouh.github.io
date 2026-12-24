@@ -823,7 +823,11 @@ async function askWebSearch(q){
   }
   if(!lines.length)return null;
   const ctxText='نتايج بحث من الإنترنت (مش من كتب جهار):\n'+lines.join('\n\n');
-  return await askAppsModelWithCtx(q,[ctxText]);
+  const ans=await askAppsModelWithCtx(q,[ctxText]);
+  if(!ans)return null;
+  const urls=[];
+  for(let i=0;i<Math.min(arr.length,4);i++){ const it=arr[i]||{}; const u=String(it.url||it.link||''); if(u)urls.push(u); }
+  return ans+(urls.length?('\n\nالمصادر:\n'+urls.join('\n')):'');
  }catch(e){ return null; }
 }
 /* نداء الموديل بسياق جاهز (لبحث النت) */
@@ -1878,7 +1882,10 @@ async function ask(){
   if(q&&!file){
    stat('بدور في كتب جهار…');
    const _bp=await bpAsk(q,15000);
-   if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=cleanBp(_bp.text);pushHist('bot',txt.textContent);return;}
+   if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';
+    if(_bp.bot==='web'){badge.className='askBadge net';badge.textContent='من بره كتب جهار';}
+    else{badge.className='askBadge chat';badge.textContent='مساعد جهار';}
+    txt.textContent=cleanBp(_bp.text);pushHist('bot',txt.textContent);return;}
    /* البوت والموديل فشلوا: سطر الفجوة (nearList اتشال) */
    stat('');showChat(gapAnswer(q,2));
    return;
