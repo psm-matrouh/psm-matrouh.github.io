@@ -8,7 +8,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={master_admin:'الماستر أدمن',super_admin:'سوبر أدمن (المديرية)',patient_safety_officer:'مسؤول سلامة المرضى'};
 const MODS=[['fac','🏥','المنشآت'],['usr','👥','المستخدمون'],['perm','🔐','مصفوفة الصلاحيات'],['gahar','📚','مكتبة معايير GAHAR'],['inc','⚠️','الإبلاغ عن الأحداث العارضة (OVR)'],['capa','🔄','خطط التحسين'],['risk','🛡️','إدارة المخاطر'],['aud','✅','التقييم الذاتي (SAT)'],['pol','📄','السياسات'],['trn','🎓','التدريب'],['cs','📋','تقييم أداء اللجان'],['psikpi','📊','مؤشرات سلامة المرضى'],['games','🎮','الألعاب'],['tests','📝','الاختبارات'],['sys','🩺','حالة النظام'],['kfu','📊','متابعة الأقسام']];
-const ALWAYS=['home','me'];
+const ALWAYS=['home']; /* ٢٤ ديسمبر: «الملف الشخصي» بقى صلاحية في المصفوفة (مخفي عن مسئولي المستشفيات) */
 const ROLE_ORDER=Object.keys(ROLES);
 let me=null, facs=[], route='home';
 const isMaster=()=>me&&me.role==='master_admin';
@@ -18,7 +18,7 @@ const canAdminFac=()=>me&&['master_admin','super_admin','patient_safety_officer'
 const canAudit=()=>me&&['master_admin','super_admin','patient_safety_officer'].includes(me.role);
 const FT={hospital:'مستشفى',phc:'وحدة رعاية أولية'};
 const OFFICER_DEFAULT=['gahar','inc','capa','risk','aud','pol','trn','cs','psikpi','rep','games','frm','ip'];
-const allKeys=()=>MODS.filter(m=>m[0]!=='perm').map(m=>m[0]).concat(['frm','ip']);
+const allKeys=()=>MODS.filter(m=>m[0]!=='perm').map(m=>m[0]).concat(['frm','ip','me']);
 const modListOf=u=>Array.isArray(u.modules)?u.modules:((u.role==='master_admin'||u.role==='super_admin')?allKeys():OFFICER_DEFAULT);
 function modAllowed(k){
   if(!me)return false;
