@@ -1542,7 +1542,8 @@ async function ask(){
   await loadIdx(stat);
   stat('ثانية واحدة…'); thinkTxt.textContent='بفكر…';
   /* فورم ملزوق فيه كذا سؤال: نحل كل سؤال لوحده */
-  const multi=(q&&!file)?splitQuestions(q):null;
+  const _isMC=(function(){try{const P=lParseQ(q);return !!(P&&P.kind==='mc'&&P.opts&&P.opts.length>=2);}catch(e){return false;}})();
+  const multi=(q&&!file&&!_isMC)?splitQuestions(q):null;
   if(multi&&multi.length>1){
    stat('بسأل جهار…');
    const mAud=audience(q);
