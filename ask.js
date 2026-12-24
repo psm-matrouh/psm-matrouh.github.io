@@ -1959,7 +1959,7 @@ async function ask(){
   if(q&&!file&&!_gateClear){
    try{ _pickPre=await pickCtx(q); }catch(e){ _pickPre=null; }
    window.__pickTried=(window.__pickTried||0)+1;
-   if(_pickPre&&_pickPre.length)window.__pickHit=(window.__pickHit||0)+1;
+   if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+25000;}
   }
   if(q&&!file&&!(_pickPre&&_pickPre.length)){
    stat('بدور في كتب جهار…');
