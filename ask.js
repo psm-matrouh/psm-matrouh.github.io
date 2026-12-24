@@ -824,8 +824,15 @@ async function askWebSearch(q){
   if(!lines.length)return null;
   const WEB_INSTR='انت مساعد جهار. جاوب سؤال المستخدم من نتايج البحث اللي تحت بس (مش من كتب جهار). ممنوع تقول «مش موجود في المقاطع» أو «مش موجود في الكتب». اكتب إجابة عملية مختصرة، واذكر اسم المصدر أو رابطه في آخر سطر. لو النتايج مش كفاية قول إنك محتاج تفاصيل أكتر.';
   const ctxText='نتايج بحث من الإنترنت:\n'+lines.join('\n\n');
-  const ans=await askAppsModelWithCtx(q,[WEB_INSTR,ctxText]);
+  let ans=await askAppsModelWithCtx(q,[WEB_INSTR,ctxText]);
   if(!ans)return null;
+  try{
+   const parts=String(ans).split(/(?<=[.!؟])\s+|\n+/);
+   const keep=[]; let prev='';
+   for(const pt of parts){ const t=pt.trim(); if(!t)continue; if(t===prev)continue; keep.push(t); prev=t; }
+   ans=keep.join(' ');
+   if(ans.length>700)ans=ans.slice(0,700)+'…';
+  }catch(e){}
   const urls=[];
   for(let i=0;i<Math.min(arr.length,4);i++){ const it=arr[i]||{}; const u=String(it.url||it.link||''); if(u)urls.push(u); }
   return ans+(urls.length?('\n\nالمصادر:\n'+urls.join('\n')):'');
