@@ -919,6 +919,21 @@ function lNear(q){
   return {kind:P.kind,ans:P.opts[bi].t,idx:bi,cov:sc[bi],conf:0.3,why:'أقرب اختيار',code:code,opts:P.opts,std:top.s.code,top2:r.rows[1]?r.rows[1].s.code:''};
  }catch(e){return null;}
 }
+/* أقرب المعايير: بدل «مش موجود» — أقرب ٣ معايير من الكتب بنصهم */
+function nearList(q){
+ try{
+  const r=aRank(q);
+  if(!r||!r.rows||!r.rows.length)return null;
+  const top=r.rows.slice(0,3);
+  const lines=[];
+  for(let i=0;i<top.length;i++){
+   const st=top[i].s;
+   const head=String(st.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,230);
+   lines.push((i+1)+') ('+(st.code||'')+') '+head);
+  }
+  return 'أقرب المعايير لسؤالك:\n'+lines.join('\n');
+ }catch(e){ return null; }
+}
 /* كارت المعيار: لو السؤال فيه كود صريح والمحرك المحلي مالقاش إجابة بند، نعرض نص المعيار نفسه من الكتب */
 function codeCard(q){
  try{
@@ -1312,6 +1327,9 @@ async function ask(){
   }
   const _cc=(!loc0&&q&&!file)?codeCard(q):null;
   if(_cc){stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
+  /* مفيش كود ومفيش إجابة محلية: أقرب المعايير من الكتب بدل «مش موجود» أو انتظار السيرفر */
+  const _nl=(!loc0&&q&&!file)?nearList(q):null;
+  if(_nl){stat('');showBooks(_nl);return;}
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
