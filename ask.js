@@ -733,13 +733,49 @@ try{window.__bpSet=function(a){try{BP_BOTS.length=0;for(var i=0;i<(a||[]).length
 /* كاش إجابات المساعد: نفس السؤال ما يستهلكش نداء تاني (24 Dec) */
 function askCacheGet(q){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');const e=m[casNorm(q)];if(e&&e.v)return e.v;return null;}catch(e){return null;}}
 function askCachePut(q,v){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');m[casNorm(q)]={t:Date.now(),v:v};const ks=Object.keys(m);if(ks.length>400)delete m[ks[0]];localStorage.setItem('askCacheV1',JSON.stringify(m));}catch(e){}}
+/* نداء بوت واحد: مستخدم -> محادثة -> رسالة -> انتظار الرد (24 Dec) */
+async function bpAskOne(botId,q,ms){
+ const t0=Date.now();
+ const base='https://chat.botpress.cloud/'+botId;
+ const key=await bpUserFor(botId);
+ const ck='bpConv_'+botId;
+ let cid=bpLS(ck);
+ if(!cid){
+  const rc=await fetch(base+'/conversations',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:'{}'});
+  const jc=await rc.json();
+  if(!jc||!jc.conversation||!jc.conversation.id)throw new Error('noconv');
+  cid=jc.conversation.id; bpLS(ck,cid);
+ }
+ const rm=await fetch(base+'/conversations/'+cid+'/messages',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:JSON.stringify({payload:{type:'text',text:String(q)}})});
+ if(!rm.ok)throw new Error('send'+rm.status);
+ while(Date.now()-t0<ms){
+  await new Promise(z=>setTimeout(z,700));
+  const rg=await fetch(base+'/conversations/'+cid+'/messages',{headers:{'x-user-key':key}});
+  if(!rg.ok)continue;
+  const jg=await rg.json();
+  const arr=(jg&&jg.messages)||[];
+  for(let i=arr.length-1;i>=0;i--){
+   const m=arr[i]; const pl=m&&m.payload;
+   if(!pl||pl.type!=='text'||!pl.text)continue;
+   if(m.direction==='outgoing')continue;
+   const txt=String(pl.text);
+   if(!txt.trim()||txt.trim()===String(q).trim())continue;
+   return txt;
+  }
+ }
+ return null;
+}
 async function bpAsk(q){
  const hit=bpCacheGet(q); if(hit)return {text:hit,cached:true,bot:'cache'};
  for(let i=0;i<BP_BOTS.length;i++){
   const b=BP_BOTS[i];
-  const ms=(i===0)?BP_MS_FIRST:BP_MS_NEXT;
-  const t=await bpAskOne(b.id,q,ms);
-  if(t&&String(t).trim()){ bpStat(b.id,true); bpCachePut(q,t); return {text:t,bot:b.label||b.id}; }
+  for(let att=0;att<2;att++){
+   const ms=(att?BP_MS_NEXT:((i===0)?BP_MS_FIRST:BP_MS_NEXT));
+   let t=null;
+   try{ t=await bpAskOne(b.id,q,ms); }catch(e){ t=null; }
+   if(t&&String(t).trim()){ bpStat(b.id,true); bpCachePut(q,t); return {text:t,bot:b.label||b.id}; }
+   if(att===0)await new Promise(z=>setTimeout(z,1000));
+  }
   bpStat(b.id,false);
  }
  return null;
