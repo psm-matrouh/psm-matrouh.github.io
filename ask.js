@@ -679,9 +679,9 @@ const BP_BOTS=[
 const BP_TTL=1000*60*60*24*7;
 const BP_MS_FIRST=15000, BP_MS_NEXT=10000;
 function bpLS(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return v;}catch(e){return null;}}
-function bpCacheGet(q){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};const x=c[q];if(x&&x.t&&(Date.now()-x.ts)<BP_TTL)return x.t;}catch(e){}return null;}
-function bpCacheDel(q){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};delete c[q];bpLS('bpCache',JSON.stringify(c));}catch(e){}}
-function bpCachePut(q,t){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};c[q]={t:t,ts:Date.now()};const ks=Object.keys(c);if(ks.length>80){ks.sort(function(a,b){return (c[a].ts||0)-(c[b].ts||0)});for(let i=0;i<ks.length-80;i++)delete c[ks[i]];}bpLS('bpCache',JSON.stringify(c));}catch(e){}}
+function bpCacheGet(q){try{const c=JSON.parse(bpLS('bpCacheV2')||'{}')||{};const x=c[q];if(x&&x.t&&(Date.now()-x.ts)<BP_TTL)return x.t;}catch(e){}return null;}
+function bpCacheDel(q){try{const c=JSON.parse(bpLS('bpCacheV2')||'{}')||{};delete c[q];bpLS('bpCacheV2',JSON.stringify(c));}catch(e){}}
+function bpCachePut(q,t){try{const c=JSON.parse(bpLS('bpCacheV2')||'{}')||{};c[q]={t:t,ts:Date.now()};const ks=Object.keys(c);if(ks.length>80){ks.sort(function(a,b){return (c[a].ts||0)-(c[b].ts||0)});for(let i=0;i<ks.length-80;i++)delete c[ks[i]];}bpLS('bpCacheV2',JSON.stringify(c));}catch(e){}}
 function bpStat(id,ok){try{const s=JSON.parse(bpLS('bpStats')||'{}')||{};const o=s[id]||{ok:0,fail:0};if(ok){o.ok++;o.lastOk=Date.now();}else o.fail++;s[id]=o;bpLS('bpStats',JSON.stringify(s));if(ok)bpLS('bpLastBot',id);}catch(e){}}
 function bpUserFor(botId){
  const key='bpUK_'+botId;
@@ -734,8 +734,8 @@ function bpCtx(q){
 }
 try{window.__bpSet=function(a){try{BP_BOTS.length=0;for(var i=0;i<(a||[]).length;i++)BP_BOTS.push(a[i]);return BP_BOTS.length;}catch(e){return -1}};}catch(e){}
 /* كاش إجابات المساعد: نفس السؤال ما يستهلكش نداء تاني (24 Dec) */
-function askCacheGet(q){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');const e=m[casNorm(q)];if(e&&e.v)return e.v;return null;}catch(e){return null;}}
-function askCachePut(q,v){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');m[casNorm(q)]={t:Date.now(),v:v};const ks=Object.keys(m);if(ks.length>400)delete m[ks[0]];localStorage.setItem('askCacheV1',JSON.stringify(m));}catch(e){}}
+function askCacheGet(q){try{const m=JSON.parse(localStorage.getItem('askCacheV2')||'{}');const e=m[casNorm(q)];if(e&&e.v)return e.v;return null;}catch(e){return null;}}
+function askCachePut(q,v){try{const m=JSON.parse(localStorage.getItem('askCacheV2')||'{}');m[casNorm(q)]={t:Date.now(),v:v};const ks=Object.keys(m);if(ks.length>400)delete m[ks[0]];localStorage.setItem('askCacheV2',JSON.stringify(m));}catch(e){}}
 /* نداء بوت واحد: مستخدم -> محادثة -> رسالة -> انتظار الرد (24 Dec) */
 async function bpAskOne(botId,q,ms){
  const t0=Date.now();
