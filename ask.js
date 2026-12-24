@@ -822,8 +822,9 @@ async function askWebSearch(q){
    if(sn||t)lines.push((i+1)+') '+t+(u?' — '+u:'')+(sn?'\n'+sn:''));
   }
   if(!lines.length)return null;
-  const ctxText='نتايج بحث من الإنترنت (مش من كتب جهار):\n'+lines.join('\n\n');
-  const ans=await askAppsModelWithCtx(q,[ctxText]);
+  const WEB_INSTR='انت مساعد جهار. جاوب سؤال المستخدم من نتايج البحث اللي تحت بس (مش من كتب جهار). ممنوع تقول «مش موجود في المقاطع» أو «مش موجود في الكتب». اكتب إجابة عملية مختصرة، واذكر اسم المصدر أو رابطه في آخر سطر. لو النتايج مش كفاية قول إنك محتاج تفاصيل أكتر.';
+  const ctxText='نتايج بحث من الإنترنت:\n'+lines.join('\n\n');
+  const ans=await askAppsModelWithCtx(q,[WEB_INSTR,ctxText]);
   if(!ans)return null;
   const urls=[];
   for(let i=0;i<Math.min(arr.length,4);i++){ const it=arr[i]||{}; const u=String(it.url||it.link||''); if(u)urls.push(u); }

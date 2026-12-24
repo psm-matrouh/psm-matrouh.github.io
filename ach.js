@@ -1,40 +1,4 @@
 
-/* ---- stable GAHAR manual list independent of cached book content ---- */
-(function(){
-  var BOOKS=[
-    {id:'c4fe4146-5342-484c-841f-8da3c0050353',name_ar:'دليل الاعتماد المبدئي - المستشفيات',version:'2025-Provisional',facility_type:'hospital'},
-    {id:'7e276102-bfe0-4e18-aefa-eecc4e6aa566',name_ar:'دليل الاعتماد المبدئي - الرعاية الأولية',version:'2025-Provisional',facility_type:'phc'},
-    {id:'a7f3c1d2-6b4e-4c8a-9d21-3f5b8c0e7a10',name_ar:'دليل معايير الرعاية الأولية',version:'2025',facility_type:'phc'},
-    {id:'1840dcea-feab-4acd-b0d9-a3a76b7229a4',name_ar:'دليل معايير المستشفيات 2025',version:'2025-EOC',facility_type:'hospital'}
-  ];
-  function install(){
-    try{
-      if(typeof PAGES==='undefined'||!PAGES||typeof PAGES.gahar!=='function'||typeof PSMLIB==='undefined'||!PSMLIB)return false;
-      var original=PAGES.gahar;
-      if(original.__gaharFixedManuals)return true;
-      var wrapped=async function(){
-        try{
-          var meta=await PSMLIB.meta()||{};
-          var current=Array.isArray(meta.manuals)?meta.manuals:[];
-          var same=current.length===BOOKS.length&&BOOKS.every(function(book,i){
-            var item=current[i];
-            return item&&item.id===book.id&&item.name_ar===book.name_ar&&item.version===book.version&&item.facility_type===book.facility_type;
-          });
-          if(!same){meta.manuals=BOOKS.map(function(book){return Object.assign({},book)});await PSMLIB.setMeta(meta)}
-        }catch(e){}
-        return original.apply(this,arguments);
-      };
-      wrapped.__gaharFixedManuals=true;
-      PAGES.gahar=wrapped;
-      return true;
-    }catch(e){return false}
-  }
-  if(!install()){
-    var tries=0,timer=setInterval(function(){if(install()||++tries>=120)clearInterval(timer)},100);
-  }
-})();
-
-
 
 /* ---- library selector: whole-library option + neutral start (v1) ---- */
 (function(){
@@ -172,7 +136,7 @@ if(typeof me!=='undefined'&&me)buildNav();
      if(window.__askOpen){window.__askOpen();return;}
      if(LOADED)return;
      LOADED=true;
-     var s=document.createElement('script'); s.src='ask.js?v=154';
+     var s=document.createElement('script'); s.src='ask.js?v=155';
      s.onload=function(){try{if(window.__askOpen){window.__askOpen();}else{LOADED=false;}}catch(e){LOADED=false;}};
      s.onerror=function(){LOADED=false;};
      document.body.appendChild(s);
