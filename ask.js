@@ -712,7 +712,7 @@ function bpCtx(q){
  try{
   const r=aRank(q);
   if(!r||!r.rows||!r.rows.length)return '';
-  let n=3, cap=600;
+  let n=2, cap=400;
   try{ if(r.rows.length>1){ const a1=r.rows[0].sc||0, b1=r.rows[1].sc||0; if(!b1||(a1/b1)<1.5){ n=5; cap=700; } } }catch(e){}
   const tops=r.rows.slice(0,n);
   const out=[];
@@ -782,7 +782,7 @@ async function askAppsModel(q){
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   let ctx=[]; try{ ctx=q?askCtx(q):[]; }catch(e){}
   let a=null; try{ a=audience(q); }catch(e){}
-  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},10000);
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
   const _mt=Date.now();
   let j=null;
   try{
@@ -803,7 +803,7 @@ async function askAppsModel(q){
 async function askWebSearch(q){
  try{
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
-  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},10000);
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
   const _mt=Date.now();
   let j=null;
   try{
@@ -842,7 +842,7 @@ async function askWebSearch(q){
 async function askAppsModelWithCtx(q,ctxParts){
  try{
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
-  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},10000);
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
   const _mt=Date.now();
   let j=null;
   try{
@@ -887,6 +887,7 @@ async function bpAsk(q,budget){
   }
  }catch(e){}
  /* ٢) بوت بريس — قاطع ٣٠ دقيقة بعد ٣ فشل ورا بعض */
+ if(Date.now()>dl-2500)return null;
  try{ const sk=+(bpLS('bpSkipUntil')||0); if(Date.now()<sk)return null; }catch(e){}
  for(let i=0;i<BP_BOTS.length;i++){
   const b=BP_BOTS[i];
@@ -1364,7 +1365,7 @@ function phcAnswer(q){
 /* أقرب المعايير: بدل «مش موجود» — أقرب ٣ معايير من الكتب بنصهم */
 /* ممنوع نعرض معايير مش بتاعة السؤال: سطر واحد + تسجيل الفجوة (24 Dec) */
 function logGap(q){try{const k='askGaps';const m=JSON.parse(localStorage.getItem(k)||'{}');const key=casNorm(q);m[key]={q:String(q).slice(0,200),n:((m[key]&&m[key].n)||0)+1,ts:Date.now()};const ks=Object.keys(m);if(ks.length>200){ks.sort(function(a,b){return (m[a].ts||0)-(m[b].ts||0);});for(let i=0;i<ks.length-200;i++)delete m[ks[i]];}localStorage.setItem(k,JSON.stringify(m));}catch(e){}}
-function gapAnswer(q,site){var r=(window.__lastModelReason||'none');var k=(site||0)+':'+r;try{var g=JSON.parse(localStorage.getItem('askGapReasons')||'{}');g[k]=(g[k]||0)+1;localStorage.setItem('askGapReasons',JSON.stringify(g));}catch(e){}logGap(q);return 'مش قادر أجاوب السؤال ده دلوقتي — جرّب تعيد صياغته.';}
+function gapAnswer(q,site){window.__lastSrc='gap';var r=(window.__lastModelReason||'none');var k=(site||0)+':'+r;try{var g=JSON.parse(localStorage.getItem('askGapReasons')||'{}');g[k]=(g[k]||0)+1;localStorage.setItem('askGapReasons',JSON.stringify(g));}catch(e){}logGap(q);return 'مش قادر أجاوب السؤال ده دلوقتي — جرّب تعيد صياغته.';}
 function nearList(q){
  try{
   /* خريطة المواضيع الأول: البحث النصي ميجوزش يغلب موضوع واضح */
@@ -1765,7 +1766,7 @@ async function ask(){
 
  const file=window.__askFile||null;
  if(!q&&!file){stat('اكتب سؤال أو ارفق صورة الأول');return;}
- window.__askDeadline=Date.now()+20000; window.__askT=[];
+ window.__askDeadline=Date.now()+20000; window.__askT=[]; window.__lastSrc=null;
  const ans=ov.querySelector('#askAns');
  const badge=ov.querySelector('#askBadge'),txt=ov.querySelector('#askText'),links=ov.querySelector('#askLinks');
  const qb=ov.querySelector('#askQBub');
@@ -1800,7 +1801,7 @@ async function ask(){
   const aud=q?audience(q):null;
   const direct=q?countAnswer(q):null;
   const miss=q?codeOutside(q):null;
-  const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=t;pushHist('bot',t);};
+  const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';window.__lastSrc='book';txt.textContent=t;pushHist('bot',t);};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
   const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;pushHist('bot',t);LASTSTD=null;};
@@ -1891,8 +1892,9 @@ async function ask(){
    stat('بدور في كتب جهار…');
    const _bp=await bpAsk(q,15000);
    if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';
-    if(_bp.bot==='web'){badge.className='askBadge net';badge.textContent='من بره كتب جهار';}
-    else{badge.className='askBadge chat';badge.textContent='مساعد جهار';}
+    if(_bp.bot==='web'){badge.className='askBadge net';badge.textContent='من بره كتب جهار';window.__lastSrc='web';}
+    else if(_bp.bot==='apps'){badge.className='askBadge chat';badge.textContent='مساعد جهار';window.__lastSrc='model';}
+    else{badge.className='askBadge chat';badge.textContent='مساعد جهار';window.__lastSrc='bot';}
     txt.textContent=cleanBp(_bp.text);pushHist('bot',txt.textContent);return;}
    /* البوت والموديل فشلوا: سطر الفجوة (nearList اتشال) */
    stat('');showChat(gapAnswer(q,2));
