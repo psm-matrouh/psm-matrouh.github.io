@@ -782,40 +782,41 @@ async function askAppsModel(q){
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   let ctx=[]; try{ ctx=q?askCtx(q):[]; }catch(e){}
   let a=null; try{ a=audience(q); }catch(e){}
-  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},25000);
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},10000);
+  const _mt=Date.now();
   let j=null;
   try{
    const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'ask',token:tok,q:q,ctx:ctx,file:null,aud:a?a.fac:'',prov:a?a.prov:false,books:a?a.ids.map(manName):[]})});
    j=await r.json();
-  }finally{clearTimeout(ato);}
-  if(j&&j.ok&&j.answer&&String(j.answer).trim()){
-   const ans=String(j.answer);
-   /* حماية: لو الرد مش ليه علاقة بالسؤال (رد متأخر/سياق لاصق) نرفضه ونرجع للكتب (24 Dec) */
-   if(!relOK(q,ans))return null;
-   return ans;
-  }
- }catch(e){}
- return null;
-}
-/* هل الرد له علاقة بالسؤال؟ (حماية من الردود المتأخرة/السياق اللاصق) */
-/* قياس الزمن لكل مسار (24 Dec) */
-function tmark(p,ms){try{window.__askT=window.__askT||[];window.__askT.push({p:p,ms:Math.round(ms)});if(window.__askT.length>200)window.__askT.shift();}catch(e){}}
-/* ممنوع أكواد معايير مش موجودة في الكتب (24 Dec) */
-function sanitizeCodes(txt){
- try{
-  return String(txt).replace(/\b([A-Z]{2,4})\.(\d{1,2})\b/g,function(m,c,n){
-   try{ if(cardByCode(c+'.'+n,null))return m; }catch(e){}
-   return '';
-  }).replace(/[\s]{2,}/g,' ').replace(/\(\s*\)/g,'').replace(/\s+([،.:])/g,'$1').trim();
- }catch(e){ return String(txt); }
+  }catch(e){ window.__lastModelReason=(e&&e.name==='AbortError')?'timeout':'fail'; }
+  finally{clearTimeout(ato); tmark('apps',Date.now()-_mt);}
+  if(!j||!j.ok||!j.answer||!String(j.answer).trim()){ window.__lastModelReason=window.__lastModelReason||'fail'; return null; }
+  const ans=String(j.answer);
+  const clean=sanitizeCodes(ans);
+  if(!clean||!clean.trim()){ window.__lastModelReason='sanitize'; return null; }
+  if(!relOK(q,clean)){ window.__lastModelReason='rel'; return null; }
+  window.__lastModelReason='ok';
+  return clean;
+ }catch(e){ window.__lastModelReason='fail'; return null; }
 }
 function relOK(q,txt){
  try{
-  const nq=casNorm(q), na=casNorm(txt);
+  const t=String(txt||'').trim();
+  if(!t)return false;
+  if(t.length>=60)return true;
+  const na=casNorm(t);
+  const nq=casNorm(q);
   const toks=nq.split(' ').filter(function(w){return w.length>3;});
-  if(!toks.length)return true;
   for(const w of toks){ if(na.indexOf(w)>=0)return true; }
-  return false;
+  try{
+   const r=aRank(q);
+   const st=(r&&r.rows&&r.rows[0]&&r.rows[0].s)||null;
+   if(st){
+    const src=casNorm(String(st.text_ar||'')+' '+String(st.intent_ar||''));
+    for(const w of toks){ if(w.length>4&&src.indexOf(w)>=0&&na.indexOf(w)>=0)return true; }
+   }
+  }catch(e){}
+  return t.length>=25;
  }catch(e){ return true; }
 }
 async function bpAsk(q,budget){
@@ -1302,7 +1303,7 @@ function phcAnswer(q){
 /* أقرب المعايير: بدل «مش موجود» — أقرب ٣ معايير من الكتب بنصهم */
 /* ممنوع نعرض معايير مش بتاعة السؤال: سطر واحد + تسجيل الفجوة (24 Dec) */
 function logGap(q){try{const k='askGaps';const m=JSON.parse(localStorage.getItem(k)||'{}');const key=casNorm(q);m[key]={q:String(q).slice(0,200),n:((m[key]&&m[key].n)||0)+1,ts:Date.now()};const ks=Object.keys(m);if(ks.length>200){ks.sort(function(a,b){return (m[a].ts||0)-(m[b].ts||0);});for(let i=0;i<ks.length-200;i++)delete m[ks[i]];}localStorage.setItem(k,JSON.stringify(m));}catch(e){}}
-function gapAnswer(q){logGap(q);return 'مش قادر أجاوب السؤال ده دلوقتي — جرّب تعيد صياغته.';}
+function gapAnswer(q){var r=window.__lastModelReason||'none';try{var g=JSON.parse(localStorage.getItem('askGapReasons')||'{}');g[r]=(g[r]||0)+1;localStorage.setItem('askGapReasons',JSON.stringify(g));}catch(e){}logGap(q);return 'مش قادر أجاوب السؤال ده دلوقتي — جرّب تعيد صياغته.';}
 function nearList(q){
  try{
   /* خريطة المواضيع الأول: البحث النصي ميجوزش يغلب موضوع واضح */
