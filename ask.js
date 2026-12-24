@@ -763,6 +763,8 @@ async function bpAskOne(botId,q,ms){
    const m=arr[i]; const pl=m&&m.payload;
    if(!pl||pl.type!=='text'||!pl.text)continue;
    if(m.direction==='outgoing')continue;
+   /* الرد الجديد بس: أي رسالة أقدم من لحظة الإرسال تتجاهل (24 Dec) */
+   try{ const ct=m.createdAt?new Date(m.createdAt).getTime():0; if(ct&&ct<t0-1000)continue; }catch(e){}
    const txt=String(pl.text);
    if(!txt.trim()||txt.trim()===String(q).trim())continue;
    bpDbg({s:'found',len:txt.length}); return txt;
