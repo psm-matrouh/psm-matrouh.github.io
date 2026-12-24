@@ -643,6 +643,8 @@ function topicCodes(t,q){
 }
 function topicAnswer(q){
  try{
+  /* أسئلة الرعاية الأولية: ترتيب EQR هو الصح مش خريطة أكواد المستشفيات */
+  try{ if(audience(q).fac==='phc')return null; }catch(e){}
   const t=topicOf(q); if(!t)return null;
   const cs=topicCodes(t,q); if(!cs.length)return null;
   const lines=[];
