@@ -1474,14 +1474,14 @@ async function ask(){
     const _cn=casNorm(q);
     _ynShape=/^(هل|صح|ينفع|يجوز|مسموح|ممنوع|لازم|يجب|ممكن|هل لازم|هل يجب)/.test(_cn);
     const _ct=(codeTokens(q)||[]).length;
-    let _opts0=null; try{const _P=lParseQ(q); if(_P&&_P.opts&&_P.opts.length>=2)_opts0=_P.opts;}catch(e){}
+    let _opts0=null; try{const _P=lParseQ(q); if(_P&&_P.opts&&_P.opts.length>=2&&_P.kind!=='yn')_opts0=_P.opts;}catch(e){}
     if(!_ct&&!_opts0&&!_ynShape){
      const _ta0=topicAnswer(q);
      if(_ta0){stat('');showBooks(_ta0);return;}
     }
    }catch(e){}
   }
-  if(q&&!file&&isFollow(q)&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)){
+  if(q&&!file&&isFollow(q)&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)&&!topicOf(q)){
    const _fq=casNorm(q);
    if(!LASTSTD){ stat(''); showChat('ليه/ازاي إيه يا فندم؟ 😊 اكتب السؤال الأول (أو كود المعيار) وأنا أشرحلك من كتب جهار.'); return; }
    const _fb=cardByCode(LASTSTD,q);
@@ -1497,7 +1497,7 @@ async function ask(){
    }
   }
   const _cas=q?casualReply(q):null;
-  if(_cas){stat('');showChat(_cas);return;}
+  if(_cas&&!topicOf(q)){stat('');showChat(_cas);return;}
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
   if(q&&!file){try{await lClfLoad();}catch(e){}}
