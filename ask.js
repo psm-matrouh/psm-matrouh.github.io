@@ -401,6 +401,9 @@ const A_INSTR={book:'',code:'',text:'ممنوع تمامًا أي ترحيب أ�
 const A_STRICT={book:'',code:'',text:'ممنوع أي ترحيب أو مقدمة أو هزار. من المقاطع المرفقة، اكتب نص الإجابة المطلوبة صريحًا في سطر واحد بالشكل: <نص الإجابة> — (كود المعيار). ممنوع كلمة «الإجابة» أو أي كلام عام: لازم تنص الاختيار الصحيح بنصه أو «نعم»/«لا». ممنوع هزار أو شرح أو إيموجي. لو مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
 const isPlaceholder=t=>{const b=String(t||'').split('—')[0].replace(/[*_]/g,'').trim();return !b||/^(الإجابة|الجواب|الاجابة|إجابة)$/.test(b);};
 /* نظافة الرد الظاهر: «الإجابة — (الكود)» وبس، وأي كلام زيادة بعد الكود يتشال */
+function cleanBp(s){
+ return String(s||'').replace(/\r/g,'').replace(/\n{3,}/g,'\n\n').replace(/\*\*/g,'').trim().slice(0,1600);
+}
 function cleanAns(s){
  let t=String(s||'').replace(/\s+/g,' ').trim();
  if(!t)return 'مش موجود في الكتب';
@@ -651,6 +654,60 @@ function topicAnswer(q){
   LASTSTD=cs[0].code||LASTSTD;
   return out;
  }catch(e){return null;}
+}
+
+/* ===== Botpress brain (24 Dec 2026): السؤال المفتوح يروح للبوت، والمحلي يفضل الأول ===== */
+const BP_CID='66b1bc05-8581-4fc2-940e-7c3e60ad8398';
+const BP_BASE='https://chat.botpress.cloud/'+BP_CID;
+const BP_TTL=1000*60*60*24*7;
+function bpLS(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return v;}catch(e){return null;}}
+function bpCacheGet(q){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};const x=c[q];if(x&&x.t&&(Date.now()-x.ts)<BP_TTL)return x.t;}catch(e){}return null;}
+function bpCachePut(q,t){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};c[q]={t:t,ts:Date.now()};const ks=Object.keys(c);if(ks.length>80){ks.sort(function(a,b){return (c[a].ts||0)-(c[b].ts||0)});for(let i=0;i<ks.length-80;i++)delete c[ks[i]];}bpLS('bpCache',JSON.stringify(c));}catch(e){}}
+async function bpUser(){
+ let k=bpLS('bpUK');
+ if(k)return k;
+ const rk=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
+ const r=await fetch(BP_BASE+'/users',{method:'POST',headers:{'x-user-key':rk,'Content-Type':'application/json'},body:'{}'});
+ const j=await r.json();
+ if(!j||!j.key)throw new Error('nouser');
+ bpLS('bpUK',j.key); if(j.user&&j.user.id)bpLS('bpUID',j.user.id);
+ return j.key;
+}
+async function bpConv(k){
+ let c=bpLS('bpConv');
+ if(c)return c;
+ const r=await fetch(BP_BASE+'/conversations',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:'{}'});
+ const j=await r.json();
+ if(!j||!j.conversation||!j.conversation.id)throw new Error('noconv');
+ bpLS('bpConv',j.conversation.id);
+ return j.conversation.id;
+}
+async function bpAsk(q,ms){
+ const hit=bpCacheGet(q); if(hit)return {text:hit,cached:true};
+ const ac=new AbortController(); const to=setTimeout(function(){try{ac.abort()}catch(e){}},ms||15000);
+ try{
+  const k=await bpUser();
+  const conv=await bpConv(k);
+  const uid=bpLS('bpUID')||'';
+  const before=await fetch(BP_BASE+'/conversations/'+conv+'/messages',{headers:{'x-user-key':k},signal:ac.signal});
+  const bj=await before.json();
+  const seen={}; (bj.messages||[]).forEach(function(m){seen[m.id]=1});
+  await fetch(BP_BASE+'/messages',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:JSON.stringify({conversationId:conv,payload:{type:'text',text:q}}),signal:ac.signal});
+  for(let i=0;i<20;i++){
+   await new Promise(function(r){setTimeout(r,700)});
+   if(ac.signal.aborted)break;
+   const rr=await fetch(BP_BASE+'/conversations/'+conv+'/messages',{headers:{'x-user-key':k},signal:ac.signal});
+   const jj=await rr.json();
+   const ms2=(jj.messages||[]).filter(function(m){return !seen[m.id]});
+   let last=null;
+   for(const m of ms2){
+    const p=m.payload||{};
+    if(p.type==='text'&&p.text&&String(m.userId||'')!==String(uid))last=p.text;
+   }
+   if(last){bpCachePut(q,last);return {text:last};}
+  }
+  return null;
+ }catch(e){return null;}finally{clearTimeout(to);}
 }
 
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
@@ -1527,6 +1584,13 @@ async function ask(){
   if(_cc){LASTSTD=_cc.code;stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
   /* مفيش كود ومفيش إجابة محلية: أقرب المعايير من الكتب بدل «مش موجود» أو انتظار السيرفر */
   const _nl=(!loc0&&q&&!file)?nearList(q):null;
+  /* سؤال مفتوح: البوت الأول، وأقرب المعايير fallback لو ما ردّش في ١٥ ثانية */
+  if(q&&!file&&!_opts){
+   stat('بدور في كتب جهار…');
+   const _bp=await bpAsk(q,15000);
+   if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=cleanBp(_bp.text);pushHist('bot',txt.textContent);return;}
+   if(_nl){stat('');showBooks(_nl);return;}
+  }
   if(_nl){stat('');showBooks(_nl);return;}
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
