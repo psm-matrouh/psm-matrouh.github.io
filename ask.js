@@ -427,57 +427,31 @@ async function postAsk(body){
    on its own, then questions go to the assistant in small batches so every
    answer keeps its own standard code. Answers are cached per question. */
 async function askMany(qs,aud,onUpdate){
+ /* قايمة أسئلة: كل سؤال بيتحل محليًا من كتب جهار — مفيش سيرفر، ومفيش اختراع */
  try{await lClfLoad();}catch(e){}
- const cache=cGet();
  const lines=new Array(qs.length).fill('');
- const todo=[];
- qs.forEach((qq,i)=>{const k=qkey(qq);const v=cache[k];if(v&&!isPlaceholder(v))lines[i]=v;else todo.push(i)});
- const save={};
- const BATCH=5;
- for(let s=0;s<todo.length;s+=BATCH){
-  const idxs=todo.slice(s,s+BATCH);
-  const jobs=idxs.map(async i=>{
-   let loc=localTry(qs[i]); if(!loc) loc=lNear(qs[i]);
+ for(let i=0;i<qs.length;i++){
+  const qq=qs[i];
+  let t='';
+  try{
+   let loc=localTry(qq);
    if(loc&&loc.ans!=null&&loc.code&&(loc.conf>=0.35||loc.cov>=0.35)){
-    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:qs[i].slice(0,60),code:loc.code,conf:loc.conf,src:'local'});}catch(e){}
-    return {i:i,t:showAnswer(loc.ans,loc.code)};
+    const a=String(loc.ans).replace(/\s+/g,' ').trim();
+    const yn=/^(نعم|لا|أيوه|ايوه|كلا)(\s|$|[.،—(])/.test(a);
+    const isYN=/(هل|لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|يمكن)/.test(casNorm(qq));
+    if(!(yn&&!isYN)) t=showAnswer(a,loc.code);
    }
-   const _o=(loc&&loc.opts)||askOpts(qs[i]);
-   const ctx=askCtx(qs[i]);
-   /* مفيش مقاطع من الكتب = مفيش سؤال للسيرفر خالص (ممنوع رد من معرفته العامة) */
-   if(!ctx.length)return {i:i,t:(loc&&loc.ans!=null)?showAnswer(loc.ans,loc.code,'راجع المعيار'):''};
-   const one=async(instr,qq)=>{
-    const body={action:'ask',q:'1) '+qq,token:askTok(),ctx:[(_o?optInstr(_o):instr)].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
-    let j=await postAsk(body);
-    if(!j||!j.ok||j.source==='chat'||j.source==='none'){
-     j=await postAsk(Object.assign({},body,{q:'من كتب جهار، أجب عن السؤال ده واذكر كود المعيار:\n1) '+qq}));
-    }
-    return (j&&j.ok&&j.answer&&j.source==='books')?String(j.answer):'';
-   };
-   try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.model++;window.__askStats.last.push({q:qs[i].slice(0,60),code:ctx[1]?ctx[1].code:'',src:'model'});}catch(e){}
-   let raw=await one(A_INSTR,qs[i]);
-   let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
-   if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
-   if(isPlaceholder(seg)){
-    const pk=_o?pickOpt(raw,_o):null;
-    if(pk) return {i:i,t:showAnswer(pk.opt.t,(loc&&loc.code)||'')};
-    if(loc&&loc.ans!=null) return {i:i,t:showAnswer(loc.ans,loc.code,'راجع المعيار')};
-    return {i:i,t:showAnswer((loc&&loc.ans)||'مش قادر أحدد بالظبط',(loc&&loc.code)||'','راجع المعيار')};
+   if(!t){ const cc=codeCard(qq); if(cc) t=showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }
+   if(!t){
+    const r=aRank(qq); const top=r.rows[0];
+    if(top&&top.sc>=8){ const st=top.s; const head=String(st.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,350); if(head) t=showAnswer(head,st.code); }
    }
-   if(/مش موجود في الكتب/.test(seg)&&loc&&loc.ans!=null) return {i:i,t:showAnswer(loc.ans,loc.code,'راجع المعيار')};
-   return {i:i,t:seg};
-  });
-  const res=await Promise.all(jobs);
-  res.forEach(r=>{
-   if(!r.t)return;
-   lines[r.i]=r.t;save[qkey(qs[r.i])]=r.t;
-  });
+  }catch(e){}
+  lines[i]=t||'مش في الكتب';
   if(onUpdate){try{onUpdate(lines.slice(0));}catch(e){}}
  }
- cPut(save);
- return qs.map((qq,i)=>((i+1)+') '+(lines[i]||'مش موجود في الكتب'))).join('\n');
+ return qs.map((qq,i)=>((i+1)+') '+lines[i])).join(String.fromCharCode(10));
 }
-
 /* ---------- اختيار الإجابة من رد الموديل، ومن غير «مش موجود في الكتب» ---------- */
 function askOpts(q){try{const P=lParseQ(q);return (P&&P.opts&&P.opts.length>=2)?P.opts:null;}catch(e){return null;}}
 function pickOpt(reply,opts){
