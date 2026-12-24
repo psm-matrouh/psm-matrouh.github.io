@@ -647,6 +647,8 @@ function topicCodes(t,q){
 }
 function topicAnswer(q){
  try{
+  /* سؤال طويل (سيناريو): خريطة المواضيع بتغلط فيه بثقة — نسيبها للمصنّف/nearList (24 Dec) */
+  try{ if(casNorm(q).length>50)return null; }catch(e){}
   /* أسئلة الرعاية الأولية: ترتيب EQR هو الصح مش خريطة أكواد المستشفيات */
   try{ if(audience(q).fac==='phc')return null; }catch(e){}
   const t=topicOf(q); if(!t)return null;
@@ -1723,6 +1725,13 @@ async function ask(){
   if(!loc0&&q&&!file){const nr=lNear(q);if(nr&&nr.ans!=null){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
   /* مفيش سياق من كتب جهار: ممنوع نقفل الباب بكلمة «مش موجود في الكتب» — الموديل يقرر (كتب/إنترنت/كلام) */
+  /* تهدئة: لو الموديل فشل/اتقطع، بنستنى ٦٠ ثانية وبعدها بنجرب تاني (مش نقفله الجلسة) (24 Dec) */
+  try{
+   if((window.__mdlDown||0)>Date.now()){
+    const _nl3=(q?nearList(q):null);
+    if(_nl3){stat('');showBooks(_nl3);return;}
+   }
+  }catch(e){}
   const _opts=(loc0&&loc0.opts)||askOpts(q);
   const ctx=[_opts?optInstr(_opts):A_INSTR].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر… (ممكن تاخد لحد دقيقة)';
@@ -1760,7 +1769,7 @@ async function ask(){
    txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
   }
   ans.style.display='flex';
- }catch(e){think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';const _cx=(q?askCtx(q):[]);const _top=_cx&&_cx.length?_cx[0]:null;if(_top&&_top.code){badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent='السؤال أخد وقت أطول من اللازم — راجع المعيار بنفسك ('+_top.code+'):\n'+String(_top.text||'').slice(0,500);}else{badge.style.display='none';txt.textContent='السؤال أخد وقت أطول من اللازم — راجع المعيار بنفسك في المكتبة، أو اكتب كود المعيار (زي IPC.05).';}pushHist('bot',txt.textContent);}catch(_e){}}
+ }catch(e){try{if(!(e&&e.name==='AbortError'))window.__mdlDown=Date.now()+60000;}catch(_md){}think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';const _cx=(q?askCtx(q):[]);const _top=_cx&&_cx.length?_cx[0]:null;if(_top&&_top.code){badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=((e&&e.name==='AbortError')?'السؤال أخد وقت أطول من اللازم':'مش قادر أوصل للمساعد دلوقتي')+' — راجع المعيار بنفسك ('+_top.code+'):\n'+String(_top.text||'').slice(0,500);}else{badge.style.display='none';const _nlx=(q?nearList(q):null);if(_nlx){badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=_nlx;}else{txt.textContent=((e&&e.name==='AbortError')?'السؤال أخد وقت أطول من اللازم':'مش قادر أوصل للمساعد دلوقتي')+' — راجع المعيار بنفسك في المكتبة، أو اكتب كود المعيار (زي IPC.05).';}}pushHist('bot',txt.textContent);}catch(_e){}}
  finally{clearTimeout(ackT);think.style.display='none';}
 }
 
