@@ -936,7 +936,7 @@ function pushHist(r,t){ try{ HIST.push({r:r,t:String(t||'').slice(0,400)}); if(H
 function isFollow(q){
  const s=casNorm(q); if(!s)return false;
  if(s.length>32)return false;
- return /^(طب|طيب|ولو|كمّل|كمل|اشرح|اشرحلي|ليه|وبعدين|وبعد|مثال|تاني|اكتر|اكثر|زيد|فهمت|مش فاهم|وضح|يعني|بعد كده|وبعدها)/.test(s);
+ return /^(طب|طيب|ولو|كمّل|كمل|اشرح|اشرحلي|ليه|ليه يعني|ليه كده|وبعدين|وبعد|مثال|امثله|تاني|اكتر|اكثر|زيد|فهمت|مش فاهم|وضح|وضحلي|يعني|يعني ايه|ايه يعني|بعد كده|وبعدها|ازاي|ازاي يعني|وايه كمان|ايه كمان|مين قال|فين|امتي|مصدرك|المصدر|دليل ايه)/.test(s);
 }
 function cardByCode(code,q){
  try{
@@ -948,7 +948,7 @@ function cardByCode(code,q){
   const head=String(s.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim();
   const intent=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
   let t=head; if(intent&&intent!==head)t+='\n'+intent;
-  return {code:s.code,text:t.slice(0,1100)};
+  return {code:s.code,text:t.slice(0,1100),head:head.slice(0,600),intent:intent.slice(0,900)};
  }catch(e){ return null; }
 }
 /* كارت المعيار: لو السؤال فيه كود صريح والمحرك المحلي مالقاش إجابة بند، نعرض نص المعيار نفسه من الكتب */
@@ -1333,9 +1333,20 @@ async function ask(){
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
   const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;pushHist('bot',t);};
   if(q&&!file)pushHist('user',q);
-  if(q&&!file&&isFollow(q)&&LASTSTD&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)){
+  if(q&&!file&&isFollow(q)&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)){
+   const _fq=casNorm(q);
+   if(!LASTSTD){ stat(''); showChat('ليه/ازاي إيه يا فندم؟ 😊 اكتب السؤال الأول (أو كود المعيار) وأنا أشرحلك من كتب جهار.'); return; }
    const _fb=cardByCode(LASTSTD,q);
-   if(_fb){stat('');showBooks('تكملة على ('+LASTSTD+'):\n'+_fb.text);return;}
+   if(_fb){
+    const _why=/^(ليه|ليه يعني|ليه كده|مين قال|مصدرك|المصدر|دليل ايه)/.test(_fq);
+    const _ex=/^(مثال|امثله)/.test(_fq);
+    let _t;
+    if(_why) _t='ليه المعيار ('+LASTSTD+') بيطلب كده؟ — من نص الكتاب:\n'+(_fb.intent||_fb.head);
+    else if(_ex) _t='مثال من نص المعيار ('+LASTSTD+'):\n'+_fb.text;
+    else _t='تكملة على ('+LASTSTD+'):\n'+_fb.text;
+    _t+='\n\n(ده نص من كتب جهار — مش اجتهاد)';
+    stat(''); showBooks(_t); return;
+   }
   }
   const _cas=q?casualReply(q):null;
   if(_cas){stat('');showChat(_cas);return;}
