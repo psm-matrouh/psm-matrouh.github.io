@@ -2024,6 +2024,12 @@ async function ask(){
    else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
    else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
   }
+  else if(j.answer&&String(j.answer).trim()&&!/مش موجود|غير موجود|مش متوفر/.test(String(j.answer).slice(0,40))){
+   const ca2=cleanAns(j.answer);
+   if(ca2&&!/مش موجود في الكتب/.test(ca2)){ txt.textContent=showAnswer(ca2,window.__lastPick||'','راجع المعيار'); window.__lastSrc='model'; }
+   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
+   else { txt.textContent=showAnswer(j.answer,window.__lastPick||'','راجع المعيار'); }
+  }
   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
   else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ window.__lastSrc='book'; txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q,4); } pushHist('bot',txt.textContent); }
   links.style.display='none'; links.innerHTML='';
