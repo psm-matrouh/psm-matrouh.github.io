@@ -674,12 +674,12 @@ async function bpUser(){
  return j.key;
 }
 async function bpConv(k){
- let c=bpLS('bpConv');
+ let c=null; try{c=sessionStorage.getItem('bpConv');}catch(e){}
  if(c)return c;
  const r=await fetch(BP_BASE+'/conversations',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:'{}'});
  const j=await r.json();
  if(!j||!j.conversation||!j.conversation.id)throw new Error('noconv');
- bpLS('bpConv',j.conversation.id);
+ try{sessionStorage.setItem('bpConv',j.conversation.id);}catch(e){}
  return j.conversation.id;
 }
 async function bpAsk(q,ms){
