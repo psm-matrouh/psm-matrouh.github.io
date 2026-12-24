@@ -427,57 +427,31 @@ async function postAsk(body){
    on its own, then questions go to the assistant in small batches so every
    answer keeps its own standard code. Answers are cached per question. */
 async function askMany(qs,aud,onUpdate){
+ /* قايمة أسئلة: كل سؤال بيتحل محليًا من كتب جهار — مفيش سيرفر، ومفيش اختراع */
  try{await lClfLoad();}catch(e){}
- const cache=cGet();
  const lines=new Array(qs.length).fill('');
- const todo=[];
- qs.forEach((qq,i)=>{const k=qkey(qq);const v=cache[k];if(v&&!isPlaceholder(v))lines[i]=v;else todo.push(i)});
- const save={};
- const BATCH=5;
- for(let s=0;s<todo.length;s+=BATCH){
-  const idxs=todo.slice(s,s+BATCH);
-  const jobs=idxs.map(async i=>{
-   let loc=localTry(qs[i]); if(!loc) loc=lNear(qs[i]);
+ for(let i=0;i<qs.length;i++){
+  const qq=qs[i];
+  let t='';
+  try{
+   let loc=localTry(qq);
    if(loc&&loc.ans!=null&&loc.code&&(loc.conf>=0.35||loc.cov>=0.35)){
-    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:qs[i].slice(0,60),code:loc.code,conf:loc.conf,src:'local'});}catch(e){}
-    return {i:i,t:showAnswer(loc.ans,loc.code)};
+    const a=String(loc.ans).replace(/\s+/g,' ').trim();
+    const yn=/^(نعم|لا|أيوه|ايوه|كلا)(\s|$|[.،—(])/.test(a);
+    const isYN=/(هل|لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|يمكن)/.test(casNorm(qq));
+    if(!(yn&&!isYN)) t=showAnswer(a,loc.code);
    }
-   const _o=(loc&&loc.opts)||askOpts(qs[i]);
-   const ctx=askCtx(qs[i]);
-   /* مفيش مقاطع من الكتب = مفيش سؤال للسيرفر خالص (ممنوع رد من معرفته العامة) */
-   if(!ctx.length)return {i:i,t:(loc&&loc.ans!=null)?showAnswer(loc.ans,loc.code,'راجع المعيار'):''};
-   const one=async(instr,qq)=>{
-    const body={action:'ask',q:'1) '+qq,token:askTok(),ctx:[(_o?optInstr(_o):instr)].concat(ctx),aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]};
-    let j=await postAsk(body);
-    if(!j||!j.ok||j.source==='chat'||j.source==='none'){
-     j=await postAsk(Object.assign({},body,{q:'من كتب جهار، أجب عن السؤال ده واذكر كود المعيار:\n1) '+qq}));
-    }
-    return (j&&j.ok&&j.answer&&j.source==='books')?String(j.answer):'';
-   };
-   try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.model++;window.__askStats.last.push({q:qs[i].slice(0,60),code:ctx[1]?ctx[1].code:'',src:'model'});}catch(e){}
-   let raw=await one(A_INSTR,qs[i]);
-   let seg=cleanAns(splitAnswer(raw,1)[0]||raw);
-   if(isPlaceholder(seg)){raw=await one(A_STRICT,qs[i]);seg=cleanAns(splitAnswer(raw,1)[0]||raw);}
-   if(isPlaceholder(seg)){
-    const pk=_o?pickOpt(raw,_o):null;
-    if(pk) return {i:i,t:showAnswer(pk.opt.t,(loc&&loc.code)||'')};
-    if(loc&&loc.ans!=null) return {i:i,t:showAnswer(loc.ans,loc.code,'راجع المعيار')};
-    return {i:i,t:showAnswer((loc&&loc.ans)||'مش قادر أحدد بالظبط',(loc&&loc.code)||'','راجع المعيار')};
+   if(!t){ const cc=codeCard(qq); if(cc) t=showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }
+   if(!t){
+    const r=aRank(qq); const top=r.rows[0];
+    if(top&&top.sc>=8){ const st=top.s; const head=String(st.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,350); if(head) t=showAnswer(head,st.code); }
    }
-   if(/مش موجود في الكتب/.test(seg)&&loc&&loc.ans!=null) return {i:i,t:showAnswer(loc.ans,loc.code,'راجع المعيار')};
-   return {i:i,t:seg};
-  });
-  const res=await Promise.all(jobs);
-  res.forEach(r=>{
-   if(!r.t)return;
-   lines[r.i]=r.t;save[qkey(qs[r.i])]=r.t;
-  });
+  }catch(e){}
+  lines[i]=t||'مش في الكتب';
   if(onUpdate){try{onUpdate(lines.slice(0));}catch(e){}}
  }
- cPut(save);
- return qs.map((qq,i)=>((i+1)+') '+(lines[i]||'مش موجود في الكتب'))).join('\n');
+ return qs.map((qq,i)=>((i+1)+') '+lines[i])).join(String.fromCharCode(10));
 }
-
 /* ---------- اختيار الإجابة من رد الموديل، ومن غير «مش موجود في الكتب» ---------- */
 function askOpts(q){try{const P=lParseQ(q);return (P&&P.opts&&P.opts.length>=2)?P.opts:null;}catch(e){return null;}}
 function pickOpt(reply,opts){
@@ -502,15 +476,19 @@ function showAnswer(ansText,code,note){
 function casNorm(q){
  return String(q||'').replace(/[\u064B-\u0652]/g,'').replace(/[\u0623\u0625\u0622]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\s+/g,' ').trim();
 }
+const STD_WORDS=/(معيار|معايير|كود|بنود|بند|سياسه|سياسات|لائحه|لوائح|اجراء|اجراءات|مطلوب|تعريف|هدف|اهداف|مستشفي|مستشفيات|مريض|مرضي|عدوي|عدوى|تعقيم|تطهير|سقوط|دواء|ادويه|جرعه|جرعات|تمريض|ممرض|طبيب|اطباء|قسم|اقسام|تسليم|ورديه|ورديات|تقييم|مؤشر|مؤشرات|اعتماد|جوده|سلامه|مخاطر|تدريب|لجنه|لجان|توثيق|سجل|سجلات|موارد|بشريه|بيئه|خدمه|خدمات|رعايه|طوارئ|عمليات|نظافه|مكافحه|عزل|حريق|ابلاغ|حوادث|شكوي|رضا|حقوق|خصوصيه|موافقه|اخلاق|بحث|تعليم|كفاءه|اداء|مخزون|معدات|اجهزه|صيانه|عقود|توريد|تفتيش|مراجعه|تصحيح|تحسين|خطه|خطط|نسبه|حدوث|اصابه|وفاه)/;
+const STD_CODES=/(^|\s)(gsr|ipc|icd|act|apc|pcc|qpi|mms|imt|wfm|cai|ogm|efs|sip|aic|nabh|jci)(\s|$|[.\d])/i;
 function isCasual(q){
  const raw=String(q||''); if(!raw)return null;
- if(/\b(gsr|ipc|jci|nabh|esc|hr|qm|ps|aic|mmu|fms|pfr|acc|cop|ppc|pcc|fms|qps)\s*[.\-]?\s*\d/i.test(raw))return null;
+ if(STD_CODES.test(raw))return null;
  const s=casNorm(raw);
- if(s.length>45)return null;
- if(/(كود|معيار|بند|سياسه|لائحه|اجراء|مطلوب|تعريف|هدف|معايير)/.test(s))return null;
- if(/^(صباح الفل|صباح النور|صباح الخير|صباح الورد|مساء الخير|مساء النور|مساء الفل|سلام عليكم|السلام عليكم|اهلا|هاي|hi|hello|hey|ازيك|اخبارك|ايه الاخبار|عامل ايه|عامله ايه|تصبح علي خير|صباحو|مساءو|شكرا|متشكر|تسلم|باي|سلام|منور|نورت)/i.test(s))return 'greet';
- if(/^(هه|😂|🤣|😄|يا عسل|يا باشا|يا معلم|يا دكتور|كيفك|شلونك|الو)/.test(s))return 'greet';
- if(/(انت مين|اسمك ايه|بتعمل ايه|بتعرف تعمل ايه|مين عملك)/.test(s))return 'about';
+ if(!s)return null;
+ if(STD_WORDS.test(s))return null;
+ if(/(انت مين|اسمك ايه|بتعمل ايه|بتعرف تعمل ايه|مين عملك|انت ايه)/.test(s))return 'about';
+ if(/(شكرا|متشكر|تسلم|ربنا يخليك|جزاك الله)/.test(s))return 'thanks';
+ if(/(مبروك|الف مبروك|عقبال)/.test(s))return 'congrats';
+ if(/(باي|سلام|تصبح علي خير|اشوفك|مع السلامه)/.test(s))return 'bye';
+ if(s.length<=40)return 'greet';
  return null;
 }
 const CASUAL_G=[
@@ -523,9 +501,25 @@ const CASUAL_A=[
  'أنا جهار 🤖 مساعد معايير GAHAR 2025 جوه المنظومة: بجاوب على أسئلة المعايير والأكواد، وبقرا الصور والـPDF كمان. والهزار شغال برضه 😄',
  'جهار — مساعد المعايير بتاعك. اسألني عن أي كود (زي IPC.05) أو أي بند في كتب جهار وأنا أطلعلك النص.'
 ];
+const CASUAL_T=[
+ 'العفو يا فندم 🌿 أنا في الخدمة دايمًا — أي سؤال في معايير جهار أنا جاهز.',
+ 'تسلم يا رب 😊 ده واجبي. لو محتاج أي معيار أو كود، اكتبه وأنا أطلعلك النص.'
+];
+const CASUAL_C=[
+ 'مبروك يا فندم 🎉 ربنا يتمم على خير — ولو محتاج معيار ولا كود في أي وقت، أنا موجود.',
+ 'ألف مبروك 🎊 عقبال كل خير. جهار معاك لأي سؤال في المعايير.'
+];
+const CASUAL_B=[
+ 'في رعاية الله يا فندم 👋 أنا هنا في أي وقت تحتاجني.',
+ 'سلام يا فندم 🌿 لو رجعت ومعاك سؤال في المعايير، أنا مستنيك.'
+];
 function casualReply(q){
  const k=isCasual(q); if(!k)return null;
- const arr=(k==='about')?CASUAL_A:CASUAL_G;
+ let arr=CASUAL_G;
+ if(k==='about')arr=CASUAL_A;
+ else if(k==='thanks')arr=CASUAL_T;
+ else if(k==='congrats')arr=CASUAL_C;
+ else if(k==='bye')arr=CASUAL_B;
  return arr[Math.floor(Math.random()*arr.length)];
 }
 
@@ -925,6 +919,7 @@ function nearList(q){
   const r=aRank(q);
   if(!r||!r.rows||!r.rows.length)return null;
   const top=r.rows.slice(0,3);
+  if(top[0]&&top[0].s)LASTSTD=top[0].s.code||LASTSTD;
   const lines=[];
   for(let i=0;i<top.length;i++){
    const st=top[i].s;
@@ -932,6 +927,28 @@ function nearList(q){
    lines.push((i+1)+') ('+(st.code||'')+') '+head);
   }
   return 'أقرب المعايير لسؤالك:\n'+lines.join('\n');
+ }catch(e){ return null; }
+}
+/* ذاكرة محادثة قصيرة + متابعة على نفس المعيار */
+let HIST=[];
+let LASTSTD=null;
+function pushHist(r,t){ try{ HIST.push({r:r,t:String(t||'').slice(0,400)}); if(HIST.length>10)HIST.shift(); }catch(e){} }
+function isFollow(q){
+ const s=casNorm(q); if(!s)return false;
+ if(s.length>32)return false;
+ return /^(طب|طيب|ولو|كمّل|كمل|اشرح|اشرحلي|ليه|وبعدين|وبعد|مثال|تاني|اكتر|اكثر|زيد|فهمت|مش فاهم|وضح|يعني|بعد كده|وبعدها)/.test(s);
+}
+function cardByCode(code,q){
+ try{
+  const c=normc(code); if(!c)return null;
+  let hits=IDX.filter(function(s){return normc(s.code)===c;});
+  if(!hits.length)return null;
+  try{ if(q){ const a=audience(q); if(a&&a.ids&&a.ids.length){ const p=hits.filter(function(x){return a.ids.indexOf(x._man)>=0;}); if(p.length)hits=p; } } }catch(e){}
+  const s=hits.filter(function(x){return !isProv(MANUALS[x._man]);})[0]||hits[0];
+  const head=String(s.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim();
+  const intent=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
+  let t=head; if(intent&&intent!==head)t+='\n'+intent;
+  return {code:s.code,text:t.slice(0,1100)};
  }catch(e){ return null; }
 }
 /* كارت المعيار: لو السؤال فيه كود صريح والمحرك المحلي مالقاش إجابة بند، نعرض نص المعيار نفسه من الكتب */
@@ -1311,22 +1328,38 @@ async function ask(){
   const aud=q?audience(q):null;
   const direct=q?countAnswer(q):null;
   const miss=q?codeOutside(q):null;
-  const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=t;};
+  const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=t;pushHist('bot',t);};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
-  const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;};
+  const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;pushHist('bot',t);};
+  if(q&&!file)pushHist('user',q);
+  if(q&&!file&&isFollow(q)&&LASTSTD&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)){
+   const _fb=cardByCode(LASTSTD,q);
+   if(_fb){stat('');showBooks('تكملة على ('+LASTSTD+'):\n'+_fb.text);return;}
+  }
   const _cas=q?casualReply(q):null;
   if(_cas){stat('');showChat(_cas);return;}
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
   if(q&&!file){try{await lClfLoad();}catch(e){}}
-  const loc0=q&&!file?localTry(q):null;
+  let loc0=q&&!file?localTry(q):null;
+  /* إجابة «نعم/لا» على سؤال مش من نوع نعم/لا = إجابة ملفّقة: نرفضها ونروح لأقرب المعايير */
+  try{
+   if(loc0&&loc0.ans!=null){
+    const _a=String(loc0.ans).replace(/\s+/g,' ').trim();
+    const _yn=/^(نعم|لا|أيوه|ايوه|كلا)(\s|$|[.،—(])/.test(_a);
+    const _q=casNorm(q);
+    const _isYN=/(هل|لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|مسموحه|مسموحه|هل يجب|هل يمكن|هل يوجد|هل توجد)/.test(_q);
+    if(_yn&&!_isYN)loc0=null;
+   }
+  }catch(e){}
   if(loc0&&loc0.ans!=null&&loc0.code&&(loc0.conf>=0.35||loc0.cov>=0.35)){
    try{window.__askStats=window.__askStats||{local:0,model:0,last:[]};window.__askStats.local++;window.__askStats.last.push({q:q.slice(0,60),code:loc0.code,conf:loc0.conf,src:'local'});}catch(e){}
+   LASTSTD=loc0.code||LASTSTD;
    stat('');showBooks(showAnswer(loc0.ans,loc0.code));return;
   }
   const _cc=(!loc0&&q&&!file)?codeCard(q):null;
-  if(_cc){stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
+  if(_cc){LASTSTD=_cc.code;stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
   /* مفيش كود ومفيش إجابة محلية: أقرب المعايير من الكتب بدل «مش موجود» أو انتظار السيرفر */
   const _nl=(!loc0&&q&&!file)?nearList(q):null;
   if(_nl){stat('');showBooks(_nl);return;}
@@ -1360,7 +1393,7 @@ async function ask(){
    else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
   }
   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
-  else { const nr2=(!loc0&&q)?lNear(q):null; txt.textContent=showAnswer((nr2&&nr2.ans)||'مش قادر أحدد بالظبط',(nr2&&nr2.code)||(loc0&&loc0.code)||'','راجع المعيار'); }
+  else { const nr2=(!loc0&&q)?lNear(q):null; const nl2=(!nr2&&q)?nearList(q):null; if(nr2){ txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else if(nl2){ txt.textContent=nl2; badge.className='askBadge books'; badge.textContent='من كتب جهار'; } else { txt.textContent='مفيش معيار قريب من الصياغة دي — جرّب كلمات تانية أو اكتب كود المعيار (زي IPC.05).'; } pushHist('bot',txt.textContent); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
