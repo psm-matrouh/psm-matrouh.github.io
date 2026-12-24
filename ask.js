@@ -1124,6 +1124,25 @@ function phcTop(q,k){
   return scored.slice(0,k||3);
  }catch(e){return [];}
 }
+/* إجابة سؤال اختيار من متعدد في الرعاية الأولية: نختار النص الأقرب لبنود المعيار،
+   ولو الفارق مش واضح نقول «مش متأكد» بدل اختيار غلط. (24 Dec) */
+function phcAnswer(q){
+ try{
+  const P=lParseQ(q);
+  if(!P||!P.opts||P.opts.length<2)return null;
+  const top=phcTop(q,2);
+  if(!top.length)return null;
+  const s=top[0].s;
+  const cls=(s._cl&&s._cl.length)?s._cl:aClauses(s);
+  if(!cls||!cls.length)return null;
+  const sc=P.opts.map(function(o){return lScoreText(o.t,cls).cov;});
+  let bi=0; for(let i=1;i<sc.length;i++)if(sc[i]>sc[bi])bi=i;
+  let second=0; for(let i=0;i<sc.length;i++){ if(i!==bi&&sc[i]>second)second=sc[i]; }
+  const best=sc[bi];
+  const confident=(best>=0.30)&&(second<=0||best>=second*1.15);
+  return {code:s.code,opt:P.opts[bi],idx:bi,cov:best,second:second,confident:confident,std:s};
+ }catch(e){return null;}
+}
 /* أقرب المعايير: بدل «مش موجود» — أقرب ٣ معايير من الكتب بنصهم */
 function nearList(q){
  try{
@@ -1577,7 +1596,20 @@ async function ask(){
     if(!_explicitCode){
      let _phc=false; try{_phc=(audience(q).fac==='phc');}catch(e){}
      if(_phc){
-      /* رعاية أولية: الأقرب المحلي فورًا — البوت اتجرب واتأخر عن ١٥ ثانية (24 Dec) */
+      /* رعاية أولية: اختيار من متعدد → نختار الأقرب بثقة، وإلا نقول مش متأكد (24 Dec) */
+      const _pa=phcAnswer(q);
+      if(_pa&&_pa.confident){
+       stat('');
+       showBooks(showAnswer(_pa.opt.t,_pa.code));
+       return;
+      }
+      if(_pa&&!_pa.confident&&_pa.code){
+       const _cb=cardByCode(_pa.code,q);
+       let _t='مش متأكد من الاختيار الصح — راجع المعيار ('+_pa.code+')';
+       if(_cb&&_cb.head)_t+=':\n'+_cb.head.slice(0,400);
+       _t+='\n\nالاختيارات:\n'+_pa.opt.t;
+       stat('');showBooks(_t);return;
+      }
       const _pn=nearList(q);
       if(_pn){stat('');showBooks(_pn);return;}
      }else{
