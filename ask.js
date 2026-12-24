@@ -337,7 +337,11 @@ function askCtx(q){
  return [{book:bk,code:s.code,text:body.slice(0,1400)}];
 }
 /* ===== اختيار المعيار بالموديل (24 Dec): المطابق يقترح، والموديل يختار من كتب نوع المنشأة ===== */
-function titleOf(s){ return (TITLES&&TITLES[String(s.code||'').toUpperCase()]) || String(s._ts2||s.text_ar||'').replace(/\s+/g,' ').trim().slice(0,70); }
+function titleOf(s){
+ const t=(TITLES&&TITLES[String(s.code||'').toUpperCase()]) || String(s._ts2||s.text_ar||'').replace(/\s+/g,' ').trim().slice(0,60);
+ const it=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
+ return (it? (String(t).slice(0,60)+' — '+it.slice(0,95)) : String(t).slice(0,70)).slice(0,160);
+}
 function ctxOne(s,q){
  const out=[],seen={};
  const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
