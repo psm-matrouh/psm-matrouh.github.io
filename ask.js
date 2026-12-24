@@ -498,6 +498,37 @@ function showAnswer(ansText,code,note){
  return body+(cd?' — ('+cd+')':'')+(note?' · '+note:'');
 }
 
+/* ---------- كلام عادي/هزار: رد فوري من غير أي بحث ---------- */
+function casNorm(q){
+ return String(q||'').replace(/[\u064B-\u0652]/g,'').replace(/[\u0623\u0625\u0622]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\s+/g,' ').trim();
+}
+function isCasual(q){
+ const raw=String(q||''); if(!raw)return null;
+ if(/\b(gsr|ipc|jci|nabh|esc|hr|qm|ps|aic|mmu|fms|pfr|acc|cop|ppc|pcc|fms|qps)\s*[.\-]?\s*\d/i.test(raw))return null;
+ const s=casNorm(raw);
+ if(s.length>45)return null;
+ if(/(كود|معيار|بند|سياسه|لائحه|اجراء|مطلوب|تعريف|هدف|معايير)/.test(s))return null;
+ if(/^(صباح (الفل|النور|الخير|الورد)|مساء (الخير|النور|الفل)|سلام عليكم|السلام عليكم|اهلا|هاي|hi|hello|hey|ازيك|اخبارك|ايه الاخبار|عامل ايه|عامله ايه|تصبح علي خير|صباحو|مساءو|شكرا|متشكر|تسلم|باي|سلام|منور|نورت)\b/.test(s))return 'greet';
+ if(/^(هه+|😂|🤣|😄|يا عسل|يا باشا|يا معلم|يا دكتور|كيفك|شلونك|الو)\b/.test(s))return 'greet';
+ if(/(انت مين|اسمك ايه|بتعمل ايه|بتعرف تعمل ايه|مين عملك)/.test(s))return 'about';
+ return null;
+}
+const CASUAL_G=[
+ 'صباح الفل يا فندم 🌞 أنا جهار، تحت أمرك في أي سؤال عن معايير GAHAR — وكمان بهزر معاك لو حبيت.',
+ 'أهلاً بيك 😄 أنا جهار. اسألني في المعايير والأكواد، أو قولّي نضحك شوية الأول.',
+ 'يا هلا 🌿 جهار معاك. معايير، أكواد، أو هزار — اللي تحبه.',
+ 'صباح النور ☀️ أنا جهار، جاهز لأي حاجة تخص معايير جهار.'
+];
+const CASUAL_A=[
+ 'أنا جهار 🤖 مساعد معايير GAHAR 2025 جوه المنظومة: بجاوب على أسئلة المعايير والأكواد، وبقرا الصور والـPDF كمان. والهزار شغال برضه 😄',
+ 'جهار — مساعد المعايير بتاعك. اسألني عن أي كود (زي IPC.05) أو أي بند في كتب جهار وأنا أطلعلك النص.'
+];
+function casualReply(q){
+ const k=isCasual(q); if(!k)return null;
+ const arr=(k==='about')?CASUAL_A:CASUAL_G;
+ return arr[Math.floor(Math.random()*arr.length)];
+}
+
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
    يجاوب سؤال الاختيار من متعدد و«نعم/لا» من نص المعيار المختار نفسه
    (نص المعيار + المقصود من المعيار + عناصر القياس)، من غير أي موديل.
@@ -1217,6 +1248,7 @@ async function ask(){
  const thinkTxt=ov.querySelector('#askThinkTxt');
  think.style.display='none';
  const ackT=setTimeout(()=>{think.style.display='flex';},700);
+ let sent=q;
  try{
   await loadIdx(stat);
   stat('ثانية واحدة…'); thinkTxt.textContent='بفكر…';
@@ -1240,6 +1272,9 @@ async function ask(){
   const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=t;};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
+  const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;};
+  const _cas=q?casualReply(q):null;
+  if(_cas){stat('');showChat(_cas);return;}
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
   if(q&&!file){try{await lClfLoad();}catch(e){}}
@@ -1252,16 +1287,18 @@ async function ask(){
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
   if(!loc0&&q&&!file){const nr=lNear(q);if(nr&&nr.ans!=null){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
-  if(q&&!ctxParts.length){
-   if(loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
-   stat('');showBooks('مش موجود في الكتب');return;
-  }
+  if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
+  /* مفيش سياق من كتب جهار: ممنوع نقفل الباب بكلمة «مش موجود في الكتب» — الموديل يقرر (كتب/إنترنت/كلام) */
   const _opts=(loc0&&loc0.opts)||askOpts(q);
   const ctx=[_opts?optInstr(_opts):A_INSTR].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر…';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
-  const sent=q;qEl.value='';
-  const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
+  sent=q;qEl.value='';
+  const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},16000);
+  let r;
+  try{
+   r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
+  }finally{clearTimeout(_ato);}
   const j=await r.json();
   stat('');
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
@@ -1289,7 +1326,7 @@ async function ask(){
    txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
   }
   ans.style.display='flex';
- }catch(e){think.style.display='none';qEl.value=sent;stat('مش قادر أرد دلوقتي، جرّب تاني بعد شوية');}
+ }catch(e){think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';badge.style.display='none';links.style.display='none';links.innerHTML='';txt.textContent='مش لاقيتها في كتب جهار. اكتب كود المعيار (زي IPC.05) وأنا أدور عليه في الكتب، أو ابعت السؤال تاني بعد شوية.';}catch(_e){}}
  finally{clearTimeout(ackT);think.style.display='none';}
 }
 
