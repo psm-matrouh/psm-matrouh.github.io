@@ -694,7 +694,7 @@ async function bpAsk(q,ms){
   const seen={}; (bj.messages||[]).forEach(function(m){seen[m.id]=1});
   await fetch(BP_BASE+'/messages',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:JSON.stringify({conversationId:conv,payload:{type:'text',text:q}}),signal:ac.signal});
   for(let i=0;i<20;i++){
-   await new Promise(function(r){setTimeout(r,700)});
+   await new Promise(function(r){setTimeout(r,500)});
    if(ac.signal.aborted)break;
    const rr=await fetch(BP_BASE+'/conversations/'+conv+'/messages',{headers:{'x-user-key':k},signal:ac.signal});
    const jj=await rr.json();
@@ -1388,6 +1388,7 @@ function fitSheet(){
  }catch(e){}
 }
 function openPanel(){
+ try{ (async function(){ try{ const k=await bpUser(); await bpConv(k); }catch(e){} })(); }catch(e){}
  panelOpen=true;try{var _fb=document.getElementById('askFab');if(_fb)_fb.style.display='none';}catch(e){}bpMode();setTimeout(bpMode,1200);
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
