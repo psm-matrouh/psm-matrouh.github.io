@@ -1539,10 +1539,7 @@ async function ask(){
     if(!_explicitCode){
      let _phc=false; try{_phc=(audience(q).fac==='phc');}catch(e){}
      if(_phc){
-      /* رعاية أولية: البوت مباشرة، والأقرب المحلي fallback بس (24 Dec) */
-      stat('بدور في كتاب الرعاية الأولية…');
-      const _pb=await bpAsk(q,15000);
-      if(_pb&&_pb.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=cleanBp(_pb.text);pushHist('bot',txt.textContent);return;}
+      /* رعاية أولية: الأقرب المحلي فورًا — البوت اتجرب واتأخر عن ١٥ ثانية (24 Dec) */
       const _pn=nearList(q);
       if(_pn){stat('');showBooks(_pn);return;}
      }else{
