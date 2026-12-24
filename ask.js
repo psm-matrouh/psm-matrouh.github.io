@@ -290,7 +290,16 @@ function aRank(q){
   let p1=0,p2=0;
   for(const k in P.PH){if((s._ts2||'').indexOf(k)>=0){const v=P.PH[k];if(v>p1){p2=p1;p1=v;}else if(v>p2)p2=v;}}
   const tpb=p1*2.0+0.5*p2;
-  const sc=top.sc+0.35*sec.sc+tsc+tpb+(top.rare>=2?6:0);
+  /* المقصود (intent_ar) كان مستبعد: أسئلة السيناريو بتقع عشانه (24 Dec) */
+  let isc=0;
+  try{
+   const it=s._in||(s._in=normAr(String(s.intent_ar||'')));
+   if(it){
+    for(const k in P.Ws){if(it.indexOf(k)>=0)isc+=P.Ws[k]*aIdf(k)*0.35;}
+    for(const k in P.Wo){if(it.indexOf(k)>=0)isc+=P.Wo[k]*aIdf(k)*0.14;}
+   }
+  }catch(e){}
+  const sc=top.sc+0.35*sec.sc+tsc+tpb+isc+(top.rare>=2?6:0);
   return {s:s,sc:sc,hits:hits};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
  return {P:P,rows:rows,aud:aud};
@@ -1940,6 +1949,7 @@ async function ask(){
   }
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
+  window.__lastSrc='model';
   const _pk=_opts?pickOpt(j.answer||'',_opts):null;
   if(_pk&&loc0&&loc0.code){ txt.textContent=showAnswer(_pk.opt.t,loc0.code); }
   else if(_pk){ txt.textContent=showAnswer(_pk.opt.t,(loc0&&loc0.code)||''); }
@@ -1950,7 +1960,7 @@ async function ask(){
    else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
   }
   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
-  else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q,4); } pushHist('bot',txt.textContent); }
+  else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ window.__lastSrc='book'; txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q,4); } pushHist('bot',txt.textContent); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
   if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
