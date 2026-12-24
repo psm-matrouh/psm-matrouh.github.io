@@ -134,7 +134,8 @@ function retrieve(q,k,forced){
  const codeM=codeTokens(q);
  const aud=audience(q);
  let pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
- try{ if(aud.fac==='phc')pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0||/^EQR/i.test(String(s.code||''))); }catch(e){}
+ /* رعاية أولية: الكتاب المبدئي للوحدات بس — ممنوع أي EQR من كتب المستشفيات (24 Dec) */
+ try{ if(aud.fac==='phc'){ const _pr=Object.keys(MANUALS).filter(function(id){return (MANUALS[id].facility_type||'hospital')==='phc'&&isProv(MANUALS[id]);}); pool=pool.concat(IDX.filter(function(s){return _pr.indexOf(s._man)>=0&&pool.indexOf(s)<0;})); } }catch(e){}
  if(forced&&forced.length){
   const byCode={};
   for(const s of pool){const nc=normc(s.code);if(!byCode[nc]&&forced.some(c=>normc(c)===nc))byCode[nc]=s;}
@@ -334,6 +335,57 @@ function askCtx(q){
  const bk=manName(s._man);
  const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+out.map((t,i)=>(i?'• ':'')+t).join('\n');
  return [{book:bk,code:s.code,text:body.slice(0,1400)}];
+}
+/* ===== اختيار المعيار بالموديل (24 Dec): المطابق يقترح، والموديل يختار من كتب نوع المنشأة ===== */
+function titleOf(s){ return (TITLES&&TITLES[String(s.code||'').toUpperCase()]) || String(s._ts2||s.text_ar||'').replace(/\s+/g,' ').trim().slice(0,70); }
+function ctxOne(s,q){
+ const out=[],seen={};
+ const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
+ add(s.text_ar);
+ const all=(s._cl||[]);
+ if(all.length<=8){all.forEach(c=>add(c.t));}else{all.slice(0,5).forEach(c=>add(c.t));}
+ const title=(TITLES&&TITLES[String(s.code||'').toUpperCase()])||'';
+ const bk=manName(s._man);
+ const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+out.map((t,i)=>(i?'• ':'')+t).join('\n');
+ return {book:bk,code:s.code,text:body.slice(0,1400)};
+}
+async function pickCall(q,cands){
+ if(!cands||!cands.length)return [];
+ for(let a=0;a<2;a++){
+  try{
+   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+   const ac=new AbortController(); const to=setTimeout(()=>{try{ac.abort()}catch(e){}},20000);
+   let j=null;
+   try{
+    const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'pick',token:tok,q:q,cands:cands})});
+    j=await r.json();
+   }finally{clearTimeout(to);}
+   if(j&&j.ok&&Array.isArray(j.picks))return j.picks.map(x=>String(x||'').toUpperCase().replace(/\s/g,'')).filter(Boolean);
+   if(j&&j.e==='auth')return null;
+  }catch(e){}
+ }
+ return null;
+}
+async function pickCtx(q){
+ try{
+  const aud=audience(q);
+  const same=Object.keys(MANUALS).filter(function(id){return (MANUALS[id].facility_type||'hospital')===aud.fac;});
+  const prov=same.filter(function(id){return isProv(MANUALS[id]);});
+  const fin=same.filter(function(id){return !isProv(MANUALS[id]);});
+  const listOf=function(ids){return IDX.filter(function(s){return ids.indexOf(s._man)>=0;});};
+  let picks=await pickCall(q,listOf(prov).map(function(s){return {code:s.code,title:titleOf(s)};}));
+  if(picks===null)return null;
+  if(!picks.length){picks=await pickCall(q,listOf(fin).map(function(s){return {code:s.code,title:titleOf(s)};}));}
+  if(picks===null)return null;
+  picks=picks.filter(function(c){return IDX.some(function(s){return String(s.code||'').toUpperCase()===c&&(MANUALS[s._man]||{}).facility_type===aud.fac;});});
+  if(!picks.length)return null;
+  const out=[];
+  for(const c of picks.slice(0,2)){
+   const s=IDX.find(function(x){return String(x.code||'').toUpperCase()===c;});
+   if(s)out.push(ctxOne(s,q));
+  }
+  return out.length?out:null;
+ }catch(e){return null;}
 }
 
 /* ---------- multi-question (pasted form / exam) support ---------- */
@@ -1323,7 +1375,7 @@ function phcTop(q,k){
  try{
   const nq=normAr(q);
   const toks=qTokens(nq).filter(function(t){return t.length>=4;});
-  const rows=IDX.filter(function(s){return /^EQR/i.test(String(s.code||''));});
+  const rows=IDX.filter(function(s){const _m=MANUALS[s._man]||{};return (_m.facility_type||'hospital')==='phc';});
   if(!rows.length)return [];
   /* تكرار الكلمة في معايير EQR: الكلمات العامة (سياسة، إجراء، المستشفى) وزنها صفر */
   const df={};
@@ -1913,7 +1965,8 @@ async function ask(){
   if(_nl){stat('');showBooks(_nl);return;}
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
-  const ctxParts=q?askCtx(q):[];
+  let ctxParts=q?askCtx(q):[];
+  if(q&&!file&&!loc0){ try{ const _pk=await pickCtx(q); if(_pk&&_pk.length){ctxParts=_pk;window.__lastPick=_pk[0].code;} }catch(e){} }
   if(!loc0&&q&&!file){const nr=lNear(q);if(nr&&nr.ans!=null){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
   /* مفيش سياق من كتب جهار: ممنوع نقفل الباب بكلمة «مش موجود في الكتب» — الموديل يقرر (كتب/إنترنت/كلام) */
