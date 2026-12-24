@@ -730,6 +730,9 @@ function bpCtx(q){
  }catch(e){return '';}
 }
 try{window.__bpSet=function(a){try{BP_BOTS.length=0;for(var i=0;i<(a||[]).length;i++)BP_BOTS.push(a[i]);return BP_BOTS.length;}catch(e){return -1}};}catch(e){}
+/* كاش إجابات المساعد: نفس السؤال ما يستهلكش نداء تاني (24 Dec) */
+function askCacheGet(q){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');const e=m[casNorm(q)];if(e&&e.v)return e.v;return null;}catch(e){return null;}}
+function askCachePut(q,v){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');m[casNorm(q)]={t:Date.now(),v:v};const ks=Object.keys(m);if(ks.length>400)delete m[ks[0]];localStorage.setItem('askCacheV1',JSON.stringify(m));}catch(e){}}
 async function bpAsk(q){
  const hit=bpCacheGet(q); if(hit)return {text:hit,cached:true,bot:'cache'};
  for(let i=0;i<BP_BOTS.length;i++){
@@ -1737,13 +1740,33 @@ async function ask(){
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر… (ممكن تاخد لحد دقيقة)';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   sent=q;qEl.value='';
-  const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},25000);
-  let r;
-  try{
-   r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
-  }finally{clearTimeout(_ato);}
-  const j=await r.json();
+  /* نداء المساعد: كاش للسؤال المتكرر + محاولة تانية بعد ثانية + backoff + رد محلي لو كله فشل (24 Dec) */
+  let j=askCacheGet(q);
+  if(!j){
+   let _lastE=null;
+   for(let _at=0;_at<2;_at++){
+    const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},(_at?20000:25000));
+    try{
+     const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
+     const _jj=await r.json();
+     if(_jj&&_jj.ok){j=_jj;askCachePut(q,_jj);break;}
+     _lastE=new Error((_jj&&_jj.e)||'notok');
+    }catch(e){_lastE=e;}
+    finally{clearTimeout(_ato);}
+    if(_at===0)await new Promise(z=>setTimeout(z,1000));
+   }
+   if(!j){try{window.__mdlDown=Date.now()+60000;}catch(e){}}
+  }
   stat('');
+  if(!j){
+   clearTimeout(ackT);think.style.display='none';qEl.value=sent;
+   const _nlf=(q?nearList(q):null);
+   ans.style.display='flex';links.style.display='none';links.innerHTML='';
+   if(_nlf){badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent='المساعد مش متاح دلوقتي — دي أقرب المعايير اللي عندنا من كتب جهار:\n\n'+_nlf;}
+   else{txt.textContent='المساعد مش متاح دلوقتي، ومفيش معيار قريب من الصياغة دي. اكتب كود المعيار (زي IPC.05) وأنا أطلعلك نصه من الكتب.';}
+   pushHist('bot',txt.textContent);
+   return;
+  }
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
   const _pk=_opts?pickOpt(j.answer||'',_opts):null;
