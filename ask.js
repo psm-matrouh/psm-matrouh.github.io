@@ -734,10 +734,11 @@ try{window.__bpSet=function(a){try{BP_BOTS.length=0;for(var i=0;i<(a||[]).length
 function askCacheGet(q){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');const e=m[casNorm(q)];if(e&&e.v)return e.v;return null;}catch(e){return null;}}
 function askCachePut(q,v){try{const m=JSON.parse(localStorage.getItem('askCacheV1')||'{}');m[casNorm(q)]={t:Date.now(),v:v};const ks=Object.keys(m);if(ks.length>400)delete m[ks[0]];localStorage.setItem('askCacheV1',JSON.stringify(m));}catch(e){}}
 /* نداء بوت واحد: مستخدم -> محادثة -> رسالة -> انتظار الرد (24 Dec) */
+function bpDbg(o){try{window.__bpDbg=window.__bpDbg||[];window.__bpDbg.push(o);if(window.__bpDbg.length>60)window.__bpDbg.shift();}catch(e){}}
 async function bpAskOne(botId,q,ms){
- const t0=Date.now();
+ const t0=Date.now(); bpDbg({s:'start',bot:botId.slice(0,8),ms:ms});
  const base='https://chat.botpress.cloud/'+botId;
- const key=await bpUserFor(botId);
+ let key=null; try{ key=await bpUserFor(botId); }catch(e){ bpDbg({s:'userthrow',e:String(e).slice(0,80)}); throw e; } bpDbg({s:'user',ok:!!key});
  const ck='bpConv_'+botId;
  let cid=bpLS(ck);
  if(!cid){
@@ -746,7 +747,9 @@ async function bpAskOne(botId,q,ms){
   if(!jc||!jc.conversation||!jc.conversation.id)throw new Error('noconv');
   cid=jc.conversation.id; bpLS(ck,cid);
  }
- const rm=await fetch(base+'/messages',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:JSON.stringify({conversationId:cid,payload:{type:'text',text:String(q)}})});
+ let rm=null;
+ try{ rm=await fetch(base+'/messages',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:JSON.stringify({conversationId:cid,payload:{type:'text',text:String(q)}})}); }catch(e){ bpDbg({s:'sendthrow',e:String(e).slice(0,80)}); throw e; }
+ bpDbg({s:'send',status:rm?rm.status:0});
  if(!rm.ok)throw new Error('send'+rm.status);
  while(Date.now()-t0<ms){
   await new Promise(z=>setTimeout(z,700));
@@ -760,9 +763,10 @@ async function bpAskOne(botId,q,ms){
    if(m.direction==='outgoing')continue;
    const txt=String(pl.text);
    if(!txt.trim()||txt.trim()===String(q).trim())continue;
-   return txt;
+   bpDbg({s:'found',len:txt.length}); return txt;
   }
  }
+ bpDbg({s:'noreply',el:Date.now()-t0});
  return null;
 }
 async function bpAsk(q){
