@@ -36,7 +36,7 @@ function titleFits(ar,head){
 let IDX=null, MANUALS={};
 async function loadIdx(st){
  if(IDX)return IDX.length;
- try{const c=sessionStorage.getItem('askIdxV8');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length>=300&&Object.keys(MANUALS).length&&IDX[0]._tn!==undefined){aPrep();return IDX.length;}IDX=null;}}catch(e){IDX=null;}
+ try{const c=sessionStorage.getItem('askIdxV8');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length>=300&&Object.keys(MANUALS).length&&IDX[0]._tn!==undefined){IDX.forEach(function(s){try{if(!s._cl||!s._cl.length)s._cl=aClauses(s);}catch(e){}});aPrep();return IDX.length;}IDX=null;}}catch(e){IDX=null;}
  st('ثانية واحدة…');
  const chName={},chMan={},els={},all=[];
  {const rm=await sb.from('gahar_manuals').select('id,name_ar,facility_type,version');(rm.data||[]).forEach(m=>{MANUALS[m.id]=m;});}
