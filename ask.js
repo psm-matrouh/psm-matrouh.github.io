@@ -661,60 +661,79 @@ function topicAnswer(q){
  }catch(e){return null;}
 }
 
-/* ===== Botpress brain (24 Dec 2026): السؤال المفتوح يروح للبوت، والمحلي يفضل الأول ===== */
-const BP_CID='66b1bc05-8581-4fc2-940e-7c3e60ad8398';
-const BP_BASE='https://chat.botpress.cloud/'+BP_CID;
+/* ===== Botpress brain + راوتر بوتات (24 Dec 2026) =====
+   قايمة بوتات: زوّد سطر واحد بس عشان تضيف بوت جديد. الوسيط بيجرب بالترتيب،
+   ولو بوت فشل/خلص سقفه/ما ردّش في وقته بينتقل للي بعده، وآخر حل المحلي. */
+const BP_BOTS=[
+ {id:'66b1bc05-8581-4fc2-940e-7c3e60ad8398', label:'gahar-main'},
+ /* {id:'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', label:'backup-1'}, */
+];
 const BP_TTL=1000*60*60*24*7;
+const BP_MS_FIRST=15000, BP_MS_NEXT=10000;
 function bpLS(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return v;}catch(e){return null;}}
 function bpCacheGet(q){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};const x=c[q];if(x&&x.t&&(Date.now()-x.ts)<BP_TTL)return x.t;}catch(e){}return null;}
 function bpCachePut(q,t){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};c[q]={t:t,ts:Date.now()};const ks=Object.keys(c);if(ks.length>80){ks.sort(function(a,b){return (c[a].ts||0)-(c[b].ts||0)});for(let i=0;i<ks.length-80;i++)delete c[ks[i]];}bpLS('bpCache',JSON.stringify(c));}catch(e){}}
-async function bpUser(){
- let k=bpLS('bpUK');
- if(k)return k;
- const rk=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
- const r=await fetch(BP_BASE+'/users',{method:'POST',headers:{'x-user-key':rk,'Content-Type':'application/json'},body:'{}'});
- const j=await r.json();
- if(!j||!j.key)throw new Error('nouser');
- bpLS('bpUK',j.key); if(j.user&&j.user.id)bpLS('bpUID',j.user.id);
- return j.key;
+function bpStat(id,ok){try{const s=JSON.parse(bpLS('bpStats')||'{}')||{};const o=s[id]||{ok:0,fail:0};if(ok){o.ok++;o.lastOk=Date.now();}else o.fail++;s[id]=o;bpLS('bpStats',JSON.stringify(s));if(ok)bpLS('bpLastBot',id);}catch(e){}}
+function bpUserFor(botId){
+ const key='bpUK_'+botId;
+ return (async function(){
+  let k=bpLS(key); if(k)return k;
+  const rk=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
+  const r=await fetch('https://chat.botpress.cloud/'+botId+'/users',{method:'POST',headers:{'x-user-key':rk,'Content-Type':'application/json'},body:'{}'});
+  const j=await r.json();
+  if(!j||!j.key)throw new Error('nouser');
+  bpLS(key,j.key); if(j.user&&j.user.id)bpLS('bpUID_'+botId,j.user.id);
+  return j.key;
+ })();
 }
-async function bpConv(k){
- let c=null; try{c=sessionStorage.getItem('bpConv');}catch(e){}
- if(c)return c;
- const r=await fetch(BP_BASE+'/conversations',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:'{}'});
- const j=await r.json();
- if(!j||!j.conversation||!j.conversation.id)throw new Error('noconv');
- try{sessionStorage.setItem('bpConv',j.conversation.id);}catch(e){}
- return j.conversation.id;
+function bpConvFor(botId,k){
+ const key='bpConv_'+botId;
+ return (async function(){
+  let c=null; try{c=sessionStorage.getItem(key);}catch(e){}
+  if(c)return c;
+  const r=await fetch('https://chat.botpress.cloud/'+botId+'/conversations',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:'{}'});
+  const j=await r.json();
+  if(!j||!j.conversation||!j.conversation.id)throw new Error('noconv');
+  try{sessionStorage.setItem(key,j.conversation.id);}catch(e){}
+  return j.conversation.id;
+ })();
 }
-async function bpAsk(q,ms){
- const hit=bpCacheGet(q); if(hit)return {text:hit,cached:true};
- const ac=new AbortController(); const to=setTimeout(function(){try{ac.abort()}catch(e){}},ms||15000);
+async function bpAskOne(botId,q,ms){
+ const ac=new AbortController(); const to=setTimeout(function(){try{ac.abort()}catch(e){}},ms);
  try{
-  const k=await bpUser();
-  const conv=await bpConv(k);
-  const uid=bpLS('bpUID')||'';
-  const before=await fetch(BP_BASE+'/conversations/'+conv+'/messages',{headers:{'x-user-key':k},signal:ac.signal});
+  const base='https://chat.botpress.cloud/'+botId;
+  const k=await bpUserFor(botId);
+  const conv=await bpConvFor(botId,k);
+  const uid=bpLS('bpUID_'+botId)||'';
+  const before=await fetch(base+'/conversations/'+conv+'/messages',{headers:{'x-user-key':k},signal:ac.signal});
   const bj=await before.json();
   const seen={}; (bj.messages||[]).forEach(function(m){seen[m.id]=1});
-  await fetch(BP_BASE+'/messages',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:JSON.stringify({conversationId:conv,payload:{type:'text',text:q}}),signal:ac.signal});
-  for(let i=0;i<20;i++){
+  const post=await fetch(base+'/messages',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:JSON.stringify({conversationId:conv,payload:{type:'text',text:q}}),signal:ac.signal});
+  if(!post.ok)throw new Error('post'+post.status);
+  for(let i=0;i<26;i++){
    await new Promise(function(r){setTimeout(r,500)});
    if(ac.signal.aborted)break;
-   const rr=await fetch(BP_BASE+'/conversations/'+conv+'/messages',{headers:{'x-user-key':k},signal:ac.signal});
+   const rr=await fetch(base+'/conversations/'+conv+'/messages',{headers:{'x-user-key':k},signal:ac.signal});
    const jj=await rr.json();
    const ms2=(jj.messages||[]).filter(function(m){return !seen[m.id]});
    let last=null;
-   for(const m of ms2){
-    const p=m.payload||{};
-    if(p.type==='text'&&p.text&&String(m.userId||'')!==String(uid))last=p.text;
-   }
-   if(last){bpCachePut(q,last);return {text:last};}
+   for(const m of ms2){ const p=m.payload||{}; if(p.type==='text'&&p.text&&String(m.userId||'')!==String(uid))last=p.text; }
+   if(last)return last;
   }
   return null;
  }catch(e){return null;}finally{clearTimeout(to);}
 }
-
+async function bpAsk(q){
+ const hit=bpCacheGet(q); if(hit)return {text:hit,cached:true,bot:'cache'};
+ for(let i=0;i<BP_BOTS.length;i++){
+  const b=BP_BOTS[i];
+  const ms=(i===0)?BP_MS_FIRST:BP_MS_NEXT;
+  const t=await bpAskOne(b.id,q,ms);
+  if(t&&String(t).trim()){ bpStat(b.id,true); bpCachePut(q,t); return {text:t,bot:b.label||b.id}; }
+  bpStat(b.id,false);
+ }
+ return null;
+}
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
    يجاوب سؤال الاختيار من متعدد و«نعم/لا» من نص المعيار المختار نفسه
    (نص المعيار + المقصود من المعيار + عناصر القياس)، من غير أي موديل.
