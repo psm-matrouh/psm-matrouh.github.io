@@ -287,7 +287,8 @@ function aRank(q){
   let p1=0,p2=0;
   for(const k in P.PH){if((s._ts2||'').indexOf(k)>=0){const v=P.PH[k];if(v>p1){p2=p1;p1=v;}else if(v>p2)p2=v;}}
   const tpb=p1*2.0+0.5*p2;
-  const sc=top.sc+0.35*sec.sc+tsc+tpb+(top.rare>=2?6:0);
+  let sc=top.sc+0.35*sec.sc+tsc+tpb+(top.rare>=2?6:0);
+  try{ if(aud&&aud.fac==='phc'&&/^EQR/i.test(String(s.code||'')))sc*=1.7; }catch(e){}
   return {s:s,sc:sc,hits:hits};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
  return {P:P,rows:rows,aud:aud};
@@ -295,8 +296,18 @@ function aRank(q){
 /* المقاطع اللي تتبعت للموديل: معيار واحد بس، وبنوده المختارة */
 function askCtx(q){
  const r=aRank(q);
+ if(!r.rows.length)return [];
+ const tops=r.rows.slice(0,3);
+ if(tops.length>1){
+  const many=[];
+  for(let i=0;i<tops.length;i++){
+   const s=tops[i].s;
+   const body='['+manName(s._man)+'] '+s.code+'\n'+String(s.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,600);
+   many.push({book:manName(s._man),code:s.code,text:body});
+  }
+  return many;
+ }
  const x=r.rows[0];
- if(!x)return [];
  const s=x.s;
  const out=[],seen={};
  const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
@@ -1527,7 +1538,6 @@ async function ask(){
   if(_cc){LASTSTD=_cc.code;stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
   /* مفيش كود ومفيش إجابة محلية: أقرب المعايير من الكتب بدل «مش موجود» أو انتظار السيرفر */
   const _nl=(!loc0&&q&&!file)?nearList(q):null;
-  if(_nl){stat('');showBooks(_nl);return;}
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   const ctxParts=q?askCtx(q):[];
@@ -1535,18 +1545,20 @@ async function ask(){
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
   /* مفيش سياق من كتب جهار: ممنوع نقفل الباب بكلمة «مش موجود في الكتب» — الموديل يقرر (كتب/إنترنت/كلام) */
   const _opts=(loc0&&loc0.opts)||askOpts(q);
-  const ctx=[_opts?optInstr(_opts):A_INSTR].concat(ctxParts);
+  const _instr=Object.assign({},A_INSTR||{});
+ try{_instr.text='انت جهار، مساعد معايير GAHAR. جاوب بالعربي المصري، اشرح وفسّر ببساطة، واذكر كود المعيار في آخر الإجابة بين قوسين. اعتمد على المقاطع المرفقة من كتب جهار الأول؛ لو مفيش مقطع مناسب قول كده بصراحة ودوّر بره الكتب. متخترعش كود مش موجود.';}catch(e){}
+ const ctx=[_opts?optInstr(_opts):_instr].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر… (ممكن تاخد لحد دقيقة)';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   sent=q;qEl.value='';
-  const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},75000);
+  const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},12000);
   let r;
   try{
    r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
   }finally{clearTimeout(_ato);}
   const j=await r.json();
   stat('');
-  if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
+  if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;if(_nl){ans.style.display='flex';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=_nl;pushHist('bot',_nl);return;}txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
   clearTimeout(ackT);
   const _pk=_opts?pickOpt(j.answer||'',_opts):null;
   if(_pk&&loc0&&loc0.code){ txt.textContent=showAnswer(_pk.opt.t,loc0.code); }
@@ -1571,7 +1583,7 @@ async function ask(){
    txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
   }
   ans.style.display='flex';
- }catch(e){think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';badge.style.display='none';links.style.display='none';links.innerHTML='';txt.textContent='مش لاقيتها في كتب جهار. اكتب كود المعيار (زي IPC.05) وأنا أدور عليه في الكتب، أو ابعت السؤال تاني بعد شوية.';}catch(_e){}}
+ }catch(e){think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';if(_nl){badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=_nl;pushHist('bot',_nl);}else{badge.style.display='none';txt.textContent='مش لاقيتها في كتب جهار. اكتب كود المعيار (زي IPC.05) وأنا أدور عليه في الكتب، أو ابعت السؤال تاني بعد شوية.';}}catch(_e){}}
  finally{clearTimeout(ackT);think.style.display='none';}
 }
 
