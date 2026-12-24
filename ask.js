@@ -351,10 +351,10 @@ function ctxOne(s,q){
 }
 async function pickCall(q,cands){
  if(!cands||!cands.length)return [];
- for(let a=0;a<2;a++){
+ for(let a=0;a<1;a++){
   try{
    const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
-   const ac=new AbortController(); const to=setTimeout(()=>{try{ac.abort()}catch(e){}},20000);
+   const ac=new AbortController(); const to=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
    let j=null;
    try{
     const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'pick',token:tok,q:q,cands:cands})});
@@ -1950,7 +1950,18 @@ async function ask(){
   /* مفيش كود ومفيش إجابة محلية: البوت ثم الموديل ثم سطر الفجوة (nearList اتشال) */
   const _nl=null;
   /* سؤال مفتوح: البوت الأول، وأقرب المعايير fallback لو ما ردّش في ١٥ ثانية */
+  let _pickPre=null;
+  let _gateTop=0,_gateSec=0,_gateClear=false;
   if(q&&!file){
+   try{ const _r0=aRank(q); const _rr=(_r0&&_r0.rows)||[]; _gateTop=_rr[0]?_rr[0].sc:0; _gateSec=_rr[1]?_rr[1].sc:0; _gateClear=false; }catch(e){}
+   window.__gate={top:Math.round(_gateTop),sec:Math.round(_gateSec),clear:_gateClear};
+  }
+  if(q&&!file&&!_gateClear){
+   try{ _pickPre=await pickCtx(q); }catch(e){ _pickPre=null; }
+   window.__pickTried=(window.__pickTried||0)+1;
+   if(_pickPre&&_pickPre.length)window.__pickHit=(window.__pickHit||0)+1;
+  }
+  if(q&&!file&&!(_pickPre&&_pickPre.length)){
    stat('بدور في كتب جهار…');
    const _bp=await bpAsk(q,15000);
    if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';
@@ -1966,7 +1977,7 @@ async function ask(){
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   let ctxParts=q?askCtx(q):[];
-  if(q&&!file&&!loc0){ try{ const _pk=await pickCtx(q); if(_pk&&_pk.length){ctxParts=_pk;window.__lastPick=_pk[0].code;} }catch(e){} }
+  if(_pickPre&&_pickPre.length){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
   if(!loc0&&q&&!file){const nr=lNear(q);if(nr&&nr.ans!=null){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
   /* مفيش سياق من كتب جهار: ممنوع نقفل الباب بكلمة «مش موجود في الكتب» — الموديل يقرر (كتب/إنترنت/كلام) */
