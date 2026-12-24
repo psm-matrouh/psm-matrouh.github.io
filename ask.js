@@ -279,8 +279,9 @@ function aRank(q){
  const aud=audience(q);
  let pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
  /* رعاية أولية: ضم كل معايير EQR حتى لو كتابها مش متسجل كـphc (24 Dec) */
- try{ if(aud.fac==='phc')pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0||/^EQR/i.test(String(s.code||''))); }catch(e){}
  if(!aud.prov)pool=pool.filter(s=>!isProv(MANUALS[s._man]));
+ /* رعاية أولية: الكتاب المبدئي للوحدات كان بيتشال بفلتر المؤقت — 24 Dec */
+ try{ if(aud.fac==='phc'){ const _pp=Object.keys(MANUALS).filter(function(id){return (MANUALS[id].facility_type||'hospital')==='phc'&&isProv(MANUALS[id]);}); pool=pool.concat(IDX.filter(function(s){return _pp.indexOf(s._man)>=0&&pool.indexOf(s)<0;})); } }catch(e){}
  const rows=pool.map(s=>{
   const hits=(s._cl||[]).map(c=>Object.assign({t:c.t,k:c.k},aClauseHit(c,P))).sort((a,b)=>b.sc-a.sc);
   const top=hits[0]||{sc:0},sec=hits[1]||{sc:0};
@@ -299,7 +300,7 @@ function aRank(q){
     for(const k in P.Wo){if(it.indexOf(k)>=0)isc+=P.Wo[k]*aIdf(k)*0.14;}
    }
   }catch(e){}
-  const sc=top.sc+0.35*sec.sc+tsc+tpb+isc+(top.rare>=2?6:0);
+  let sc=top.sc+0.35*sec.sc+tsc+tpb+isc+(top.rare>=2?6:0); try{ if(aud.fac==='phc'&&isProv(MANUALS[s._man]))sc*=2.0; }catch(e){}
   return {s:s,sc:sc,hits:hits};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
  return {P:P,rows:rows,aud:aud};
