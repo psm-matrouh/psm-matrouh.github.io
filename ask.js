@@ -748,6 +748,7 @@ async function bpAskOne(botId,q,ms){
   return null;
  }catch(e){return null;}finally{clearTimeout(to);}
 }
+try{window.__bpSet=function(a){try{BP_BOTS.length=0;for(var i=0;i<(a||[]).length;i++)BP_BOTS.push(a[i]);return BP_BOTS.length;}catch(e){return -1}};}catch(e){}
 async function bpAsk(q){
  const hit=bpCacheGet(q); if(hit)return {text:hit,cached:true,bot:'cache'};
  for(let i=0;i<BP_BOTS.length;i++){
@@ -1731,7 +1732,8 @@ async function ask(){
    stat('بدور في كتب جهار…');
    const _bp=await bpAsk(q,15000);
    if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=cleanBp(_bp.text);pushHist('bot',txt.textContent);return;}
-   /* مفيش موضوع ومفيش كود والبوت ماردّش: «مش متأكد» بدل قايمة أقرب معايير (24 Dec) */
+   /* البوت ماردّش: نكمل للأقرب المحلي كآخر حل (مش نقفل) */
+   if(_nl){stat('');showBooks(_nl);return;}
    stat('');showChat('مش متأكد أقصد إيه بالظبط 🙏 اكتب السؤال بصيغة تانية، أو اكتب كود المعيار (زي IPC.05) وأنا أطلعلك نصه من كتب جهار.');
    return;
   }
@@ -1747,7 +1749,7 @@ async function ask(){
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر… (ممكن تاخد لحد دقيقة)';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   sent=q;qEl.value='';
-  const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},75000);
+  const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},25000);
   let r;
   try{
    r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
@@ -1779,7 +1781,7 @@ async function ask(){
    txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
   }
   ans.style.display='flex';
- }catch(e){think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';badge.style.display='none';links.style.display='none';links.innerHTML='';txt.textContent='مش لاقيتها في كتب جهار. اكتب كود المعيار (زي IPC.05) وأنا أدور عليه في الكتب، أو ابعت السؤال تاني بعد شوية.';}catch(_e){}}
+ }catch(e){think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';const _cx=(q?askCtx(q):[]);const _top=_cx&&_cx.length?_cx[0]:null;if(_top&&_top.code){badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent='السؤال أخد وقت أطول من اللازم — راجع المعيار بنفسك ('+_top.code+'):\n'+String(_top.text||'').slice(0,500);}else{badge.style.display='none';txt.textContent='السؤال أخد وقت أطول من اللازم — راجع المعيار بنفسك في المكتبة، أو اكتب كود المعيار (زي IPC.05).';}pushHist('bot',txt.textContent);}catch(_e){}}
  finally{clearTimeout(ackT);think.style.display='none';}
 }
 
