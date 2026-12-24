@@ -944,6 +944,8 @@ async function buildCombined(m){
 
 /* generic report -> PDF (client-side, no print dialog, no browser headers) */
 async function htmlToPdf(html,name){
+ window.__PSM_BUSY=1; /* ٢٤ ديسمبر: توليد التقرير مش خمول */
+ try{
  await loadPdfLibs();
  const land=/size:A4\s+landscape/i.test(html);
  var _mw=/name="psm-w" content="(\d+)"/.exec(html);
@@ -982,6 +984,7 @@ async function htmlToPdf(html,name){
   }
   doc.save(name||'report.pdf');
  }finally{fr.remove()}
+ }finally{window.__PSM_BUSY=0}
 }
 if(window.PSM_PDF_ON||/[?&]pdf=1/.test(location.search))window.htmlToPdf=htmlToPdf;
 /* ===== مكتبة GAHAR على الجهاز (IndexedDB) — تنزيل مرة واحدة ثم قراءة محلية =====
@@ -2198,13 +2201,17 @@ function userForm(){
   };
 }
 window.addEventListener('hashchange',()=>{if(me&&location.hash.slice(1)!==route)go(location.hash.slice(1)||'home')});
-/* الخروج التلقائي اتشال عمليًا: كان ٣٠ دقيقة خمول + سقف ١٢ ساعة، فكان بيطلب الدخول كل مرة.
-   دلوقتي ٣٠ يوم خمول (شبكة أمان بس) ومفيش سقف عملي. الخروج بقى يدوي من زرار «خروج». */
-const IDLE_MIN=43200, WARN_MIN=10, CAP_H=8760;
+/* ٢٤ ديسمبر ٢٠٢٦ (فادي): الجلسة تخرج بعد ١٥ دقيقة من غير نشاط، والباسورد يفضل محفوظ في المتصفح.
+   النشاط بيتشارك بين كل تابات البرنامج عبر localStorage (psm_act) عشان تاب في الخلفية
+   ميعتبرش نفسه خامل ويطرد المستخدم وهو شغال في تاب تاني. التحذير قبل الخروج بدقيقتين. */
+const IDLE_MIN=15, WARN_MIN=2, CAP_H=8760;
 let lastAct=Date.now(), idleTimer=null;
 function stampSess(){try{if(!sessionStorage.getItem('psmSessStart'))sessionStorage.setItem('psmSessStart',String(Date.now()))}catch(_){}}
 function clearSess(){try{sessionStorage.removeItem('psmSessStart')}catch(_){}try{sessionStorage.removeItem('psmTabAuth')}catch(_){}}
-['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
+const _actBeat=()=>{lastAct=Date.now();try{const t=Date.now();if(t-(+sessionStorage.getItem('psm_act_w')||0)>5000){sessionStorage.setItem('psm_act_w',String(t));localStorage.setItem('psm_act',String(t))}}catch(_){}};
+['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,_actBeat,{passive:true,capture:true}));
+/* أي نشاط في أي تاب بيوقّظ التابات التانية (storage event بيوصل لكل التابات ما عدا الكاتب) */
+addEventListener('storage',e=>{if(e&&e.key==='psm_act'){lastAct=Date.now();hideIdleWarn()}});
 async function sessEnd(t){try{sessionStorage.setItem('psm_out_msg',t)}catch(_){}
   clearSess();try{await sb.auth.signOut({scope:'local'})}catch(_){}
   me=null;hideIdleWarn();show('login');const le=$('#le');if(le)le.textContent=t}
@@ -2225,6 +2232,8 @@ function startSessWatch(){
     const now=Date.now();
     const st=+(sessionStorage.getItem('psmSessStart')||now);
     if(now-st>CAP_H*3600e3){sessEnd('انتهت صلاحية الجلسة (١٢ ساعة). سجّل الدخول من جديد');return}
+    /* أثناء توليد تقرير PDF (html2canvas) الصفحة بتتجمّد ومفيش نشاط بيتسجل — منحسبهاش خمول */
+    if(window.__PSM_BUSY){lastAct=now;hideIdleWarn();return}
     const idle=now-lastAct;
     if(idle>=IDLE_MIN*60e3){sessEnd('سجلنا خروجك لعدم الاستخدام');return}
     if(idle>=(IDLE_MIN-WARN_MIN)*60e3){
