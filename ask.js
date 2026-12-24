@@ -680,6 +680,7 @@ const BP_TTL=1000*60*60*24*7;
 const BP_MS_FIRST=15000, BP_MS_NEXT=10000;
 function bpLS(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return v;}catch(e){return null;}}
 function bpCacheGet(q){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};const x=c[q];if(x&&x.t&&(Date.now()-x.ts)<BP_TTL)return x.t;}catch(e){}return null;}
+function bpCacheDel(q){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};delete c[q];bpLS('bpCache',JSON.stringify(c));}catch(e){}}
 function bpCachePut(q,t){try{const c=JSON.parse(bpLS('bpCache')||'{}')||{};c[q]={t:t,ts:Date.now()};const ks=Object.keys(c);if(ks.length>80){ks.sort(function(a,b){return (c[a].ts||0)-(c[b].ts||0)});for(let i=0;i<ks.length-80;i++)delete c[ks[i]];}bpLS('bpCache',JSON.stringify(c));}catch(e){}}
 function bpStat(id,ok){try{const s=JSON.parse(bpLS('bpStats')||'{}')||{};const o=s[id]||{ok:0,fail:0};if(ok){o.ok++;o.lastOk=Date.now();}else o.fail++;s[id]=o;bpLS('bpStats',JSON.stringify(s));if(ok)bpLS('bpLastBot',id);}catch(e){}}
 function bpUserFor(botId){
@@ -790,18 +791,24 @@ async function askAppsModel(q){
   if(j&&j.ok&&j.answer&&String(j.answer).trim()){
    const ans=String(j.answer);
    /* حماية: لو الرد مش ليه علاقة بالسؤال (رد متأخر/سياق لاصق) نرفضه ونرجع للكتب (24 Dec) */
-   try{
-    const nq=casNorm(q); const na=casNorm(ans);
-    const toks=nq.split(' ').filter(function(w){return w.length>3;});
-    if(toks.length){ let hit=0; for(const w of toks){ if(na.indexOf(w)>=0)hit++; } if(!hit)return null; }
-   }catch(e){}
+   if(!relOK(q,ans))return null;
    return ans;
   }
  }catch(e){}
  return null;
 }
+/* هل الرد له علاقة بالسؤال؟ (حماية من الردود المتأخرة/السياق اللاصق) */
+function relOK(q,txt){
+ try{
+  const nq=casNorm(q), na=casNorm(txt);
+  const toks=nq.split(' ').filter(function(w){return w.length>3;});
+  if(!toks.length)return true;
+  for(const w of toks){ if(na.indexOf(w)>=0)return true; }
+  return false;
+ }catch(e){ return true; }
+}
 async function bpAsk(q){
- const hit=bpCacheGet(q); if(hit)return {text:hit,cached:true,bot:'cache'};
+ const hit=bpCacheGet(q); if(hit){ if(relOK(q,hit))return {text:hit,cached:true,bot:'cache'}; else { try{bpCacheDel(q);}catch(e){} } }
  /* قاطع: ٣ فشل ورا بعض = تخطي البوت ١٠ دقايق والرد محلي على طول (24 Dec) */
  try{ const sk=+(bpLS('bpSkipUntil')||0); if(Date.now()<sk){ const _m=await askAppsModel(q); if(_m&&_m.trim()){ bpCachePut(q,_m); return {text:_m,bot:'apps'}; } return null; } }catch(e){}
  for(let i=0;i<BP_BOTS.length;i++){
