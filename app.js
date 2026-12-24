@@ -276,12 +276,9 @@ async function boot(){
       if(rf.indexOf(location.origin+'/')===0&&sub.test(rf)){tab=true;sessionStorage.setItem('psmTabAuth','1');sessionStorage.setItem('psmSessStart',String(Date.now()))}
     }catch(_){}}
     try{sessionStorage.removeItem('psmLoginOk')}catch(_){}
-    /* ٢٢ ديسمبر: تاب جديد مالوش علامة دخول = نعرض شاشة الدخول بس، ومنمسحش جلسة
-       التابات التانية. الخروج ومسح الجلسة بقوا في زرار «خروج» بس. */
-    if(!tab){
-      const cur=(await sb.auth.getSession()).data.session;
-      if(cur)window.__psmNeedLogin=1;
-    }
+    /* ٢٤ ديسمبر (فادي): الجلسة المحفوظة تفتح على طول في أي تاب جديد من غير شاشة دخول.
+       البوابة القديمة (psmTabAuth) كانت بتطلب الباسورد في كل تاب جديد رغم إن الجلسة
+       صالحة ٣٠ يوم. الخروج من زرار «خروج» لسه بينهي الجلسة ويمسحها. */
   }catch(_){}
   const {data:{session}}=await sb.auth.getSession();
   const rh=location.hash.match(/^#reset=([a-f0-9]{64})$/);
