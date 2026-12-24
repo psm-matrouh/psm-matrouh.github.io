@@ -798,6 +798,17 @@ async function askAppsModel(q){
  return null;
 }
 /* هل الرد له علاقة بالسؤال؟ (حماية من الردود المتأخرة/السياق اللاصق) */
+/* قياس الزمن لكل مسار (24 Dec) */
+function tmark(p,ms){try{window.__askT=window.__askT||[];window.__askT.push({p:p,ms:Math.round(ms)});if(window.__askT.length>200)window.__askT.shift();}catch(e){}}
+/* ممنوع أكواد معايير مش موجودة في الكتب (24 Dec) */
+function sanitizeCodes(txt){
+ try{
+  return String(txt).replace(/\b([A-Z]{2,4})\.(\d{1,2})\b/g,function(m,c,n){
+   try{ if(cardByCode(c+'.'+n,null))return m; }catch(e){}
+   return '';
+  }).replace(/[\s]{2,}/g,' ').replace(/\(\s*\)/g,'').replace(/\s+([،.:])/g,'$1').trim();
+ }catch(e){ return String(txt); }
+}
 function relOK(q,txt){
  try{
   const nq=casNorm(q), na=casNorm(txt);
@@ -807,24 +818,40 @@ function relOK(q,txt){
   return false;
  }catch(e){ return true; }
 }
-async function bpAsk(q){
+async function bpAsk(q,budget){
  const hit=bpCacheGet(q); if(hit){ if(relOK(q,hit))return {text:hit,cached:true,bot:'cache'}; else { try{bpCacheDel(q);}catch(e){} } }
- /* قاطع: ٣ فشل ورا بعض = تخطي البوت ١٠ دقايق والرد محلي على طول (24 Dec) */
- try{ const sk=+(bpLS('bpSkipUntil')||0); if(Date.now()<sk){ const _m=await askAppsModel(q); if(_m&&_m.trim()){ bpCachePut(q,_m); return {text:_m,bot:'apps'}; } return null; } }catch(e){}
+ const dl=Math.min(window.__askDeadline||0, Date.now()+((budget||20000)))||(Date.now()+20000);
+ /* ١) الموديل (Apps Script) الأول (24 Dec) */
+ try{
+  if(Date.now()<dl-1500){
+   const _m=await askAppsModel(q);
+   if(_m&&_m.trim()){
+    const _c=sanitizeCodes(_m);
+    if(_c&&_c.trim()){ bpCachePut(q,_c); return {text:_c,bot:'apps'}; }
+   }
+  }
+ }catch(e){}
+ /* ٢) بوت بريس — قاطع ٣٠ دقيقة بعد ٣ فشل ورا بعض */
+ try{ const sk=+(bpLS('bpSkipUntil')||0); if(Date.now()<sk)return null; }catch(e){}
  for(let i=0;i<BP_BOTS.length;i++){
   const b=BP_BOTS[i];
   for(let att=0;att<2;att++){
-   const ms=(att?BP_MS_NEXT:((i===0)?BP_MS_FIRST:BP_MS_NEXT));
-   let t=null;
+   const left=dl-Date.now();
+   if(left<2500)break;
+   const want=(att?BP_MS_NEXT:((i===0)?BP_MS_FIRST:BP_MS_NEXT));
+   const ms=Math.min(want,left-500);
+   let t=null; const _bt=Date.now();
    try{ t=await bpAskOne(b.id,q,ms); }catch(e){ t=null; }
-   if(t&&String(t).trim()){ bpStat(b.id,true); bpCachePut(q,t); try{bpLS('bpFailStreak','0');}catch(e){} return {text:t,bot:b.label||b.id}; }
+   tmark('bot',Date.now()-_bt);
+   if(t&&String(t).trim()){
+    const _c2=sanitizeCodes(t);
+    if(_c2&&_c2.trim()){ bpStat(b.id,true); bpCachePut(q,_c2); try{bpLS('bpFailStreak','0');}catch(e){} return {text:_c2,bot:b.label||b.id}; }
+   }
    if(att===0)await new Promise(z=>setTimeout(z,1000));
   }
   bpStat(b.id,false);
  }
- try{ const n=+(bpLS('bpFailStreak')||0)+1; bpLS('bpFailStreak',String(n)); if(n>=3)bpLS('bpSkipUntil',String(Date.now()+600000)); }catch(e){}
- /* بوت بريس فشل أو متخطى: الموديل من Apps Script قبل ما نرجع للكتب (24 Dec) */
- try{ const _m=await askAppsModel(q); if(_m&&_m.trim()){ bpCachePut(q,_m); return {text:_m,bot:'apps'}; } }catch(e){}
+ try{ const n=+(bpLS('bpFailStreak')||0)+1; bpLS('bpFailStreak',String(n)); if(n>=3)bpLS('bpSkipUntil',String(Date.now()+1800000)); }catch(e){}
  return null;
 }
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
@@ -1676,6 +1703,7 @@ async function ask(){
 
  const file=window.__askFile||null;
  if(!q&&!file){stat('اكتب سؤال أو ارفق صورة الأول');return;}
+ window.__askDeadline=Date.now()+20000; window.__askT=[];
  const ans=ov.querySelector('#askAns');
  const badge=ov.querySelector('#askBadge'),txt=ov.querySelector('#askText'),links=ov.querySelector('#askLinks');
  const qb=ov.querySelector('#askQBub');
