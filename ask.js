@@ -1111,7 +1111,9 @@ function nearList(q){
  try{
   /* خريطة المواضيع الأول: البحث النصي ميجوزش يغلب موضوع واضح */
   try{const _tA=topicAnswer(q); if(_tA)return _tA;}catch(e){}
+  const _ph=(function(){try{return audience(q).fac==='phc';}catch(e){return false;}})();
   const r=aRank(q);
+  if(_ph&&r&&r.rows){const eqr=r.rows.filter(function(x){return /^EQR/i.test(String(x.s.code||''));}); if(eqr.length)r.rows=eqr.concat(r.rows.filter(function(x){return !/^EQR/i.test(String(x.s.code||''));}));}
   if(!r||!r.rows||!r.rows.length)return null;
   const top=r.rows.slice(0,3);
   if(top[0]&&top[0].s)LASTSTD=top[0].s.code||LASTSTD;
@@ -1598,7 +1600,7 @@ async function ask(){
   /* مفيش كود ومفيش إجابة محلية: أقرب المعايير من الكتب بدل «مش موجود» أو انتظار السيرفر */
   const _nl=(!loc0&&q&&!file)?nearList(q):null;
   /* سؤال مفتوح: البوت الأول، وأقرب المعايير fallback لو ما ردّش في ١٥ ثانية */
-  if(q&&!file&&!askOpts(q)){
+  if(q&&!file){
    stat('بدور في كتب جهار…');
    const _bp=await bpAsk(q,15000);
    if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=cleanBp(_bp.text);pushHist('bot',txt.textContent);return;}
