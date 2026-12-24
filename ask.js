@@ -1154,7 +1154,7 @@ function phcAnswer(q){
   let bi=0; for(let i=1;i<sc.length;i++)if(sc[i]>sc[bi])bi=i;
   let second=0; for(let i=0;i<sc.length;i++){ if(i!==bi&&sc[i]>second)second=sc[i]; }
   const best=sc[bi];
-  const confident=(best>=0.30)&&(second<=0||best>=second*1.15);
+  const confident=(best>=0.35)&&(second<=0||best>=second*1.30);
   return {code:s.code,opt:P.opts[bi],idx:bi,cov:best,second:second,confident:confident,std:s};
  }catch(e){return null;}
 }
