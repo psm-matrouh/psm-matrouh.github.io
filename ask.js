@@ -490,6 +490,8 @@ function isCasual(q){
  const s=casNorm(raw);
  if(!s)return null;
  if(STD_WORDS.test(s))return null;
+ /* ضحك صريح يفضل تحية مهما كان طوله (24 Dec) */
+ if(/^(ه{2,}|ها{1,}|هي{1,})+$/.test(s)||/^[\u{1F600}-\u{1F606}\u{1F60A}\u{1F602}\s]+$/u.test(s))return 'greet';
  /* سؤال طويل مش تحية: التحية لازم تكون قصيرة أو تبدأ بصيغة تحية صريحة (24 Dec) */
  if(s.length>22&&!/^(صباح|مساء|اهلا|السلام|هاي|هلا|hello|hi|ازيك|عامله ايه|اخبارك|شكرا|متشكر|مبروك|باي|سلام)/.test(s))return null;
  if(/(انت مين|اسمك ايه|بتعمل ايه|بتعرف تعمل ايه|مين عملك|انت ايه)/.test(s))return 'about';
