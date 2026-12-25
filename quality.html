@@ -369,9 +369,22 @@ window.PSM_SECT=new Promise(function(res){
 });
 </script>
 <script>/* 25 Dec - every open shows the login screen (Fady): no auto-login from an old session */
-(function(){try{var h=location.hash||'';if(/^#reset=/.test(h)||/^#type=recovery/.test(h)){window.__psmNeedLogin=0;return;}window.__psmNeedLogin=1;}catch(e){window.__psmNeedLogin=1;}})();
+(function(){try{
+ var h=location.hash||'';
+ window.__psmNeedLogin=(/^#reset=/.test(h)||/^#type=recovery/.test(h))?0:1;
+ /* resume from background: reload so the login screen shows again (Fady 25 Dec) */
+ var hid=0;
+ document.addEventListener('visibilitychange',function(){
+  try{
+   if(document.visibilityState==='hidden'){hid=Date.now();return;}
+   var ap=document.getElementById('app'),lg=document.getElementById('login');
+   var shown=ap&&getComputedStyle(ap).display!=='none'&&(!lg||getComputedStyle(lg).display==='none');
+   if(shown&&hid&&(Date.now()-hid)>=60000)location.reload();
+  }catch(e){}
+ },false);
+}catch(e){window.__psmNeedLogin=1;}})();
 </script>
-<script src="app.min.js?v=20261225a" onerror="window.__psmAppFail=1"></script>
+<script src="app.min.js?v=20261225b" onerror="window.__psmAppFail=1"></script>
 <script src="ach.js?v=20261225b77"></script>
 <script>
 /* أوفلاين: لو ملفات النظام نفسها مش محفوظة على الجهاز، منسيبش الشاشة فاضية —
