@@ -1995,7 +1995,7 @@ async function ask(){
   if(!j){
    let _lastE=null;
    for(let _at=0;_at<2;_at++){
-    const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},(_at?20000:25000));
+    const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},(_at?8000:9000));
     try{
      const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
      const _jj=await r.json();
@@ -2049,7 +2049,7 @@ async function ask(){
    txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
   }
   ans.style.display='flex';
- }catch(e){try{if(!(e&&e.name==='AbortError'))window.__mdlDown=Date.now()+60000;}catch(_md){}think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';const _cx=(q?askCtx(q):[]);const _top=_cx&&_cx.length?_cx[0]:null;if(_top&&_top.code){badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=((e&&e.name==='AbortError')?'السؤال أخد وقت أطول من اللازم':'مش قادر أوصل للمساعد دلوقتي')+' — راجع المعيار بنفسك ('+_top.code+'):\n'+String(_top.text||'').slice(0,500);}else{badge.style.display='none';txt.textContent=gapAnswer(q,5);}pushHist('bot',txt.textContent);}catch(_e){}}
+ }catch(e){try{if(!(e&&e.name==='AbortError'))window.__mdlDown=Date.now()+60000;}catch(_md){}think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';const _cx=(q?askCtx(q):[]);const _top=_cx&&_cx.length?_cx[0]:null;if(_top&&_top.code){window.__lastSrc='book';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=((e&&e.name==='AbortError')?'السؤال أخد وقت أطول من اللازم':'مش قادر أوصل للمساعد دلوقتي')+' — راجع المعيار بنفسك ('+_top.code+'):\n'+String(_top.text||'').slice(0,500);}else{badge.style.display='none';txt.textContent=gapAnswer(q,5);}pushHist('bot',txt.textContent);}catch(_e){}}
  finally{clearTimeout(ackT);think.style.display='none';}
 }
 
