@@ -315,6 +315,7 @@ function askCtx(q){
  const out=[],seen={};
  const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
  add(s.text_ar);
+ try{const _pu=String(s.intent_ar||'').replace(/\s+/g,' ').trim();if(_pu)add('الغرض: '+_pu);}catch(e){}
  const all=(s._cl||[]);
  if(all.length<=8){
   all.forEach(c=>{add(c.t)});
@@ -339,13 +340,14 @@ function askCtx(q){
 /* ===== اختيار المعيار بالموديل (24 Dec): المطابق يقترح، والموديل يختار من كتب نوع المنشأة ===== */
 function titleOf(s){
  const t=(TITLES&&TITLES[String(s.code||'').toUpperCase()]) || String(s._ts2||s.text_ar||'').replace(/\s+/g,' ').trim().slice(0,60);
- const it=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
- return (it? (String(t).slice(0,60)+' — '+it.slice(0,95)) : String(t).slice(0,70)).slice(0,160);
+ const e0=String((s._els&&s._els[0]&&s._els[0].text_ar)||'').replace(/\s+/g,' ').trim();
+ return (e0? (String(t).slice(0,60)+' . '+e0.slice(0,70)) : String(t).slice(0,70)).slice(0,160);
 }
 function ctxOne(s,q){
  const out=[],seen={};
  const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
  add(s.text_ar);
+ try{const _pu=String(s.intent_ar||'').replace(/\s+/g,' ').trim();if(_pu)add('الغرض: '+_pu);}catch(e){}
  const all=(s._cl||[]);
  if(all.length<=8){all.forEach(c=>add(c.t));}else{all.slice(0,5).forEach(c=>add(c.t));}
  const title=(TITLES&&TITLES[String(s.code||'').toUpperCase()])||'';
