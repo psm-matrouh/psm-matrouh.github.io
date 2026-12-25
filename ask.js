@@ -355,16 +355,18 @@ function ctxOne(s,q){
 }
 async function pickCall(q,cands){
  if(!cands||!cands.length)return [];
- for(let a=0;a<1;a++){
+ for(let a=0;a<2;a++){
   try{
-   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+   if(a)await new Promise(function(r){setTimeout(r,700);});
+   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
    const ac=new AbortController(); const to=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
    let j=null;
    try{
+    window.__pickReq=(window.__pickReq||0)+1;
     const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'pick',token:tok,q:q,cands:cands})});
     j=await r.json();
    }finally{clearTimeout(to);}
-   if(j&&j.ok&&Array.isArray(j.picks))return j.picks.map(x=>String(x||'').toUpperCase().replace(/\s/g,'')).filter(Boolean);
+   if(j&&j.ok&&Array.isArray(j.picks)){window.__pickOk=(window.__pickOk||0)+1;return j.picks.map(x=>String(x||'').toUpperCase().replace(/\s/g,'')).filter(Boolean);}
    if(j&&j.e==='auth')return null;
   }catch(e){}
  }
@@ -1953,6 +1955,8 @@ async function ask(){
   if(_cc){LASTSTD=_cc.code;stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
   /* مفيش كود ومفيش إجابة محلية: البوت ثم الموديل ثم سطر الفجوة (nearList اتشال) */
   const _nl=null;
+  /* 25 Dec: حالة الاختيار تتصفّر كل سؤال — اختيار فاشل ميعرضش معيار سؤال قديم */
+  window.__lastPick=null; window.__lastSrc='';
   /* سؤال مفتوح: البوت الأول، وأقرب المعايير fallback لو ما ردّش في ١٥ ثانية */
   let _pickPre=null;
   let _gateTop=0,_gateSec=0,_gateClear=false;
