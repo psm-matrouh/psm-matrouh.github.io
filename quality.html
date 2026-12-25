@@ -368,7 +368,10 @@ window.PSM_SECT=new Promise(function(res){
  else window.addEventListener('load',function(){setTimeout(start,120)});
 });
 </script>
-<script src="app.min.js?v=20261224i" onerror="window.__psmAppFail=1"></script>
+<script>/* 25 Dec - every open shows the login screen (Fady): no auto-login from an old session */
+(function(){try{var h=location.hash||'';if(/^#reset=/.test(h)||/^#type=recovery/.test(h)){window.__psmNeedLogin=0;return;}window.__psmNeedLogin=1;}catch(e){window.__psmNeedLogin=1;}})();
+</script>
+<script src="app.min.js?v=20261225a" onerror="window.__psmAppFail=1"></script>
 <script src="ach.js?v=20261225b77"></script>
 <script>
 /* أوفلاين: لو ملفات النظام نفسها مش محفوظة على الجهاز، منسيبش الشاشة فاضية —
