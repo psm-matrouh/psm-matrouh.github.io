@@ -315,6 +315,7 @@ function askCtx(q){
  const out=[],seen={};
  const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
  add(s.text_ar);
+ try{const _pu=String(s.intent_ar||'').replace(/\s+/g,' ').trim();if(_pu)add('الغرض: '+_pu);}catch(e){}
  const all=(s._cl||[]);
  if(all.length<=8){
   all.forEach(c=>{add(c.t)});
@@ -346,6 +347,7 @@ function ctxOne(s,q){
  const out=[],seen={};
  const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
  add(s.text_ar);
+ try{const _pu=String(s.intent_ar||'').replace(/\s+/g,' ').trim();if(_pu)add('الغرض: '+_pu);}catch(e){}
  const all=(s._cl||[]);
  if(all.length<=8){all.forEach(c=>add(c.t));}else{all.slice(0,5).forEach(c=>add(c.t));}
  const title=(TITLES&&TITLES[String(s.code||'').toUpperCase()])||'';
