@@ -2035,6 +2035,7 @@ async function ask(){
    else { txt.textContent=showAnswer(j.answer,window.__lastPick||'','راجع المعيار'); }
   }
   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
+  else if(window.__lastPick&&ctxParts&&ctxParts.length){ window.__lastSrc='book'; const _c0=ctxParts[0]; txt.textContent=showAnswer(String(_c0.text||'').slice(0,900),_c0.code||window.__lastPick,'راجع المعيار'); pushHist('bot',txt.textContent); }
   else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ window.__lastSrc='book'; txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q,4); } pushHist('bot',txt.textContent); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
