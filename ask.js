@@ -718,6 +718,21 @@ function topicCodes(t,q){
   return out;
  }catch(e){return [];}
 }
+/* 26 Dec: هل السؤال فعلاً عن المعيار ده؟ لازم كلمة من السؤال (٤ حروف أو أكتر) تكون موجودة في نص/غرض المعيار نفسه */
+function topicFits(q,code){
+ try{
+  const cb=cardByCode(code,q); if(!cb)return false;
+  const src=casNorm(String(cb.head||'')+' '+String(cb.intent||''));
+  if(!src)return false;
+  const ws=tNormWords(q); if(!ws.length)return false;
+  for(let i=0;i<ws.length;i++){
+   const w=ws[i].stem||'', raw=ws[i].raw||'';
+   if(w.length>=4&&src.indexOf(w)>=0)return true;
+   if(raw.length>=4&&src.indexOf(raw)>=0)return true;
+  }
+  return false;
+ }catch(e){return true;}
+}
 function topicAnswer(q){
  try{
   /* سؤال طويل (سيناريو): خريطة المواضيع بتغلط فيه بثقة — نسيبها للمصنّف/nearList (24 Dec) */
@@ -725,7 +740,11 @@ function topicAnswer(q){
   /* أسئلة الرعاية الأولية: ترتيب EQR هو الصح مش خريطة أكواد المستشفيات */
   try{ if(audience(q).fac==='phc')return null; }catch(e){}
   const t=topicOf(q); if(!t)return null;
-  const cs=topicCodes(t,q); if(!cs.length)return null;
+  let cs=topicCodes(t,q); if(!cs.length)return null;
+  /* 26 Dec: خريطة المواضيع ما تردش على سؤال مش عن المعيار ده نفسه، والمعيار الأساسي يكون اللي بيخص السؤال فعلًا */
+  const _fit=cs.filter(function(x){return topicFits(q,x.code);});
+  if(!_fit.length)return null;
+  cs=_fit;
   const lines=[];
   for(let i=0;i<cs.length;i++){
    const cb=cardByCode(cs[i].code,q);
@@ -862,6 +881,7 @@ async function askAppsModel(q,maxMs){
   }catch(e){ window.__lastModelReason=(e&&e.name==='AbortError')?'timeout':'fail'; }
   finally{clearTimeout(ato); tmark('apps',Date.now()-_mt);}
   if(!j||!j.ok||!j.answer||!String(j.answer).trim()){ window.__lastModelReason=window.__lastModelReason||'fail'; return null; }
+  try{ window.__lastModelSrc=String(j.source||''); }catch(e){}
   const ans=String(j.answer);
   const clean=sanitizeCodes(ans);
   if(!clean||!clean.trim()){ window.__lastModelReason='sanitize'; return null; }
@@ -924,6 +944,17 @@ async function askAppsModelWithCtx(q,ctxParts){
   return String(j.answer);
  }catch(e){ return null; }
 }
+/* 26 Dec: الدالتين دول اتحذفوا في نسخة سابقة والكود لسه بيناديهم — رجعناهم (كانوا سبب فشل مسار الموديل) */
+function tmark(p,ms){try{window.__askT=window.__askT||[];window.__askT.push({p:p,ms:Math.round(ms)});if(window.__askT.length>200)window.__askT.shift();}catch(e){}}
+/* ممنوع أكواد معايير مش موجودة في الكتب (24 Dec) */
+function sanitizeCodes(txt){
+ try{
+  return String(txt).replace(/\b([A-Z]{2,4})\.(\d{1,2})\b/g,function(m,c,n){
+   try{ if(cardByCode(c+'.'+n,null))return m; }catch(e){}
+   return '';
+  }).replace(/[\s]{2,}/g,' ').replace(/\(\s*\)/g,'').replace(/\s+([،.:])/g,'$1').trim();
+ }catch(e){ return String(txt); }
+}
 function relOK(q,txt){
  try{
   const t=String(txt||'').trim();
@@ -953,7 +984,13 @@ async function bpAsk(q,budget){
    const _m=await askAppsModel(q,Math.min(8000,dl-Date.now()-1500));
    if(_m&&_m.trim()){
     const _c=sanitizeCodes(_m);
-    if(_c&&_c.trim()){ bpCachePut(q,_c); return {text:_c,bot:'apps'}; }
+    if(_c&&_c.trim()){
+     /* 26 Dec: إجابة مش من الكتب تتوثّق بمصدر من النت (زي بوت بريس) */
+     if(window.__lastModelSrc!=='books'&&Date.now()<dl-5000){
+      try{ const _w=await askWebSearch(q,Math.min(12000,dl-Date.now()-1500)); if(_w&&_w.trim()){ bpCachePut(q,_w); return {text:_w,bot:'web'}; } }catch(e){}
+     }
+     bpCachePut(q,_c); return {text:_c,bot:'apps'};
+    }
    }
   }
  }catch(e){}
@@ -2036,10 +2073,14 @@ async function ask(){
    else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
   }
   else if(j.answer&&String(j.answer).trim()&&!/مش موجود|غير موجود|مش متوفر/.test(String(j.answer).slice(0,40))){
-   const ca2=cleanAns(j.answer);
-   if(ca2&&!/مش موجود في الكتب/.test(ca2)){ txt.textContent=showAnswer(ca2,window.__lastPick||'','راجع المعيار'); window.__lastSrc='model'; }
-   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
-   else { txt.textContent=showAnswer(j.answer,window.__lastPick||'','راجع المعيار'); }
+   /* 26 Dec: إجابة مش من نص الكتب تظهر من غير كود معيار — الكود بس لما الرد نفسه من الكتب */
+   if(j.source!=='books'){ txt.textContent=cleanBp(j.answer); window.__lastSrc='model'; }
+   else {
+    const ca2=cleanAns(j.answer);
+    if(ca2&&!/مش موجود في الكتب/.test(ca2)){ txt.textContent=ca2; window.__lastSrc='model'; }
+    else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
+    else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
+   }
   }
   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
   else if(window.__lastPick&&ctxParts&&ctxParts.length){ window.__lastSrc='book'; const _c0=ctxParts[0]; txt.textContent=showAnswer(String(_c0.text||'').slice(0,900),_c0.code||window.__lastPick,'راجع المعيار'); pushHist('bot',txt.textContent); }
