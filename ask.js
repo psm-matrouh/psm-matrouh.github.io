@@ -977,7 +977,7 @@ function relOK(q,txt){
 }
 async function bpAsk(q,budget){
  const hit=bpCacheGet(q); if(hit){ if(relOK(q,hit))return {text:hit,cached:true,bot:'cache'}; else { try{bpCacheDel(q);}catch(e){} } }
- const dl=Math.min(window.__askDeadline||0, Date.now()+((budget||20000)))||(Date.now()+20000);
+ const dl=Math.max(Math.min(window.__askDeadline||0, Date.now()+((budget||20000)))||(Date.now()+20000), Date.now()+9000);
  /* ١) الموديل (Apps Script) الأول (24 Dec) */
  try{
   if(Date.now()<dl-1500){
@@ -1874,7 +1874,7 @@ async function ask(){
 
  const file=window.__askFile||null;
  if(!q&&!file){stat('اكتب سؤال أو ارفق صورة الأول');return;}
- window.__askDeadline=Date.now()+20000; window.__askT=[]; window.__lastSrc=null;
+ window.__askDeadline=Date.now()+45000; window.__askT=[]; window.__lastSrc=null;
  const ans=ov.querySelector('#askAns');
  const badge=ov.querySelector('#askBadge'),txt=ov.querySelector('#askText'),links=ov.querySelector('#askLinks');
  const qb=ov.querySelector('#askQBub');
@@ -2007,7 +2007,7 @@ async function ask(){
   if(q&&!file&&!_gateClear){
    try{ _pickPre=await pickCtx(q); }catch(e){ _pickPre=null; }
    window.__pickTried=(window.__pickTried||0)+1;
-   if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+25000;}
+   if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+45000;}
   }
   if(q&&!file&&!(_pickPre&&_pickPre.length)){
    stat('بدور في كتب جهار…');
