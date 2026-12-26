@@ -957,6 +957,18 @@ function sanitizeCodes(txt){
   }).replace(/[\s]{2,}/g,' ').replace(/\(\s*\)/g,'').replace(/\s+([،.:])/g,'$1').trim();
  }catch(e){ return String(txt); }
 }
+/* 26 Dec: أي إجابة مش من نص المعيار — نشيل منها أي كود معيار خالص، وأي آثار برومبت زي <...> */
+function stripCodes(t){
+ try{
+  var s=String(t||'');
+  s=s.replace(/<\s*([^<>\n]{1,240})\s*>/g,'$1');
+  s=s.replace(/\[\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\]/g,'');
+  s=s.replace(/\(\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\)/g,'');
+  s=s.replace(/\s*[—–-]\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*$/g,'');
+  s=s.replace(/[\s]{2,}/g,' ').replace(/\s+([،.:])/g,'$1').replace(/[\s—–\-·]+$/,'').trim();
+  return s;
+ }catch(e){ return String(t||''); }
+}
 function relOK(q,txt){
  try{
   const t=String(txt||'').trim();
@@ -2076,7 +2088,7 @@ async function ask(){
   }
   else if(j.answer&&String(j.answer).trim()&&!/مش موجود|غير موجود|مش متوفر/.test(String(j.answer).slice(0,40))){
    /* 26 Dec: إجابة مش من نص الكتب تظهر من غير كود معيار — الكود بس لما الرد نفسه من الكتب */
-   if(j.source!=='books'){ txt.textContent=cleanBp(j.answer); window.__lastSrc='model'; }
+   if(j.source!=='books'){ txt.textContent=stripCodes(cleanBp(j.answer)); window.__lastSrc='model'; }
    else {
     const ca2=cleanAns(j.answer);
     if(ca2&&!/مش موجود في الكتب/.test(ca2)){ txt.textContent=ca2; window.__lastSrc='model'; }
