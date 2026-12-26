@@ -722,13 +722,15 @@ function topicCodes(t,q){
 function topicFits(q,code){
  try{
   const cb=cardByCode(code,q); if(!cb)return false;
-  const src=casNorm(String(cb.head||'')+' '+String(cb.intent||''));
-  if(!src)return false;
+  const srcW=tNormWords(String(cb.head||'')+' '+String(cb.intent||''));
+  if(!srcW.length)return false;
+  const set={};
+  for(let i=0;i<srcW.length;i++){ if(srcW[i].stem)set[srcW[i].stem]=1; if(srcW[i].raw)set[srcW[i].raw]=1; }
   const ws=tNormWords(q); if(!ws.length)return false;
   for(let i=0;i<ws.length;i++){
    const w=ws[i].stem||'', raw=ws[i].raw||'';
-   if(w.length>=4&&src.indexOf(w)>=0)return true;
-   if(raw.length>=4&&src.indexOf(raw)>=0)return true;
+   if(w.length>=4&&set[w])return true;
+   if(raw.length>=4&&set[raw])return true;
   }
   return false;
  }catch(e){return true;}
