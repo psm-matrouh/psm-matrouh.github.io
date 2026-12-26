@@ -339,7 +339,7 @@ function askCtx(q){
 }
 /* ===== اختيار المعيار بالموديل (24 Dec): المطابق يقترح، والموديل يختار من كتب نوع المنشأة ===== */
 function titleOf(s){
- const _sq=(window.__ASKSEARCH&&window.__ASKSEARCH[String(s.code||'').toUpperCase()])||'';
+ const _c=String(s.code||'').toUpperCase();const _f=String(((MANUALS||{})[s._man]||{}).facility_type||'hospital');const _sq=(window.__ASKSEARCH&&(window.__ASKSEARCH[_f+':'+_c]||window.__ASKSEARCH[_c]))||'';
  if(_sq)return String(_sq).replace(/\s+/g,' ').trim().slice(0,180);
  const t=(TITLES&&TITLES[String(s.code||'').toUpperCase()]) || String(s._ts2||s.text_ar||'').replace(/\s+/g,' ').trim().slice(0,60);
  const it=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
