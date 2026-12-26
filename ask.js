@@ -958,15 +958,13 @@ function sanitizeCodes(txt){
  }catch(e){ return String(txt); }
 }
 /* 26 Dec: أي إجابة مش من نص المعيار — نشيل منها أي كود معيار خالص، وأي آثار برومبت زي <...> */
-function stripCodes(t,keep){
+function stripCodes(t){
  try{
   var s=String(t||'');
-  var K=keep||{};
-  function ok(c){ try{ return !!K[String(c||'').toUpperCase().replace(/\s/g,'')]; }catch(e){ return false; } }
   s=s.replace(/<\s*([^<>\n]{1,240})\s*>/g,'$1');
-  s=s.replace(/\[\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\]/g,function(m,c,n){ return ok(c+'.'+n)?m:''; });
-  s=s.replace(/\(\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\)/g,function(m,c,n){ return ok(c+'.'+n)?m:''; });
-  s=s.replace(/\s*[—–-]\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*$/g,function(m,c,n){ return ok(c+'.'+n)?m:''; });
+  s=s.replace(/\[\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\]/g,'');
+  s=s.replace(/\(\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\)/g,'');
+  s=s.replace(/\s*[—–-]\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*$/g,'');
   s=s.replace(/[\s]{2,}/g,' ').replace(/\s+([،.:])/g,'$1').replace(/[\s—–\-·]+$/,'').trim();
   return s;
  }catch(e){ return String(t||''); }
@@ -2090,11 +2088,7 @@ async function ask(){
   }
   else if(j.answer&&String(j.answer).trim()&&!/مش موجود|غير موجود|مش متوفر/.test(String(j.answer).slice(0,40))){
    /* 26 Dec: إجابة مش من نص الكتب تظهر من غير كود معيار — الكود بس لما الرد نفسه من الكتب */
-   if(j.source!=='books'){
-    var _keep={};
-    try{ (ctxParts||[]).forEach(function(c){ if(c&&c.code)_keep[String(c.code).toUpperCase().replace(/\s/g,'')]=1; }); }catch(e){}
-    txt.textContent=stripCodes(cleanBp(j.answer),_keep); window.__lastSrc='model';
-   }
+   if(j.source!=='books'){ txt.textContent=stripCodes(cleanBp(j.answer)); window.__lastSrc='model'; }
    else {
     const ca2=cleanAns(j.answer);
     if(ca2&&!/مش موجود في الكتب/.test(ca2)){ txt.textContent=ca2; window.__lastSrc='model'; }
