@@ -13,6 +13,7 @@ const normAr=s=>String(s||'')
 const STOP=new Set(('في من علي الي الى عن مع ام او ثم ما ماذا هي هو ايه ايهما ده دي ديه اللي التي الذي كيف لماذا متي اين هل يجب لازم اريد عايز محتاج ايهما انا احنا بناء علي بخصوص حول داخل خارج كل بعض غير ذو ذات بين كان يكون تكون اجراءات متطلبات معايير معيار خطوات قواعد سياسات اساس اهم'.split(' ')).map(normAr));
 /* ---------- titles: first matching signal ---------- */
 let TITLES=null;
+try{fetch('ask_search.json',{cache:'force-cache'}).then(function(r){return r.json()}).then(function(j){window.__ASKSEARCH=j||{};}).catch(function(){});}catch(e){}
 async function loadTitles(){
  if(TITLES)return TITLES;
  try{const c=sessionStorage.getItem('askTitlesV1');if(c){TITLES=JSON.parse(c)||{};if(Object.keys(TITLES).length)return TITLES;}}catch(e){}
@@ -338,6 +339,8 @@ function askCtx(q){
 }
 /* ===== اختيار المعيار بالموديل (24 Dec): المطابق يقترح، والموديل يختار من كتب نوع المنشأة ===== */
 function titleOf(s){
+ const _sq=(window.__ASKSEARCH&&window.__ASKSEARCH[String(s.code||'').toUpperCase()])||'';
+ if(_sq)return String(_sq).replace(/\s+/g,' ').trim().slice(0,180);
  const t=(TITLES&&TITLES[String(s.code||'').toUpperCase()]) || String(s._ts2||s.text_ar||'').replace(/\s+/g,' ').trim().slice(0,60);
  const it=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
  return (it? (String(t).slice(0,60)+' — '+it.slice(0,95)) : String(t).slice(0,70)).slice(0,160);
