@@ -2222,7 +2222,7 @@ async function ask(){
   if(!j){
    let _lastE=null;
    for(let _at=0;_at<2;_at++){
-    const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},(_at?8000:9000));
+    const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},(_at?16000:20000));
     try{
      const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
      const _jj=await r.json();
