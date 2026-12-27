@@ -2185,7 +2185,7 @@ async function ask(){
    try{ const _r0=aRank(q); const _rr=(_r0&&_r0.rows)||[]; _gateTop=_rr[0]?_rr[0].sc:0; _gateSec=_rr[1]?_rr[1].sc:0; _gateClear=false; }catch(e){}
    window.__gate={top:Math.round(_gateTop),sec:Math.round(_gateSec),clear:_gateClear};
   }
-  if(q&&!file&&!_gateClear){
+  if(q&&!file&&!_gateClear&&!(_kpi&&_kpi.length)){
    try{ _pickPre=await pickCtx(q); }catch(e){ _pickPre=null; }
    window.__pickTried=(window.__pickTried||0)+1;
    if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+45000;}
@@ -2208,7 +2208,7 @@ async function ask(){
   let ctxParts=q?askCtx(q):[];
   let _kpi=[];
   try{ if(q&&!file&&!_pickPre){ _kpi=kpiCtx(q); if(_kpi.length)ctxParts=_kpi.concat(ctxParts); } }catch(e){_kpi=[];}
-  if(_pickPre&&_pickPre.length){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
+  if(_pickPre&&_pickPre.length&&!(_kpi&&_kpi.length)){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
   if(!loc0&&q&&!file&&!_kpi.length&&String(q).length<220){const nr=lNear(q);if(nr&&nr.ans!=null&&nr.cov>=0.35){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
   /* مفيش سياق من كتب جهار: ممنوع نقفل الباب بكلمة «مش موجود في الكتب» — الموديل يقرر (كتب/إنترنت/كلام) */
