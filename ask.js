@@ -362,14 +362,15 @@ async function pickCtx(q){
   const prov=same.filter(function(id){return isProv(MANUALS[id]);});
   const fin=same.filter(function(id){return !isProv(MANUALS[id]);});
   const listOf=function(ids){return IDX.filter(function(s){return ids.indexOf(s._man)>=0;});};
-  let picks=await pickCall(q,listOf(prov).map(function(s){return {code:s.code,title:titleOf(s)};}));
-  if(picks===null)return null;
-  if(!picks.length){picks=await pickCall(q,listOf(fin).map(function(s){return {code:s.code,title:titleOf(s)};}));}
+  var _rk=null;try{_rk=aRank(q);}catch(e){_rk=null;}
+  var _cands=((_rk&&_rk.rows)?_rk.rows:[]).filter(function(r){return (MANUALS[r.s._man]||{}).facility_type===aud.fac;}).slice(0,40).map(function(r){var _tx=String(r.s.text_ar||r.s._ts2||'').replace(/\s+/g,' ').slice(0,120);return {code:r.s.code,title:(titleOf(r.s)+(_tx?' — '+_tx:'')).slice(0,200)};});
+  if(!_cands.length)_cands=listOf(fin).slice(0,40).map(function(s){return {code:s.code,title:titleOf(s)};});
+  let picks=await pickCall(q,_cands);
   if(picks===null)return null;
   picks=picks.filter(function(c){return IDX.some(function(s){return String(s.code||'').toUpperCase()===c&&(MANUALS[s._man]||{}).facility_type===aud.fac;});});
   if(!picks.length)return null;
   const out=[];
-  for(const c of picks.slice(0,2)){
+  for(const c of picks.slice(0,3)){
    const s=IDX.find(function(x){return String(x.code||'').toUpperCase()===c;});
    if(s)out.push(ctxOne(s,q));
   }
