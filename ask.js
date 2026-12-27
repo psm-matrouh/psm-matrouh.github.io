@@ -397,8 +397,14 @@ function splitByMarkers(t,re){
  return parts.filter(p=>p.length>2);
 }
 function splitQuestions(t){
- const raw=String(t||'').replace(/\r/g,'').trim();
+ let raw=String(t||'').replace(/\r/g,'').trim();
  if(raw.length<8)return null;
+ /* فورم جوجل بيكتب رقم السؤال في آخر سطر العنوان وبأشكال مختلفة (5-اختار / 7  اختار / 10 -ضع):
+    نوحّدها لسطر جديد «N- » قبل أي تقسيم، عشان كل سؤال يبقى لوحده */
+ raw=raw.replace(/([^\n]*?)([0-9٠-٩]{1,3})[ \t]*[\-\)\.–]?[ \t]*(?=[\u0600-\u06FF])/g,function(m0,pre,d){
+  pre=String(pre||'').replace(/[\s:：\-–]+$/,'').trim();
+  return '\n'+d+'- '+(pre?pre+' ':'');
+ }).replace(/\n{2,}/g,'\n').trim();
  /* ٠) لو فيه سطر فاضي ومش كل الفقرات أسئلة: النص ده سؤال واحد (متن + اختيارات) */
  {const b0=raw.split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
   if(b0.length>=2){
@@ -411,6 +417,35 @@ function splitQuestions(t){
  while((mm=numRe.exec(raw)))numMarks.push(toLatin(mm[1]));
  let parts=null;
  if(numMarks.length>=2&&seqOk(numMarks.map(Number)))parts=splitByMarkers(raw,numRe);
+ /* ١ب) فورم جوجل: الرقم بييجي في آخر سطر عنوان السؤال (inpatient is :-1-) —
+    بنلقط أي رقم متبوع بفاصل، وبعدين نختار أطول تسلسل متزايد يبدأ من ١ */
+ if(!parts){
+  const anyRe=/([0-9٠-٩]{1,3})[ \t]*[\)\.\-–][ \t]+/g;
+  const marks=[];let am2;
+  while((am2=anyRe.exec(raw))){marks.push({i:am2.index,end:anyRe.lastIndex,v:Number(toLatin(am2[1]))});if(am2.index===anyRe.lastIndex)anyRe.lastIndex++;}
+  if(marks.length>=3){
+   const starts={};
+   marks.forEach(function(m,idx){ if(!starts[m.v])starts[m.v]=[]; starts[m.v].push(idx); });
+   let best=null;
+   for(const sv of Object.keys(starts)){
+    if(Number(sv)!==1)continue;
+    for(const st of starts[sv]){
+     const run=[marks[st]]; let want=2;
+     for(let k=st+1;k<marks.length&&run.length<60;k++){ if(marks[k].v===want){run.push(marks[k]);want++;} }
+     if(!best||run.length>best.length)best=run;
+    }
+   }
+   if(best&&best.length>=3){
+    const parts2=[];
+    for(let k=0;k<best.length;k++){
+     const from=best[k].end, to=(k+1<best.length)?best[k+1].i:raw.length;
+     const seg=raw.slice(from,to).trim();
+     if(seg.length>2)parts2.push(seg);
+    }
+    if(parts2.length>=3)parts=parts2;
+   }
+  }
+ }
  /* ٢) ترقيم بحروف عربية متسلسلة: أ) ب) ج) */
  if(!parts){
   const arRe=/(?:^|\n)[ \t]*[\(\[]?[ \t]*([أ-ي])[ـ]{0,2}[ \t]*[\)\].\-–][ \t]*/g;
@@ -565,18 +600,26 @@ function strongBookCtx(q){
  }catch(e){return [];}
 }
 async function srvAsk(q,ctx,tok,books,aud,web){
- const body={action:'ask',token:tok||askToken(),q:q,ctx:ctx||[],file:null,aud:(aud&&aud.fac)||'',prov:!!(aud&&aud.prov),books:books||[]};
- if(web)body.web=true;
- for(let at=0;at<2;at++){
-  const ctrl=new AbortController();
-  const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},at?16000:22000);
-  try{
-   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctrl.signal});
-   const j=await r.json();
-   if(j&&j.ok){ const a=String(j.answer||'').replace(/\s+/g,' ').trim(); return a||null; }
-   if(j&&j.e==='auth')return null;
-  }catch(e){}
-  finally{clearTimeout(to);}
+ /* سلم الرد: المقاطع (كتب/دليل المؤشرات) ← الموديل من غير مقاطع ← بحث نت.
+    مفيش «مش موجود»: لو الكتب مش كفاية، أذكى محرك متاح يرد. */
+ const T=tok||askToken();
+ const tries=[{ctx:ctx||[],web:!!web,n:2}];
+ if(ctx&&ctx.length)tries.push({ctx:[],web:false,n:1});
+ tries.push({ctx:[],web:true,n:1});
+ for(const tr of tries){
+  for(let at=0;at<tr.n;at++){
+   const body={action:'ask',token:T,q:q,ctx:tr.ctx,file:null,aud:(aud&&aud.fac)||'',prov:!!(aud&&aud.prov),books:books||[]};
+   if(tr.web)body.web=true;
+   const ctrl=new AbortController();
+   const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},at?16000:22000);
+   try{
+    const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctrl.signal});
+    const j=await r.json();
+    if(j&&j.ok){ const a=String(j.answer||'').replace(/\s+/g,' ').trim(); if(a&&!/^(مش موجود|غير موجود|مش متوفر)/.test(a))return a; }
+    if(j&&j.e==='auth')return null;
+   }catch(e){}
+   finally{clearTimeout(to);}
+  }
  }
  return null;
 }
@@ -2142,7 +2185,7 @@ async function ask(){
   let _kpi=[];
   try{ if(q&&!file&&!_pickPre){ _kpi=kpiCtx(q); if(_kpi.length)ctxParts=_kpi.concat(ctxParts); } }catch(e){_kpi=[];}
   if(_pickPre&&_pickPre.length){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
-  if(!loc0&&q&&!file){const nr=lNear(q);if(nr&&nr.ans!=null){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
+  if(!loc0&&q&&!file&&String(q).length<220){const nr=lNear(q);if(nr&&nr.ans!=null&&nr.cov>=0.35){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
   /* مفيش سياق من كتب جهار: ممنوع نقفل الباب بكلمة «مش موجود في الكتب» — الموديل يقرر (كتب/إنترنت/كلام) */
   const _opts=(loc0&&loc0.opts)||askOpts(q);
@@ -2169,6 +2212,9 @@ async function ask(){
   }
   stat('');
   if(!j){
+   let _alt2=null;
+   try{ _alt2=await srvAsk(q,[],tok,[],aud,true); }catch(e){_alt2=null;}
+   if(_alt2){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;showChat(kpiNote(_alt2,_kpi));return;}
    clearTimeout(ackT);think.style.display='none';qEl.value=sent;
    ans.style.display='flex';links.style.display='none';links.innerHTML='';
    badge.style.display='none';
@@ -2176,7 +2222,19 @@ async function ask(){
    pushHist('bot',txt.textContent);
    return;
   }
-  if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
+  if(!j.ok){
+   let _alt=null;
+   try{ _alt=await srvAsk(q,[],tok,[],aud,true); }catch(e){_alt=null;}
+   if(_alt){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;showChat(kpiNote(_alt,_kpi));return;}
+   clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;
+  }
+  try{
+   const _raw=String(j.answer||'').trim();
+   if(!_raw||/^(مش موجود|غير موجود|مش متوفر)/.test(_raw)){
+    const _alt=await srvAsk(q,[],tok,[],aud,true);
+    if(_alt){j.answer=_alt;j.source='chat';}
+   }
+  }catch(e){}
   try{ if(_kpi&&_kpi.length) j.answer=kpiNote(j.answer||'',_kpi); }catch(e){}
   clearTimeout(ackT);
   window.__lastSrc='model';
