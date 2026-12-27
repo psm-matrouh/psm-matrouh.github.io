@@ -2050,7 +2050,9 @@ async function ask(){
   stat('ثانية واحدة…'); thinkTxt.textContent='بفكر…';
   /* فورم ملزوق فيه كذا سؤال: نحل كل سؤال لوحده */
   const _isMC=(function(){try{const P=lParseQ(q);return !!(P&&P.kind==='mc'&&P.opts&&P.opts.length>=2);}catch(e){return false;}})();
-  const multi=(q&&!file&&!_isMC)?splitQuestions(q):null;
+  const _parts=(q&&!file)?splitQuestions(q):null;
+  /* فورم فيه ٣ أسئلة أو أكتر ياخد الأولوية على تشخيص «سؤال واحد باختيارات» */
+  const multi=(_parts&&_parts.length>1&&(_parts.length>=3||!_isMC))?_parts:null;
   if(multi&&multi.length>1){
    stat('بسأل جهار…');
    const mAud=audience(q);
