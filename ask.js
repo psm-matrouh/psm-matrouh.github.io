@@ -302,7 +302,8 @@ function aRank(q){
     for(const k in P.Wo){if(it.indexOf(k)>=0)isc+=P.Wo[k]*aIdf(k)*0.14;}
    }
   }catch(e){}
-  let sc=top.sc+0.35*sec.sc+tsc+tpb+isc+(top.rare>=2?6:0); try{ if(aud.fac==='phc'&&isProv(MANUALS[s._man]))sc*=2.0; }catch(e){}
+  let ttl=0;try{const T=normAr(String(titleOf(s)||''));for(const k in P.Ws){if(T.indexOf(k)>=0)ttl+=P.Ws[k]*aIdf(k)*0.5;}for(const k in P.Wo){if(T.indexOf(k)>=0)ttl+=P.Wo[k]*aIdf(k)*0.2;}}catch(e){}
+  let sc=ttl+top.sc+0.35*sec.sc+tsc+tpb+isc+(top.rare>=2?6:0); try{ if(aud.fac==='phc'&&isProv(MANUALS[s._man]))sc*=2.0; }catch(e){}
   return {s:s,sc:sc,hits:hits};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
  return {P:P,rows:rows,aud:aud};
@@ -310,32 +311,11 @@ function aRank(q){
 /* المقاطع اللي تتبعت للموديل: معيار واحد بس، وبنوده المختارة */
 function askCtx(q){
  const r=aRank(q);
- const x=r.rows[0];
- if(!x)return [];
- const s=x.s;
- const out=[],seen={};
- const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
- add(s.text_ar);
- const all=(s._cl||[]);
- if(all.length<=8){
-  all.forEach(c=>{add(c.t)});
- }else{
-  x.hits.forEach(h=>{if(out.length<5&&h.sc>0)add(h.t)});
-  if(/(^|\s)(a|b|c|d|e)\s/.test(normAr(q))||/لا تشمل|ماعدا/.test(q)){
-   let added=0;
-   for(const c of all){
-    if(added>=4)break;
-    if(!/^[أ-ي]\)|^\d+\)/.test(String(c.t).trim()))continue;
-    const tt=String(c.t).replace(/\s+/g,' ').trim();
-    if(seen[tt])continue;
-    add(c.t);added++;
-   }
-  }
- }
- const title=(TITLES&&TITLES[String(s.code||'').toUpperCase()])||'';
- const bk=manName(s._man);
- const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+out.map((t,i)=>(i?'• ':'')+t).join('\n');
- return [{book:bk,code:s.code,text:body.slice(0,1400)}];
+ if(!r.rows||!r.rows.length)return [];
+ const out=[];
+ const n=Math.min(3,r.rows.length);
+ for(let i=0;i<n;i++){try{out.push(ctxOne(r.rows[i].s,q));}catch(e){}}
+ return out;
 }
 /* ===== اختيار المعيار بالموديل (24 Dec): المطابق يقترح، والموديل يختار من كتب نوع المنشأة ===== */
 function titleOf(s){
@@ -958,13 +938,15 @@ function sanitizeCodes(txt){
  }catch(e){ return String(txt); }
 }
 /* 26 Dec: أي إجابة مش من نص المعيار — نشيل منها أي كود معيار خالص، وأي آثار برومبت زي <...> */
-function stripCodes(t){
+function stripCodes(t,keep){
  try{
   var s=String(t||'');
+  var K=keep||{};
+  function ok(c){ try{ return !!K[String(c||'').toUpperCase().replace(/\s/g,'')]; }catch(e){ return false; } }
   s=s.replace(/<\s*([^<>\n]{1,240})\s*>/g,'$1');
-  s=s.replace(/\[\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\]/g,'');
-  s=s.replace(/\(\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\)/g,'');
-  s=s.replace(/\s*[—–-]\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*$/g,'');
+  s=s.replace(/\[\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\]/g,function(m,c,n){ return ok(c+'.'+n)?m:''; });
+  s=s.replace(/\(\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\)/g,function(m,c,n){ return ok(c+'.'+n)?m:''; });
+  s=s.replace(/\s*[—–-]\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*$/g,function(m,c,n){ return ok(c+'.'+n)?m:''; });
   s=s.replace(/[\s]{2,}/g,' ').replace(/\s+([،.:])/g,'$1').replace(/[\s—–\-·]+$/,'').trim();
   return s;
  }catch(e){ return String(t||''); }
@@ -2088,7 +2070,11 @@ async function ask(){
   }
   else if(j.answer&&String(j.answer).trim()&&!/مش موجود|غير موجود|مش متوفر/.test(String(j.answer).slice(0,40))){
    /* 26 Dec: إجابة مش من نص الكتب تظهر من غير كود معيار — الكود بس لما الرد نفسه من الكتب */
-   if(j.source!=='books'){ txt.textContent=stripCodes(cleanBp(j.answer)); window.__lastSrc='model'; }
+   if(j.source!=='books'){
+    var _keep={};
+    try{ (ctxParts||[]).forEach(function(c){ if(c&&c.code)_keep[String(c.code).toUpperCase().replace(/\s/g,'')]=1; }); }catch(e){}
+    txt.textContent=stripCodes(cleanBp(j.answer),_keep); window.__lastSrc='model';
+   }
    else {
     const ca2=cleanAns(j.answer);
     if(ca2&&!/مش موجود في الكتب/.test(ca2)){ txt.textContent=ca2; window.__lastSrc='model'; }
@@ -2116,6 +2102,7 @@ async function ask(){
 }
 
 /* ---------- exports ---------- */
+try{window.__askCtx=askCtx;window.__aRank=aRank;}catch(e){}
 function mkPdf(pages){
  const enc=new TextEncoder(); const chunks=[]; const offsets=[]; let pos=0;
  const push=u8=>{chunks.push(u8);pos+=u8.length};
