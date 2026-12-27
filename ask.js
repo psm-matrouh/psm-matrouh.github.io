@@ -554,7 +554,8 @@ async function askMany(qs,aud,onUpdate){
     let _a=''; try{ _a=await srvAsk(qq,[_instr].concat(kp),tok,books,aud); }catch(e){ _a=''; }
     const _ns=(String(_a||'').match(/[0-9]+/g)||[]).map(Number).filter(function(n){return n>=1&&n<=_o.length;});
     if(_ns.length){
-     const _txt=_ns.map(function(n){return _o[n-1];}).join(' | ');
+     const _otxt=function(o){return String((o&&(o.t||o.text))||o||'').trim();};
+     const _txt=_ns.map(function(n){return _otxt(_o[n-1]);}).filter(Boolean).join(' | ');
      return showAnswer(_txt,kp[0].code,'من دليل مؤشرات الأداء، الإجابة غير مؤكدة');
     }
     return showAnswer(String(kp[0].text||'').split('\n').slice(0,4).join('\n'),kp[0].code,'الإجابة غير مؤكدة، راجع التعريف');
