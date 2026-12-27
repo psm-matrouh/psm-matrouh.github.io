@@ -549,7 +549,7 @@ async function askMany(qs,aud,onUpdate){
   let bctx=[];
   try{ bctx=strongBookCtx(qq); }catch(e){bctx=[];}
   const ans=await srvAsk(qq,kp.concat(bctx),tok,books,aud);
-  if(ans) return kp.length?kpiNote(tidyAns(ans),kp):tidyAns(ans);
+  if(ans) return kp.length?kpiNote(tidyAns(ans),kp,true):tidyAns(ans);
   /* ٣) آخر حل: أقرب بند في الكتب */
   try{ const nr=lNear(qq); if(nr&&nr.ans!=null) return showAnswer(nr.ans,nr.code,'راجع المعيار'); }catch(e){}
   return 'مش قادر أرد على السؤال ده دلوقتي. جرّب تبعته لوحده في خانة السؤال.';
@@ -692,12 +692,13 @@ function tidyAns(t){
  if(a.length>900)a=a.slice(0,900).replace(/\s+\S*$/,'')+' …';
  return a;
 }
-function kpiNote(ans,kp){
+function kpiNote(ans,kp,unc){
  let a=String(ans||'');
  a=a.replace(/\s*[\(\[]+\s*KPI\.[A-Za-z0-9_.]+\s*[\)\]]+/g,'').replace(/\s*[\-–]\s*\((KPI[^)]*)\)/g,'').replace(/\s{2,}/g,' ').trim();
  if(!kp||!kp.length)return a;
- if(/ص\s*[٠-٩0-9]|HIO|التأمين الصحي|مؤشرات أداء المستشفيات/.test(a))return a;
- return a+' · المصدر: '+kp[0].book;
+ const uncTxt=unc?' · الإجابة غير مؤكدة، راجع التعريف':'';
+ if(/ص\s*[٠-٩0-9]|HIO|التأمين الصحي|مؤشرات أداء المستشفيات/.test(a))return a+uncTxt;
+ return a+' · المصدر: '+kp[0].book+uncTxt;
 }
 /* ---------- اختيار الإجابة من رد الموديل، ومن غير «مش موجود في الكتب» ---------- */
 function askOpts(q){try{const P=lParseQ(q);return (P&&P.opts&&P.opts.length>=2)?P.opts:null;}catch(e){return null;}}
@@ -2265,7 +2266,7 @@ async function ask(){
     if(_alt3){j.answer=_alt3;j.source='chat';}
    }
   }catch(e){}
-  try{ if(_kpi&&_kpi.length) j.answer=kpiNote(j.answer||'',_kpi); }catch(e){}
+  try{ if(_kpi&&_kpi.length) j.answer=kpiNote(j.answer||'',_kpi,true); }catch(e){}
   clearTimeout(ackT);
   window.__lastSrc='model';
   const _pk=_opts?pickOpt(j.answer||'',_opts):null;
