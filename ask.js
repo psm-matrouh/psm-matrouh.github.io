@@ -2087,7 +2087,7 @@ async function ask(){
   else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ window.__lastSrc='book'; txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q,4); } pushHist('bot',txt.textContent); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
-  if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
+  if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}else if(j.source==='books_unconfirmed'){badge.className='askBadge';badge.style.display='inline-block';badge.textContent='غير مؤكد'}
   else if(j.source==='chat'){badge.className='askBadge chat';badge.textContent='مساعد جهار'}
   else if(j.source==='internet'){
    badge.className='askBadge net';badge.textContent='من الإنترنت';
