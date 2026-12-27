@@ -2190,9 +2190,22 @@ async function ask(){
    window.__pickTried=(window.__pickTried||0)+1;
    if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+45000;}
   }
+  /* دليل مؤشرات الأداء: يُحمّل ويُحسب قبل أي نداء للمساعد */
+  let _kpi=[];
+  try{ if(q&&!file){ await kpiLoad(); _kpi=kpiCtx(q); } }catch(e){_kpi=[];}
+  if(_kpi&&_kpi.length&&q&&!file){
+   let _hasOpts=false;
+   try{ const _P0=lParseQ(q); _hasOpts=!!(_P0&&_P0.opts&&_P0.opts.length>=2); }catch(e){}
+   if(!_hasOpts){
+    const _k=_kpi[0];
+    const _lines=String(_k.text||'').split('\n').filter(Boolean).slice(0,6).join('\n');
+    stat('');showBooks(_lines+'\n· الإجابة غير مؤكدة، راجع التعريف');
+    return;
+   }
+  }
   if(q&&!file&&!(_pickPre&&_pickPre.length)){
    stat('بدور في كتب جهار…');
-   const _bp=await bpAsk(q,15000);
+   const _bp=await bpAsk(q,25000);
    if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';
     if(_bp.bot==='web'){badge.className='askBadge net';badge.textContent='من بره كتب جهار';window.__lastSrc='web';}
     else if(_bp.bot==='apps'){badge.className='askBadge chat';badge.textContent='مساعد جهار';window.__lastSrc='model';}
@@ -2205,20 +2218,7 @@ async function ask(){
   if(_nl){stat('');showBooks(_nl);return;}
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
-  let ctxParts=q?askCtx(q):[];
-  let _kpi=[];
-  try{ if(q&&!file&&!_pickPre){ await kpiLoad(); _kpi=kpiCtx(q); if(_kpi.length)ctxParts=_kpi.slice(0); } }catch(e){_kpi=[];}
-  /* سؤال تعريف مؤشر (مش اختيار من متعدد): نجاوب من دليل المؤشرات نفسه بالصفحة، من غير سيرفر */
-  if(_kpi&&_kpi.length&&q&&!file){
-   let _hasOpts=false;
-   try{ const _P0=lParseQ(q); _hasOpts=!!(_P0&&_P0.opts&&_P0.opts.length>=2); }catch(e){}
-   if(!_hasOpts){
-    const _k=_kpi[0];
-    const _lines=String(_k.text||'').split('\n').filter(Boolean).slice(0,6).join('\n');
-    stat('');showBooks(_lines+'\n· الإجابة غير مؤكدة، راجع التعريف');
-    return;
-   }
-  }
+  let ctxParts=(_kpi&&_kpi.length)?_kpi.slice(0):(q?askCtx(q):[]);
   if(_pickPre&&_pickPre.length&&!(_kpi&&_kpi.length)){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
   if(!loc0&&q&&!file&&!_kpi.length&&String(q).length<220){const nr=lNear(q);if(nr&&nr.ans!=null&&nr.cov>=0.35){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
