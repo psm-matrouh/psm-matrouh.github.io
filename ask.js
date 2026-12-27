@@ -545,6 +545,21 @@ async function askMany(qs,aud,onUpdate){
   try{ const cc=codeCard(qq); if(cc) return showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }catch(e){}
   try{ const sb=strongBook(qq); if(sb) return showAnswer(sb.head,sb.code); }catch(e){}
   }
+  /* ١.٥) اختيار من متعدد على مؤشر: التعريف الرسمي هو المرجع، والموديل يرجّع رقم الخيار بس */
+  if(kp.length){
+   let _P=null; try{ _P=lParseQ(qq); }catch(e){ _P=null; }
+   const _o=(_P&&_P.opts)||[];
+   if(_o.length>=2){
+    const _instr='السؤال اختيار من متعدد. التعريف الرسمي من دليل مؤشرات الأداء (HIO 2013) اللي تحت هو المرجع الوحيد، ومتستخدمش أي معرفة تانية. اكتب رقم الخيار الصحيح فقط — رقم واحد أو أرقام مفصولة بفاصلة — وبدون أي كلام آخر.';
+    let _a=''; try{ _a=await srvAsk(qq,[_instr].concat(kp),tok,books,aud); }catch(e){ _a=''; }
+    const _ns=(String(_a||'').match(/[0-9]+/g)||[]).map(Number).filter(function(n){return n>=1&&n<=_o.length;});
+    if(_ns.length){
+     const _txt=_ns.map(function(n){return _o[n-1];}).join(' | ');
+     return showAnswer(_txt,kp[0].code,'من دليل مؤشرات الأداء، الإجابة غير مؤكدة');
+    }
+    return showAnswer(String(kp[0].text||'').split('\n').slice(0,4).join('\n'),kp[0].code,'الإجابة غير مؤكدة، راجع التعريف');
+   }
+  }
   /* ٢) دليل مؤشرات الأداء + السيرفر (كتب ← موديل ← نت) */
   let bctx=[];
   try{ bctx=strongBookCtx(qq); }catch(e){bctx=[];}
@@ -2090,7 +2105,7 @@ async function ask(){
   const aud=q?audience(q):null;
   const direct=q?countAnswer(q):null;
   const miss=q?codeOutside(q):null;
-  const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';window.__lastSrc='book';txt.textContent=t;pushHist('bot',t);};
+  const showBooks=(t,bd)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent=bd||'من كتب جهار';window.__lastSrc='book';txt.textContent=t;pushHist('bot',t);};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
   const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;pushHist('bot',t);LASTSTD=null;};
@@ -2199,7 +2214,7 @@ async function ask(){
    if(!_hasOpts){
     const _k=_kpi[0];
     const _lines=String(_k.text||'').split('\n').filter(Boolean).slice(0,6).join('\n');
-    stat('');showBooks(_lines+'\n· الإجابة غير مؤكدة، راجع التعريف');
+    stat('');showBooks(_lines+'\n· الإجابة غير مؤكدة، راجع التعريف','دليل مؤشرات الأداء (HIO 2013)');
     return;
    }
   }
