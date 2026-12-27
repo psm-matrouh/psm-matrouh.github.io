@@ -2208,6 +2208,17 @@ async function ask(){
   let ctxParts=q?askCtx(q):[];
   let _kpi=[];
   try{ if(q&&!file&&!_pickPre){ await kpiLoad(); _kpi=kpiCtx(q); if(_kpi.length)ctxParts=_kpi.slice(0); } }catch(e){_kpi=[];}
+  /* سؤال تعريف مؤشر (مش اختيار من متعدد): نجاوب من دليل المؤشرات نفسه بالصفحة، من غير سيرفر */
+  if(_kpi&&_kpi.length&&q&&!file){
+   let _hasOpts=false;
+   try{ const _P0=lParseQ(q); _hasOpts=!!(_P0&&_P0.opts&&_P0.opts.length>=2); }catch(e){}
+   if(!_hasOpts){
+    const _k=_kpi[0];
+    const _lines=String(_k.text||'').split('\n').filter(Boolean).slice(0,6).join('\n');
+    stat('');showBooks(_lines+'\n· الإجابة غير مؤكدة، راجع التعريف');
+    return;
+   }
+  }
   if(_pickPre&&_pickPre.length&&!(_kpi&&_kpi.length)){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
   if(!loc0&&q&&!file&&!_kpi.length&&String(q).length<220){const nr=lNear(q);if(nr&&nr.ans!=null&&nr.cov>=0.35){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
