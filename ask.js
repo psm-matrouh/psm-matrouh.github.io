@@ -2207,7 +2207,7 @@ async function ask(){
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   let ctxParts=q?askCtx(q):[];
   let _kpi=[];
-  try{ if(q&&!file&&!_pickPre){ await kpiLoad(); _kpi=kpiCtx(q); if(_kpi.length)ctxParts=_kpi.concat(ctxParts); } }catch(e){_kpi=[];}
+  try{ if(q&&!file&&!_pickPre){ await kpiLoad(); _kpi=kpiCtx(q); if(_kpi.length)ctxParts=_kpi.slice(0); } }catch(e){_kpi=[];}
   if(_pickPre&&_pickPre.length&&!(_kpi&&_kpi.length)){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
   if(!loc0&&q&&!file&&!_kpi.length&&String(q).length<220){const nr=lNear(q);if(nr&&nr.ans!=null&&nr.cov>=0.35){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
