@@ -981,10 +981,7 @@ async function bpAsk(q,budget){
    if(_m&&_m.trim()){
     const _c=sanitizeCodes(_m);
     if(_c&&_c.trim()){
-     /* 26 Dec: إجابة مش من الكتب تتوثّق بمصدر من النت (زي بوت بريس) */
-     if(window.__lastModelSrc!=='books'&&Date.now()<dl-5000){
-      try{ const _w=await askWebSearch(q,Math.min(12000,dl-Date.now()-1500)); if(_w&&_w.trim()){ bpCachePut(q,_w); return {text:_w,bot:'web'}; } }catch(e){}
-     }
+     /* 27 Dec: ممنوع الويب لأسئلة الشغل — قاعدة فادي: الكتب الأول، والويب مش بديل */
      bpCachePut(q,_c); return {text:_c,bot:'apps'};
     }
    }
@@ -1013,12 +1010,7 @@ async function bpAsk(q,budget){
  }
  try{ const n=+(bpLS('bpFailStreak')||0)+1; bpLS('bpFailStreak',String(n)); if(n>=3)bpLS('bpSkipUntil',String(Date.now()+1800000)); }catch(e){}
  /* ٣) بحث النت: يتفعل تلقائيًا لو الـendpoint بقى بيدعم action=search (24 Dec) */
- try{
-  if(Date.now()<dl-2000){
-   const _w=await askWebSearch(q,Math.min(10000,dl-Date.now()-1000));
-   if(_w&&String(_w).trim()){ bpCachePut(q,_w); return {text:_w,bot:'web'}; }
-  }
- }catch(e){}
+ /* 27 Dec: مسار الويب مقفول — أسئلة الشغل بتتجاوب من الكتب بس */
  return null;
 }
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
@@ -1469,7 +1461,7 @@ function phcAnswer(q){
 /* أقرب المعايير: بدل «مش موجود» — أقرب ٣ معايير من الكتب بنصهم */
 /* ممنوع نعرض معايير مش بتاعة السؤال: سطر واحد + تسجيل الفجوة (24 Dec) */
 function logGap(q){try{const k='askGaps';const m=JSON.parse(localStorage.getItem(k)||'{}');const key=casNorm(q);m[key]={q:String(q).slice(0,200),n:((m[key]&&m[key].n)||0)+1,ts:Date.now()};const ks=Object.keys(m);if(ks.length>200){ks.sort(function(a,b){return (m[a].ts||0)-(m[b].ts||0);});for(let i=0;i<ks.length-200;i++)delete m[ks[i]];}localStorage.setItem(k,JSON.stringify(m));}catch(e){}}
-function gapAnswer(q,site){window.__lastSrc='gap';var r=(window.__lastModelReason||'none');var k=(site||0)+':'+r;try{var g=JSON.parse(localStorage.getItem('askGapReasons')||'{}');g[k]=(g[k]||0)+1;localStorage.setItem('askGapReasons',JSON.stringify(g));}catch(e){}logGap(q);return 'مش قادر أجاوب السؤال ده دلوقتي — جرّب تعيد صياغته.';}
+function gapAnswer(q,site){window.__lastSrc='gap';var r=(window.__lastModelReason||'none');var k=(site||0)+':'+r;try{var g=JSON.parse(localStorage.getItem('askGapReasons')||'{}');g[k]=(g[k]||0)+1;localStorage.setItem('askGapReasons',JSON.stringify(g));}catch(e){}logGap(q);return 'مش لاقي في الكتب إجابة للسؤال ده — جرّب تصيغه بكود المعيار أو بكلمات من نص المعيار.';}
 function nearList(q){
  try{
   /* خريطة المواضيع الأول: البحث النصي ميجوزش يغلب موضوع واضح */

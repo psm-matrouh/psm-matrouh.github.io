@@ -174,7 +174,7 @@ if(typeof me!=='undefined'&&me)buildNav();
      if(window.__askOpen){window.__askOpen();return;}
      if(LOADED)return;
      LOADED=true;
-     var s=document.createElement('script'); s.src='ask.js?v=185';
+     var s=document.createElement('script'); s.src='ask.js?v=186';
      s.onload=function(){try{if(window.__askOpen){window.__askOpen();}else{LOADED=false;}}catch(e){LOADED=false;}};
      s.onerror=function(){LOADED=false;};
      document.body.appendChild(s);
