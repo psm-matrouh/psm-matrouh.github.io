@@ -2185,14 +2185,14 @@ async function ask(){
    try{ const _r0=aRank(q); const _rr=(_r0&&_r0.rows)||[]; _gateTop=_rr[0]?_rr[0].sc:0; _gateSec=_rr[1]?_rr[1].sc:0; _gateClear=false; }catch(e){}
    window.__gate={top:Math.round(_gateTop),sec:Math.round(_gateSec),clear:_gateClear};
   }
+  /* دليل مؤشرات الأداء: يُحمّل ويُحسب قبل أي نداء للمساعد (وقبل أي فحص يعتمد عليه) */
+  let _kpi=[];
+  try{ if(q&&!file){ await kpiLoad(); _kpi=kpiCtx(q); } }catch(e){_kpi=[];}
   if(q&&!file&&!_gateClear&&!(_kpi&&_kpi.length)){
    try{ _pickPre=await pickCtx(q); }catch(e){ _pickPre=null; }
    window.__pickTried=(window.__pickTried||0)+1;
    if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+45000;}
   }
-  /* دليل مؤشرات الأداء: يُحمّل ويُحسب قبل أي نداء للمساعد */
-  let _kpi=[];
-  try{ if(q&&!file){ await kpiLoad(); _kpi=kpiCtx(q); } }catch(e){_kpi=[];}
   if(_kpi&&_kpi.length&&q&&!file){
    let _hasOpts=false;
    try{ const _P0=lParseQ(q); _hasOpts=!!(_P0&&_P0.opts&&_P0.opts.length>=2); }catch(e){}
