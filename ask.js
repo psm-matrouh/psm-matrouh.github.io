@@ -2243,6 +2243,13 @@ async function ask(){
     if(_alt){j.answer=_alt;j.source='chat';}
    }
   }catch(e){}
+  /* رد الكتب «غير مؤكد»: نروح للموديل بدل ما نعرض معيار ممكن يكون مش المقصود */
+  try{
+   if(j.ok&&j.source==='books_unconfirmed'){
+    const _alt3=await srvAsk(q,[],tok,[],aud,true);
+    if(_alt3){j.answer=_alt3;j.source='chat';}
+   }
+  }catch(e){}
   try{ if(_kpi&&_kpi.length) j.answer=kpiNote(j.answer||'',_kpi); }catch(e){}
   clearTimeout(ackT);
   window.__lastSrc='model';
