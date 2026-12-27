@@ -1,221 +1,231 @@
 {
-  "source": {
-    "title_en": "Hospitals Performance Indicators Guide",
-    "title_ar": "دليل مؤشرات أداء المستشفيات",
-    "publisher_en": "Health Insurance Organization (HIO), Egypt",
-    "publisher_ar": "هيئة التأمين الصحي",
-    "edition": "September 2013 (2nd edition; 1st edition Sept 2008 based on the Performance Indicators Profile of the Ministry of Health and Population)",
-    "url": "https://www.hio.gov.eg/Videos/HospitalPerformanceIndicators2GUIDE2013.pdf",
-    "referenced_by": "GAHAR Handbook for Hospital Standards, Arabic edition 2021, p.81: the 2013 HIO guide is named as the reference for hospital performance indicators; GAHAR standards do not impose specific measures.",
-    "note": "Page numbers below are the guide's own printed page numbers (PDF page = printed page)."
+ "source": {
+  "title_en": "Hospitals Performance Indicators Guide",
+  "title_ar": "دليل مؤشرات أداء المستشفيات",
+  "publisher_en": "Health Insurance Organization (HIO), Egypt",
+  "publisher_ar": "هيئة التأمين الصحي",
+  "edition": "September 2013 (2nd edition; 1st edition Sept 2008 based on the Performance Indicators Profile of the Ministry of Health and Population)",
+  "url": "https://www.hio.gov.eg/Videos/HospitalPerformanceIndicators2GUIDE2013.pdf",
+  "referenced_by": "GAHAR Handbook for Hospital Standards, Arabic edition 2021, p.81: the 2013 HIO guide is named as the reference for hospital performance indicators; GAHAR standards do not impose specific measures.",
+  "note": "Page numbers below are the guide's own printed page numbers (PDF page = printed page)."
+ },
+ "definitions": [
+  {
+   "code": "KPI.DEF.INPATIENT",
+   "term_en": "Inpatient",
+   "term_ar": "المريض الداخلي",
+   "definition_en": "A patient who is admitted to a hospital for treatment that requires at least one overnight stay.",
+   "definition_ar": "المريض الذي يتم إدخاله المستشفى لتلقي علاج يتطلب إقامة ليلة واحدة على الأقل (أي أكثر من ٢٤ ساعة)، عن طريق الطوارئ أو العيادات الخارجية.",
+   "page": 5
   },
-  "definitions": [
-    {
-      "code": "KPI.DEF.INPATIENT",
-      "term_en": "Inpatient",
-      "term_ar": "المريض الداخلي",
-      "definition_en": "A patient who is admitted to a hospital for treatment that requires at least one overnight stay.",
-      "definition_ar": "المريض الذي يتم إدخاله المستشفى لتلقي علاج يتطلب إقامة ليلة واحدة على الأقل (أي أكثر من ٢٤ ساعة)، عن طريق الطوارئ أو العيادات الخارجية.",
-      "page": 5
-    },
-    {
-      "code": "KPI.DEF.OUTPATIENT",
-      "term_en": "Outpatient",
-      "term_ar": "المريض الخارجي",
-      "definition_en": "Patient visited the outpatient clinics. Numerator (indicator 02): number of patients visited the outpatient clinics through a certain period of time whether discharged or referred to other places.",
-      "definition_ar": "المريض الذي يزور العيادات الخارجية خلال فترة زمنية محددة، سواء خرج أو تم تحويله لجهة أخرى.",
-      "page": 5
-    },
-    {
-      "code": "KPI.DEF.INPATIENT_DAYS",
-      "term_en": "Inpatient days of care",
-      "term_ar": "أيام رعاية المرضى الداخليين",
-      "definition_en": "Sum of each daily inpatient census for a certain period of time / daily number of patients staying overnight at the facility.",
-      "definition_ar": "مجموع الحصر اليومي للمرضى الداخليين خلال فترة زمنية معينة (عدد المرضى المبيتين كل يوم).",
-      "page": 5
-    },
-    {
-      "code": "KPI.DEF.BED_DAYS",
-      "term_en": "Bed days available",
-      "term_ar": "أيام الأسرّة المتاحة",
-      "definition_en": "Beds available for use each day / the maximum number of inpatient days of care that would have been provided if all beds were filled for a certain period of time.",
-      "definition_ar": "عدد الأسرّة المتاحة للاستخدام كل يوم (الأسرّة المجهزة والمخصصة للعمل) خلال فترة زمنية.",
-      "page": 5
-    },
-    {
-      "code": "KPI.DEF.DAY_CASE",
-      "term_en": "Day case surgery",
-      "term_ar": "جراحة اليوم الواحد",
-      "definition_en": "A planned program where patients are admitted, operated upon and discharged during the normal working hours of the day (stay less than 24 hours).",
-      "definition_ar": "برنامج مخطط يتم فيه إدخال المريض وإجراء العملية وخروجه في نفس يوم العمل (إقامة أقل من ٢٤ ساعة). يشمل: العمليات الجراحية، جلسات الكيماوي، جلسات الغسيل الكلوي، المناظير، والأشعة التداخلية.",
-      "page": 5
-    },
-    {
-      "code": "KPI.01",
-      "term_en": "Inpatient volume",
-      "term_ar": "حجم المرضى الداخليين",
-      "numerator": "All patients admitted to the hospital and require at least one overnight stay",
-      "target": "More than previous year",
-      "page": 7
-    },
-    {
-      "code": "KPI.02",
-      "term_en": "Outpatient volume",
-      "term_ar": "حجم المرضى الخارجيين",
-      "numerator": "Number of patients visited the outpatient clinics through a certain period of time whether discharged or referred to other places",
-      "target": "More than previous year",
-      "page": 8
-    },
-    {
-      "code": "KPI.03",
-      "term_en": "Outpatient / inpatient ratio",
-      "term_ar": "نسبة الخارجي إلى الداخلي",
-      "numerator": "Number of patients received outpatient (ambulatory) services inside the hospital: day case surgery, chemotherapy, renal dialysis, endoscopies, interventional radiology, emergency cases",
-      "denominator": "Number of inpatient census",
-      "target": "More than 3:1 and annual improvement",
-      "page": 9
-    },
-    {
-      "code": "KPI.04A",
-      "term_en": "Gross unadjusted inpatient mortality rate",
-      "term_ar": "معدل وفيات المرضى الداخليين",
-      "numerator": "Number of deaths within hospital inpatient census",
-      "denominator": "Total number of discharged patients (including the deaths)",
-      "excluded": "Mortality of patients directly admitted to ICUs; inpatient deaths that stay in ICU more than 48 hours; deaths in emergency department; inpatient deaths in less than 24 hours",
-      "note": "An inpatient transferred to ICU who dies within 48 hours of the ICU stay is counted as an inpatient death; beyond 48 hours the death belongs to ICU mortality.",
-      "target": "Less than 2%",
-      "page": 10
-    },
-    {
-      "code": "KPI.04B",
-      "term_en": "ICUs mortality rate",
-      "term_ar": "معدل وفيات العناية المركزة",
-      "numerator": "Number of deaths within ICUs patient census",
-      "denominator": "Total number of ICUs discharged patients (including the deaths)",
-      "excluded": "Inpatient deaths that stay in ICU less than 48 hours; patients admitted directly to ICU and died within 24 hours",
-      "page": 11
-    },
-    {
-      "code": "KPI.04C",
-      "term_en": "Gross unadjusted mortality rate within 24 hours of admission",
-      "term_ar": "الوفيات خلال ٢٤ ساعة من الدخول",
-      "numerator": "Number of deaths within 24 hours of admission including day cases patient census",
-      "denominator": "Total number of discharged patients within 24 hours",
-      "excluded": "ICUs and emergency department deaths",
-      "target": "Zero % (considered as adverse event)",
-      "page": 12
-    },
-    {
-      "code": "KPI.04D",
-      "term_en": "NICU mortality rate",
-      "term_ar": "معدل وفيات الحضانات",
-      "numerator": "Number of deaths within NICU patient census",
-      "denominator": "Total number of NICU discharged patients (including the deaths)",
-      "excluded": "Inpatient deaths that stay in NICU less than 48 hours; patients admitted directly to NICU and died within 24 hours",
-      "page": 13
-    },
-    {
-      "code": "KPI.04E",
-      "term_en": "Mortality rate by clinical departments",
-      "term_ar": "الوفيات حسب الأقسام الإكلينيكية",
-      "numerator": "Number of patients who died in each clinical department separately and those who died within 48 hours after referral to ICUs",
-      "denominator": "Total number of patients discharged from each clinical department separately (including the deaths)",
-      "excluded": "Inpatient deaths less than 24 hours and ICUs deaths 48 hours after referral",
-      "page": 14
-    },
-    {
-      "code": "KPI.05A",
-      "term_en": "Hospital acquired infection rate",
-      "term_ar": "معدل العدوى المكتسبة بالمستشفى",
-      "numerator": "Total number of infection episodes/patient in all clinical departments including ICUs after 48 hours of admission in a certain period of time",
-      "denominator": "Total number of patients discharged from inpatient and ICUs within the same period of time",
-      "target": "Less than 5%",
-      "page": 15
-    },
-    {
-      "code": "KPI.05B",
-      "term_en": "Surgical site infection rate",
-      "term_ar": "معدل عدوى موضع الجراحة",
-      "numerator": "Number of infected patient wounds during hospitalization or readmitted with SSI within 30 days of discharge or up to one year in the presence of implants",
-      "denominator": "Total number of surgical operations",
-      "target": "Less than 5%",
-      "page": 16
-    },
-    {
-      "code": "KPI.06",
-      "term_en": "Readmission rate for inpatients within 30 days",
-      "term_ar": "إعادة دخول المرضى الداخليين خلال ٣٠ يوم",
-      "numerator": "Number of patients who were readmitted to the same hospital within 30 days of discharge for the same medical reason in a certain period of time",
-      "denominator": "Total number of patients discharged of the hospital during the month (including deaths)",
-      "note": "Standard practice with this indicator excludes patients discharged against medical advice and patients discharged or transferred to another facility for inpatient care.",
-      "target": "Less than 2%",
-      "page": 17
-    },
-    {
-      "code": "KPI.07",
-      "term_en": "Readmission rate for emergency patients within 72 hours",
-      "term_ar": "إعادة دخول مرضى الطوارئ خلال ٧٢ ساعة",
-      "numerator": "Number of patients returned back to ER within 72 hours of leaving the ER",
-      "denominator": "Number of patients discharged from ER",
-      "target": "Less than 2%",
-      "page": 18
-    },
-    {
-      "code": "KPI.08",
-      "term_en": "Average length of stay (ALOS)",
-      "term_ar": "متوسط مدة الإقامة",
-      "numerator": "Inpatient days of care (sum of daily inpatient census) for a certain period of time",
-      "denominator": "Total number of discharged patients (including deaths)",
-      "note": "Because the denominator is all discharges including deaths, no category (deaths or discharges within 24 hours, ICU patients, discharges against advice) is excluded from the calculation.",
-      "target": "Annual improvement",
-      "page": 19
-    },
-    {
-      "code": "KPI.09A",
-      "term_en": "Inpatient bed occupancy rate",
-      "term_ar": "نسبة إشغال أسرّة الأقسام الداخلية",
-      "numerator": "Inpatient days of care for a certain period of time (sum of each daily inpatient census)",
-      "denominator": "Bed days available for the same period of time",
-      "target": "Not less than 75% (bed downsizing considered if less than target)",
-      "page": 20
-    },
-    {
-      "code": "KPI.09B",
-      "term_en": "ICUs bed occupancy rate",
-      "term_ar": "نسبة إشغال أسرّة العناية",
-      "numerator": "Inpatient days of care in ICU, CCU and NICU (sum of daily ICUs patients census) for a certain period of time",
-      "denominator": "Bed days available in ICUs for the same period of time",
-      "target": "Annual improvement",
-      "page": 21
-    },
-    {
-      "code": "KPI.10",
-      "term_en": "Budget execution",
-      "term_ar": "تنفيذ الموازنة",
-      "numerator": "Actual expended budget",
-      "denominator": "Approved budget",
-      "purpose": "Financial management / financial operational efficiency",
-      "target": "Expenditure within approved budget",
-      "page": 22
-    },
-    {
-      "code": "KPI.11",
-      "term_en": "Cancellation rate",
-      "term_ar": "معدل إلغاء العمليات",
-      "numerator": "Number of the cancelled or postponed elective procedures",
-      "denominator": "Total number of the scheduled procedures",
-      "target": "Less than 5%",
-      "page": 23
-    },
-    {
-      "code": "KPI.12",
-      "term_en": "Patient fall rate",
-      "term_ar": "معدل سقوط المرضى",
-      "numerator": "Number of the falls of the inpatients",
-      "denominator": "Total number of patient days of care",
-      "data_source": "Adverse events log book, nursing log book (in Egypt the adverse event is reported on the OVR form)",
-      "target": "Less than 5 per thousand",
-      "page": 24
-    }
-  ]
+  {
+   "code": "KPI.DEF.OUTPATIENT",
+   "term_en": "Outpatient",
+   "term_ar": "المريض الخارجي",
+   "definition_en": "Patient visited the outpatient clinics. Numerator (indicator 02): number of patients visited the outpatient clinics through a certain period of time whether discharged or referred to other places.",
+   "definition_ar": "المريض الذي يزور العيادات الخارجية خلال فترة زمنية محددة، سواء خرج أو تم تحويله لجهة أخرى.",
+   "page": 5
+  },
+  {
+   "code": "KPI.DEF.INPATIENT_DAYS",
+   "term_en": "Inpatient days of care",
+   "term_ar": "أيام رعاية المرضى الداخليين",
+   "definition_en": "Sum of each daily inpatient census for a certain period of time / daily number of patients staying overnight at the facility.",
+   "definition_ar": "مجموع الحصر اليومي للمرضى الداخليين خلال فترة زمنية معينة (عدد المرضى المبيتين كل يوم).",
+   "page": 5
+  },
+  {
+   "code": "KPI.DEF.BED_DAYS",
+   "term_en": "Bed days available",
+   "term_ar": "أيام الأسرّة المتاحة",
+   "definition_en": "Beds available for use each day / the maximum number of inpatient days of care that would have been provided if all beds were filled for a certain period of time.",
+   "definition_ar": "عدد الأسرّة المتاحة للاستخدام كل يوم (الأسرّة المجهزة والمخصصة للعمل) خلال فترة زمنية.",
+   "page": 5
+  },
+  {
+   "code": "KPI.DEF.DAY_CASE",
+   "term_en": "Day case surgery",
+   "term_ar": "جراحة اليوم الواحد",
+   "definition_en": "A planned program where patients are admitted, operated upon and discharged during the normal working hours of the day (stay less than 24 hours).",
+   "definition_ar": "برنامج مخطط يتم فيه إدخال المريض وإجراء العملية وخروجه في نفس يوم العمل (إقامة أقل من ٢٤ ساعة). يشمل: العمليات الجراحية، جلسات الكيماوي، جلسات الغسيل الكلوي، المناظير، والأشعة التداخلية.",
+   "page": 5
+  },
+  {
+   "code": "KPI.01",
+   "term_en": "Inpatient volume",
+   "term_ar": "حجم المرضى الداخليين",
+   "numerator": "All patients admitted to the hospital and require at least one overnight stay",
+   "target": "More than previous year",
+   "page": 7
+  },
+  {
+   "code": "KPI.02",
+   "term_en": "Outpatient volume",
+   "term_ar": "حجم المرضى الخارجيين",
+   "numerator": "Number of patients visited the outpatient clinics through a certain period of time whether discharged or referred to other places",
+   "target": "More than previous year",
+   "page": 8
+  },
+  {
+   "code": "KPI.03",
+   "term_en": "Outpatient / inpatient ratio",
+   "term_ar": "نسبة الخارجي إلى الداخلي",
+   "numerator": "Number of patients received outpatient (ambulatory) services inside the hospital: day case surgery, chemotherapy, renal dialysis, endoscopies, interventional radiology, emergency cases",
+   "denominator": "Number of inpatient census",
+   "target": "More than 3:1 and annual improvement",
+   "page": 9
+  },
+  {
+   "code": "KPI.04A",
+   "term_en": "Gross unadjusted inpatient mortality rate",
+   "term_ar": "معدل وفيات المرضى الداخليين",
+   "numerator": "Number of deaths within hospital inpatient census",
+   "denominator": "Total number of discharged patients (including the deaths)",
+   "excluded": "Mortality of patients directly admitted to ICUs; inpatient deaths that stay in ICU more than 48 hours; deaths in emergency department; inpatient deaths in less than 24 hours",
+   "note": "An inpatient transferred to ICU who dies within 48 hours of the ICU stay is counted as an inpatient death; beyond 48 hours the death belongs to ICU mortality.",
+   "target": "Less than 2%",
+   "page": 10
+  },
+  {
+   "code": "KPI.04B",
+   "term_en": "ICUs mortality rate",
+   "term_ar": "معدل وفيات العناية المركزة",
+   "numerator": "Number of deaths within ICUs patient census",
+   "denominator": "Total number of ICUs discharged patients (including the deaths)",
+   "excluded": "Inpatient deaths that stay in ICU less than 48 hours; patients admitted directly to ICU and died within 24 hours",
+   "page": 11
+  },
+  {
+   "code": "KPI.04C",
+   "term_en": "Gross unadjusted mortality rate within 24 hours of admission",
+   "term_ar": "الوفيات خلال ٢٤ ساعة من الدخول",
+   "numerator": "Number of deaths within 24 hours of admission including day cases patient census",
+   "denominator": "Total number of discharged patients within 24 hours",
+   "excluded": "ICUs and emergency department deaths",
+   "target": "Zero % (considered as adverse event)",
+   "page": 12
+  },
+  {
+   "code": "KPI.04D",
+   "term_en": "NICU mortality rate",
+   "term_ar": "معدل وفيات الحضانات",
+   "numerator": "Number of deaths within NICU patient census",
+   "denominator": "Total number of NICU discharged patients (including the deaths)",
+   "excluded": "Inpatient deaths that stay in NICU less than 48 hours; patients admitted directly to NICU and died within 24 hours",
+   "page": 13
+  },
+  {
+   "code": "KPI.04E",
+   "term_en": "Mortality rate by clinical departments",
+   "term_ar": "الوفيات حسب الأقسام الإكلينيكية",
+   "numerator": "Number of patients who died in each clinical department separately and those who died within 48 hours after referral to ICUs",
+   "denominator": "Total number of patients discharged from each clinical department separately (including the deaths)",
+   "excluded": "Inpatient deaths less than 24 hours and ICUs deaths 48 hours after referral",
+   "page": 14
+  },
+  {
+   "code": "KPI.05A",
+   "term_en": "Hospital acquired infection rate",
+   "term_ar": "معدل العدوى المكتسبة بالمستشفى",
+   "numerator": "Total number of infection episodes/patient in all clinical departments including ICUs after 48 hours of admission in a certain period of time",
+   "denominator": "Total number of patients discharged from inpatient and ICUs within the same period of time",
+   "target": "Less than 5%",
+   "page": 15
+  },
+  {
+   "code": "KPI.05B",
+   "term_en": "Surgical site infection rate",
+   "term_ar": "معدل عدوى موضع الجراحة",
+   "numerator": "Number of infected patient wounds during hospitalization or readmitted with SSI within 30 days of discharge or up to one year in the presence of implants",
+   "denominator": "Total number of surgical operations",
+   "target": "Less than 5%",
+   "page": 16
+  },
+  {
+   "code": "KPI.06",
+   "term_en": "Readmission rate for inpatients within 30 days",
+   "term_ar": "إعادة دخول المرضى الداخليين خلال ٣٠ يوم",
+   "numerator": "Number of patients who were readmitted to the same hospital within 30 days of discharge for the same medical reason in a certain period of time",
+   "denominator": "Total number of patients discharged of the hospital during the month (including deaths)",
+   "note": "Standard practice with this indicator excludes patients discharged against medical advice and patients discharged or transferred to another facility for inpatient care.",
+   "target": "Less than 2%",
+   "page": 17
+  },
+  {
+   "code": "KPI.07",
+   "term_en": "Readmission rate for emergency patients within 72 hours",
+   "term_ar": "إعادة دخول مرضى الطوارئ خلال ٧٢ ساعة",
+   "numerator": "Number of patients returned back to ER within 72 hours of leaving the ER",
+   "denominator": "Number of patients discharged from ER",
+   "target": "Less than 2%",
+   "page": 18
+  },
+  {
+   "code": "KPI.08",
+   "term_en": "Average length of stay (ALOS)",
+   "term_ar": "متوسط مدة الإقامة",
+   "numerator": "Inpatient days of care (sum of daily inpatient census) for a certain period of time",
+   "denominator": "Total number of discharged patients (including deaths)",
+   "note": "Because the denominator is all discharges including deaths, no category (deaths or discharges within 24 hours, ICU patients, discharges against advice) is excluded from the calculation.",
+   "target": "Annual improvement",
+   "page": 19
+  },
+  {
+   "code": "KPI.09A",
+   "term_en": "Inpatient bed occupancy rate",
+   "term_ar": "نسبة إشغال أسرّة الأقسام الداخلية",
+   "numerator": "Inpatient days of care for a certain period of time (sum of each daily inpatient census)",
+   "denominator": "Bed days available for the same period of time",
+   "target": "Not less than 75% (bed downsizing considered if less than target)",
+   "page": 20
+  },
+  {
+   "code": "KPI.09B",
+   "term_en": "ICUs bed occupancy rate",
+   "term_ar": "نسبة إشغال أسرّة العناية",
+   "numerator": "Inpatient days of care in ICU, CCU and NICU (sum of daily ICUs patients census) for a certain period of time",
+   "denominator": "Bed days available in ICUs for the same period of time",
+   "target": "Annual improvement",
+   "page": 21
+  },
+  {
+   "code": "KPI.10",
+   "term_en": "Budget execution",
+   "term_ar": "تنفيذ الموازنة",
+   "numerator": "Actual expended budget",
+   "denominator": "Approved budget",
+   "purpose": "Financial management / financial operational efficiency",
+   "target": "Expenditure within approved budget",
+   "page": 22
+  },
+  {
+   "code": "KPI.11",
+   "term_en": "Cancellation rate",
+   "term_ar": "معدل إلغاء العمليات",
+   "numerator": "Number of the cancelled or postponed elective procedures",
+   "denominator": "Total number of the scheduled procedures",
+   "target": "Less than 5%",
+   "page": 23
+  },
+  {
+   "code": "KPI.12",
+   "term_en": "Patient fall rate",
+   "term_ar": "معدل سقوط المرضى",
+   "numerator": "Number of the falls of the inpatients",
+   "denominator": "Total number of patient days of care",
+   "data_source": "Adverse events log book, nursing log book (in Egypt the adverse event is reported on the OVR form)",
+   "target": "Less than 5 per thousand",
+   "page": 24
+  },
+  {
+   "code": "KPI.DEF.BED_TURNOVER",
+   "term_en": "Bed turnover rate (and why it is used with bed occupancy)",
+   "term_ar": "معدل دوران السرير",
+   "definition_en": "Bed turnover rate = number of discharges (including deaths) in a period divided by the number of available beds. It shows how many patients each bed served. Bed occupancy rate = inpatient days of care divided by bed days available. Occupancy alone can look high while patients stay long and few are treated, so turnover rate reflects throughput more accurately than occupancy when judging how well beds are used.",
+   "definition_ar": "معدل دوران السرير = عدد المرضى الخارجين (بما فيهم الوفيات) خلال فترة ÷ عدد الأسرّة المتاحة. ونسبة الإشغال = أيام رعاية المرضى الداخليين ÷ أيام الأسرّة المتاحة. نسبة الإشغال لوحدها ممكن تبان عالية مع إقامة طويلة وعدد مرضى قليل، فمعدل الدوران أدق في قياس كفاءة استخدام الأسرّة.",
+   "target": "annual improvement",
+   "page": null,
+   "source_note": "not in the HIO 2013 guide (it defines occupancy only); standard hospital-statistics definition"
+  }
+ ]
 }

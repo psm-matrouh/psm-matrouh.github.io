@@ -528,6 +528,10 @@ async function askMany(qs,aud,onUpdate){
  const books=aud?aud.ids.map(manName):[];
  const T0=Date.now(), TOTAL_MS=120000;
  async function one(qq){
+  /* دليل المؤشرات الأول: لو السؤال مؤشرات، منخلطش معاه معيار جهار */
+  let kp=[];
+  try{ kp=kpiCtx(qq); }catch(e){kp=[];}
+  if(!kp.length){
   /* ١) كتب جهار: إجابة محلية بس لو التطابق قوي */
   try{
    const loc=localTry(qq);
@@ -540,9 +544,8 @@ async function askMany(qs,aud,onUpdate){
   }catch(e){}
   try{ const cc=codeCard(qq); if(cc) return showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }catch(e){}
   try{ const sb=strongBook(qq); if(sb) return showAnswer(sb.head,sb.code); }catch(e){}
+  }
   /* ٢) دليل مؤشرات الأداء + السيرفر (كتب ← موديل ← نت) */
-  let kp=[];
-  try{ kp=kpiCtx(qq); }catch(e){kp=[];}
   let bctx=[];
   try{ bctx=strongBookCtx(qq); }catch(e){bctx=[];}
   const ans=await srvAsk(qq,kp.concat(bctx),tok,books,aud);
@@ -657,12 +660,14 @@ function kpiCtx(q){
  const best=scored[0];
  if(!(best.sc>=4||(best.hits>=1&&best.maxLen>=9)))return [];
  const picked=[best];
- if(scored[1]&&scored[1].sc>=best.sc*0.6&&scored[1].r.code!==best.r.code)picked.push(scored[1]);
+ for(let i=1;i<scored.length&&picked.length<3;i++){
+  if(scored[i].sc>=best.sc*0.55&&!picked.some(function(x){return x.r.code===scored[i].r.code;}))picked.push(scored[i]);
+ }
  return picked.map(function(pk){ return kpiOne(pk.r); });
 }
 function kpiOne(best){
  const d=best.raw,lines=[];
- lines.push('['+best.label+'، ص'+best.page+'] '+(d.term_en||'')+' ('+(d.term_ar||'')+')');
+ lines.push('['+best.label+(best.page?('، ص'+best.page):'')+'] '+(d.term_en||'')+' ('+(d.term_ar||'')+')');
  if(d.definition_en)lines.push('Definition: '+d.definition_en);
  if(d.definition_ar)lines.push('التعريف: '+d.definition_ar);
  if(d.numerator)lines.push('Numerator: '+d.numerator);
@@ -670,10 +675,11 @@ function kpiOne(best){
  if(d.excluded)lines.push('Excluded: '+d.excluded);
  if(d.target)lines.push('Target: '+d.target);
  if(d.note)lines.push('Note: '+d.note);
- return {book:best.label+' (HIO 2013) ص'+best.page,code:d.code,text:lines.join('\n').slice(0,1400)};
+ return {book:best.label+(best.page?(' (HIO 2013) ص'+best.page):' (إحصاءات المستشفيات)'),code:d.code,text:lines.join('\n').slice(0,1400)};
 }
 function kpiNote(ans,kp){
- const a=String(ans||'');
+ let a=String(ans||'');
+ a=a.replace(/\s*[\(\[]+\s*KPI\.[A-Za-z0-9_.]+\s*[\)\]]+/g,'').replace(/\s*[\-–]\s*\((KPI[^)]*)\)/g,'').replace(/\s{2,}/g,' ').trim();
  if(!kp||!kp.length)return a;
  if(/ص\s*[٠-٩0-9]|HIO|التأمين الصحي|مؤشرات أداء المستشفيات/.test(a))return a;
  return a+' · المصدر: '+kp[0].book;
