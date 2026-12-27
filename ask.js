@@ -484,30 +484,156 @@ async function postAsk(body){
    on its own, then questions go to the assistant in small batches so every
    answer keeps its own standard code. Answers are cached per question. */
 async function askMany(qs,aud,onUpdate){
- /* قايمة أسئلة: كل سؤال بيتحل محليًا من كتب جهار — مفيش سيرفر، ومفيش اختراع */
+ /* قايمة أسئلة: كل سؤال بيتحل لوحده. الكتب الأول وبعدها دليل المؤشرات،
+    وأي سؤال مالوش تطابق قوي بيروح للسيرفر (كتب ← موديل ← نت). مفيش «مش في الكتب». */
  try{await lClfLoad();}catch(e){}
+ try{await kpiLoad();}catch(e){}
  const lines=new Array(qs.length).fill('');
- for(let i=0;i<qs.length;i++){
-  const qq=qs[i];
-  let t='';
+ const tok=askToken();
+ const books=aud?aud.ids.map(manName):[];
+ const T0=Date.now(), TOTAL_MS=120000;
+ async function one(qq){
+  /* ١) كتب جهار: إجابة محلية بس لو التطابق قوي */
   try{
-   let loc=localTry(qq);
-   if(loc&&loc.ans!=null&&loc.code&&(loc.conf>=0.35||loc.cov>=0.35)){
+   const loc=localTry(qq);
+   if(loc&&loc.ans!=null&&loc.code&&(loc.conf>=0.45||loc.cov>=0.45)){
     const a=String(loc.ans).replace(/\s+/g,' ').trim();
     const yn=/^(نعم|لا|أيوه|ايوه|كلا)(\s|$|[.،—(])/.test(a);
     const isYN=/(هل|لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|يمكن)/.test(casNorm(qq));
-    if(!(yn&&!isYN)) t=showAnswer(a,loc.code);
-   }
-   if(!t){ const cc=codeCard(qq); if(cc) t=showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }
-   if(!t){
-    const r=aRank(qq); const top=r.rows[0];
-    if(top&&top.sc>=8){ const st=top.s; const head=String(st.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,350); if(head) t=showAnswer(head,st.code); }
+    if(!(yn&&!isYN)) return showAnswer(a,loc.code);
    }
   }catch(e){}
-  lines[i]=t||'مش في الكتب';
-  if(onUpdate){try{onUpdate(lines.slice(0));}catch(e){}}
+  try{ const cc=codeCard(qq); if(cc) return showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }catch(e){}
+  try{ const sb=strongBook(qq); if(sb) return showAnswer(sb.head,sb.code); }catch(e){}
+  /* ٢) دليل مؤشرات الأداء + السيرفر (كتب ← موديل ← نت) */
+  let kp=[];
+  try{ kp=kpiCtx(qq); }catch(e){kp=[];}
+  let bctx=[];
+  try{ bctx=strongBookCtx(qq); }catch(e){bctx=[];}
+  const ans=await srvAsk(qq,kp.concat(bctx),tok,books,aud);
+  if(ans) return kp.length?kpiNote(ans,kp):ans;
+  /* ٣) آخر حل: أقرب بند في الكتب */
+  try{ const nr=lNear(qq); if(nr&&nr.ans!=null) return showAnswer(nr.ans,nr.code,'راجع المعيار'); }catch(e){}
+  return 'مش قادر أرد على السؤال ده دلوقتي. جرّب تبعته لوحده في خانة السؤال.';
  }
- return qs.map((qq,i)=>((i+1)+') '+lines[i])).join(String.fromCharCode(10));
+ let next=0;
+ async function worker(){
+  while(next<qs.length){
+   const i=next++;
+   if(Date.now()-T0>TOTAL_MS){ lines[i]=lines[i]||'السؤال ده أخد وقت أطول من اللازم. جرّب تبعته لوحده.'; }
+   else { try{ lines[i]=await one(qs[i]); }catch(e){ lines[i]='مش قادر أرد على السؤال ده دلوقتي.'; } }
+   if(onUpdate){try{onUpdate(lines.slice(0));}catch(e){}}
+  }
+ }
+ const W=Math.min(2,qs.length);
+ await Promise.all(Array.from({length:W},worker));
+ return qs.map((qq,i)=>((i+1)+') '+(lines[i]||'—'))).join(String.fromCharCode(10));
+}
+/* ---------- أدوات: التوكن، نداء السيرفر، دليل مؤشرات الأداء (HIO 2013) ---------- */
+function askToken(){
+ try{return (JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token||'';}catch(e){return '';}
+}
+/* تطابق قوي في كتب جهار بس: درجة معقولة + كلمتين معتبرين من السؤال موجودين فعلاً */
+function strongBook(q){
+ try{
+  const r=aRank(q); const top=r.rows&&r.rows[0]; if(!top)return null;
+  if(top.sc<22)return null;
+  const nq=normAr(q).split(' ').filter(t=>t.length>=4&&!STOP.has(t));
+  if(!nq.length)return null;
+  const hay=normAr(String(titleOf(top.s)||'')+' '+String(top.s.text_ar||'')+' '+String(top.s.intent_ar||''));
+  let hits=0; for(const t of nq){ const k=String(t).replace(/^ال/,'').slice(0,5); if(k.length>=3&&hay.indexOf(k)>=0)hits++; }
+  if(hits<2)return null;
+  const head=String(top.s.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,350);
+  if(!head)return null;
+  return {code:top.s.code,head:head,sc:top.sc,s:top.s};
+ }catch(e){return null;}
+}
+function strongBookCtx(q){
+ try{
+  const r=aRank(q); if(!r.rows||!r.rows.length)return [];
+  const nq=normAr(q).split(' ').filter(t=>t.length>=4&&!STOP.has(t));
+  const out=[];
+  for(const row of r.rows.slice(0,4)){
+   if(row.sc<12)continue;
+   const hay=normAr(String(titleOf(row.s)||'')+' '+String(row.s.text_ar||''));
+   let hits=0; for(const t of nq){ const k=String(t).replace(/^ال/,'').slice(0,5); if(k.length>=3&&hay.indexOf(k)>=0)hits++; }
+   if(hits<1)continue;
+   try{ out.push(ctxOne(row.s,q)); }catch(e){}
+   if(out.length>=2)break;
+  }
+  return out;
+ }catch(e){return [];}
+}
+async function srvAsk(q,ctx,tok,books,aud,web){
+ const body={action:'ask',token:tok||askToken(),q:q,ctx:ctx||[],file:null,aud:(aud&&aud.fac)||'',prov:!!(aud&&aud.prov),books:books||[]};
+ if(web)body.web=true;
+ for(let at=0;at<2;at++){
+  const ctrl=new AbortController();
+  const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},at?16000:22000);
+  try{
+   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctrl.signal});
+   const j=await r.json();
+   if(j&&j.ok){ const a=String(j.answer||'').replace(/\s+/g,' ').trim(); return a||null; }
+   if(j&&j.e==='auth')return null;
+  }catch(e){}
+  finally{clearTimeout(to);}
+ }
+ return null;
+}
+let KPI_DEFS=null,KPI_P=null;
+function kpiLoad(){
+ if(KPI_DEFS)return Promise.resolve(KPI_DEFS);
+ if(KPI_P)return KPI_P;
+ KPI_P=fetch('kpi-defs.json',{cache:'force-cache'}).then(r=>r.json()).then(j=>{
+  const rows=[];
+  for(const d of (j.definitions||[])){
+   const en=[d.term_en,d.definition_en,d.numerator,d.denominator,d.excluded,d.target,d.note].filter(Boolean).join(' ');
+   const ar=[d.term_ar,d.definition_ar].filter(Boolean).join(' ');
+   rows.push({code:d.code,raw:d,n_en:normAr(en),n_ar:normAr(ar),page:d.page,label:((j.source&&j.source.title_ar)||'دليل مؤشرات أداء المستشفيات')});
+  }
+  KPI_DEFS={rows:rows,src:(j.source||{})};
+  return KPI_DEFS;
+ }).catch(function(){KPI_DEFS={rows:[],src:{}};return KPI_DEFS;});
+ return KPI_P;
+}
+function kpiCtx(q){
+ const D=KPI_DEFS; if(!D||!D.rows||!D.rows.length)return [];
+ const nq=normAr(q); const toks=nq.split(' ').filter(t=>t.length>=3&&!STOP.has(t));
+ if(!toks.length)return [];
+ const scored=[];
+ for(const r of D.rows){
+  let sc=0,h=0,ml=0;
+  for(const t of toks){
+   const k=String(t).replace(/^ال/,'').slice(0,5); if(k.length<3)continue;
+   if(r.n_en.indexOf(k)>=0||r.n_ar.indexOf(k)>=0){ sc+=(t.length>=5?3:2); h++; if(t.length>ml)ml=t.length; }
+  }
+  if(sc>0)scored.push({r:r,sc:sc,hits:h,maxLen:ml});
+ }
+ if(!scored.length)return [];
+ scored.sort(function(a,b){return b.sc-a.sc;});
+ const best=scored[0];
+ if(!(best.sc>=4||(best.hits>=1&&best.maxLen>=9)))return [];
+ const picked=[best];
+ if(scored[1]&&scored[1].sc>=best.sc*0.6&&scored[1].r.code!==best.r.code)picked.push(scored[1]);
+ return picked.map(function(pk){ return kpiOne(pk.r); });
+}
+function kpiOne(best){
+ const d=best.raw,lines=[];
+ lines.push('['+best.label+'، ص'+best.page+'] '+(d.term_en||'')+' ('+(d.term_ar||'')+')');
+ if(d.definition_en)lines.push('Definition: '+d.definition_en);
+ if(d.definition_ar)lines.push('التعريف: '+d.definition_ar);
+ if(d.numerator)lines.push('Numerator: '+d.numerator);
+ if(d.denominator)lines.push('Denominator: '+d.denominator);
+ if(d.excluded)lines.push('Excluded: '+d.excluded);
+ if(d.target)lines.push('Target: '+d.target);
+ if(d.note)lines.push('Note: '+d.note);
+ return {book:best.label+' (HIO 2013) ص'+best.page,code:d.code,text:lines.join('\n').slice(0,1400)};
+}
+function kpiNote(ans,kp){
+ const a=String(ans||'');
+ if(!kp||!kp.length)return a;
+ if(/ص\s*[٠-٩0-9]|HIO|التأمين الصحي|مؤشرات أداء المستشفيات/.test(a))return a;
+ return a+' · المصدر: '+kp[0].book;
 }
 /* ---------- اختيار الإجابة من رد الموديل، ومن غير «مش موجود في الكتب» ---------- */
 function askOpts(q){try{const P=lParseQ(q);return (P&&P.opts&&P.opts.length>=2)?P.opts:null;}catch(e){return null;}}
@@ -1890,7 +2016,7 @@ async function ask(){
    const mTxt=await askMany(multi,mAud,live);
    clearTimeout(ackT); think.style.display='none';
    qEl.value=''; stat('');
-   badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
+   badge.style.display='inline-block'; badge.className='askBadge chat'; badge.textContent='إجابات جهار';
    txt.textContent=mTxt;
    return;
   }
@@ -2013,6 +2139,8 @@ async function ask(){
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
   let ctxParts=q?askCtx(q):[];
+  let _kpi=[];
+  try{ if(q&&!file&&!_pickPre){ _kpi=kpiCtx(q); if(_kpi.length)ctxParts=_kpi.concat(ctxParts); } }catch(e){_kpi=[];}
   if(_pickPre&&_pickPre.length){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
   if(!loc0&&q&&!file){const nr=lNear(q);if(nr&&nr.ans!=null){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
@@ -2049,6 +2177,7 @@ async function ask(){
    return;
   }
   if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
+  try{ if(_kpi&&_kpi.length) j.answer=kpiNote(j.answer||'',_kpi); }catch(e){}
   clearTimeout(ackT);
   window.__lastSrc='model';
   const _pk=_opts?pickOpt(j.answer||'',_opts):null;
@@ -2079,7 +2208,7 @@ async function ask(){
   else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ window.__lastSrc='book'; txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q,4); } pushHist('bot',txt.textContent); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
-  if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}else if(j.source==='books_unconfirmed'){badge.className='askBadge';badge.style.display='inline-block';badge.textContent='غير مؤكد'}
+  if(j.source==='books'){const _kpiOnly=(_kpi&&_kpi.length&&!(ctxParts||[]).some(function(c){return c&&c.code&&!/^KPI\./.test(String(c.code));}));badge.className='askBadge books';badge.textContent=_kpiOnly?'دليل مؤشرات الأداء':'من كتب جهار'}else if(j.source==='books_unconfirmed'){badge.className='askBadge';badge.style.display='inline-block';badge.textContent='غير مؤكد'}
   else if(j.source==='chat'){badge.className='askBadge chat';badge.textContent='مساعد جهار'}
   else if(j.source==='internet'){
    badge.className='askBadge net';badge.textContent='من الإنترنت';
