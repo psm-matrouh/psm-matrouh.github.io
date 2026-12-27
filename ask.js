@@ -549,7 +549,7 @@ async function askMany(qs,aud,onUpdate){
   let bctx=[];
   try{ bctx=strongBookCtx(qq); }catch(e){bctx=[];}
   const ans=await srvAsk(qq,kp.concat(bctx),tok,books,aud);
-  if(ans) return kp.length?kpiNote(ans,kp):ans;
+  if(ans) return kp.length?kpiNote(tidyAns(ans),kp):tidyAns(ans);
   /* ٣) آخر حل: أقرب بند في الكتب */
   try{ const nr=lNear(qq); if(nr&&nr.ans!=null) return showAnswer(nr.ans,nr.code,'راجع المعيار'); }catch(e){}
   return 'مش قادر أرد على السؤال ده دلوقتي. جرّب تبعته لوحده في خانة السؤال.';
@@ -676,6 +676,21 @@ function kpiOne(best){
  if(d.target)lines.push('Target: '+d.target);
  if(d.note)lines.push('Note: '+d.note);
  return {book:best.label+(best.page?(' (HIO 2013) ص'+best.page):' (إحصاءات المستشفيات)'),code:d.code,text:lines.join('\n').slice(0,1400)};
+}
+/* سقف لطول الرد + كشف التكرار: الموديل ساعات بيرجع كلام متكرر تالف */
+function tidyAns(t){
+ let a=String(t||'').replace(/\s+/g,' ').trim();
+ const w=a.split(' ');
+ if(w.length>40){
+  const seen={};
+  for(let i=0;i+8<=w.length;i++){
+   const k=w.slice(i,i+8).join(' ');
+   seen[k]=(seen[k]||0)+1;
+   if(seen[k]>=3){ a=w.slice(0,i+8).join(' ')+' …'; break; }
+  }
+ }
+ if(a.length>900)a=a.slice(0,900).replace(/\s+\S*$/,'')+' …';
+ return a;
 }
 function kpiNote(ans,kp){
  let a=String(ans||'');
