@@ -668,9 +668,10 @@ async function srvAsk(q,ctx,tok,books,aud,web){
 }
 let KPI_DEFS=null,KPI_P=null;
 function kpiLoad(){
- if(KPI_DEFS)return Promise.resolve(KPI_DEFS);
+ if(KPI_DEFS&&KPI_DEFS.rows&&KPI_DEFS.rows.length)return Promise.resolve(KPI_DEFS);
+ if(KPI_DEFS&&KPI_DEFS.rows&&!KPI_DEFS.rows.length){KPI_DEFS=null;KPI_P=null;}
  if(KPI_P)return KPI_P;
- KPI_P=fetch('kpi-defs.json',{cache:'force-cache'}).then(r=>r.json()).then(j=>{
+ KPI_P=fetch('kpi-defs.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
   const rows=[];
   for(const d of (j.definitions||[])){
    const en=[d.term_en,d.definition_en,d.numerator,d.denominator,d.excluded,d.target,d.note].filter(Boolean).join(' ');
@@ -679,7 +680,7 @@ function kpiLoad(){
   }
   KPI_DEFS={rows:rows,src:(j.source||{})};
   return KPI_DEFS;
- }).catch(function(){KPI_DEFS={rows:[],src:{}};return KPI_DEFS;});
+ }).catch(function(){KPI_P=null;return {rows:[],src:{}};});
  return KPI_P;
 }
 function kpiCtx(q){
@@ -2001,7 +2002,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v23</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v24</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
