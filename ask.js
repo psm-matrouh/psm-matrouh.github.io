@@ -537,11 +537,30 @@ async function askMany(qs,aud,onUpdate){
  const lines=new Array(qs.length).fill('');
  const tok=askToken();
  const books=aud?aud.ids.map(manName):[];
- const T0=Date.now(), TOTAL_MS=120000;
+ const T0=Date.now(), TOTAL_MS=200000;
  async function one(qq){
   /* دليل المؤشرات الأول: لو السؤال مؤشرات، منخلطش معاه معيار جهار */
+  let _P=null,_o=[];
+  try{ _P=lParseQ(qq); _o=(_P&&_P.opts)||[]; }catch(e){ _o=[]; }
+  const _otxt=function(x){return String((x&&(x.t||x.text))||x||'').trim();};
   let kp=[];
   try{ kp=kpiCtx(qq); }catch(e){kp=[];}
+  /* ===== اختيار من متعدد: الإجابة نص خيار واحد بس (٢٨ ديسمبر) ===== */
+  if(_o.length>=2&&!(/^نعم$/.test(_otxt(_o[0]))&&/^لا$/.test(_otxt(_o[1])))){
+   const _c=kp.length?kp[0].code:'';
+   const _nt='الإجابة غير مؤكدة، راجع الخيارات';
+   try{ const _mc=await srvMcq(qq,_o.map(_otxt),kp,tok,books,aud);
+    if(_mc&&_mc.choice>=1&&_mc.choice<=_o.length){ const t=_otxt(_o[_mc.choice-1]); if(usable(t)) return showAnswer(t,_c,_nt); }
+   }catch(e){}
+   try{ const a=await srvAsk(qq,kp,tok,books,aud);
+    const p=pickOpt(a,_o); if(p&&p.opt&&usable(_otxt(p.opt))) return showAnswer(_otxt(p.opt),_c,_nt);
+   }catch(e){}
+   try{ const bp=await bpAsk(qq,10000);
+    const p=pickOpt(bp&&bp.text,_o); if(p&&p.opt&&usable(_otxt(p.opt))) return showAnswer(_otxt(p.opt),_c,_nt);
+   }catch(e){}
+   try{ const gi=bestOpt(qq,_o); if(gi!=null&&_o[gi]&&usable(_otxt(_o[gi]))) return showAnswer(_otxt(_o[gi]),_c,'إجابة غير مؤكدة — مفيش تطابق واضح، راجع المصدر'); }catch(e){}
+   return 'مفيش خيار أقدر أأكده من الكتب — راجع السؤال أو ابعته لوحده.';
+  }
   if(!kp.length){
   /* ١) كتب جهار: إجابة محلية بس لو التطابق قوي */
   try{
@@ -556,33 +575,17 @@ async function askMany(qs,aud,onUpdate){
   try{ const cc=codeCard(qq); if(cc) return showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }catch(e){}
   try{ const sb=strongBook(qq); if(sb) return showAnswer(sb.head,sb.code); }catch(e){}
   }
-  /* ١.٥) اختيار من متعدد على مؤشر: السيرفر يرجّع رقم الخيار، وإلا نرجع لسلوك الموديل (كله معلّم غير مؤكد) */
-  if(kp.length){
-   let _P=null; try{ _P=lParseQ(qq); }catch(e){ _P=null; }
-   const _o=(_P&&_P.opts)||[];
-   const _otxt=function(x){return String((x&&(x.t||x.text))||x||'').trim();};
-   const _ynPair=_o.length===2&&/^نعم$/.test(_otxt(_o[0]))&&/^لا$/.test(_otxt(_o[1]));
-   if(_o.length>=2&&!_ynPair){
-    const _mc=await srvMcq(qq,_o.map(_otxt),kp,tok,books,aud);
-    if(_mc&&_mc.choice>=1&&_mc.choice<=_o.length){
-     const _t=_otxt(_o[_mc.choice-1]);
-     if(_t) return showAnswer(_t,kp[0].code,'من دليل مؤشرات الأداء، الإجابة غير مؤكدة');
-    }
-    const _a2=await srvAsk(qq,kp,tok,books,aud);
-    if(_a2) return kpiNote(tidyAns(_a2),kp,true);
-   }
-  }
   /* ٢) دليل مؤشرات الأداء + السيرفر (كتب ← موديل ← نت) */
   let bctx=[];
   try{ bctx=strongBookCtx(qq); }catch(e){bctx=[];}
   const ans=await srvAsk(qq,kp.concat(bctx),tok,books,aud);
-  if(ans) return kp.length?kpiNote(tidyAns(ans),kp,true):tidyAns(ans);
+  if(usable(ans)) return kp.length?kpiNote(tidyAns(ans),kp,true):tidyAns(ans);
   /* ٣) بوت بريس بمهلة قصيرة قبل أي «مش قادر» */
-  try{ const _bp=await bpAsk(qq,10000); if(_bp&&_bp.text) return kp.length?kpiNote(_bp.text,kp,true):_bp.text; }catch(e){}
+  try{ const _bp=await bpAsk(qq,10000); if(_bp&&usable(_bp.text)) return kp.length?kpiNote(_bp.text,kp,true):_bp.text; }catch(e){}
   /* ٤) أقرب بند في الكتب */
   try{ const nr=lNear(qq); if(nr&&nr.ans!=null) return showAnswer(nr.ans,nr.code,'راجع المعيار'); }catch(e){}
   /* ٥) نص المصدر المحلي (تعريف مؤشر أو صفحة الدليل) — مفيش «مش قادر أرد» */
-  try{ if(kp.length){ const k=kp[0]; return kpiNote(String(k.text||'').split('\n').filter(Boolean).slice(0,6).join('\n'),kp,true); } }catch(e){}
+  try{ if(kp.length){ const k=kp[0]; const _tx=String(k.text||'').split('\n').filter(Boolean).slice(0,6).join('\n'); if(usable(_tx)) return kpiNote(_tx,kp,true); } }catch(e){}
   try{ const hp=kpiPage(qq); if(hp&&hp.length){ const h=hp[0]; return showAnswer(String(h.ar||h.en||'').split('\n').filter(Boolean).slice(0,6).join('\n'),h.book,'راجع الصفحة'); } }catch(e){}
   return 'مفيش تطابق في الكتب ولا في دليل المؤشرات، ومحرك البحث مش رادّ دلوقتي — ابعت السؤال تاني بعد شوية.';
  }
@@ -783,6 +786,26 @@ function kpiNote(ans,kp,unc){
 }
 /* ---------- اختيار الإجابة من رد الموديل، ومن غير «مش موجود في الكتب» ---------- */
 function askOpts(q){try{const P=lParseQ(q);return (P&&P.opts&&P.opts.length>=2)?P.opts:null;}catch(e){return null;}}
+/* ٢٨ ديسمبر: نص فاضي/بلاسهولدر ميتعرضش */
+function usable(t){
+ const b=String(t||'').replace(/\(?\bKPI[\w.]*\b\)?/gi,' ').replace(/\bCODE\b/gi,' ').replace(/كود المعيار|الكود/g,' ')
+  .replace(/[\s*_—\-–:()\[\]]+/g,' ').trim();
+ if(!b)return false;
+ return !/^(code|كود|الكود|الإجابة|الاجابة|الجواب|إجابة|answer|n\/a)$/i.test(b);
+}
+/* أقرب خيار بكلمات السؤال (آخر حل، معلّم غير مؤكد) */
+function bestOpt(q,opts){
+ try{
+  const nq=normAr(q), toks=nq.split(' ').filter(function(t){return t.length>=4&&!STOP.has(t);});
+  let bi=-1,bs=0;
+  for(let i=0;i<opts.length;i++){
+   const o=normAr(String((opts[i]&&(opts[i].t||opts[i].text))||opts[i]||''));
+   let sc=0; for(const t of toks){ if(o.indexOf(t.slice(0,5))>=0)sc++; }
+   if(sc>bs){bs=sc;bi=i;}
+  }
+  return (bs>=2)?bi:null;
+ }catch(e){return null;}
+}
 function pickOpt(reply,opts){
  if(!reply||!opts||!opts.length)return null;
  const t=String(reply).replace(/\s+/g,' ').trim();
@@ -2042,7 +2065,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v29</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v30</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
