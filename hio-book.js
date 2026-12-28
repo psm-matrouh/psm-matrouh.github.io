@@ -40,7 +40,7 @@
     + '.hioDef .ar{direction:rtl;text-align:right;font-size:13.5px}'
     + '#hioPgN{min-width:70px;text-align:center}';
 
-  var page = 1, mode = 'pages', q = '';
+  var page = 1, mode = 'pages', q = '', lang = 'ar';
 
   function el(t, a, h) {
     var e = document.createElement(t);
@@ -57,11 +57,12 @@
     var ov = el('div', { id: 'hioOv' });
     ov.innerHTML = '<div id="hioSheet">'
       + '<div id="hioHd"><div><b>دليل مؤشرات أداء المستشفيات</b>'
-      + '<small>HIO 2013 · النسخة الرسمية الإنجليزية · ' + (BOOK ? BOOK.pages.length : 0) + ' صفحة · التعريفات العربي الـ٢٤ طبقة فوقه</small></div>'
+      + '<small>HIO 2013 · نسخة عربية مترجمة صفحة بصفحة من النسخة الرسمية الإنجليزية · ' + (BOOK ? BOOK.pages.length : 0) + ' صفحة</small></div>'
       + '<button id="hioX" type="button">✕</button></div>'
       + '<div id="hioBar"><input id="hioQ" placeholder="ابحث في الكتاب… (مثال: bed occupancy)">'
       + '<button class="hioBtn on" id="hioMPages" type="button">الصفحات</button>'
-      + '<button class="hioBtn" id="hioMDefs" type="button">التعريفات العربي</button></div>'
+      + '<button class="hioBtn" id="hioMDefs" type="button">التعريفات العربي</button>'
+      + '<button class="hioBtn" id="hioLang" type="button">English</button></div>'
       + '<div id="hioBody"></div>'
       + '<div id="hioFoot"><button class="hioBtn" id="hioPrev" type="button">→ السابق</button>'
       + '<span id="hioPgN"></span>'
@@ -76,6 +77,7 @@
     ov.querySelector('#hioQ').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); render(); });
     ov.querySelector('#hioMPages').addEventListener('click', function () { mode = 'pages'; syncMode(); render(); });
     ov.querySelector('#hioMDefs').addEventListener('click', function () { mode = 'defs'; syncMode(); render(); });
+    ov.querySelector('#hioLang').addEventListener('click', function () { lang = (lang === 'ar' ? 'en' : 'ar'); this.textContent = (lang === 'ar' ? 'English' : 'عربي'); render(); });
     ov.querySelector('#hioPrev').addEventListener('click', function () { if (page > 1) { page--; render(); } });
     ov.querySelector('#hioNext').addEventListener('click', function () { if (BOOK && page < BOOK.pages.length) { page++; render(); } });
   }
@@ -103,7 +105,7 @@
       return;
     }
     var pg = BOOK.pages[page - 1] || { text: '' };
-    var txt = pg.text || '';
+    var txt = (lang === 'ar' ? (pg.text_ar || pg.text) : (pg.text || '')) || '';
     if (q) {
       var low = txt.toLowerCase(), idx = low.indexOf(q);
       if (idx >= 0) {
@@ -114,7 +116,8 @@
       }
       var hits = [];
       for (var j = 0; j < BOOK.pages.length; j++) {
-        if ((BOOK.pages[j].text || '').toLowerCase().indexOf(q) >= 0) hits.push(BOOK.pages[j].page);
+        var _t=((BOOK.pages[j].text_ar||'')+' '+(BOOK.pages[j].text||'')).toLowerCase();
+        if (_t.indexOf(q) >= 0) hits.push(BOOK.pages[j].page);
       }
       body.innerHTML = hits.length
         ? '<div class="pg">صفحات فيها «' + esc(q) + '»: ' + hits.join('، ') + '</div>'
@@ -122,7 +125,7 @@
       document.querySelector('#hioPgN').textContent = hits.length + ' نتيجة';
       return;
     }
-    body.innerHTML = '<div class="pg">' + esc(txt) + '</div>';
+    body.innerHTML = '<div class="' + (lang === 'ar' ? 'pgrtl' : 'pg') + '">' + esc(txt) + '</div>';
     document.querySelector('#hioPgN').textContent = 'صفحة ' + page + ' من ' + BOOK.pages.length;
   }
 
