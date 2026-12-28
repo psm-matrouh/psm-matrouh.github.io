@@ -8,11 +8,13 @@ const MASCOT='data:image/webp;base64,UklGRtQVAABXRUJQVlA4IMgVAADQWACdASrIAMgAPpV
 const normAr=s=>String(s||'')
  .replace(/[ً-ْٰـ]/g,'')
  .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+ .replace(/[؟،؛«»٪]/g,' ')
  .replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^؀-ۿa-zA-Z0-9.\s]/g,' ')
  .replace(/\s+/g,' ').trim().toLowerCase();
 const STOP=new Set(('في من علي الي الى عن مع ام او ثم ما ماذا هي هو ايه ايهما ده دي ديه اللي التي الذي كيف لماذا متي اين هل يجب لازم اريد عايز محتاج ايهما انا احنا بناء علي بخصوص حول داخل خارج كل بعض غير ذو ذات بين كان يكون تكون اجراءات متطلبات معايير معيار خطوات قواعد سياسات اساس اهم'.split(' ')).map(normAr));
 /* ---------- titles: first matching signal ---------- */
 let TITLES=null;
+try{fetch('ask_search.json',{cache:'force-cache'}).then(function(r){return r.json()}).then(function(j){window.__ASKSEARCH=j||{};}).catch(function(){});}catch(e){}
 async function loadTitles(){
  if(TITLES)return TITLES;
  try{const c=sessionStorage.getItem('askTitlesV1');if(c){TITLES=JSON.parse(c)||{};if(Object.keys(TITLES).length)return TITLES;}}catch(e){}
@@ -134,6 +136,8 @@ function retrieve(q,k,forced){
  const codeM=codeTokens(q);
  const aud=audience(q);
  let pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
+ /* رعاية أولية: الكتاب المبدئي للوحدات بس — ممنوع أي EQR من كتب المستشفيات (24 Dec) */
+ try{ if(aud.fac==='phc'){ const _pr=Object.keys(MANUALS).filter(function(id){return (MANUALS[id].facility_type||'hospital')==='phc'&&isProv(MANUALS[id]);}); pool=pool.concat(IDX.filter(function(s){return _pr.indexOf(s._man)>=0&&pool.indexOf(s)<0;})); } }catch(e){}
  if(forced&&forced.length){
   const byCode={};
   for(const s of pool){const nc=normc(s.code);if(!byCode[nc]&&forced.some(c=>normc(c)===nc))byCode[nc]=s;}
@@ -277,7 +281,10 @@ function aRank(q){
  const P=aParse(q);
  const aud=audience(q);
  let pool=IDX.filter(s=>aud.ids.indexOf(s._man)>=0);
+ /* رعاية أولية: ضم كل معايير EQR حتى لو كتابها مش متسجل كـphc (24 Dec) */
  if(!aud.prov)pool=pool.filter(s=>!isProv(MANUALS[s._man]));
+ /* رعاية أولية: الكتاب المبدئي للوحدات كان بيتشال بفلتر المؤقت — 24 Dec */
+ try{ if(aud.fac==='phc'){ const _pp=Object.keys(MANUALS).filter(function(id){return (MANUALS[id].facility_type||'hospital')==='phc'&&isProv(MANUALS[id]);}); pool=pool.concat(IDX.filter(function(s){return _pp.indexOf(s._man)>=0&&pool.indexOf(s)<0;})); } }catch(e){}
  const rows=pool.map(s=>{
   const hits=(s._cl||[]).map(c=>Object.assign({t:c.t,k:c.k},aClauseHit(c,P))).sort((a,b)=>b.sc-a.sc);
   const top=hits[0]||{sc:0},sec=hits[1]||{sc:0};
@@ -287,7 +294,17 @@ function aRank(q){
   let p1=0,p2=0;
   for(const k in P.PH){if((s._ts2||'').indexOf(k)>=0){const v=P.PH[k];if(v>p1){p2=p1;p1=v;}else if(v>p2)p2=v;}}
   const tpb=p1*2.0+0.5*p2;
-  const sc=top.sc+0.35*sec.sc+tsc+tpb+(top.rare>=2?6:0);
+  /* المقصود (intent_ar) كان مستبعد: أسئلة السيناريو بتقع عشانه (24 Dec) */
+  let isc=0;
+  try{
+   const it=s._in||(s._in=normAr(String(s.intent_ar||'')));
+   if(it){
+    for(const k in P.Ws){if(it.indexOf(k)>=0)isc+=P.Ws[k]*aIdf(k)*0.35;}
+    for(const k in P.Wo){if(it.indexOf(k)>=0)isc+=P.Wo[k]*aIdf(k)*0.14;}
+   }
+  }catch(e){}
+  let ttl=0;try{const T=normAr(String(titleOf(s)||''));for(const k in P.Ws){if(T.indexOf(k)>=0)ttl+=P.Ws[k]*aIdf(k)*0.5;}for(const k in P.Wo){if(T.indexOf(k)>=0)ttl+=P.Wo[k]*aIdf(k)*0.2;}}catch(e){}
+  let sc=ttl+top.sc+0.35*sec.sc+tsc+tpb+isc+(top.rare>=2?6:0); try{ if(aud.fac==='phc'&&isProv(MANUALS[s._man]))sc*=2.0; }catch(e){}
   return {s:s,sc:sc,hits:hits};
  }).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
  return {P:P,rows:rows,aud:aud};
@@ -295,32 +312,70 @@ function aRank(q){
 /* المقاطع اللي تتبعت للموديل: معيار واحد بس، وبنوده المختارة */
 function askCtx(q){
  const r=aRank(q);
- const x=r.rows[0];
- if(!x)return [];
- const s=x.s;
+ if(!r.rows||!r.rows.length)return [];
+ const out=[];
+ const n=Math.min(3,r.rows.length);
+ for(let i=0;i<n;i++){try{out.push(ctxOne(r.rows[i].s,q));}catch(e){}}
+ return out;
+}
+/* ===== اختيار المعيار بالموديل (24 Dec): المطابق يقترح، والموديل يختار من كتب نوع المنشأة ===== */
+function titleOf(s){
+ const _c=String(s.code||'').toUpperCase();const _f=String(((MANUALS||{})[s._man]||{}).facility_type||'hospital');const _sq=(window.__ASKSEARCH&&(window.__ASKSEARCH[_f+':'+_c]||window.__ASKSEARCH[_c]))||'';
+ if(_sq)return String(_sq).replace(/\s+/g,' ').trim().slice(0,180);
+ const t=(TITLES&&TITLES[String(s.code||'').toUpperCase()]) || String(s._ts2||s.text_ar||'').replace(/\s+/g,' ').trim().slice(0,60);
+ const it=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
+ return (it? (String(t).slice(0,60)+' — '+it.slice(0,95)) : String(t).slice(0,70)).slice(0,160);
+}
+function ctxOne(s,q){
  const out=[],seen={};
  const add=t=>{const tt=String(t).replace(/\s+/g,' ').trim();if(tt.length<10||seen[tt])return;seen[tt]=1;out.push(tt.slice(0,240));};
  add(s.text_ar);
  const all=(s._cl||[]);
- if(all.length<=8){
-  all.forEach(c=>{add(c.t)});
- }else{
-  x.hits.forEach(h=>{if(out.length<5&&h.sc>0)add(h.t)});
-  if(/(^|\s)(a|b|c|d|e)\s/.test(normAr(q))||/لا تشمل|ماعدا/.test(q)){
-   let added=0;
-   for(const c of all){
-    if(added>=4)break;
-    if(!/^[أ-ي]\)|^\d+\)/.test(String(c.t).trim()))continue;
-    const tt=String(c.t).replace(/\s+/g,' ').trim();
-    if(seen[tt])continue;
-    add(c.t);added++;
-   }
-  }
- }
+ if(all.length<=8){all.forEach(c=>add(c.t));}else{all.slice(0,5).forEach(c=>add(c.t));}
  const title=(TITLES&&TITLES[String(s.code||'').toUpperCase()])||'';
  const bk=manName(s._man);
  const body='['+bk+'] '+s.code+(title?' — '+title:'')+'\n'+out.map((t,i)=>(i?'• ':'')+t).join('\n');
- return [{book:bk,code:s.code,text:body.slice(0,1400)}];
+ return {book:bk,code:s.code,text:body.slice(0,1400)};
+}
+async function pickCall(q,cands){
+ if(!cands||!cands.length)return [];
+ for(let a=0;a<2;a++){
+  try{
+   if(a)await new Promise(function(r){setTimeout(r,700);});
+   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+   const ac=new AbortController(); const to=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
+   let j=null;
+   try{
+    window.__pickReq=(window.__pickReq||0)+1;
+    const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'pick',token:tok,q:q,cands:cands})});
+    j=await r.json();
+   }finally{clearTimeout(to);}
+   if(j&&j.ok&&Array.isArray(j.picks)){window.__pickOk=(window.__pickOk||0)+1;return j.picks.map(x=>String(x||'').toUpperCase().replace(/\s/g,'')).filter(Boolean);}
+   if(j&&j.e==='auth')return null;
+  }catch(e){}
+ }
+ return null;
+}
+async function pickCtx(q){
+ try{
+  const aud=audience(q);
+  const same=Object.keys(MANUALS).filter(function(id){return (MANUALS[id].facility_type||'hospital')===aud.fac;});
+  const prov=same.filter(function(id){return isProv(MANUALS[id]);});
+  const fin=same.filter(function(id){return !isProv(MANUALS[id]);});
+  const listOf=function(ids){return IDX.filter(function(s){return ids.indexOf(s._man)>=0;});};
+  let picks=await pickCall(q,listOf(prov).map(function(s){return {code:s.code,title:titleOf(s)};}));
+  if(picks===null)return null;
+  if(!picks.length){picks=await pickCall(q,listOf(fin).map(function(s){return {code:s.code,title:titleOf(s)};}));}
+  if(picks===null)return null;
+  picks=picks.filter(function(c){return IDX.some(function(s){return String(s.code||'').toUpperCase()===c&&(MANUALS[s._man]||{}).facility_type===aud.fac;});});
+  if(!picks.length)return null;
+  const out=[];
+  for(const c of picks.slice(0,2)){
+   const s=IDX.find(function(x){return String(x.code||'').toUpperCase()===c;});
+   if(s)out.push(ctxOne(s,q));
+  }
+  return out.length?out:null;
+ }catch(e){return null;}
 }
 
 /* ---------- multi-question (pasted form / exam) support ---------- */
@@ -343,8 +398,24 @@ function splitByMarkers(t,re){
  return parts.filter(p=>p.length>2);
 }
 function splitQuestions(t){
- const raw=String(t||'').replace(/\r/g,'').trim();
+ let raw=String(t||'').replace(/\r/g,'').trim();
  if(raw.length<8)return null;
+ /* شيل كروم فورم جوجل قبل التقسيم: سطور النجمة، «N points»، الإيميل، وهيدر الفورم (٢٨ ديسمبر) */
+ raw=raw.split('\n').filter(function(l){
+  var s=String(l).trim();
+  if(!s)return false;
+  if(/^\*+$/.test(s))return false;
+  if(/^\d+\s*points?$/i.test(s))return false;
+  if(s.indexOf('@')>=0)return false;
+  if(/Switch account|Indicates required question|as the email to be included/i.test(s))return false;
+  return true;
+ }).join('\n').trim();
+ /* فورم جوجل بيكتب رقم السؤال في آخر سطر العنوان وبأشكال مختلفة (5-اختار / 7  اختار / 10 -ضع):
+    نوحّدها لسطر جديد «N- » قبل أي تقسيم، عشان كل سؤال يبقى لوحده */
+ raw=raw.replace(/([^\n]*?)([0-9٠-٩]{1,3})[ \t]*[\-\)\.–]?[ \t]*(?=[\u0600-\u06FF])/g,function(m0,pre,d){
+  pre=String(pre||'').replace(/[\s:：\-–]+$/,'').trim();
+  return '\n'+d+'- '+(pre?pre+' ':'');
+ }).replace(/\n{2,}/g,'\n').trim();
  /* ٠) لو فيه سطر فاضي ومش كل الفقرات أسئلة: النص ده سؤال واحد (متن + اختيارات) */
  {const b0=raw.split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
   if(b0.length>=2){
@@ -357,6 +428,35 @@ function splitQuestions(t){
  while((mm=numRe.exec(raw)))numMarks.push(toLatin(mm[1]));
  let parts=null;
  if(numMarks.length>=2&&seqOk(numMarks.map(Number)))parts=splitByMarkers(raw,numRe);
+ /* ١ب) فورم جوجل: الرقم بييجي في آخر سطر عنوان السؤال (inpatient is :-1-) —
+    بنلقط أي رقم متبوع بفاصل، وبعدين نختار أطول تسلسل متزايد يبدأ من ١ */
+ if(!parts){
+  const anyRe=/([0-9٠-٩]{1,3})[ \t]*[\)\.\-–][ \t]+/g;
+  const marks=[];let am2;
+  while((am2=anyRe.exec(raw))){marks.push({i:am2.index,end:anyRe.lastIndex,v:Number(toLatin(am2[1]))});if(am2.index===anyRe.lastIndex)anyRe.lastIndex++;}
+  if(marks.length>=3){
+   const starts={};
+   marks.forEach(function(m,idx){ if(!starts[m.v])starts[m.v]=[]; starts[m.v].push(idx); });
+   let best=null;
+   for(const sv of Object.keys(starts)){
+    if(Number(sv)!==1)continue;
+    for(const st of starts[sv]){
+     const run=[marks[st]]; let want=2;
+     for(let k=st+1;k<marks.length&&run.length<60;k++){ if(marks[k].v===want){run.push(marks[k]);want++;} }
+     if(!best||run.length>best.length)best=run;
+    }
+   }
+   if(best&&best.length>=3){
+    const parts2=[];
+    for(let k=0;k<best.length;k++){
+     const from=best[k].end, to=(k+1<best.length)?best[k+1].i:raw.length;
+     const seg=raw.slice(from,to).trim();
+     if(seg.length>2)parts2.push(seg);
+    }
+    if(parts2.length>=3)parts=parts2;
+   }
+  }
+ }
  /* ٢) ترقيم بحروف عربية متسلسلة: أ) ب) ج) */
  if(!parts){
   const arRe=/(?:^|\n)[ \t]*[\(\[]?[ \t]*([أ-ي])[ـ]{0,2}[ \t]*[\)\].\-–][ \t]*/g;
@@ -401,6 +501,9 @@ const A_INSTR={book:'',code:'',text:'ممنوع تمامًا أي ترحيب أ�
 const A_STRICT={book:'',code:'',text:'ممنوع أي ترحيب أو مقدمة أو هزار. من المقاطع المرفقة، اكتب نص الإجابة المطلوبة صريحًا في سطر واحد بالشكل: <نص الإجابة> — (كود المعيار). ممنوع كلمة «الإجابة» أو أي كلام عام: لازم تنص الاختيار الصحيح بنصه أو «نعم»/«لا». ممنوع هزار أو شرح أو إيموجي. لو مش موجود في المقاطع اكتب: مش موجود في الكتب.'};
 const isPlaceholder=t=>{const b=String(t||'').split('—')[0].replace(/[*_]/g,'').trim();return !b||/^(الإجابة|الجواب|الاجابة|إجابة)$/.test(b);};
 /* نظافة الرد الظاهر: «الإجابة — (الكود)» وبس، وأي كلام زيادة بعد الكود يتشال */
+function cleanBp(s){
+ return String(s||'').replace(/\r/g,'').replace(/\n{3,}/g,'\n\n').replace(/\*\*/g,'').trim().slice(0,1600);
+}
 function cleanAns(s){
  let t=String(s||'').replace(/\s+/g,' ').trim();
  if(!t)return 'مش موجود في الكتب';
@@ -427,33 +530,368 @@ async function postAsk(body){
    on its own, then questions go to the assistant in small batches so every
    answer keeps its own standard code. Answers are cached per question. */
 async function askMany(qs,aud,onUpdate){
- /* قايمة أسئلة: كل سؤال بيتحل محليًا من كتب جهار — مفيش سيرفر، ومفيش اختراع */
+ /* قايمة أسئلة: كل سؤال بيتحل لوحده. الكتب الأول وبعدها دليل المؤشرات،
+    وأي سؤال مالوش تطابق قوي بيروح للسيرفر (كتب ← موديل ← نت). مفيش «مش في الكتب». */
  try{await lClfLoad();}catch(e){}
+ try{await kpiLoad();}catch(e){}
  const lines=new Array(qs.length).fill('');
- for(let i=0;i<qs.length;i++){
-  const qq=qs[i];
-  let t='';
+ const tok=askToken();
+ const books=aud?aud.ids.map(manName):[];
+ const T0=Date.now(), TOTAL_MS=200000;
+ async function one(qq){
+  /* ٠) كاش الإجابات المراجَع: نفس السؤال → نفس الإجابة على طول */
+  try{ await askKeyLoad(); const _kk=askKeyGet(qq); if(_kk) return keyAnswer(_kk); }catch(e){}
+  /* دليل المؤشرات الأول: لو السؤال مؤشرات، منخلطش معاه معيار جهار */
+  let _P=null,_o=[];
+  try{ _P=lParseQ(qq); _o=(_P&&_P.opts)||[]; }catch(e){ _o=[]; }
+  const _otxt=function(x){return String((x&&(x.t||x.text))||x||'').trim();};
+  let kp=[];
+  try{ kp=kpiCtx(qq); }catch(e){kp=[];}
+  /* ===== اختيار من متعدد: الإجابة نص خيار واحد بس (٢٨ ديسمبر) ===== */
+  if(_o.length>=2&&!(/^نعم$/.test(_otxt(_o[0]))&&/^لا$/.test(_otxt(_o[1])))){
+   const _c=kp.length?kp[0].code:'';
+   const _nt='الإجابة غير مؤكدة، راجع الخيارات';
+   try{ const _mc=await srvMcq(qq,_o.map(_otxt),kp,tok,books,aud);
+    if(_mc&&_mc.choice>=1&&_mc.choice<=_o.length){ const t=_otxt(_o[_mc.choice-1]); if(usable(t)) return showAnswer(t,_c,_nt); }
+   }catch(e){}
+   try{ const a=await srvAsk(qq,kp,tok,books,aud);
+    const p=pickOpt(a,_o); if(p&&p.opt&&usable(_otxt(p.opt))) return showAnswer(_otxt(p.opt),_c,_nt);
+   }catch(e){}
+   try{ const bp=await bpAsk(qq,10000);
+    const p=pickOpt(bp&&bp.text,_o); if(p&&p.opt&&usable(_otxt(p.opt))) return showAnswer(_otxt(p.opt),_c,_nt);
+   }catch(e){}
+   try{ const gi=bestOpt(qq,_o); if(gi!=null&&_o[gi]&&usable(_otxt(_o[gi]))) return showAnswer(_otxt(_o[gi]),_c,'إجابة غير مؤكدة — مفيش تطابق واضح، راجع المصدر'); }catch(e){}
+   return 'مفيش خيار أقدر أأكده من الكتب — راجع السؤال أو ابعته لوحده.';
+  }
+  if(!kp.length){
+  /* ١) كتب جهار: إجابة محلية بس لو التطابق قوي */
   try{
-   let loc=localTry(qq);
-   if(loc&&loc.ans!=null&&loc.code&&(loc.conf>=0.35||loc.cov>=0.35)){
+   const loc=localTry(qq);
+   if(loc&&loc.ans!=null&&loc.code&&(loc.conf>=0.45||loc.cov>=0.45)){
     const a=String(loc.ans).replace(/\s+/g,' ').trim();
     const yn=/^(نعم|لا|أيوه|ايوه|كلا)(\s|$|[.،—(])/.test(a);
     const isYN=/(هل|لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|يمكن)/.test(casNorm(qq));
-    if(!(yn&&!isYN)) t=showAnswer(a,loc.code);
-   }
-   if(!t){ const cc=codeCard(qq); if(cc) t=showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }
-   if(!t){
-    const r=aRank(qq); const top=r.rows[0];
-    if(top&&top.sc>=8){ const st=top.s; const head=String(st.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,350); if(head) t=showAnswer(head,st.code); }
+    if(!(yn&&!isYN)) return showAnswer(a,loc.code);
    }
   }catch(e){}
-  lines[i]=t||'مش في الكتب';
-  if(onUpdate){try{onUpdate(lines.slice(0));}catch(e){}}
+  try{ const cc=codeCard(qq); if(cc) return showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }catch(e){}
+  try{ const sb=strongBook(qq); if(sb) return showAnswer(sb.head,sb.code); }catch(e){}
+  }
+  /* ٢) دليل مؤشرات الأداء + السيرفر (كتب ← موديل ← نت) */
+  let bctx=[];
+  try{ bctx=strongBookCtx(qq); }catch(e){bctx=[];}
+  const ans=await srvAsk(qq,kp.concat(bctx),tok,books,aud);
+  if(usable(ans)) return kp.length?kpiNote(tidyAns(ans),kp,true):tidyAns(ans);
+  /* ٣) بوت بريس بمهلة قصيرة قبل أي «مش قادر» */
+  try{ const _bp=await bpAsk(qq,10000); if(_bp&&usable(_bp.text)) return kp.length?kpiNote(_bp.text,kp,true):_bp.text; }catch(e){}
+  /* ٤) أقرب بند في الكتب */
+  try{ const nr=lNear(qq); if(nr&&nr.ans!=null) return showAnswer(nr.ans,nr.code,'راجع المعيار'); }catch(e){}
+  /* ٥) نص المصدر المحلي (تعريف مؤشر أو صفحة الدليل) — مفيش «مش قادر أرد» */
+  try{ if(kp.length){ const k=kp[0]; const _tx=String(k.text||'').split('\n').filter(Boolean).slice(0,6).join('\n'); if(usable(_tx)) return kpiNote(_tx,kp,true); } }catch(e){}
+  try{ const hp=kpiPage(qq); if(hp&&hp.length){ const h=hp[0]; return showAnswer(String(h.ar||h.en||'').split('\n').filter(Boolean).slice(0,6).join('\n'),h.book,'راجع الصفحة'); } }catch(e){}
+  return 'مفيش تطابق في الكتب ولا في دليل المؤشرات، ومحرك البحث مش رادّ دلوقتي — ابعت السؤال تاني بعد شوية.';
  }
- return qs.map((qq,i)=>((i+1)+') '+lines[i])).join(String.fromCharCode(10));
+ let next=0;
+ async function worker(){
+  while(next<qs.length){
+   const i=next++;
+   if(Date.now()-T0>TOTAL_MS){ lines[i]=lines[i]||'السؤال ده أخد وقت أطول من اللازم. جرّب تبعته لوحده.'; }
+   else { try{ lines[i]=await one(qs[i]); }catch(e){ lines[i]='مش قادر أرد على السؤال ده دلوقتي.'; } }
+   if(onUpdate){try{onUpdate(lines.slice(0));}catch(e){}}
+  }
+ }
+ const W=Math.min(2,qs.length);
+ await Promise.all(Array.from({length:W},worker));
+ return qs.map((qq,i)=>((i+1)+') '+finalClean(lines[i]||'—'))).join(String.fromCharCode(10));
+}
+/* ---------- أدوات: التوكن، نداء السيرفر، دليل مؤشرات الأداء (HIO 2013) ---------- */
+function askToken(){
+ try{return (JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token||'';}catch(e){return '';}
+}
+/* تطابق قوي في كتب جهار بس: درجة معقولة + كلمتين معتبرين من السؤال موجودين فعلاً */
+function strongBook(q){
+ try{
+  const r=aRank(q); const top=r.rows&&r.rows[0]; if(!top)return null;
+  if(top.sc<22)return null;
+  const nq=normAr(q).split(' ').filter(t=>t.length>=4&&!STOP.has(t));
+  if(!nq.length)return null;
+  const hay=normAr(String(titleOf(top.s)||'')+' '+String(top.s.text_ar||'')+' '+String(top.s.intent_ar||''));
+  let hits=0; for(const t of nq){ const k=String(t).replace(/^ال/,'').slice(0,5); if(k.length>=3&&hay.indexOf(k)>=0)hits++; }
+  if(hits<2)return null;
+  const head=String(top.s.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,350);
+  if(!head)return null;
+  return {code:top.s.code,head:head,sc:top.sc,s:top.s};
+ }catch(e){return null;}
+}
+function strongBookCtx(q){
+ try{
+  const r=aRank(q); if(!r.rows||!r.rows.length)return [];
+  const nq=normAr(q).split(' ').filter(t=>t.length>=4&&!STOP.has(t));
+  const out=[];
+  for(const row of r.rows.slice(0,4)){
+   if(row.sc<12)continue;
+   const hay=normAr(String(titleOf(row.s)||'')+' '+String(row.s.text_ar||''));
+   let hits=0; for(const t of nq){ const k=String(t).replace(/^ال/,'').slice(0,5); if(k.length>=3&&hay.indexOf(k)>=0)hits++; }
+   if(hits<1)continue;
+   try{ out.push(ctxOne(row.s,q)); }catch(e){}
+   if(out.length>=2)break;
+  }
+  return out;
+ }catch(e){return [];}
+}
+async function srvMcq(q,opts,ctx,tok,books,aud){
+ /* وضع الاختيار من متعدد على السيرفر: يرجّع رقم الخيار أو null */
+ const T=tok||askToken();
+ const ctrl=new AbortController();
+ const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},25000);
+ try{
+  const body={action:'ask',token:T,mcq:true,q:q,options:opts||[],ctx:ctx||[],file:null,aud:(aud&&aud.fac)||'',prov:false,books:books||[]};
+  const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctrl.signal});
+  const j=await r.json();
+  if(j&&j.ok&&j.choice)return j;
+ }catch(e){}
+ finally{clearTimeout(to);}
+ return null;
+}
+async function srvAsk(q,ctx,tok,books,aud,web){
+ /* سلم الرد: المقاطع (كتب/دليل المؤشرات) ← الموديل من غير مقاطع ← بحث نت.
+    مفيش «مش موجود»: لو الكتب مش كفاية، أذكى محرك متاح يرد. */
+ const T=tok||askToken();
+ const tries=[{ctx:ctx||[],web:!!web,n:2}];
+ if(ctx&&ctx.length)tries.push({ctx:[],web:false,n:1});
+ tries.push({ctx:[],web:true,n:1});
+ for(const tr of tries){
+  for(let at=0;at<tr.n;at++){
+   const body={action:'ask',token:T,q:q,ctx:tr.ctx,file:null,aud:(aud&&aud.fac)||'',prov:!!(aud&&aud.prov),books:books||[]};
+   if(tr.web)body.web=true;
+   const ctrl=new AbortController();
+   const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},at?16000:22000);
+   try{
+    const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctrl.signal});
+    const j=await r.json();
+    if(j&&j.ok){ const a=String(j.answer||'').replace(/\s+/g,' ').trim(); if(a&&!/^(مش موجود|غير موجود|مش متوفر)/.test(a))return a; }
+    if(j&&j.e==='auth')return null;
+   }catch(e){}
+   finally{clearTimeout(to);}
+  }
+ }
+ return null;
+}
+let KPI_DEFS=null,KPI_P=null;
+function kpiLoad(){
+ if(KPI_DEFS&&KPI_DEFS.rows&&KPI_DEFS.rows.length)return Promise.resolve(KPI_DEFS);
+ if(KPI_DEFS&&KPI_DEFS.rows&&!KPI_DEFS.rows.length){KPI_DEFS=null;KPI_P=null;}
+ if(KPI_P)return KPI_P;
+ KPI_P=fetch('kpi-defs.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
+  const rows=[];
+  for(const d of (j.definitions||[])){
+   if(!d.page)continue; /* مفيش تعريف من غير رقم صفحة (٢٨ ديسمبر) */
+   const en=[d.term_en,d.definition_en,d.numerator,d.denominator,d.excluded,d.target,d.note].filter(Boolean).join(' ');
+   const ar=[d.term_ar,d.definition_ar].filter(Boolean).join(' ');
+   rows.push({code:d.code,raw:d,n_en:normAr(en),n_ar:normAr(ar),n_term:normAr([d.term_en,d.term_ar].filter(Boolean).join(' ')),page:d.page,label:((j.source&&j.source.title_ar)||'دليل مؤشرات أداء المستشفيات')});
+  }
+  KPI_DEFS={rows:rows,src:(j.source||{})};
+  return KPI_DEFS;
+ }).catch(function(){KPI_P=null;return {rows:[],src:{}};});
+ return KPI_P;
+}
+let KPI_PAGES=null,KPI_PAGES_P=null;
+function hioPages(){
+ if(KPI_PAGES)return Promise.resolve(KPI_PAGES);
+ if(KPI_PAGES_P)return KPI_PAGES_P;
+ KPI_PAGES_P=fetch('hio-book.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+  const rows=[];
+  for(const p of (j.pages||[])){
+   const ar=String(p.text_ar||''),en=String(p.text||'');
+   rows.push({page:p.page,n_ar:normAr(ar),n_en:normAr(en),ar:ar,en:en});
+  }
+  KPI_PAGES={rows:rows};
+  return KPI_PAGES;
+ }).catch(function(){KPI_PAGES_P=null;return {rows:[]};});
+ return KPI_PAGES_P;
+}
+function kpiPage(q){
+ const P=KPI_PAGES; if(!P||!P.rows||!P.rows.length)return [];
+ const nq=normAr(q); const toks=nq.split(' ').filter(function(t){return t.length>=3&&!STOP.has(t);});
+ if(!toks.length)return [];
+ const scored=[];
+ for(const r of P.rows){
+  let sc=0,h=0;
+  for(const t of toks){const k=String(t).replace(/^ال/,'').slice(0,5); if(k.length<3)continue;
+   if(r.n_en.indexOf(k)>=0||r.n_ar.indexOf(k)>=0){sc+=(t.length>=5?3:2);h++;}}
+  if(sc>0)scored.push({r:r,sc:sc,h:h});
+ }
+ if(!scored.length)return [];
+ scored.sort(function(a,b){return b.sc-a.sc;});
+ const best=scored[0];
+ if(!(best.sc>=8&&best.h>=2))return [];
+ return [{page:best.r.page,ar:best.r.ar,en:best.r.en,sc:best.sc,book:'دليل مؤشرات الأداء (HIO 2013) ص'+best.r.page}];
+}
+function kpiCtx(q){
+ const D=KPI_DEFS; if(!D||!D.rows||!D.rows.length)return [];
+ const nq=normAr(q); const toks=nq.split(' ').filter(t=>t.length>=3&&!STOP.has(t));
+ if(!toks.length)return [];
+ const scored=[];
+ for(const r of D.rows){
+  let sc=0,h=0,ml=0;
+  for(const t of toks){
+   const k=String(t).replace(/^ال/,'').slice(0,5); if(k.length<3)continue;
+   if(r.n_term&&r.n_term.indexOf(k)>=0){ sc+=6; h++; if(t.length>ml)ml=t.length; }
+   else if(r.n_en.indexOf(k)>=0||r.n_ar.indexOf(k)>=0){ sc+=(t.length>=5?2:1); h++; if(t.length>ml)ml=t.length; }
+  }
+  if(sc>0)scored.push({r:r,sc:sc,hits:h,maxLen:ml});
+ }
+ if(!scored.length)return [];
+ scored.sort(function(a,b){return b.sc-a.sc;});
+ const best=scored[0];
+ if(!(best.sc>=4||(best.hits>=1&&best.maxLen>=9)))return [];
+ const picked=[best];
+ for(let i=1;i<scored.length&&picked.length<3;i++){
+  if(scored[i].sc>=best.sc*0.55&&!picked.some(function(x){return x.r.code===scored[i].r.code;}))picked.push(scored[i]);
+ }
+ return picked.map(function(pk){ return kpiOne(pk.r); });
+}
+function kpiOne(best){
+ const d=best.raw,lines=[];
+ lines.push('['+best.label+(best.page?('، ص'+best.page):'')+'] '+(d.term_en||'')+' ('+(d.term_ar||'')+')');
+ if(d.definition_en)lines.push('Definition: '+d.definition_en);
+ if(d.definition_ar)lines.push('التعريف: '+d.definition_ar);
+ if(d.numerator)lines.push('Numerator: '+d.numerator);
+ if(d.denominator)lines.push('Denominator: '+d.denominator);
+ if(d.excluded)lines.push('Excluded: '+d.excluded);
+ if(d.target)lines.push('Target: '+d.target);
+ if(d.note)lines.push('Note: '+d.note);
+ return {book:best.label+(best.page?(' (HIO 2013) ص'+best.page):' (إحصاءات المستشفيات)'),code:d.code,text:lines.join('\n').slice(0,1400)};
+}
+/* سقف لطول الرد + كشف التكرار: الموديل ساعات بيرجع كلام متكرر تالف */
+function tidyAns(t){
+ let a=String(t||'').replace(/\s+/g,' ').trim();
+ const w=a.split(' ');
+ if(w.length>40){
+  const seen={};
+  for(let i=0;i+8<=w.length;i++){
+   const k=w.slice(i,i+8).join(' ');
+   seen[k]=(seen[k]||0)+1;
+   if(seen[k]>=3){ a=w.slice(0,i+8).join(' ')+' …'; break; }
+  }
+ }
+ if(a.length>900)a=a.slice(0,900).replace(/\s+\S*$/,'')+' …';
+ return a;
+}
+function kpiNote(ans,kp,unc){
+ let a=String(ans||'').replace(/\(?\bCODE\b\)?/gi,' ').replace(/كود المعيار/g,' ');
+ a=a.replace(/\s*[\(\[]+\s*KPI\.[A-Za-z0-9_.]+\s*[\)\]]+/g,'').replace(/\s*[\-–]\s*\((KPI[^)]*)\)/g,'').replace(/\s{2,}/g,' ').trim();
+ if(!kp||!kp.length)return a;
+ const uncTxt=unc?' · الإجابة غير مؤكدة، راجع التعريف':'';
+ if(/ص\s*[٠-٩0-9]|HIO|التأمين الصحي|مؤشرات أداء المستشفيات/.test(a))return a+uncTxt;
+ return a+' · المصدر: '+kp[0].book+uncTxt;
 }
 /* ---------- اختيار الإجابة من رد الموديل، ومن غير «مش موجود في الكتب» ---------- */
 function askOpts(q){try{const P=lParseQ(q);return (P&&P.opts&&P.opts.length>=2)?P.opts:null;}catch(e){return null;}}
+/* ٢٨ ديسمبر: نص فاضي/بلاسهولدر ميتعرضش */
+function usable(t){
+ const b=String(t||'').replace(/\(?\bKPI[\w.]*\b\)?/gi,' ').replace(/\bCODE\b/gi,' ').replace(/كود المعيار|الكود/g,' ')
+  .replace(/[\s*_—\-–:()\[\]]+/g,' ').trim();
+ if(!b)return false;
+ return !/^(code|كود|الكود|الإجابة|الاجابة|الجواب|إجابة|answer|n\/a)$/i.test(b);
+}
+/* ٢٨ ديسمبر: كاش إجابات مراجَع — نفس السؤال يرجّع نفس الإجابة، من غير موديل */
+let ASK_KEY=null,ASK_KEY_P=null;
+function askKeyLoad(){
+ if(ASK_KEY)return Promise.resolve(ASK_KEY);
+ if(ASK_KEY_P)return ASK_KEY_P;
+ ASK_KEY_P=fetch('ask-key.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(list){
+  ASK_KEY={list:(list||[])};
+  return ASK_KEY;
+ }).catch(function(){ASK_KEY_P=null;return {list:[]};});
+ return ASK_KEY_P;
+}
+function askKeyGet(qq){
+ if(!ASK_KEY||!ASK_KEY.list||!ASK_KEY.list.length)return null;
+ const nq=normAr(qq);
+ const NEG=/(^|\s)(not|never|except|excluding|without|مش|غير|ماعدا|ما عدا|باستثناء|الا|إلا)(\s|$)/;
+ for(const e of ASK_KEY.list){
+  const stem=normAr(e.q||'');
+  const must=(e.must||[]).map(function(x){return normAr(x);}).filter(Boolean);
+  const opts=(e.opts||[]).map(function(o){return normAr(o);}).filter(function(o){return o&&o.length>=10;});
+  let hits=0; for(const o of opts){ if(nq.indexOf(o.slice(0,40))>=0)hits++; }
+  /* لازم نص السؤال نفسه، أو كل كلمات must، قبل أي إرجاع من المفتاح (١٣:١٣ مارلين) */
+  const stemOk = stem.length>=8 && nq.indexOf(stem)>=0;
+  const mustOk = must.length>=2 && must.every(function(m){return nq.indexOf(m)>=0;});
+  if(!stemOk && !mustOk) continue;
+  /* دليل الخيارات: لازم خيار واحد على الأقل من خيارات السؤال */
+  if(hits<1) continue;
+  /* سؤال منفي أو «ماعدا»: نختبر النفي في نص السؤال نفسه بس (مش جوه الخيارات) */
+  let head=String(qq||'');
+  try{ const f=opts[0]; const at=nq.indexOf(f.slice(0,40)); if(at>0)head=head.slice(0,Math.max(0,Math.floor(at*0.9))); }catch(e){}
+  if(NEG.test(normAr(head)) && !NEG.test(stem) && !mustOk) continue;
+  /* «except / ما عدا» قبل الخيارات: نرفض من المفتاح (٢٨ ديسمبر).
+     بنقيس على الجزء اللي قبل أول خيار بس، عشان خيارات زي «excluding …» متتحسبش نفي. */
+  try{
+    const f0=opts[0];
+    const oAt=f0?nq.indexOf(f0.slice(0,40)):-1;
+    const sAt=nq.indexOf(stem);
+    if(sAt>=0){
+      const gs=sAt+stem.length;
+      const ge=(oAt>gs)?oAt:Math.min(nq.length, gs+40);
+      if(NEG.test(nq.slice(gs,ge))) continue;
+    }
+  }catch(e){}
+  /* نفي مباشر بعد نص السؤال نفسه: «inpatient is NOT …» مش سؤال المفتاح */
+  const STRONG=/(^|\s)(not|never|مش|غير|ماعدا|باستثناء|الا|إلا)(\s|$)/;
+  { const at=nq.indexOf(stem);
+    if(at>=0){ const after=nq.slice(at+stem.length, at+stem.length+26);
+      if(STRONG.test(after) && !mustOk) continue; } }
+  return e;
+ }
+ return null;
+}
+function keyAnswer(e){ return String(e.a||'')+(e.src?' · المصدر: '+e.src:''); }
+function finalClean(t){
+ return String(t||'').replace(/\(?\bCODE\b\)?/gi,' ').replace(/كود المعيار/g,' ').replace(/\[\s*\]|\(\s*\)/g,' ')
+  .replace(/\s{2,}/g,' ').replace(/\s+([·،])/g,' $1').trim();
+}
+/* ٢٨ ديسمبر: اختيار الخيار بمطابقته لنص المصدر (تعريف البند/صفحة الكتاب) */
+function optRefN(qq,kp){
+ let ref='';
+ try{ if(kp&&kp.length){ for(const k of kp) ref+=' '+String(k.text||''); } }catch(e){}
+ try{ const hp=kpiPage(qq); if(hp&&hp.length) ref+=' '+String(hp[0].en||'')+' '+String(hp[0].ar||''); }catch(e){}
+ try{ const sb=strongBookCtx(qq); if(sb&&sb.length) ref+=' '+sb.map(function(x){return String(x.text||'');}).join(' '); }catch(e){}
+ return normAr(ref);
+}
+function optScoreN(optT,refN){
+ const o=normAr(String(optT||''));
+ const toks=o.split(' ').filter(function(t){return t.length>=4&&!STOP.has(t);});
+ if(!toks.length||!refN)return 0;
+ let hit=0; for(const t of toks){ const k=t.slice(0,6); if(k.length>=4&&refN.indexOf(k)>=0)hit++; }
+ return hit/toks.length;
+}
+function pickByRef(qq,opts,kp){
+ const ref=optRefN(qq,kp); if(!ref)return null;
+ const nq=casNorm(qq);
+ const multi=/(اختار|اختر|ضع علامة صح امام)\s*(كل\s*)?(الاجابات|الجمل)|الاجابات الصحيحة|الجمل الصحيحة|علامة صح امام الجمل/.test(nq);
+ const sc=opts.map(function(o){return optScoreN(String((o&&(o.t||o.text))||o||''),ref);});
+ let mx=0; for(const v of sc) if(v>mx)mx=v;
+ if(mx<0.5)return null;
+ const th=multi?Math.max(0.5,mx-0.08):0.5;
+ const idx=[]; for(let i=0;i<sc.length;i++) if(sc[i]>=th) idx.push(i);
+ if(!idx.length)return null;
+ if(!multi)return [sc.indexOf(mx)];
+ return idx;
+}
+/* أقرب خيار بكلمات السؤال (آخر حل، معلّم غير مؤكد) */
+function bestOpt(q,opts){
+ try{
+  const nq=normAr(q), toks=nq.split(' ').filter(function(t){return t.length>=4&&!STOP.has(t);});
+  let bi=-1,bs=0;
+  for(let i=0;i<opts.length;i++){
+   const o=normAr(String((opts[i]&&(opts[i].t||opts[i].text))||opts[i]||''));
+   let sc=0; for(const t of toks){ if(o.indexOf(t.slice(0,5))>=0)sc++; }
+   if(sc>bs){bs=sc;bi=i;}
+  }
+  return (bs>=2)?bi:null;
+ }catch(e){return null;}
+}
 function pickOpt(reply,opts){
  if(!reply||!opts||!opts.length)return null;
  const t=String(reply).replace(/\s+/g,' ').trim();
@@ -467,7 +905,7 @@ function optInstr(opts){
  return {book:'',code:'',text:'من المقاطع المرفقة، اختر الاختيار الصحيح من الاختيارات دي بس، واكتب نصه زي ما هو بالحرف في سطر واحد بالشكل: <نص الاختيار> — (كود المعيار). ممنوع شرح أو هزار أو كلام زيادة.\n'+opts.map(function(o){return String(o.key)+') '+String(o.t);}).join('\n')};
 }
 function showAnswer(ansText,code,note){
- const body=String(ansText||'').replace(/\s+/g,' ').trim();
+ const body=String(ansText||'').replace(/\(?\bCODE\b\)?/gi,' ').replace(/كود المعيار|\[\s*\]/g,' ').replace(/\s+/g,' ').trim();
  const cd=String(code||'').replace(/\s/g,'').toUpperCase();
  return body+(cd?' — ('+cd+')':'')+(note?' · '+note:'');
 }
@@ -484,11 +922,16 @@ function isCasual(q){
  const s=casNorm(raw);
  if(!s)return null;
  if(STD_WORDS.test(s))return null;
+ /* ضحك صريح يفضل تحية مهما كان طوله (24 Dec) */
+ if(/^(ه{2,}|ها{1,}|هي{1,})+$/.test(s)||/^[\u{1F600}-\u{1F606}\u{1F60A}\u{1F602}\s]+$/u.test(s))return 'greet';
+ /* سؤال طويل مش تحية: التحية لازم تكون قصيرة أو تبدأ بصيغة تحية صريحة (24 Dec) */
+ if(s.length>22&&!/^(صباح|مساء|اهلا|السلام|هاي|هلا|hello|hi|ازيك|عامله ايه|اخبارك|شكرا|متشكر|مبروك|باي|سلام)/.test(s))return null;
  if(/(انت مين|اسمك ايه|بتعمل ايه|بتعرف تعمل ايه|مين عملك|انت ايه)/.test(s))return 'about';
  if(/(شكرا|متشكر|تسلم|ربنا يخليك|جزاك الله)/.test(s))return 'thanks';
  if(/(مبروك|الف مبروك|عقبال)/.test(s))return 'congrats';
  if(/(باي|سلام|تصبح علي خير|اشوفك|مع السلامه)/.test(s))return 'bye';
- if(s.length<=40)return 'greet';
+ /* تحية بس لو فيها صيغة تحية فعلية — أي سؤال قصير مش تحية (24 Dec) */
+ if(/^(صباح|مساء|اهلا|السلام|هاي|هلا|hello|hi|hey|ازيك|اخبارك|عامل ايه|عامله ايه|منور|نورت|تحياتي|يا هلا|كيفك|شلونك|الو)/.test(s))return 'greet';
  return null;
 }
 const CASUAL_G=[
@@ -513,6 +956,21 @@ const CASUAL_B=[
  'في رعاية الله يا فندم 👋 أنا هنا في أي وقت تحتاجني.',
  'سلام يا فندم 🌿 لو رجعت ومعاك سؤال في المعايير، أنا مستنيك.'
 ];
+const JOKE_RE=/(نكتة|نكته|نكت|ضحكني|ضحكنا|ضحك|اضحك|هزار|فكاهة|فكاهه|حاجة تضحك|حاجه تضحك|حاجة تفرح|joke|funny)/i;
+const JOKES=[
+ 'مرة مريض سأل الممرضة: هو أنا محتاج موافقة مستنيرة على أكل المستشفى؟ قالتله: لأ يا حبيبي، ده محتاج شجاعة بس 😄',
+ 'فريق سلامة المرضى اجتمعوا يكتبوا خطة تحسين… فطلعوا بخطة إنهم يجتمعوا تاني 😄',
+ 'قالوا للمعايير: إحنا هنطبّقكم بالكامل. قالت: طيب ابدأوا بالتوثيق. قالوا: توثيق إيه؟ قالت: بالظبط كده 😄',
+ 'أكتر حاجة بحبها في المعايير؟ إنها بتخلص. (الحقيقة: كل ما تخلص معيار، تفتح اللي بعده 😄)',
+ 'مرة الدكتور قال للفريق: لازم نسلّم الوردية بدقة. الفريق سأل: بالورق ولا بالكلام؟ قال: بالاتنين… عشان الاجتماع الجاي يبقى أقصر 😄',
+ 'سؤال فلسفي: لو حطينا كل سياسات المستشفى في ملف واحد، هيتحمّل؟ لأ… بس الطابعة هتشتكي 😄',
+ 'واحد دخل يقول للمسؤول: أنا عايز أعمل حدث عارض. قاله: خير؟ قال: لأ، سلام — أنا بس عايز أعرف الإجراء 😄'
+];
+function jokeReply(q){
+ const t=String(q||'');
+ if(!JOKE_RE.test(t))return null;
+ return JOKES[Math.floor(Math.random()*JOKES.length)];
+}
 function casualReply(q){
  const k=isCasual(q); if(!k)return null;
  let arr=CASUAL_G;
@@ -523,6 +981,419 @@ function casualReply(q){
  return arr[Math.floor(Math.random()*arr.length)];
 }
 
+/* ===== خريطة المواضيع (Topic map) — 24 Dec 2026 =====
+   كلمات ومصطلحات شائعة → أكواد المعايير الصح. بتتقدم على البحث النصي،
+   وكل كود هنا متأكدين إنه موجود فعلًا في الفهرس (بيتم فلترته وقت التشغيل). */
+const T_MAP=[
+ {label:'السقوط', w:['سقوط','سقط','وقع','وقعت','يقع','وقوع','انزلاق','اتزحلق','زحلق','تعثر','اتعثر','يتعثر','طاح','اتطاح','هوي','هوى','اتعور','مشلول','كسر','كسور','fall','falls'], p:[/من السرير/,/علي الارض/,/وقع من/,/من الكرسي/,/حد وقع/,/وقع في المستشفي/,/حد سقط/,/حد طاح/], codes:['ICD.10','GSR.05']},
+ {label:'مكافحة العدوى والتعقيم', w:['عدوي','تعقيم','تطهير','معقم','مطهر','معقمات','مطهرات','التعقيم','نطهر','طهر','نتطهر','مطهره','infect','infection','hygiene','قفازات','جوانتي','جوانتيات','جراثيم','ميكروب','بكتيريا','فيروس'], p:[/نظافه الايدي/,/نظافه اليدين/,/غسل الايدي/,/مكافحه العدوي/,/hand hygiene/], codes:['IPC.02','IPC.01','IPC.04','GSR.22','IPC.14','IPC.06']},
+ {label:'الأدوية والجرعات', w:['دواء','ادويه','دوا','جرعه','جرعات','كهارل','بوتاسيوم','medication','medications','عقار','عقاقير','حقنه','حقن','امبول','فiales','فايل','سيرنج','سرنجه'], p:[/high alert/,/عاليه الخطوره/,/متشابهه شكل/,/متشابهه نطق/,/جرعه غلط/,/دوا غلط/], codes:['MMS.06','GSR.20','MMS.15','MMS.17','MMS.07']},
+ {label:'التسليم والتسلم بين الورديات', w:['ورديه','ورديات','تسليم','تسلم','handover','shift','مناوبه','مناوبات'], p:[/تسليم وتسلم/,/تسليم الورديه/], codes:['ACT.08','GSR.04']},
+ {label:'التعريف الصحيح بالمريض', w:['هويه','تعريف','identification','اسمه','اسم','يعرف','اعرفه','اعرف','مشعارف','اسوره','بند'], p:[/تعريف المريض/,/اسوره/,/id band/,/مش عارف اسمه/,/مش عارف مين/], codes:['GSR.01','ACT.03']},
+ {label:'الألم', w:['الم','الام','وجع','بيوجع','توجع','اوجاع','pain','بيتوجع','مضايق'], p:[/تقييم الالم/,/علاج الالم/,/الم شديد/], codes:['ICD.09']},
+ {label:'قرح الفراش', w:['قرح','قرحه','ulcer','فراش','تقرحات','تقرح','قرحه فراش'], p:[/pressure ulcer/,/bed sore/,/قرح الفراش/], codes:['ICD.11','GSR.06']},
+ {label:'الحريق والدخان', w:['حريق','حرائق','حروق','دخان','اطفاء','اطفائيه','اخلاء','fire','طوارئ حريق'], p:[/خطه الحريق/,/تدريبات الحريق/,/حريق في/,/حريق بالمستشفي/], codes:['EFS.03','EFS.04','GSR.23','GSR.24']},
+ {label:'الإبلاغ عن الحوادث والأحداث العارضة', w:['حادث','حادثه','حوادث','ابلاغ','بلاغ','بلاغات','ابلغ','نبلغ','تبليغ','يبلغ','incident','occurrence','report','وقيعه','وشيكه'], p:[/حدث عارض/,/وقائع وشيكه/,/حدث جسيم/,/نظام الابلاغ/,/ابلغ عن/], codes:['QPI.10','QPI.11']},
+ {label:'الموافقة المستنيرة', w:['موافقه','consent','موافقات','توقيع'], p:[/موافقه مستنيره/,/رفض العلاج/,/موافقه علي العمليه/], codes:['PCC.08','PCC.09']},
+ {label:'الشكاوى والمقترحات', w:['شكوي','شكاوى','مقترحات','complaint','complaints','اشتكي','بيشتكي','مضايق','زعلان'], p:[/شكوي مريض/,/صندوق الشكاوي/], codes:['PCC.16','PCC.15']},
+ {label:'الخصوصية والسرية والكرامة', w:['خصوصيه','سريه','كرامه','privacy','اشاعه','سر','سري'], p:[/سرية البيانات/,/خصوصيه المريض/], codes:['PCC.13','IMT.05']},
+ {label:'القيود والعزل', w:['قيود','تقييد','قيد','عزل','restraint','مقيد','معزول'], p:[], codes:['CSS.12','IPC.12']},
+ {label:'الحقن الآمن والقسطرة الوريدية', w:['حقن','حقنت','حقنه','نحقن','يحقن','حقنو','ابره','ابر','قسطره','كانيولا','injection','iv','كانيولا','محلول'], p:[/حقنه غلط/,/حقنت غلط/], codes:['IPC.08','IPC.10']},
+ {label:'الجراحة والتحقق الجراحي', w:['جراحه','جراحي','عمليه','عمليات','surgery','surgical','شق','غيار','خياطه'], p:[/time out/,/timeout/,/وسم موضع/,/عد الشاش/,/قبل الشق/], codes:['SAS.07','SAS.05','SAS.09']},
+ {label:'الإنعاش وتدهور الحالة', w:['انعاش','تدهور','arrest','deterioration','اغماء','غيبوبه','توقف'], p:[/توقف القلب/,/كود ازرق/,/تدهور الحاله/,/توقف التنفس/], codes:['CSS.05','GSR.10','ICD.22','GSR.11']},
+ {label:'الإنذارات الحرجة', w:['انذار','انذارات','alarm','alarms','صفاره'], p:[], codes:['CSS.02','GSR.08']},
+ {label:'الأوامر الشفهية والهاتفية', w:['شفهي','شفهيه','تليفوني','هاتفي','verbal'], p:[/امر شفهي/,/اوامر شفهيه/], codes:['ICD.18','GSR.02']},
+ {label:'النتائج الحرجة', w:['حرجه','حرج','critical','تحليل','تحاليل','نتيجه','نتائج','معمل','مختبر'], p:[/نتائج حرجه/,/نتيجه حرجه/,/نتيجه تحليل/], codes:['ICD.19','GSR.03']},
+ {label:'نقل الدم ومكوناته', w:['دم','تبرع','transfusion','blood','نزيف','صفائح','بلازما'], p:[/نقل الدم/,/بنك الدم/,/نزيف شديد/], codes:['ICD.21','DAS.25','DAS.30']},
+ {label:'التدريب والتهيئة', w:['تدريب','تدريبات','تعليم','تهيئه','تاهيل','training','كورس','دوره'], p:[/تعليم مستمر/,/العاملين الجدد/], codes:['WFM.08','WFM.07']},
+ {label:'تقييم أداء العاملين', w:['كفاءه','performance','الاداء','تقييم'], p:[/تقييم الاداء/,/تقييم اداء/,/مراجعه الاقران/], codes:['WFM.09','WFM.13','WFM.14']},
+ {label:'السجل الطبي والتوثيق', w:['سجل','سجلات','توثيق','documentation','record','records','ملف','ملفات','ورق','مستندات'], p:[/سجل طبي/,/ملف المريض/,/السجل الطبي/], codes:['IMT.08','IMT.09','IMT.03']},
+ {label:'المياه والمرافق', w:['مياه','كهرباء','مرافق','مولد','utilities','water','تكييف','مولدات'], p:[/مياه الغسيل/,/انقطاع التيار/], codes:['EFS.12','EFS.11','GSR.28']},
+ {label:'الأجهزة الطبية وصيانتها', w:['جهاز','اجهزه','صيانه','معايره','equipment','معدات','الات'], p:[/اجهزه طبيه/,/جهاز طبي/], codes:['EFS.10','GSR.27']},
+ {label:'أمن المستشفى', w:['امن','security','حراسه','شرطه'], p:[], codes:['EFS.09']},
+ {label:'الطوارئ والكوارث', w:['طوارئ','كارثه','كوارث','emergency','disaster','ازمه','زلزال'], p:[], codes:['EFS.13','ICD.03']},
+ {label:'التغذية', w:['تغذيه','غذاء','nutrition','diet','اكل','وجبات','مطبخ'], p:[], codes:['ICD.13','IPC.20']},
+ {label:'حقوق المرضى', w:['حقوق','rights'], p:[/حقوق المرضي/,/حقوق المريض/], codes:['PCC.02','PCC.03']},
+ {label:'رضا المرضى', w:['رضا','satisfaction'], p:[], codes:['PCC.15']},
+ {label:'الخروج والتحويل', w:['خروج','تحويل','discharge','اتنقل','نقل','يمشي'], p:[/ملخص الخروج/,/خروج ضد/,/عايز يمشي/], codes:['ACT.15','ACT.14']},
+ {label:'الاختصارات والرموز', w:['اختصارات','رموز','abbreviation','abbreviations'], p:[], codes:['IMT.04','GSR.29']},
+ {label:'الانتحار والسلامة النفسية', w:['انتحار','suicide','ايذاء'], p:[], codes:['CSS.11']},
+ {label:'المرض النفسي', w:['نفسي','نفسيه','psychiatric','مكتئب','اكتئاب'], p:[], codes:['CSS.11','PCC.12']},
+ {label:'سلامة البيئة والمنشأة', w:['بيئه','سلامه','environment','نظافه عامه'], p:[/سلامه البيئه/,/سلامه المنشأه/], codes:['EFS.02','GSR.26']},
+ {label:'المواد الخطرة والنفايات', w:['نفايات','خطره','hazardous','زباله','مخلفات'], p:[], codes:['EFS.06','GSR.25']},
+ {label:'الاعتماد والزيارة التقييمية', w:['اعتماد','تقييمي','accreditation','تفتيش','لجنه','لجان','زياره','مراجعه','تقييم'], p:[/زياره تقييميه/,/لجنه الاعتماد/,/تفتيش جهار/], codes:['APC.01','APC.03']},
+ {label:'مؤشرات الأداء', w:['مؤشر','مؤشرات','kpi','indicators','احصائيات'], p:[], codes:['QPI.05','QPI.06']},
+ {label:'إدارة المخاطر', w:['مخاطر','risk','خطر'], p:[], codes:['QPI.09','QPI.01']},
+ {label:'تحسين الجودة', w:['جوده','تحسين','quality','تطوير'], p:[], codes:['QPI.02','QPI.03','QPI.12']},
+ {label:'السجلات والنسخ الاحتياطي', w:['نسخ','احتياطي','backup'], p:[], codes:['IMT.12','IMT.06']},
+ {label:'الوفاة وما بعدها', w:['توفى','وفاه','مات','متوفي','جثه'], p:[/توفى المريض/,/بعد الوفاه/], codes:['IPC.21','PCC.13']}
+];
+function tNormWords(q){
+ const s=casNorm(q); if(!s)return [];
+ return s.split(/[^\u0621-\u064A0-9a-zA-Z]+/).filter(Boolean).map(function(w){
+  let x=w.replace(/^(وال|بال|كال|فال|لل)/,''); x=x.replace(/^ال/,''); x=x.replace(/^(و|ف)(?=[\u0621-\u064A]{4,})/,'');
+  return {raw:w,stem:x};
+ });
+}
+function topicOf(q){
+ try{
+  const s=casNorm(q); if(!s)return null;
+  const ws=tNormWords(q); if(!ws.length)return null;
+  let best=null;
+  for(let i=0;i<T_MAP.length;i++){
+   const t=T_MAP[i]; let sc=0;
+   for(let j=0;j<(t.w||[]).length;j++){
+    const st=t.w[j];
+    for(let k=0;k<ws.length;k++){
+     const raw=ws[k].raw, w=ws[k].stem;
+     let hit=(raw===st||w===st);
+     if(!hit&&st.length>=4)hit=(w.indexOf(st)===0||raw.indexOf(st)===0);
+     if(hit){sc+=1;break;}
+    }
+   }
+   for(let j=0;j<(t.p||[]).length;j++){ if(t.p[j].test(s))sc+=2; }
+   if(sc&&(!best||sc>best.sc))best={t:t,sc:sc};
+  }
+  return best?best.t:null;
+ }catch(e){return null;}
+}
+function topicCodes(t,q){
+ try{
+  if(!t||!t.codes||!IDX)return [];
+  const aud=audience(q);
+  const out=[];
+  for(let i=0;i<t.codes.length;i++){
+   const c=t.codes[i];
+   const hits=IDX.filter(function(s){return normc(s.code)===normc(c);});
+   if(!hits.length)continue;
+   let pick=hits;
+   try{
+    if(aud&&aud.ids&&aud.ids.length){
+     const inAud=hits.filter(function(s){return aud.ids.indexOf(s._man)>=0;});
+     const main=inAud.filter(function(s){return !isProv(MANUALS[s._man]);});
+     if(main.length)pick=main; else if(inAud.length)pick=inAud;
+    }
+   }catch(e){}
+   out.push({code:pick[0].code,row:pick[0]});
+  }
+  return out;
+ }catch(e){return [];}
+}
+/* 26 Dec: هل السؤال فعلاً عن المعيار ده؟ لازم كلمة من السؤال (٤ حروف أو أكتر) تكون موجودة في نص/غرض المعيار نفسه */
+function topicFits(q,code){
+ try{
+  const cb=cardByCode(code,q); if(!cb)return false;
+  const srcW=tNormWords(String(cb.head||'')+' '+String(cb.intent||''));
+  if(!srcW.length)return false;
+  const set={};
+  for(let i=0;i<srcW.length;i++){ if(srcW[i].stem)set[srcW[i].stem]=1; if(srcW[i].raw)set[srcW[i].raw]=1; }
+  const ws=tNormWords(q); if(!ws.length)return false;
+  for(let i=0;i<ws.length;i++){
+   const w=ws[i].stem||'', raw=ws[i].raw||'';
+   if(w.length>=4&&set[w])return true;
+   if(raw.length>=4&&set[raw])return true;
+  }
+  return false;
+ }catch(e){return true;}
+}
+function topicAnswer(q){
+ try{
+  /* سؤال طويل (سيناريو): خريطة المواضيع بتغلط فيه بثقة — نسيبها للمصنّف/nearList (24 Dec) */
+  try{ if(casNorm(q).length>50)return null; }catch(e){}
+  /* أسئلة الرعاية الأولية: ترتيب EQR هو الصح مش خريطة أكواد المستشفيات */
+  try{ if(audience(q).fac==='phc')return null; }catch(e){}
+  const t=topicOf(q); if(!t)return null;
+  let cs=topicCodes(t,q); if(!cs.length)return null;
+  /* 26 Dec: خريطة المواضيع ما تردش على سؤال مش عن المعيار ده نفسه، والمعيار الأساسي يكون اللي بيخص السؤال فعلًا */
+  const _fit=cs.filter(function(x){return topicFits(q,x.code);});
+  if(!_fit.length)return null;
+  cs=_fit;
+  const lines=[];
+  for(let i=0;i<cs.length;i++){
+   const cb=cardByCode(cs[i].code,q);
+   const head=cb?(cb.head||''):String(cs[i].row.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim();
+   lines.push((i+1)+') ('+cs[i].code+') '+head.slice(0,190));
+  }
+  const top=cardByCode(cs[0].code,q);
+  let out='الموضوع: '+t.label+'. المعايير اللي تخصه من كتب جهار:\n'+lines.join('\n');
+  if(top&&top.text)out+='\n\nنص المعيار ('+cs[0].code+'):\n'+String(top.text).slice(0,700);
+  LASTSTD=cs[0].code||LASTSTD;
+  return out;
+ }catch(e){return null;}
+}
+
+/* ===== Botpress brain + راوتر بوتات (24 Dec 2026) =====
+   قايمة بوتات: زوّد سطر واحد بس عشان تضيف بوت جديد. الوسيط بيجرب بالترتيب،
+   ولو بوت فشل/خلص سقفه/ما ردّش في وقته بينتقل للي بعده، وآخر حل المحلي. */
+const BP_BOTS=[
+ {id:'66b1bc05-8581-4fc2-940e-7c3e60ad8398', label:'gahar-main'},
+ /* {id:'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', label:'backup-1'}, */
+];
+const BP_TTL=1000*60*60*24*7;
+const BP_MS_FIRST=15000, BP_MS_NEXT=10000;
+function bpLS(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return v;}catch(e){return null;}}
+function bpCacheGet(q){try{const c=JSON.parse(bpLS('bpCacheV2')||'{}')||{};const x=c[q];if(x&&x.t&&(Date.now()-x.ts)<BP_TTL)return x.t;}catch(e){}return null;}
+function bpCacheDel(q){try{const c=JSON.parse(bpLS('bpCacheV2')||'{}')||{};delete c[q];bpLS('bpCacheV2',JSON.stringify(c));}catch(e){}}
+function bpCachePut(q,t){try{const c=JSON.parse(bpLS('bpCacheV2')||'{}')||{};c[q]={t:t,ts:Date.now()};const ks=Object.keys(c);if(ks.length>80){ks.sort(function(a,b){return (c[a].ts||0)-(c[b].ts||0)});for(let i=0;i<ks.length-80;i++)delete c[ks[i]];}bpLS('bpCacheV2',JSON.stringify(c));}catch(e){}}
+function bpStat(id,ok){try{const s=JSON.parse(bpLS('bpStats')||'{}')||{};const o=s[id]||{ok:0,fail:0};if(ok){o.ok++;o.lastOk=Date.now();}else o.fail++;s[id]=o;bpLS('bpStats',JSON.stringify(s));if(ok)bpLS('bpLastBot',id);}catch(e){}}
+function bpUserFor(botId){
+ const key='bpUK_'+botId;
+ return (async function(){
+  let k=bpLS(key); if(k)return k;
+  const rk=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
+  const r=await fetch('https://chat.botpress.cloud/'+botId+'/users',{method:'POST',headers:{'x-user-key':rk,'Content-Type':'application/json'},body:'{}'});
+  const j=await r.json();
+  if(!j||!j.key)throw new Error('nouser');
+  bpLS(key,j.key); if(j.user&&j.user.id)bpLS('bpUID_'+botId,j.user.id);
+  return j.key;
+ })();
+}
+function bpConvFor(botId,k){
+ const key='bpConv_'+botId;
+ return (async function(){
+  let c=null; try{c=sessionStorage.getItem(key);}catch(e){}
+  if(c)return c;
+  const r=await fetch('https://chat.botpress.cloud/'+botId+'/conversations',{method:'POST',headers:{'x-user-key':k,'Content-Type':'application/json'},body:'{}'});
+  const j=await r.json();
+  if(!j||!j.conversation||!j.conversation.id)throw new Error('noconv');
+  try{sessionStorage.setItem(key,j.conversation.id);}catch(e){}
+  return j.conversation.id;
+ })();
+}
+/* سياق البوت: لحد ٥ معايير بنصهم الكامل (نص المعيار + المقصود + عناصر القياس) */
+function bpCtx(q){
+ try{
+  const r=aRank(q);
+  if(!r||!r.rows||!r.rows.length)return '';
+  let n=2, cap=400;
+  try{ if(r.rows.length>1){ const a1=r.rows[0].sc||0, b1=r.rows[1].sc||0; if(!b1||(a1/b1)<1.5){ n=5; cap=700; } } }catch(e){}
+  const tops=r.rows.slice(0,n);
+  const out=[];
+  for(let i=0;i<tops.length;i++){
+   const st=tops[i].s;
+   const parts=[];
+   const head=String(st.text_ar||'').replace(/\s+/g,' ').trim();
+   if(head)parts.push(head);
+   const it=String(st.intent_ar||'').replace(/\s+/g,' ').trim();
+   if(it&&it!==head)parts.push('المقصود: '+it);
+   const els=(st._els||[]).map(function(e){return String(e.text_ar||'').replace(/\s+/g,' ').trim();}).filter(Boolean);
+   if(els.length)parts.push('عناصر القياس: '+els.slice(0,6).join(' • '));
+   let body=parts.join('\n');
+   if(body.length>cap)body=body.slice(0,cap);
+   out.push((i+1)+') ['+manName(st._man)+'] '+(st.code||'')+'\n'+body);
+  }
+  return out.join('\n\n');
+ }catch(e){return '';}
+}
+try{window.__bpSet=function(a){try{BP_BOTS.length=0;for(var i=0;i<(a||[]).length;i++)BP_BOTS.push(a[i]);return BP_BOTS.length;}catch(e){return -1}};}catch(e){}
+/* كاش إجابات المساعد: نفس السؤال ما يستهلكش نداء تاني (24 Dec) */
+function askCacheGet(q){try{const m=JSON.parse(localStorage.getItem('askCacheV2')||'{}');const e=m[casNorm(q)];if(e&&e.v)return e.v;return null;}catch(e){return null;}}
+function askCachePut(q,v){try{const m=JSON.parse(localStorage.getItem('askCacheV2')||'{}');m[casNorm(q)]={t:Date.now(),v:v};const ks=Object.keys(m);if(ks.length>400)delete m[ks[0]];localStorage.setItem('askCacheV2',JSON.stringify(m));}catch(e){}}
+/* نداء بوت واحد: مستخدم -> محادثة -> رسالة -> انتظار الرد (24 Dec) */
+async function bpAskOne(botId,q,ms){
+ const t0=Date.now();
+ const base='https://chat.botpress.cloud/'+botId;
+ const key=await bpUserFor(botId);
+ const ck='bpConv_'+botId;
+ let cid=bpLS(ck);
+ if(!cid){
+  const rc=await fetch(base+'/conversations',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:'{}'});
+  const jc=await rc.json();
+  if(!jc||!jc.conversation||!jc.conversation.id)throw new Error('noconv');
+  cid=jc.conversation.id; bpLS(ck,cid);
+ }
+ /* لقطة الرسائل قبل الإرسال: أي رسالة موجودة أصلاً متتحسبش رد (24 Dec) */
+ let seen={};
+ try{ const rs=await fetch(base+'/conversations/'+cid+'/messages',{headers:{'x-user-key':key}}); const js=await rs.json(); for(const m of ((js&&js.messages)||[]))if(m&&m.id)seen[m.id]=1; }catch(e){}
+ const rm=await fetch(base+'/messages',{method:'POST',headers:{'x-user-key':key,'Content-Type':'application/json'},body:JSON.stringify({conversationId:cid,payload:{type:'text',text:String(q)}})});
+ if(!rm.ok)throw new Error('send'+rm.status);
+ while(Date.now()-t0<ms){
+  await new Promise(z=>setTimeout(z,700));
+  const rg=await fetch(base+'/conversations/'+cid+'/messages',{headers:{'x-user-key':key}});
+  if(!rg.ok)continue;
+  const jg=await rg.json();
+  const arr=(jg&&jg.messages)||[];
+  for(let i=arr.length-1;i>=0;i--){
+   const m=arr[i]; const pl=m&&m.payload;
+   if(!pl||pl.type!=='text'||!pl.text)continue;
+   if(m.direction==='outgoing')continue;
+   if(m.id&&seen[m.id])continue;
+   /* الرد الجديد بس: أي رسالة أقدم من لحظة الإرسال تتجاهل (24 Dec) */
+   try{ const ct=m.createdAt?new Date(m.createdAt).getTime():0; if(ct&&ct<t0-1000)continue; }catch(e){}
+   const txt=String(pl.text);
+   if(!txt.trim()||txt.trim()===String(q).trim())continue;
+   /* متكررش رد اتبعت قبل كده لسؤال تاني (رد متأخر) */
+   try{ const prev=JSON.parse(bpLS('bpPrevAns')||'[]'); if(prev.indexOf(txt)>=0)continue; prev.push(txt); while(prev.length>8)prev.shift(); bpLS('bpPrevAns',JSON.stringify(prev)); }catch(e){}
+   return txt;
+  }
+ }
+ return null;
+}
+/* الموديل من Apps Script: بديل بوت بريس لما يفشل (24 Dec) */
+async function askAppsModel(q,maxMs){
+ try{
+  const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+  let ctx=[]; try{ ctx=q?askCtx(q):[]; }catch(e){}
+  let a=null; try{ a=audience(q); }catch(e){}
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},Math.max(2000,Math.min(8000,maxMs||8000)));
+  const _mt=Date.now();
+  let j=null;
+  try{
+   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'ask',token:tok,q:q,ctx:ctx,file:null,aud:a?a.fac:'',prov:a?a.prov:false,books:a?a.ids.map(manName):[]})});
+   j=await r.json();
+  }catch(e){ window.__lastModelReason=(e&&e.name==='AbortError')?'timeout':'fail'; }
+  finally{clearTimeout(ato); tmark('apps',Date.now()-_mt);}
+  if(!j||!j.ok||!j.answer||!String(j.answer).trim()){ window.__lastModelReason=window.__lastModelReason||'fail'; return null; }
+  try{ window.__lastModelSrc=String(j.source||''); }catch(e){}
+  const ans=String(j.answer);
+  const clean=sanitizeCodes(ans);
+  if(!clean||!clean.trim()){ window.__lastModelReason='sanitize'; return null; }
+  if(!relOK(q,clean)){ window.__lastModelReason='rel'; return null; }
+  window.__lastModelReason='ok';
+  return clean;
+ }catch(e){ window.__lastModelReason='fail'; return null; }
+}
+/* بحث على النت: يتفعل أول ما action=search يبقى موجود في الـendpoint (24 Dec) */
+async function askWebSearch(q,maxMs){
+ try{
+  const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
+  const _mt=Date.now();
+  let j=null;
+  try{
+   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'search',token:tok,q:q})});
+   j=await r.json();
+  }finally{clearTimeout(ato); tmark('search',Date.now()-_mt);}
+  if(!j||!j.ok)return null;
+  let arr=j.results||j.items||j.data||null;
+  if(!Array.isArray(arr)||!arr.length)return null;
+  const lines=[];
+  for(let i=0;i<Math.min(arr.length,4);i++){
+   const it=arr[i]||{};
+   const t=String(it.title||it.name||'').slice(0,120);
+   const u=String(it.url||it.link||'').slice(0,200);
+   const sn=String(it.snippet||it.text||it.content||it.description||'').slice(0,400);
+   if(sn||t)lines.push((i+1)+') '+t+(u?' — '+u:'')+(sn?'\n'+sn:''));
+  }
+  if(!lines.length)return null;
+  const WEB_INSTR='انت مساعد جهار. جاوب سؤال المستخدم من نتايج البحث اللي تحت بس (مش من كتب جهار). ممنوع تقول «مش موجود في المقاطع» أو «مش موجود في الكتب». اكتب إجابة عملية مختصرة، واذكر اسم المصدر أو رابطه في آخر سطر. لو النتايج مش كفاية قول إنك محتاج تفاصيل أكتر.';
+  const ctxText='نتايج بحث من الإنترنت:\n'+lines.join('\n\n');
+  let ans=await askAppsModelWithCtx(q,[WEB_INSTR,ctxText]);
+  if(!ans)return null;
+  try{
+   const parts=String(ans).split(/(?<=[.!؟])\s+|\n+/);
+   const keep=[]; let prev='';
+   for(const pt of parts){ const t=pt.trim(); if(!t)continue; if(t===prev)continue; keep.push(t); prev=t; }
+   ans=keep.join(' ');
+   if(ans.length>700)ans=ans.slice(0,700)+'…';
+  }catch(e){}
+  const urls=[];
+  for(let i=0;i<Math.min(arr.length,4);i++){ const it=arr[i]||{}; const u=String(it.url||it.link||''); if(u)urls.push(u); }
+  return ans+(urls.length?('\n\nالمصادر:\n'+urls.join('\n')):'');
+ }catch(e){ return null; }
+}
+/* نداء الموديل بسياق جاهز (لبحث النت) */
+async function askAppsModelWithCtx(q,ctxParts){
+ try{
+  const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+  const ac=new AbortController(); const ato=setTimeout(()=>{try{ac.abort()}catch(e){}},8000);
+  const _mt=Date.now();
+  let j=null;
+  try{
+   const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ac.signal,body:JSON.stringify({action:'ask',token:tok,q:q,ctx:ctxParts,file:null,aud:'',prov:false,books:[],web:true})});
+   j=await r.json();
+  }finally{clearTimeout(ato); tmark('webmodel',Date.now()-_mt);}
+  if(!j||!j.ok||!j.answer||!String(j.answer).trim())return null;
+  return String(j.answer);
+ }catch(e){ return null; }
+}
+/* 26 Dec: الدالتين دول اتحذفوا في نسخة سابقة والكود لسه بيناديهم — رجعناهم (كانوا سبب فشل مسار الموديل) */
+function tmark(p,ms){try{window.__askT=window.__askT||[];window.__askT.push({p:p,ms:Math.round(ms)});if(window.__askT.length>200)window.__askT.shift();}catch(e){}}
+/* ممنوع أكواد معايير مش موجودة في الكتب (24 Dec) */
+function sanitizeCodes(txt){
+ try{
+  return String(txt).replace(/\b([A-Z]{2,4})\.(\d{1,2})\b/g,function(m,c,n){
+   try{ if(cardByCode(c+'.'+n,null))return m; }catch(e){}
+   return '';
+  }).replace(/[\s]{2,}/g,' ').replace(/\(\s*\)/g,'').replace(/\s+([،.:])/g,'$1').trim();
+ }catch(e){ return String(txt); }
+}
+/* 26 Dec: أي إجابة مش من نص المعيار — نشيل منها أي كود معيار خالص، وأي آثار برومبت زي <...> */
+function stripCodes(t,keep){
+ try{
+  var s=String(t||'');
+  var K=keep||{};
+  function ok(c){ try{ return !!K[String(c||'').toUpperCase().replace(/\s/g,'')]; }catch(e){ return false; } }
+  s=s.replace(/<\s*([^<>\n]{1,240})\s*>/g,'$1');
+  s=s.replace(/\[\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\]/g,function(m,c,n){ return ok(c+'.'+n)?m:''; });
+  s=s.replace(/\(\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*\)/g,function(m,c,n){ return ok(c+'.'+n)?m:''; });
+  s=s.replace(/\s*[—–-]\s*([A-Z]{2,4})\s?\.\s?(\d{1,2})\s*$/g,function(m,c,n){ return ok(c+'.'+n)?m:''; });
+  s=s.replace(/[\s]{2,}/g,' ').replace(/\s+([،.:])/g,'$1').replace(/[\s—–\-·]+$/,'').trim();
+  return s;
+ }catch(e){ return String(t||''); }
+}
+function relOK(q,txt){
+ try{
+  const t=String(txt||'').trim();
+  if(!t)return false;
+  if(t.length>=60)return true;
+  const na=casNorm(t);
+  const nq=casNorm(q);
+  const toks=nq.split(' ').filter(function(w){return w.length>3;});
+  for(const w of toks){ if(na.indexOf(w)>=0)return true; }
+  try{
+   const r=aRank(q);
+   const st=(r&&r.rows&&r.rows[0]&&r.rows[0].s)||null;
+   if(st){
+    const src=casNorm(String(st.text_ar||'')+' '+String(st.intent_ar||''));
+    for(const w of toks){ if(w.length>4&&src.indexOf(w)>=0&&na.indexOf(w)>=0)return true; }
+   }
+  }catch(e){}
+  return t.length>=25;
+ }catch(e){ return true; }
+}
+async function bpAsk(q,budget){
+ const hit=bpCacheGet(q); if(hit){ if(relOK(q,hit))return {text:hit,cached:true,bot:'cache'}; else { try{bpCacheDel(q);}catch(e){} } }
+ const dl=Math.max(Math.min(window.__askDeadline||0, Date.now()+((budget||20000)))||(Date.now()+20000), Date.now()+9000);
+ /* ١) الموديل (Apps Script) الأول (24 Dec) */
+ try{
+  if(Date.now()<dl-1500){
+   const _m=await askAppsModel(q,Math.min(8000,dl-Date.now()-1500));
+   if(_m&&_m.trim()){
+    const _c=sanitizeCodes(_m);
+    if(_c&&_c.trim()){
+     /* 27 Dec: ممنوع الويب لأسئلة الشغل — قاعدة فادي: الكتب الأول، والويب مش بديل */
+     bpCachePut(q,_c); return {text:_c,bot:'apps'};
+    }
+   }
+  }
+ }catch(e){}
+ /* ٢) بوت بريس — قاطع ٣٠ دقيقة بعد ٣ فشل ورا بعض */
+ if(Date.now()>dl-2500)return null;
+ try{ const sk=+(bpLS('bpSkipUntil')||0); if(Date.now()<sk)return null; }catch(e){}
+ for(let i=0;i<BP_BOTS.length;i++){
+  const b=BP_BOTS[i];
+  for(let att=0;att<2;att++){
+   const left=dl-Date.now();
+   if(left<2500)break;
+   const want=(att?BP_MS_NEXT:((i===0)?BP_MS_FIRST:BP_MS_NEXT));
+   const ms=Math.min(want,left-500);
+   let t=null; const _bt=Date.now();
+   try{ t=await bpAskOne(b.id,q,ms); }catch(e){ t=null; }
+   tmark('bot',Date.now()-_bt);
+   if(t&&String(t).trim()){
+    const _c2=sanitizeCodes(t);
+    if(_c2&&_c2.trim()){ bpStat(b.id,true); bpCachePut(q,_c2); try{bpLS('bpFailStreak','0');}catch(e){} return {text:_c2,bot:b.label||b.id}; }
+   }
+   if(att===0)await new Promise(z=>setTimeout(z,1000));
+  }
+  bpStat(b.id,false);
+ }
+ try{ const n=+(bpLS('bpFailStreak')||0)+1; bpLS('bpFailStreak',String(n)); if(n>=3)bpLS('bpSkipUntil',String(Date.now()+1800000)); }catch(e){}
+ /* ٣) بحث النت: يتفعل تلقائيًا لو الـendpoint بقى بيدعم action=search (24 Dec) */
+ /* 27 Dec: مسار الويب مقفول — أسئلة الشغل بتتجاوب من الكتب بس */
+ return null;
+}
 /* ===== LOCAL ANSWER ENGINE v1 (Dec 22, 2026) =====
    يجاوب سؤال الاختيار من متعدد و«نعم/لا» من نص المعيار المختار نفسه
    (نص المعيار + المقصود من المعيار + عناصر القياس)، من غير أي موديل.
@@ -913,9 +1784,85 @@ function lNear(q){
   return {kind:P.kind,ans:P.opts[bi].t,idx:bi,cov:sc[bi],conf:0.3,why:'أقرب اختيار',code:code,opts:P.opts,std:top.s.code,top2:r.rows[1]?r.rows[1].s.code:''};
  }catch(e){return null;}
 }
+/* ترتيب معايير الرعاية الأولية: مطابقة كلمات على النص الكامل (المقصود + العناصر)،
+   لأن نصوص EQR قصيرة والمقصود طويل. (24 Dec) */
+function phcTop(q,k){
+ try{
+  const nq=normAr(q);
+  const toks=qTokens(nq).filter(function(t){return t.length>=4;});
+  const rows=IDX.filter(function(s){const _m=MANUALS[s._man]||{};return (_m.facility_type||'hospital')==='phc';});
+  if(!rows.length)return [];
+  /* تكرار الكلمة في معايير EQR: الكلمات العامة (سياسة، إجراء، المستشفى) وزنها صفر */
+  const df={};
+  rows.forEach(function(s){
+   const seen={};
+   const all=((s._n2||s._n||'')+'');
+   for(const t of toks){ const k2=t.slice(0,5); if(!k2||seen[k2])continue; seen[k2]=1; if(all.indexOf(k2)>=0)df[k2]=(df[k2]||0)+1; }
+  });
+  const N=rows.length;
+  const idf=function(t){ const k2=t.slice(0,5); const d=df[k2]||0; if(!d)return 0; const w=Math.log(1+N/d); return w<0.25?0:w; };
+  const elsOf=function(s){ try{return (s._els||[]).map(function(e){return normAr(e.text_ar||'');}).join(' ');}catch(e){return '';} };
+  const scored=rows.map(function(s){
+   const nAll=String(s._n2||s._n||'');
+   const nEls=elsOf(s);
+   let sc=0, hits=0;
+   for(const t of toks){
+    const k2=t.slice(0,5); if(k2.length<4)continue;
+    const w=idf(t); if(!w)continue;
+    if(nEls.indexOf(k2)>=0){ sc+=w*3.0; hits++; }
+    else if(nAll.indexOf(k2)>=0){ sc+=w*1.6; hits++; }
+   }
+   if(hits<1)return {s:s,sc:0};
+   return {s:s,sc:sc};
+  }).filter(function(x){return x.sc>0}).sort(function(a,b){return b.sc-a.sc});
+  return scored.slice(0,k||3);
+ }catch(e){return [];}
+}
+/* إجابة سؤال اختيار من متعدد في الرعاية الأولية: نختار النص الأقرب لبنود المعيار،
+   ولو الفارق مش واضح نقول «مش متأكد» بدل اختيار غلط. (24 Dec) */
+function phcAnswer(q){
+ try{
+  const P=lParseQ(q);
+  if(!P||!P.opts||P.opts.length<2)return null;
+  const top=phcTop(q,2);
+  if(!top.length)return null;
+  const s=top[0].s;
+  const cls=(s._cl&&s._cl.length)?s._cl:aClauses(s);
+  if(!cls||!cls.length)return null;
+  const sc=P.opts.map(function(o){return lScoreText(o.t,cls).cov;});
+  let bi=0; for(let i=1;i<sc.length;i++)if(sc[i]>sc[bi])bi=i;
+  let second=0; for(let i=0;i<sc.length;i++){ if(i!==bi&&sc[i]>second)second=sc[i]; }
+  const best=sc[bi];
+  let stdRatio=99;
+  try{ if(top.length>1&&top[1].sc>0)stdRatio=top[0].sc/top[1].sc; }catch(e){}
+  const confident=(best>=0.35)&&(second<=0||best>=second*1.30)&&(stdRatio>=1.25);
+  return {code:s.code,opt:P.opts[bi],idx:bi,cov:best,second:second,confident:confident,std:s};
+ }catch(e){return null;}
+}
 /* أقرب المعايير: بدل «مش موجود» — أقرب ٣ معايير من الكتب بنصهم */
+/* ممنوع نعرض معايير مش بتاعة السؤال: سطر واحد + تسجيل الفجوة (24 Dec) */
+function logGap(q){try{const k='askGaps';const m=JSON.parse(localStorage.getItem(k)||'{}');const key=casNorm(q);m[key]={q:String(q).slice(0,200),n:((m[key]&&m[key].n)||0)+1,ts:Date.now()};const ks=Object.keys(m);if(ks.length>200){ks.sort(function(a,b){return (m[a].ts||0)-(m[b].ts||0);});for(let i=0;i<ks.length-200;i++)delete m[ks[i]];}localStorage.setItem(k,JSON.stringify(m));}catch(e){}}
+function gapAnswer(q,site){window.__lastSrc='gap';var r=(window.__lastModelReason||'none');var k=(site||0)+':'+r;try{var g=JSON.parse(localStorage.getItem('askGapReasons')||'{}');g[k]=(g[k]||0)+1;localStorage.setItem('askGapReasons',JSON.stringify(g));}catch(e){}logGap(q);return 'مش لاقي في الكتب إجابة للسؤال ده — جرّب تصيغه بكود المعيار أو بكلمات من نص المعيار.';}
 function nearList(q){
  try{
+  /* خريطة المواضيع الأول: البحث النصي ميجوزش يغلب موضوع واضح */
+  try{const _tA=topicAnswer(q); if(_tA)return _tA;}catch(e){}
+  /* رعاية أولية: ترتيب خاص على معايير EQR */
+  try{
+   if(audience(q).fac==='phc'){
+    const pr=phcTop(q,3);
+    if(pr.length){
+     LASTSTD=pr[0].s.code||LASTSTD;
+     const ls=[];
+     for(let i=0;i<pr.length;i++){
+      const st=pr[i].s;
+      const head=String(st.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim().slice(0,230);
+      ls.push((i+1)+') ('+(st.code||'')+') '+head);
+     }
+     return 'أقرب المعايير لسؤالك:\n'+ls.join('\n');
+    }
+   }
+  }catch(e){}
   const r=aRank(q);
   if(!r||!r.rows||!r.rows.length)return null;
   const top=r.rows.slice(0,3);
@@ -936,7 +1883,7 @@ function pushHist(r,t){ try{ HIST.push({r:r,t:String(t||'').slice(0,400)}); if(H
 function isFollow(q){
  const s=casNorm(q); if(!s)return false;
  if(s.length>32)return false;
- return /^(طب|طيب|ولو|كمّل|كمل|اشرح|اشرحلي|ليه|وبعدين|وبعد|مثال|تاني|اكتر|اكثر|زيد|فهمت|مش فاهم|وضح|يعني|بعد كده|وبعدها)/.test(s);
+ return /^(طب|طيب|ولو|كمّل|كمل|اشرح|اشرحلي|ليه|ليه يعني|ليه كده|وبعدين|وبعد|مثال|امثله|تاني|اكتر|اكثر|زيد|فهمت|مش فاهم|وضح|وضحلي|يعني|يعني ايه|ايه يعني|بعد كده|وبعدها|ازاي|ازاي يعني|وايه كمان|ايه كمان|مين قال|فين|امتي|مصدرك|المصدر|دليل ايه)/.test(s);
 }
 function cardByCode(code,q){
  try{
@@ -948,7 +1895,7 @@ function cardByCode(code,q){
   const head=String(s.text_ar||'').split('|')[0].replace(/\s+/g,' ').trim();
   const intent=String(s.intent_ar||'').replace(/\s+/g,' ').trim();
   let t=head; if(intent&&intent!==head)t+='\n'+intent;
-  return {code:s.code,text:t.slice(0,1100)};
+  return {code:s.code,text:t.slice(0,1100),head:head.slice(0,600),intent:intent.slice(0,900)};
  }catch(e){ return null; }
 }
 /* كارت المعيار: لو السؤال فيه كود صريح والمحرك المحلي مالقاش إجابة بند، نعرض نص المعيار نفسه من الكتب */
@@ -1199,11 +2146,12 @@ function fitSheet(){
  }catch(e){}
 }
 function openPanel(){
+ try{ (async function(){ try{ const b=BP_BOTS&&BP_BOTS[0]; if(b){ await bpUserFor(b.id); } }catch(e){} })(); }catch(e){}
  panelOpen=true;try{var _fb=document.getElementById('askFab');if(_fb)_fb.style.display='none';}catch(e){}bpMode();setTimeout(bpMode,1200);
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025</span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v38</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
@@ -1295,6 +2243,7 @@ async function ask(){
 
  const file=window.__askFile||null;
  if(!q&&!file){stat('اكتب سؤال أو ارفق صورة الأول');return;}
+ window.__askDeadline=Date.now()+45000; window.__askT=[]; window.__lastSrc=null;
  const ans=ov.querySelector('#askAns');
  const badge=ov.querySelector('#askBadge'),txt=ov.querySelector('#askText'),links=ov.querySelector('#askLinks');
  const qb=ov.querySelector('#askQBub');
@@ -1312,7 +2261,10 @@ async function ask(){
   await loadIdx(stat);
   stat('ثانية واحدة…'); thinkTxt.textContent='بفكر…';
   /* فورم ملزوق فيه كذا سؤال: نحل كل سؤال لوحده */
-  const multi=(q&&!file)?splitQuestions(q):null;
+  const _isMC=(function(){try{const P=lParseQ(q);return !!(P&&P.kind==='mc'&&P.opts&&P.opts.length>=2);}catch(e){return false;}})();
+  const _parts=(q&&!file)?splitQuestions(q):null;
+  /* فورم فيه ٣ أسئلة أو أكتر ياخد الأولوية على تشخيص «سؤال واحد باختيارات» */
+  const multi=(_parts&&_parts.length>1&&(_parts.length>=3||!_isMC))?_parts:null;
   if(multi&&multi.length>1){
    stat('بسأل جهار…');
    const mAud=audience(q);
@@ -1321,36 +2273,84 @@ async function ask(){
    const mTxt=await askMany(multi,mAud,live);
    clearTimeout(ackT); think.style.display='none';
    qEl.value=''; stat('');
-   badge.style.display='inline-block'; badge.className='askBadge books'; badge.textContent='من كتب جهار';
+   badge.style.display='inline-block'; badge.className='askBadge chat'; badge.textContent='إجابات جهار';
    txt.textContent=mTxt;
    return;
   }
   const aud=q?audience(q):null;
   const direct=q?countAnswer(q):null;
   const miss=q?codeOutside(q):null;
-  const showBooks=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=t;pushHist('bot',t);};
+  const showBooks=(t,bd)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent=bd||'من كتب جهار';window.__lastSrc='book';txt.textContent=t;pushHist('bot',t);};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
-  const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;pushHist('bot',t);};
+  const showChat=(t)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge chat';badge.textContent='مساعد جهار';txt.textContent=t;pushHist('bot',t);LASTSTD=null;};
   if(q&&!file)pushHist('user',q);
-  if(q&&!file&&isFollow(q)&&LASTSTD&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)){
+  const _jk=q?jokeReply(q):null;
+  if(_jk&&!file){stat('');showChat(_jk);return;}
+  /* الطبقة المحلية ترد بس في حالتين: كود صريح، أو موضوع واضح من الخريطة.
+     أي حاجة تانية تروح للبوت (قاعدة 24 Dec). */
+  let _ynShape=false,_explicitCode=false;
+  if(q&&!file){
+   try{
+    const _cn=casNorm(q);
+    _ynShape=/^(هل|صح|ينفع|يجوز|مسموح|ممنوع|لازم|يجب|ممكن|هل لازم|هل يجب)/.test(_cn);
+    _explicitCode=(codeTokens(q)||[]).length>0;
+    if(!_explicitCode){
+     let _phc=false; try{_phc=(audience(q).fac==='phc');}catch(e){}
+     if(_phc){
+      /* رعاية أولية: اختيار من متعدد → نختار الأقرب بثقة، وإلا نقول مش متأكد (24 Dec) */
+      const _pa=phcAnswer(q);
+      if(_pa&&_pa.confident){
+       stat('');
+       showBooks(showAnswer(_pa.opt.t,_pa.code));
+       return;
+      }
+      if(_pa&&!_pa.confident&&_pa.code){
+       const _cb=cardByCode(_pa.code,q);
+       let _t='مش متأكد من الاختيار الصح — راجع المعيار ('+_pa.code+')';
+       if(_cb&&_cb.head)_t+=':\n'+_cb.head.slice(0,400);
+       _t+='\n\nالاختيارات:\n'+_pa.opt.t;
+       stat('');showBooks(_t);return;
+      }
+      /* بدل سطر الفجوة: نكمل للمسار العام (موديل/بوت/بحث) — 24 Dec */
+     }else{
+      const _ta0=topicAnswer(q);
+      if(_ta0){stat('');showBooks(_ta0);return;}
+     }
+    }
+   }catch(e){}
+  }
+  if(q&&!file&&isFollow(q)&&!STD_WORDS.test(casNorm(q))&&!STD_CODES.test(q)&&!topicOf(q)){
+   const _fq=casNorm(q);
+   if(!LASTSTD){ stat(''); showChat('ليه/ازاي إيه يا فندم؟ 😊 اكتب السؤال الأول (أو كود المعيار) وأنا أشرحلك من كتب جهار.'); return; }
    const _fb=cardByCode(LASTSTD,q);
-   if(_fb){stat('');showBooks('تكملة على ('+LASTSTD+'):\n'+_fb.text);return;}
+   if(_fb){
+    const _why=/^(ليه|ليه يعني|ليه كده|مين قال|مصدرك|المصدر|دليل ايه)/.test(_fq);
+    const _ex=/^(مثال|امثله)/.test(_fq);
+    let _t;
+    if(_why) _t='ليه المعيار ('+LASTSTD+') بيطلب كده؟ — من نص الكتاب:\n'+(_fb.intent||_fb.head);
+    else if(_ex) _t='مثال من نص المعيار ('+LASTSTD+'):\n'+_fb.text;
+    else _t='تكملة على ('+LASTSTD+'):\n'+_fb.text;
+    _t+='\n\n(ده نص من كتب جهار — مش اجتهاد)';
+    stat(''); showBooks(_t); return;
+   }
   }
   const _cas=q?casualReply(q):null;
-  if(_cas){stat('');showChat(_cas);return;}
+  if(_cas&&!topicOf(q)){stat('');showChat(_cas);return;}
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
   if(q&&!file){try{await lClfLoad();}catch(e){}}
-  let loc0=q&&!file?localTry(q):null;
+  let loc0=null; /* localTry مابقاش يرد من نفسه: البوت هو الافتراضي */
   /* إجابة «نعم/لا» على سؤال مش من نوع نعم/لا = إجابة ملفّقة: نرفضها ونروح لأقرب المعايير */
   try{
    if(loc0&&loc0.ans!=null){
     const _a=String(loc0.ans).replace(/\s+/g,' ').trim();
     const _yn=/^(نعم|لا|أيوه|ايوه|كلا)(\s|$|[.،—(])/.test(_a);
     const _q=casNorm(q);
-    const _isYN=/(هل|لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|مسموحه|مسموحه|هل يجب|هل يمكن|هل يوجد|هل توجد)/.test(_q);
-    if(_yn&&!_isYN)loc0=null;
+    const _hasQ=/[؟?]/.test(String(q||''));
+    const _isYN=/(هل|أليس|الا ان|ألا)/.test(_q) || (_hasQ && /(لازم|يجب|مطلوب|مسموح|ممنوع|يشترط|يجوز|يمكن|مسموحه)/.test(_q));
+    const _short=_q.split(' ').filter(Boolean).length<3;
+    if(_yn&&(!_isYN||_short))loc0=null;
    }
   }catch(e){}
   if(loc0&&loc0.ans!=null&&loc0.code&&(loc0.conf>=0.35||loc0.cov>=0.35)){
@@ -1358,15 +2358,61 @@ async function ask(){
    LASTSTD=loc0.code||LASTSTD;
    stat('');showBooks(showAnswer(loc0.ans,loc0.code));return;
   }
+  /* سؤال بصيغة نعم/لا والمحرك المحلي ماردّش: خريطة المواضيع قبل البحث النصي */
+  if(!loc0&&q&&!file&&_ynShape){
+   try{const _tt2=topicAnswer(q); if(_tt2){stat('');showBooks(_tt2);return;}}catch(e){}
+  }
   const _cc=(!loc0&&q&&!file)?codeCard(q):null;
   if(_cc){LASTSTD=_cc.code;stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
-  /* مفيش كود ومفيش إجابة محلية: أقرب المعايير من الكتب بدل «مش موجود» أو انتظار السيرفر */
-  const _nl=(!loc0&&q&&!file)?nearList(q):null;
+  /* مفيش كود ومفيش إجابة محلية: البوت ثم الموديل ثم سطر الفجوة (nearList اتشال) */
+  const _nl=null;
+  /* 25 Dec: حالة الاختيار تتصفّر كل سؤال — اختيار فاشل ميعرضش معيار سؤال قديم */
+  window.__lastPick=null; window.__lastSrc='';
+  /* سؤال مفتوح: البوت الأول، وأقرب المعايير fallback لو ما ردّش في ١٥ ثانية */
+  let _pickPre=null;
+  let _gateTop=0,_gateSec=0,_gateClear=false;
+  if(q&&!file){
+   try{ const _r0=aRank(q); const _rr=(_r0&&_r0.rows)||[]; _gateTop=_rr[0]?_rr[0].sc:0; _gateSec=_rr[1]?_rr[1].sc:0; _gateClear=false; }catch(e){}
+   window.__gate={top:Math.round(_gateTop),sec:Math.round(_gateSec),clear:_gateClear};
+  }
+  /* دليل مؤشرات الأداء: يُحمّل ويُحسب قبل أي نداء للمساعد (وقبل أي فحص يعتمد عليه) */
+  let _kpi=[];
+  try{ if(q&&!file){ await kpiLoad(); _kpi=kpiCtx(q); } }catch(e){_kpi=[];}
+  if(q&&!file&&!_gateClear&&!(_kpi&&_kpi.length)){
+   try{ _pickPre=await pickCtx(q); }catch(e){ _pickPre=null; }
+   window.__pickTried=(window.__pickTried||0)+1;
+   if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+45000;}
+  }
+  /* ٢٨ ديسمبر: التعريفات (بصفحة) الأول، وصفحات الدليل احتياطي */
+  if((!_kpi||!_kpi.length)&&q&&!file){
+   try{ await hioPages(); const _hp=kpiPage(q);
+    if(_hp&&_hp.length){
+     let _ho=false; try{ const _P1=lParseQ(q); _ho=!!(_P1&&_P1.opts&&_P1.opts.length>=2); }catch(e){}
+     if(!_ho){ const _h=_hp[0]; const _t=String(_h.ar||_h.en||'').split('\n').filter(Boolean).slice(0,8).join('\n');
+      stat(''); showBooks(_t+'\n· المصدر: '+_h.book, _h.book); return; }
+    }
+   }catch(e){}
+  }
+  if(_kpi&&_kpi.length&&q&&!file){
+   let _hasOpts=false;
+   try{ const _P0=lParseQ(q); _hasOpts=!!(_P0&&_P0.opts&&_P0.opts.length>=2); }catch(e){}
+   if(!_hasOpts){
+    const _k=_kpi[0];
+    const _lines=String(_k.text||'').split('\n').filter(Boolean).slice(0,6).join('\n');
+    const _pg=(String(_k.book||'').match(/ص\s*(\d+)/)||[])[1]||'';
+    const _lbl='دليل مؤشرات الأداء (HIO 2013)'+(_pg?' ص'+_pg:'');
+    stat('');showBooks(_lines+'\n· المصدر: '+_lbl, _lbl);
+    return;
+   }
+  }
+  /* ٢٨ ديسمبر: بوت بريس بقى بعد الموديل وقبل النت (شيلناه من هنا) */
+
   if(_nl){stat('');showBooks(_nl);return;}
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
-  const ctxParts=q?askCtx(q):[];
-  if(!loc0&&q&&!file){const nr=lNear(q);if(nr&&nr.ans!=null){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
+  let ctxParts=(_kpi&&_kpi.length)?_kpi.slice(0):(q?askCtx(q):[]);
+  if(_pickPre&&_pickPre.length&&!(_kpi&&_kpi.length)){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
+  if(!loc0&&q&&!file&&!_kpi.length&&String(q).length<220){const nr=lNear(q);if(nr&&nr.ans!=null&&nr.cov>=0.35){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
   /* مفيش سياق من كتب جهار: ممنوع نقفل الباب بكلمة «مش موجود في الكتب» — الموديل يقرر (كتب/إنترنت/كلام) */
   const _opts=(loc0&&loc0.opts)||askOpts(q);
@@ -1374,15 +2420,62 @@ async function ask(){
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر… (ممكن تاخد لحد دقيقة)';
   const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
   sent=q;qEl.value='';
-  const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},75000);
-  let r;
-  try{
-   r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
-  }finally{clearTimeout(_ato);}
-  const j=await r.json();
+  /* نداء المساعد: كاش للسؤال المتكرر + محاولة تانية بعد ثانية + backoff + رد محلي لو كله فشل (24 Dec) */
+  let j=askCacheGet(q);
+  if(!j){
+   let _lastE=null;
+   for(let _at=0;_at<2;_at++){
+    const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},(_at?16000:20000));
+    try{
+     const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
+     const _jj=await r.json();
+     if(_jj&&_jj.ok){j=_jj;askCachePut(q,_jj);break;}
+     _lastE=new Error((_jj&&_jj.e)||'notok');
+    }catch(e){_lastE=e;}
+    finally{clearTimeout(_ato);}
+    if(_at===0)await new Promise(z=>setTimeout(z,1000));
+   }
+   if(!j){try{window.__mdlDown=Date.now()+60000;}catch(e){}}
+  }
   stat('');
-  if(!j.ok){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;}
+  if(!j){
+   /* بوت بريس: خط احتياطي بعد الموديل وقبل النت (٢٨ ديسمبر) */
+   try{ const _bp2=await bpAsk(q,20000);
+    if(_bp2&&_bp2.text){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;showChat(kpiNote(_bp2.text,_kpi));return;}
+   }catch(e){}
+   let _alt2=null;
+   try{ _alt2=await srvAsk(q,[],tok,[],aud,true); }catch(e){_alt2=null;}
+   if(_alt2){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;showChat(kpiNote(_alt2,_kpi));return;}
+   clearTimeout(ackT);think.style.display='none';qEl.value=sent;
+   ans.style.display='flex';links.style.display='none';links.innerHTML='';
+   badge.style.display='none';
+   txt.textContent=gapAnswer(q,3);
+   pushHist('bot',txt.textContent);
+   return;
+  }
+  if(!j.ok){
+   let _alt=null;
+   try{ _alt=await srvAsk(q,[],tok,[],aud,true); }catch(e){_alt=null;}
+   if(_alt){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;showChat(kpiNote(_alt,_kpi));return;}
+   clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;txt.textContent=j.e==='auth'?'سجل دخول تاني من فضلك':'مش قادر أرد دلوقتي، جرّب تاني بعد شوية';return;
+  }
+  try{
+   const _raw=String(j.answer||'').trim();
+   if(!_raw||/^(مش موجود|غير موجود|مش متوفر)/.test(_raw)){
+    const _alt=await srvAsk(q,[],tok,[],aud,true);
+    if(_alt){j.answer=_alt;j.source='chat';}
+   }
+  }catch(e){}
+  /* رد الكتب «غير مؤكد»: نروح للموديل بدل ما نعرض معيار ممكن يكون مش المقصود */
+  try{
+   if(j.ok&&j.source==='books_unconfirmed'){
+    const _alt3=await srvAsk(q,[],tok,[],aud,true);
+    if(_alt3){j.answer=_alt3;j.source='chat';}
+   }
+  }catch(e){}
+  try{ if(_kpi&&_kpi.length) j.answer=kpiNote(j.answer||'',_kpi,true); }catch(e){}
   clearTimeout(ackT);
+  window.__lastSrc='model';
   const _pk=_opts?pickOpt(j.answer||'',_opts):null;
   if(_pk&&loc0&&loc0.code){ txt.textContent=showAnswer(_pk.opt.t,loc0.code); }
   else if(_pk){ txt.textContent=showAnswer(_pk.opt.t,(loc0&&loc0.code)||''); }
@@ -1392,11 +2485,26 @@ async function ask(){
    else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
    else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
   }
+  else if(j.answer&&String(j.answer).trim()&&!/مش موجود|غير موجود|مش متوفر/.test(String(j.answer).slice(0,40))){
+   /* 26 Dec: إجابة مش من نص الكتب تظهر من غير كود معيار — الكود بس لما الرد نفسه من الكتب */
+   if(j.source!=='books'){
+    var _keep={};
+    try{ (ctxParts||[]).forEach(function(c){ if(c&&c.code)_keep[String(c.code).toUpperCase().replace(/\s/g,'')]=1; }); }catch(e){}
+    txt.textContent=stripCodes(cleanBp(j.answer),_keep); window.__lastSrc='model';
+   }
+   else {
+    const ca2=cleanAns(j.answer);
+    if(ca2&&!/مش موجود في الكتب/.test(ca2)){ txt.textContent=ca2; window.__lastSrc='model'; }
+    else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
+    else { txt.textContent=showAnswer(j.answer,'','راجع المعيار'); }
+   }
+  }
   else if(loc0&&loc0.ans!=null){ txt.textContent=showAnswer(loc0.ans,loc0.code,'راجع المعيار'); }
-  else { const nr2=(!loc0&&q)?lNear(q):null; const nl2=(!nr2&&q)?nearList(q):null; if(nr2){ txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else if(nl2){ txt.textContent=nl2; badge.className='askBadge books'; badge.textContent='من كتب جهار'; } else { txt.textContent='مفيش معيار قريب من الصياغة دي — جرّب كلمات تانية أو اكتب كود المعيار (زي IPC.05).'; } pushHist('bot',txt.textContent); }
+  else if(window.__lastPick&&ctxParts&&ctxParts.length){ window.__lastSrc='book'; const _c0=ctxParts[0]; txt.textContent=showAnswer(String(_c0.text||'').slice(0,900),_c0.code||window.__lastPick,'راجع المعيار'); pushHist('bot',txt.textContent); }
+  else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ window.__lastSrc='book'; txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q,4); } pushHist('bot',txt.textContent); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
-  if(j.source==='books'){badge.className='askBadge books';badge.textContent='من كتب جهار'}
+  if(j.source==='books'){const _kpiOnly=(_kpi&&_kpi.length&&!(ctxParts||[]).some(function(c){return c&&c.code&&!/^KPI\./.test(String(c.code));}));badge.className='askBadge books';badge.textContent=_kpiOnly?'دليل مؤشرات الأداء':'من كتب جهار'}else if(j.source==='books_unconfirmed'){badge.className='askBadge';badge.style.display='inline-block';badge.textContent='غير مؤكد'}
   else if(j.source==='chat'){badge.className='askBadge chat';badge.textContent='مساعد جهار'}
   else if(j.source==='internet'){
    badge.className='askBadge net';badge.textContent='من الإنترنت';
@@ -1406,11 +2514,12 @@ async function ask(){
    txt.textContent='مش قادر أرد على ده دلوقتي. جرّب تصيغ السؤال بطريقة تانية، أو اكتب كود المعيار اللي تقصده (زي IPC.05) وأنا أدور عليه.';
   }
   ans.style.display='flex';
- }catch(e){think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';badge.style.display='none';links.style.display='none';links.innerHTML='';txt.textContent='مش لاقيتها في كتب جهار. اكتب كود المعيار (زي IPC.05) وأنا أدور عليه في الكتب، أو ابعت السؤال تاني بعد شوية.';}catch(_e){}}
+ }catch(e){try{if(!(e&&e.name==='AbortError'))window.__mdlDown=Date.now()+60000;}catch(_md){}think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';const _cx=(q?askCtx(q):[]);const _top=_cx&&_cx.length?_cx[0]:null;if(_top&&_top.code){window.__lastSrc='book';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=((e&&e.name==='AbortError')?'السؤال أخد وقت أطول من اللازم':'مش قادر أوصل للمساعد دلوقتي')+' — راجع المعيار بنفسك ('+_top.code+'):\n'+String(_top.text||'').slice(0,500);}else{badge.style.display='none';txt.textContent=gapAnswer(q,5);}pushHist('bot',txt.textContent);}catch(_e){}}
  finally{clearTimeout(ackT);think.style.display='none';}
 }
 
 /* ---------- exports ---------- */
+try{window.__askCtx=askCtx;window.__aRank=aRank;}catch(e){}
 function mkPdf(pages){
  const enc=new TextEncoder(); const chunks=[]; const offsets=[]; let pos=0;
  const push=u8=>{chunks.push(u8);pos+=u8.length};
@@ -1536,6 +2645,7 @@ function exportPng(){
  });
 }
 
+try{window.__topicDbg=function(q){try{const t=topicOf(q);const cs=t?topicCodes(t,q):[];const a=topicAnswer(q);return JSON.stringify({label:t?t.label:null,codes:cs.map(function(x){return x.code}),ok:!!a,head:a?a.slice(0,60):null});}catch(e){return 'ERR '+e.message;}};}catch(e){}
 try{window.__askLocal={load:loadIdx,rank:aRank,ctx:askCtx,aud:audience,answer:localAnswer,try:localTry,idx:function(){return IDX;},norm:normAr,parse:lParseQ,setRank:function(v){L_RK_K=+v||0;},setClf:lClfSet,setW:function(v){L_CLF_W=+v||0;},setCodeW:function(o){Object.assign(L_CW,o||{});},setAbs:function(w,t,w2){L_ABS_W=+w;if(t!=null)L_NONE_T=+t;if(w2!=null)L_ABS2_W=+w2;},setT:function(v){L_CLF_T=+v||0.45;},splitQ:splitQuestions,clean:cleanAns,meta:lCodeMeta,cosf:lCodeScore,clf:lCodeClauses,score:lScoreText};}catch(e){}
 })();
 
