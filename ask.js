@@ -550,7 +550,8 @@ async function askMany(qs,aud,onUpdate){
    let _P=null; try{ _P=lParseQ(qq); }catch(e){ _P=null; }
    const _o=(_P&&_P.opts)||[];
    const _otxt=function(x){return String((x&&(x.t||x.text))||x||'').trim();};
-   if(_o.length>=2){
+   const _ynPair=_o.length===2&&/^نعم$/.test(_otxt(_o[0]))&&/^لا$/.test(_otxt(_o[1]));
+   if(_o.length>=2&&!_ynPair){
     const _mc=await srvMcq(qq,_o.map(_otxt),kp,tok,books,aud);
     if(_mc&&_mc.choice>=1&&_mc.choice<=_o.length){
      const _t=_otxt(_o[_mc.choice-1]);
