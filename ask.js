@@ -577,9 +577,14 @@ async function askMany(qs,aud,onUpdate){
   try{ bctx=strongBookCtx(qq); }catch(e){bctx=[];}
   const ans=await srvAsk(qq,kp.concat(bctx),tok,books,aud);
   if(ans) return kp.length?kpiNote(tidyAns(ans),kp,true):tidyAns(ans);
-  /* ٣) آخر حل: أقرب بند في الكتب */
+  /* ٣) بوت بريس بمهلة قصيرة قبل أي «مش قادر» */
+  try{ const _bp=await bpAsk(qq,10000); if(_bp&&_bp.text) return kp.length?kpiNote(_bp.text,kp,true):_bp.text; }catch(e){}
+  /* ٤) أقرب بند في الكتب */
   try{ const nr=lNear(qq); if(nr&&nr.ans!=null) return showAnswer(nr.ans,nr.code,'راجع المعيار'); }catch(e){}
-  return 'مش قادر أرد على السؤال ده دلوقتي. جرّب تبعته لوحده في خانة السؤال.';
+  /* ٥) نص المصدر المحلي (تعريف مؤشر أو صفحة الدليل) — مفيش «مش قادر أرد» */
+  try{ if(kp.length){ const k=kp[0]; return kpiNote(String(k.text||'').split('\n').filter(Boolean).slice(0,6).join('\n'),kp,true); } }catch(e){}
+  try{ const hp=kpiPage(qq); if(hp&&hp.length){ const h=hp[0]; return showAnswer(String(h.ar||h.en||'').split('\n').filter(Boolean).slice(0,6).join('\n'),h.book,'راجع الصفحة'); } }catch(e){}
+  return 'مفيش تطابق في الكتب ولا في دليل المؤشرات، ومحرك البحث مش رادّ دلوقتي — ابعت السؤال تاني بعد شوية.';
  }
  let next=0;
  async function worker(){
@@ -675,6 +680,7 @@ function kpiLoad(){
  KPI_P=fetch('kpi-defs.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
   const rows=[];
   for(const d of (j.definitions||[])){
+   if(!d.page)continue; /* مفيش تعريف من غير رقم صفحة (٢٨ ديسمبر) */
    const en=[d.term_en,d.definition_en,d.numerator,d.denominator,d.excluded,d.target,d.note].filter(Boolean).join(' ');
    const ar=[d.term_ar,d.definition_ar].filter(Boolean).join(' ');
    rows.push({code:d.code,raw:d,n_en:normAr(en),n_ar:normAr(ar),n_term:normAr([d.term_en,d.term_ar].filter(Boolean).join(' ')),page:d.page,label:((j.source&&j.source.title_ar)||'دليل مؤشرات أداء المستشفيات')});
@@ -2036,7 +2042,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v28</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v29</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
