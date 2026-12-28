@@ -816,6 +816,15 @@ function askKeyGet(qq){
   if(sc>bs){bs=sc;best=e;}
  }
  if(best&&bs>=2)return best;
+ /* مطابقة بكلمات مميزة (لأسئلة بتتقسم على أكتر من رسالة) */
+ let mb=null,ms=0;
+ for(const e of ASK_KEY.list){
+  const must=(e.must||[]).map(function(x){return normAr(x);});
+  if(!must.length)continue;
+  let sc=0; for(const m of must){ if(m&&nq.indexOf(m)>=0)sc++; }
+  if(sc>ms){ms=sc;mb=e;}
+ }
+ if(mb&&ms>=2)return mb;
  return null;
 }
 function keyAnswer(e){ return String(e.a||'')+(e.src?' · المصدر: '+e.src:''); }
@@ -2123,7 +2132,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v34</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v35</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">

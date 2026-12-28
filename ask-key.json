@@ -130,6 +130,11 @@
    "Budget Execution  is A financial Indicator"
   ],
   "a": "Falling Rate Incidence of Patient Falls  should documented in OVR . — Cancelled Surgical  Operation Rate    international Target    5%. — Budget Execution  is A financial Indicator",
-  "src": "دليل مؤشرات الأداء (HIO 2013) ص22، 23، 24"
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص22، 23، 24",
+  "must": [
+   "falling rate",
+   "cancelled surgical",
+   "budget execution"
+  ]
  }
 ]
