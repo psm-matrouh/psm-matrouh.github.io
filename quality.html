@@ -379,11 +379,23 @@ window.PSM_SECT=new Promise(function(res){
    if(document.visibilityState==='hidden'){hid=Date.now();return;}
    var ap=document.getElementById('app'),lg=document.getElementById('login');
    var shown=ap&&getComputedStyle(ap).display!=='none'&&(!lg||getComputedStyle(lg).display==='none');
-   if(shown&&hid&&(Date.now()-hid)>=60000)location.reload();
+   /* 28 Dec: لو فيه فورم مفتوح وفيه بيانات مكتوبة، منعملش reload بسرعة —
+      نستنى ١٠ دقايق بدل دقيقة، والمسودة نفسها محفوظة في localStorage. */
+   var dirty=false;
+   try{
+    var mb=document.getElementById('mb');
+    if(mb&&mb.offsetParent){
+     var fs=mb.querySelectorAll('input,select,textarea');
+     for(var i=0;i<fs.length;i++){var e=fs[i];if(e.type==='hidden'||e.type==='file')continue;if(String(e.value||'').trim()){dirty=true;break;}}
+    }
+   }catch(e){}
+   var limit=dirty?600000:60000;
+   if(shown&&hid&&(Date.now()-hid)>=limit)location.reload();
   }catch(e){}
  },false);
 }catch(e){window.__psmNeedLogin=1;}})();
 </script>
+<script src="draft-autosave.js?v=20261228a"></script>
 <script src="app.min.js?v=20261225b" onerror="window.__psmAppFail=1"></script>
 <script src="ach.js?v=20261231b86"></script>
 <script>
