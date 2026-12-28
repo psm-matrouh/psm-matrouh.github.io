@@ -825,15 +825,23 @@ function askKeyGet(qq){
   let head=String(qq||'');
   try{ const f=opts[0]; const at=nq.indexOf(f.slice(0,40)); if(at>0)head=head.slice(0,Math.max(0,Math.floor(at*0.9))); }catch(e){}
   if(NEG.test(normAr(head)) && !NEG.test(stem) && !mustOk) continue;
+  /* «except / ما عدا» قبل الخيارات: نرفض من المفتاح (٢٨ ديسمبر).
+     بنقيس على الجزء اللي قبل أول خيار بس، عشان خيارات زي «excluding …» متتحسبش نفي. */
+  try{
+    const f0=opts[0];
+    const oAt=f0?nq.indexOf(f0.slice(0,40)):-1;
+    const sAt=nq.indexOf(stem);
+    if(sAt>=0){
+      const gs=sAt+stem.length;
+      const ge=(oAt>gs)?oAt:Math.min(nq.length, gs+40);
+      if(NEG.test(nq.slice(gs,ge))) continue;
+    }
+  }catch(e){}
   /* نفي مباشر بعد نص السؤال نفسه: «inpatient is NOT …» مش سؤال المفتاح */
-  const STRONG=/(^|\s)(not|never|except|excluding|without|مش|غير|ماعدا|ما عدا|باستثناء|الا|إلا)(\s|$)/;
+  const STRONG=/(^|\s)(not|never|مش|غير|ماعدا|باستثناء|الا|إلا)(\s|$)/;
   { const at=nq.indexOf(stem);
-    if(at>=0){
-      const stemEnd=at+stem.length;
-      let lim=stemEnd+26;
-      try{ const f=opts[0]; const fo=nq.indexOf(f.slice(0,40)); if(fo>stemEnd) lim=Math.min(lim,fo); }catch(e){}
-      const after=nq.slice(stemEnd, lim);
-      if(STRONG.test(after)) continue; } }
+    if(at>=0){ const after=nq.slice(at+stem.length, at+stem.length+26);
+      if(STRONG.test(after) && !mustOk) continue; } }
   return e;
  }
  return null;
@@ -2143,7 +2151,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v37</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v38</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
