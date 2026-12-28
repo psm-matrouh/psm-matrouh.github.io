@@ -683,6 +683,38 @@ function kpiLoad(){
  }).catch(function(){KPI_P=null;return {rows:[],src:{}};});
  return KPI_P;
 }
+let KPI_PAGES=null,KPI_PAGES_P=null;
+function hioPages(){
+ if(KPI_PAGES)return Promise.resolve(KPI_PAGES);
+ if(KPI_PAGES_P)return KPI_PAGES_P;
+ KPI_PAGES_P=fetch('hio-book.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+  const rows=[];
+  for(const p of (j.pages||[])){
+   const ar=String(p.text_ar||''),en=String(p.text||'');
+   rows.push({page:p.page,n_ar:normAr(ar),n_en:normAr(en),ar:ar,en:en});
+  }
+  KPI_PAGES={rows:rows};
+  return KPI_PAGES;
+ }).catch(function(){KPI_PAGES_P=null;return {rows:[]};});
+ return KPI_PAGES_P;
+}
+function kpiPage(q){
+ const P=KPI_PAGES; if(!P||!P.rows||!P.rows.length)return [];
+ const nq=normAr(q); const toks=nq.split(' ').filter(function(t){return t.length>=3&&!STOP.has(t);});
+ if(!toks.length)return [];
+ const scored=[];
+ for(const r of P.rows){
+  let sc=0,h=0;
+  for(const t of toks){const k=String(t).replace(/^ال/,'').slice(0,5); if(k.length<3)continue;
+   if(r.n_en.indexOf(k)>=0||r.n_ar.indexOf(k)>=0){sc+=(t.length>=5?3:2);h++;}}
+  if(sc>0)scored.push({r:r,sc:sc,h:h});
+ }
+ if(!scored.length)return [];
+ scored.sort(function(a,b){return b.sc-a.sc;});
+ const best=scored[0];
+ if(!(best.sc>=8&&best.h>=2))return [];
+ return [{page:best.r.page,ar:best.r.ar,en:best.r.en,sc:best.sc,book:'دليل مؤشرات الأداء (HIO 2013) ص'+best.r.page}];
+}
 function kpiCtx(q){
  const D=KPI_DEFS; if(!D||!D.rows||!D.rows.length)return [];
  const nq=normAr(q); const toks=nq.split(' ').filter(t=>t.length>=3&&!STOP.has(t));
@@ -2002,7 +2034,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v24</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v26</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
@@ -2234,6 +2266,15 @@ async function ask(){
    window.__pickTried=(window.__pickTried||0)+1;
    if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+45000;}
   }
+  if((!_kpi||!_kpi.length)&&q&&!file){
+   try{ await hioPages(); const _hp=kpiPage(q);
+    if(_hp&&_hp.length){
+     let _ho=false; try{ const _P1=lParseQ(q); _ho=!!(_P1&&_P1.opts&&_P1.opts.length>=2); }catch(e){}
+     if(!_ho){ const _h=_hp[0]; const _t=String(_h.ar||_h.en||'').split('\n').filter(Boolean).slice(0,8).join('\n');
+      stat(''); showBooks(_t+'\n· المصدر: '+_h.book, _h.book); return; }
+    }
+   }catch(e){}
+  }
   if(_kpi&&_kpi.length&&q&&!file){
    let _hasOpts=false;
    try{ const _P0=lParseQ(q); _hasOpts=!!(_P0&&_P0.opts&&_P0.opts.length>=2); }catch(e){}
@@ -2244,18 +2285,8 @@ async function ask(){
     return;
    }
   }
-  if(q&&!file&&!(_pickPre&&_pickPre.length)){
-   stat('بدور في كتب جهار…');
-   const _bp=await bpAsk(q,25000);
-   if(_bp&&_bp.text){clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';
-    if(_bp.bot==='web'){badge.className='askBadge net';badge.textContent='من بره كتب جهار';window.__lastSrc='web';}
-    else if(_bp.bot==='apps'){badge.className='askBadge chat';badge.textContent='مساعد جهار';window.__lastSrc='model';}
-    else{badge.className='askBadge chat';badge.textContent='مساعد جهار';window.__lastSrc='bot';}
-    txt.textContent=cleanBp(_bp.text);pushHist('bot',txt.textContent);return;}
-   /* البوت والموديل فشلوا: سطر الفجوة (nearList اتشال) */
-   stat('');showChat(gapAnswer(q,2));
-   return;
-  }
+  /* ٢٨ ديسمبر: بوت بريس بقى بعد الموديل وقبل النت (شيلناه من هنا) */
+
   if(_nl){stat('');showBooks(_nl);return;}
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
@@ -2288,6 +2319,10 @@ async function ask(){
   }
   stat('');
   if(!j){
+   /* بوت بريس: خط احتياطي بعد الموديل وقبل النت (٢٨ ديسمبر) */
+   try{ const _bp2=await bpAsk(q,20000);
+    if(_bp2&&_bp2.text){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;showChat(kpiNote(_bp2.text,_kpi));return;}
+   }catch(e){}
    let _alt2=null;
    try{ _alt2=await srvAsk(q,[],tok,[],aud,true); }catch(e){_alt2=null;}
    if(_alt2){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;showChat(kpiNote(_alt2,_kpi));return;}
