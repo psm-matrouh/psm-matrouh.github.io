@@ -5,7 +5,7 @@
   if (window.__hioBookLoaded) return;
   window.__hioBookLoaded = true;
 
-  var BOOK = null, ready = null, VAL = '__HIO__', LABEL = 'دليل مؤشرات الأداء (HIO 2013)';
+  var BOOK = null, ready = null, VAL = '__HIO__', LABEL = 'دليل مؤشرات الأداء (HIO 2013)', want = false;
 
   function load() {
     if (ready) return ready;
@@ -52,7 +52,10 @@
       var o = document.createElement('option');
       o.value = VAL; o.textContent = LABEL;
       sel.appendChild(o);
-      sel.addEventListener('change', function () { if (sel.value === VAL) render(''); });
+      sel.addEventListener('change', function () {
+        want = (sel.value === VAL);
+        if (want) render('');
+      });
     }
     return true;
   }
@@ -60,10 +63,12 @@
   function tick() {
     if (!inject()) return;
     var sel = document.getElementById('gms');
-    if (sel && sel.value === VAL && BOOK) {
-      var gt = document.getElementById('gt');
-      if (gt && !gt.querySelector('#hioQ') && !gt.querySelector('details.std')) render('');
-    }
+    if (!sel || !BOOK) return;
+    if (!want) return;
+    /* المكتبة بترجّع القايمة لقيمة الكتاب القديم: نرجّع اختيارنا ونعرض الدليل */
+    if (sel.value !== VAL) sel.value = VAL;
+    var gt = document.getElementById('gt');
+    if (gt && !gt.querySelector('#hioQ')) render('');
   }
 
   load().then(function () { inject(); setInterval(tick, 900); }).catch(function () { /* مفيش كتاب */ });
