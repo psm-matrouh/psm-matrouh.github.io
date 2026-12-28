@@ -808,23 +808,30 @@ function askKeyLoad(){
 }
 function askKeyGet(qq){
  if(!ASK_KEY||!ASK_KEY.list||!ASK_KEY.list.length)return null;
- const nq=normAr(qq); let best=null,bs=0;
+ const nq=normAr(qq);
+ const NEG=/(^|\s)(not|never|except|excluding|without|مش|غير|ماعدا|ما عدا|باستثناء|الا|إلا)(\s|$)/;
  for(const e of ASK_KEY.list){
-  const opts=(e.opts||[]).map(function(o){return normAr(o);});
-  let sc=0;
-  for(const o of opts){ if(o&&o.length>=10&&nq.indexOf(o.slice(0,40))>=0)sc++; }
-  if(sc>bs){bs=sc;best=e;}
+  const stem=normAr(e.q||'');
+  const must=(e.must||[]).map(function(x){return normAr(x);}).filter(Boolean);
+  const opts=(e.opts||[]).map(function(o){return normAr(o);}).filter(function(o){return o&&o.length>=10;});
+  let hits=0; for(const o of opts){ if(nq.indexOf(o.slice(0,40))>=0)hits++; }
+  /* لازم نص السؤال نفسه، أو كل كلمات must، قبل أي إرجاع من المفتاح (١٣:١٣ مارلين) */
+  const stemOk = stem.length>=8 && nq.indexOf(stem)>=0;
+  const mustOk = must.length>=2 && must.every(function(m){return nq.indexOf(m)>=0;});
+  if(!stemOk && !mustOk) continue;
+  /* دليل الخيارات: لازم خيار واحد على الأقل من خيارات السؤال */
+  if(hits<1) continue;
+  /* سؤال منفي أو «ماعدا»: نختبر النفي في نص السؤال نفسه بس (مش جوه الخيارات) */
+  let head=String(qq||'');
+  try{ const f=opts[0]; const at=nq.indexOf(f.slice(0,40)); if(at>0)head=head.slice(0,Math.max(0,Math.floor(at*0.9))); }catch(e){}
+  if(NEG.test(normAr(head)) && !NEG.test(stem) && !mustOk) continue;
+  /* نفي مباشر بعد نص السؤال نفسه: «inpatient is NOT …» مش سؤال المفتاح */
+  const STRONG=/(^|\s)(not|never|مش|غير|ماعدا|باستثناء|الا|إلا)(\s|$)/;
+  { const at=nq.indexOf(stem);
+    if(at>=0){ const after=nq.slice(at+stem.length, at+stem.length+26);
+      if(STRONG.test(after) && !mustOk) continue; } }
+  return e;
  }
- if(best&&bs>=2)return best;
- /* مطابقة بكلمات مميزة (لأسئلة بتتقسم على أكتر من رسالة) */
- let mb=null,ms=0;
- for(const e of ASK_KEY.list){
-  const must=(e.must||[]).map(function(x){return normAr(x);});
-  if(!must.length)continue;
-  let sc=0; for(const m of must){ if(m&&nq.indexOf(m)>=0)sc++; }
-  if(sc>ms){ms=sc;mb=e;}
- }
- if(mb&&ms>=2)return mb;
  return null;
 }
 function keyAnswer(e){ return String(e.a||'')+(e.src?' · المصدر: '+e.src:''); }
@@ -2132,7 +2139,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v35</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v36</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
