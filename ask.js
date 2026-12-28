@@ -777,7 +777,7 @@ function tidyAns(t){
  return a;
 }
 function kpiNote(ans,kp,unc){
- let a=String(ans||'');
+ let a=String(ans||'').replace(/\(?\bCODE\b\)?/gi,' ').replace(/كود المعيار/g,' ');
  a=a.replace(/\s*[\(\[]+\s*KPI\.[A-Za-z0-9_.]+\s*[\)\]]+/g,'').replace(/\s*[\-–]\s*\((KPI[^)]*)\)/g,'').replace(/\s{2,}/g,' ').trim();
  if(!kp||!kp.length)return a;
  const uncTxt=unc?' · الإجابة غير مؤكدة، راجع التعريف':'';
@@ -792,6 +792,34 @@ function usable(t){
   .replace(/[\s*_—\-–:()\[\]]+/g,' ').trim();
  if(!b)return false;
  return !/^(code|كود|الكود|الإجابة|الاجابة|الجواب|إجابة|answer|n\/a)$/i.test(b);
+}
+/* ٢٨ ديسمبر: اختيار الخيار بمطابقته لنص المصدر (تعريف البند/صفحة الكتاب) */
+function optRefN(qq,kp){
+ let ref='';
+ try{ if(kp&&kp.length){ for(const k of kp) ref+=' '+String(k.text||''); } }catch(e){}
+ try{ const hp=kpiPage(qq); if(hp&&hp.length) ref+=' '+String(hp[0].en||'')+' '+String(hp[0].ar||''); }catch(e){}
+ try{ const sb=strongBookCtx(qq); if(sb&&sb.length) ref+=' '+sb.map(function(x){return String(x.text||'');}).join(' '); }catch(e){}
+ return normAr(ref);
+}
+function optScoreN(optT,refN){
+ const o=normAr(String(optT||''));
+ const toks=o.split(' ').filter(function(t){return t.length>=4&&!STOP.has(t);});
+ if(!toks.length||!refN)return 0;
+ let hit=0; for(const t of toks){ const k=t.slice(0,6); if(k.length>=4&&refN.indexOf(k)>=0)hit++; }
+ return hit/toks.length;
+}
+function pickByRef(qq,opts,kp){
+ const ref=optRefN(qq,kp); if(!ref)return null;
+ const nq=casNorm(qq);
+ const multi=/(اختار|اختر|ضع علامة صح امام)\s*(كل\s*)?(الاجابات|الجمل)|الاجابات الصحيحة|الجمل الصحيحة|علامة صح امام الجمل/.test(nq);
+ const sc=opts.map(function(o){return optScoreN(String((o&&(o.t||o.text))||o||''),ref);});
+ let mx=0; for(const v of sc) if(v>mx)mx=v;
+ if(mx<0.5)return null;
+ const th=multi?Math.max(0.5,mx-0.08):0.5;
+ const idx=[]; for(let i=0;i<sc.length;i++) if(sc[i]>=th) idx.push(i);
+ if(!idx.length)return null;
+ if(!multi)return [sc.indexOf(mx)];
+ return idx;
 }
 /* أقرب خيار بكلمات السؤال (آخر حل، معلّم غير مؤكد) */
 function bestOpt(q,opts){
@@ -819,7 +847,7 @@ function optInstr(opts){
  return {book:'',code:'',text:'من المقاطع المرفقة، اختر الاختيار الصحيح من الاختيارات دي بس، واكتب نصه زي ما هو بالحرف في سطر واحد بالشكل: <نص الاختيار> — (كود المعيار). ممنوع شرح أو هزار أو كلام زيادة.\n'+opts.map(function(o){return String(o.key)+') '+String(o.t);}).join('\n')};
 }
 function showAnswer(ansText,code,note){
- const body=String(ansText||'').replace(/\s+/g,' ').trim();
+ const body=String(ansText||'').replace(/\(?\bCODE\b\)?/gi,' ').replace(/كود المعيار|\[\s*\]/g,' ').replace(/\s+/g,' ').trim();
  const cd=String(code||'').replace(/\s/g,'').toUpperCase();
  return body+(cd?' — ('+cd+')':'')+(note?' · '+note:'');
 }
@@ -2065,7 +2093,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v30</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v31</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
