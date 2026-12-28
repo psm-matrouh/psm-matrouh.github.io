@@ -545,6 +545,21 @@ async function askMany(qs,aud,onUpdate){
   try{ const cc=codeCard(qq); if(cc) return showAnswer(cc.text.split('\n')[0].slice(0,400),cc.code); }catch(e){}
   try{ const sb=strongBook(qq); if(sb) return showAnswer(sb.head,sb.code); }catch(e){}
   }
+  /* ١.٥) اختيار من متعدد على مؤشر: السيرفر يرجّع رقم الخيار، وإلا نرجع لسلوك الموديل (كله معلّم غير مؤكد) */
+  if(kp.length){
+   let _P=null; try{ _P=lParseQ(qq); }catch(e){ _P=null; }
+   const _o=(_P&&_P.opts)||[];
+   const _otxt=function(x){return String((x&&(x.t||x.text))||x||'').trim();};
+   if(_o.length>=2){
+    const _mc=await srvMcq(qq,_o.map(_otxt),kp,tok,books,aud);
+    if(_mc&&_mc.choice>=1&&_mc.choice<=_o.length){
+     const _t=_otxt(_o[_mc.choice-1]);
+     if(_t) return showAnswer(_t,kp[0].code,'من دليل مؤشرات الأداء، الإجابة غير مؤكدة');
+    }
+    const _a2=await srvAsk(qq,kp,tok,books,aud);
+    if(_a2) return kpiNote(tidyAns(_a2),kp,true);
+   }
+  }
   /* ٢) دليل مؤشرات الأداء + السيرفر (كتب ← موديل ← نت) */
   let bctx=[];
   try{ bctx=strongBookCtx(qq); }catch(e){bctx=[];}
@@ -601,6 +616,20 @@ function strongBookCtx(q){
   }
   return out;
  }catch(e){return [];}
+}
+async function srvMcq(q,opts,ctx,tok,books,aud){
+ /* وضع الاختيار من متعدد على السيرفر: يرجّع رقم الخيار أو null */
+ const T=tok||askToken();
+ const ctrl=new AbortController();
+ const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},25000);
+ try{
+  const body={action:'ask',token:T,mcq:true,q:q,options:opts||[],ctx:ctx||[],file:null,aud:(aud&&aud.fac)||'',prov:false,books:books||[]};
+  const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),signal:ctrl.signal});
+  const j=await r.json();
+  if(j&&j.ok&&j.choice)return j;
+ }catch(e){}
+ finally{clearTimeout(to);}
+ return null;
 }
 async function srvAsk(q,ctx,tok,books,aud,web){
  /* سلم الرد: المقاطع (كتب/دليل المؤشرات) ← الموديل من غير مقاطع ← بحث نت.
