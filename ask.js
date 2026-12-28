@@ -549,10 +549,25 @@ async function askMany(qs,aud,onUpdate){
   if(_o.length>=2&&!(/^نعم$/.test(_otxt(_o[0]))&&/^لا$/.test(_otxt(_o[1])))){
    const _c=kp.length?kp[0].code:'';
    const _nt='الإجابة غير مؤكدة، راجع الخيارات';
-   try{ const _mc=await srvMcq(qq,_o.map(_otxt),kp,tok,books,aud);
+   /* أ) البند يتحدد من كلمات السؤال + الخيارات (خريطة كلمات HIO) */
+   let _kw=[],_kwc=[];
+   try{ _kw=kpiByWords(qq+' '+_o.map(_otxt).join(' ')); _kwc=kpiRowsCtx(_kw,3); }catch(e){ _kw=[]; _kwc=[]; }
+   const _ctx=(_kwc.length?_kwc:kp);
+   const _plural=/(اختار|اختر|ضع علامة صح امام)\s*(كل\s*)?(الاجابات|الجمل)|الاجابات الصحيحة|الجمل الصحيحة|علامة صح امام الجمل/.test(casNorm(qq));
+   /* ب) وضع الاختيار المتعدد: اطلب من السيرفر أرقام كل الخيارات الصحيحة */
+   if(_plural&&_ctx.length){
+    try{
+     const dir={book:'',code:'',text:'أعد أرقام كل الخيارات الصحيحة فقط من القائمة المرفقة، مفصولة بفواصل، زي: 1,2 — من غير أي كلام تاني.'};
+     const a=await srvAsk(qq+'\nالخيارات:\n'+_o.map(function(o,i){return (i+1)+') '+_otxt(o);}).join('\n'),[dir].concat(_ctx),tok,books,aud);
+     const idx=numsFrom(a,_o.length);
+     if(idx.length){ const _txt=idx.map(function(i){return _otxt(_o[i]);}).join(' — ');
+      if(usable(_txt)) return showAnswer(_txt,(_kw.length?_kw[0].r.code:_c),'من '+((_kw.length&&_kw[0].r.book)||'دليل المؤشرات')+' — راجع الخيارات'); }
+    }catch(e){}
+   }
+   try{ const _mc=await srvMcq(qq,_o.map(_otxt),_ctx,tok,books,aud);
     if(_mc&&_mc.choice>=1&&_mc.choice<=_o.length){ const t=_otxt(_o[_mc.choice-1]); if(usable(t)) return showAnswer(t,_c,_nt); }
    }catch(e){}
-   try{ const a=await srvAsk(qq,kp,tok,books,aud);
+   try{ const a=await srvAsk(qq,_ctx,tok,books,aud);
     const p=pickOpt(a,_o); if(p&&p.opt&&usable(_otxt(p.opt))) return showAnswer(_otxt(p.opt),_c,_nt);
    }catch(e){}
    try{ const bp=await bpAsk(qq,10000);
@@ -792,6 +807,56 @@ function usable(t){
   .replace(/[\s*_—\-–:()\[\]]+/g,' ').trim();
  if(!b)return false;
  return !/^(code|كود|الكود|الإجابة|الاجابة|الجواب|إجابة|answer|n\/a)$/i.test(b);
+}
+/* ٢٨ ديسمبر: خريطة كلمات بنود مؤشرات HIO — البند يتحدد من كلمات السؤال والخيارات */
+const KPI_KW={
+ 'KPI.DEF.INPATIENT':['inpatient','in patient','admitted to the hospital','مريض داخلي','المريض الداخلي'],
+ 'KPI.DEF.OUTPATIENT':['outpatient','out patient','العيادات الخارجية','المريض الخارجي'],
+ 'KPI.DEF.INPATIENT_DAYS':['inpatient days of care','inpatient days','daily inpatient census','أيام رعاية المرضى الداخليين','أيام رعاية','حصر يومي'],
+ 'KPI.DEF.BED_DAYS':['bed days available','bed days','beds available','available beds','الأسرّة المتاحة','عدد الأسرّة'],
+ 'KPI.DEF.DAY_CASE':['day case','day surgery','جراحة اليوم الواحد','حالات اليوم الواحد'],
+ 'KPI.01':['inpatient volume','حجم المرضى الداخليين'],
+ 'KPI.02':['outpatient volume','حجم المرضى الخارجيين'],
+ 'KPI.03':['outpatient / inpatient ratio','نسبة الخارجي إلى الداخلي'],
+ 'KPI.04A':['inpatient mortality','gross unadjusted inpatient mortality','وفيات المرضى الداخليين'],
+ 'KPI.04B':['icus mortality','icu mortality','excluding icus','وفيات العناية المركزة'],
+ 'KPI.04C':['mortality within 24 hours','24 hours of admission','الوفيات خلال ٢٤ ساعة'],
+ 'KPI.04D':['nicu mortality','وفيات الحضانات'],
+ 'KPI.04E':['mortality rate by clinical departments','الوفيات حسب الأقسام'],
+ 'KPI.05A':['hospital acquired infection','nosocomial','healthcare associated infection','العدوى المكتسبة','عدوى مكتسبة'],
+ 'KPI.05B':['surgical site infection','عدوى موضع الجراحة'],
+ 'KPI.06':['readmission rate for inpatients','readmitted','readmission','إعادة دخول','اعادة دخول'],
+ 'KPI.07':['readmission rate for emergency','emergency patients within 72 hours','إعادة دخول مرضى الطوارئ'],
+ 'KPI.08':['average length of stay','length of stay','alos','متوسط مدة الإقامة','مدة الإقامة'],
+ 'KPI.09A':['bed occupancy rate','occupancy rate','bed occupancy','نسبة إشغال','إشغال أسرّة','اشغال'],
+ 'KPI.09B':['icus bed occupancy','icu bed occupancy','إشغال أسرّة العناية'],
+ 'KPI.10':['budget execution','تنفيذ الموازنة'],
+ 'KPI.11':['cancellation rate','cancelled surgical operation','cancelled operation','معدل إلغاء','إلغاء العمليات'],
+ 'KPI.12':['patient fall','falls','fall rate','ovr','معدل سقوط','سقوط المرضى'],
+ 'KPI.DEF.BED_TURNOVER':['bed turnover','turnover rate','turn over','دوران السرير','معدل الدوران']
+};
+function kpiByWords(txt){
+ if(!KPI_DEFS||!KPI_DEFS.rows)return [];
+ const nq=normAr(txt); const out=[];
+ for(const r of KPI_DEFS.rows){
+  const kws=KPI_KW[r.code]||[]; let sc=0;
+  for(const k of kws){ const nk=normAr(k); if(nk&&nq.indexOf(nk)>=0){ const w=nk.split(' ').length; sc+=w*2+(nk.length>12?2:0); } }
+  if(sc>0)out.push({r:r,sc:sc});
+ }
+ out.sort(function(a,b){return b.sc-a.sc;});
+ return out;
+}
+function kpiRowsCtx(rows,max){
+ const out=[]; const n=Math.min(max||3,rows.length);
+ for(let i=0;i<n;i++){ try{ out.push(kpiOne(rows[i].r)); }catch(e){} }
+ return out;
+}
+function numsFrom(txt,max){
+ const t=String(txt||'').replace(/[٠-٩]/g,function(c){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c));});
+ const out=[]; const re=/(?:^|[^0-9])([1-9])(?=[^0-9]|$)/g; let m;
+ while((m=re.exec(t))){ const v=parseInt(m[1],10); if(v>=1&&v<=max&&out.indexOf(v-1)<0)out.push(v-1); }
+ out.sort(function(a,b){return a-b;});
+ return out;
 }
 /* ٢٨ ديسمبر: اختيار الخيار بمطابقته لنص المصدر (تعريف البند/صفحة الكتاب) */
 function optRefN(qq,kp){
@@ -2093,7 +2158,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v31</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v32</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
