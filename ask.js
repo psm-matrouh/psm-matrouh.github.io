@@ -8,6 +8,7 @@ const MASCOT='data:image/webp;base64,UklGRtQVAABXRUJQVlA4IMgVAADQWACdASrIAMgAPpV
 const normAr=s=>String(s||'')
  .replace(/[ً-ْٰـ]/g,'')
  .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+ .replace(/[؟،؛«»٪]/g,' ')
  .replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^؀-ۿa-zA-Z0-9.\s]/g,' ')
  .replace(/\s+/g,' ').trim().toLowerCase();
 const STOP=new Set(('في من علي الي الى عن مع ام او ثم ما ماذا هي هو ايه ايهما ده دي ديه اللي التي الذي كيف لماذا متي اين هل يجب لازم اريد عايز محتاج ايهما انا احنا بناء علي بخصوص حول داخل خارج كل بعض غير ذو ذات بين كان يكون تكون اجراءات متطلبات معايير معيار خطوات قواعد سياسات اساس اهم'.split(' ')).map(normAr));
@@ -676,7 +677,7 @@ function kpiLoad(){
   for(const d of (j.definitions||[])){
    const en=[d.term_en,d.definition_en,d.numerator,d.denominator,d.excluded,d.target,d.note].filter(Boolean).join(' ');
    const ar=[d.term_ar,d.definition_ar].filter(Boolean).join(' ');
-   rows.push({code:d.code,raw:d,n_en:normAr(en),n_ar:normAr(ar),page:d.page,label:((j.source&&j.source.title_ar)||'دليل مؤشرات أداء المستشفيات')});
+   rows.push({code:d.code,raw:d,n_en:normAr(en),n_ar:normAr(ar),n_term:normAr([d.term_en,d.term_ar].filter(Boolean).join(' ')),page:d.page,label:((j.source&&j.source.title_ar)||'دليل مؤشرات أداء المستشفيات')});
   }
   KPI_DEFS={rows:rows,src:(j.source||{})};
   return KPI_DEFS;
@@ -724,7 +725,8 @@ function kpiCtx(q){
   let sc=0,h=0,ml=0;
   for(const t of toks){
    const k=String(t).replace(/^ال/,'').slice(0,5); if(k.length<3)continue;
-   if(r.n_en.indexOf(k)>=0||r.n_ar.indexOf(k)>=0){ sc+=(t.length>=5?3:2); h++; if(t.length>ml)ml=t.length; }
+   if(r.n_term&&r.n_term.indexOf(k)>=0){ sc+=6; h++; if(t.length>ml)ml=t.length; }
+   else if(r.n_en.indexOf(k)>=0||r.n_ar.indexOf(k)>=0){ sc+=(t.length>=5?2:1); h++; if(t.length>ml)ml=t.length; }
   }
   if(sc>0)scored.push({r:r,sc:sc,hits:h,maxLen:ml});
  }
@@ -2034,7 +2036,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v27</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v28</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
@@ -2266,8 +2268,8 @@ async function ask(){
    window.__pickTried=(window.__pickTried||0)+1;
    if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+45000;}
   }
-  /* ٢٨ ديسمبر: صفحات الدليل الأول، وتعريفات المؤشرات بعدها كاحتياطي */
-  if(q&&!file){
+  /* ٢٨ ديسمبر: التعريفات (بصفحة) الأول، وصفحات الدليل احتياطي */
+  if((!_kpi||!_kpi.length)&&q&&!file){
    try{ await hioPages(); const _hp=kpiPage(q);
     if(_hp&&_hp.length){
      let _ho=false; try{ const _P1=lParseQ(q); _ho=!!(_P1&&_P1.opts&&_P1.opts.length>=2); }catch(e){}
