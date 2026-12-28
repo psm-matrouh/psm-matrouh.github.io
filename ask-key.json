@@ -1,0 +1,135 @@
+[
+ {
+  "q": "inpatient is",
+  "opts": [
+   "all patients admitted to the hospital for more than 24 hour through emergency or outpatient clinics.",
+   "all patients admitted to the hospital for more than 48 hour through emergency or outpatient clinics.",
+   "all patients admitted to the hospital for more than 24 hour through  outpatient clinics."
+  ],
+  "a": "all patients admitted to the hospital for more than 24 hour through emergency or outpatient clinics.",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص5"
+ },
+ {
+  "q": "Outpatient",
+  "opts": [
+   "all patient visited emergency  through a certain period of time.",
+   "all patient visited the outpatient clinics through a certain period of time.",
+   "all cold cases  admitted hospital ."
+  ],
+  "a": "all patient visited the outpatient clinics through a certain period of time.",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص5"
+ },
+ {
+  "q": "Inpatient mortality",
+  "opts": [
+   "All Deaths in inpatient departments including those inpatients who were transferred to ICU within 24 hours before death",
+   "All Deaths in inpatient departments including those inpatients who were transferred to ICU within 48 hours before death",
+   "All Deaths in inpatient departments only"
+  ],
+  "a": "All Deaths in inpatient departments including those inpatients who were transferred to ICU within 48 hours before death",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص10"
+ },
+ {
+  "q": "Discharged patients",
+  "opts": [
+   "Total Number of discharged patients (including the deaths) from inpatient departments.",
+   "Total Number of discharged patients (including the deaths)from ICUs , NICU,CCU.",
+   "Total Number of discharged patients (including the deaths) (this definition is applicable for any discharge like inpatient ,ICUs , NICU,……)"
+  ],
+  "a": "Total Number of discharged patients (including the deaths) (this definition is applicable for any discharge like inpatient ,ICUs , NICU,……)",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص17"
+ },
+ {
+  "q": "Inpatient days of care",
+  "opts": [
+   "summation of daily inpatient census over the period of stay.",
+   "summation of daily inpatient census over 30 days.",
+   "summation of beds through period of time ."
+  ],
+  "a": "summation of daily inpatient census over the period of stay.",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص5"
+ },
+ {
+  "q": "Inpatient Beds available",
+  "opts": [
+   "total number of Beds available in inpatient.",
+   "total number of Beds available without patient.",
+   "total number of Beds available in all hospital at the same day."
+  ],
+  "a": "total number of Beds available in inpatient.",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص5"
+ },
+ {
+  "q": "Excluding ICUs mortality",
+  "opts": [
+   "Inpatients deaths that stays in ICU less than 48 hours",
+   "patients admitted directly to ICU and died within 24 hours",
+   "patients admitted directly to ICU and died within 48 hours"
+  ],
+  "a": "Inpatients deaths that stays in ICU less than 48 hours — patients admitted directly to ICU and died within 24 hours",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص11"
+ },
+ {
+  "q": "Day cases are :cases admitted for less than 24 hours services as",
+  "opts": [
+   "surgical operation",
+   "chemotherapy sessions",
+   "dialysis sessions",
+   "endoscopy services",
+   "all  of above"
+  ],
+  "a": "all  of above",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص5"
+ },
+ {
+  "q": "Nosocomial infection",
+  "opts": [
+   "is clinically evident infections that do not originate from patient original admitting diagnosis and become clinically evident after 24hours of hospitalization.",
+   "is clinically evident infections that original admitting diagnosis and become clinically evident after 48 hours of hospitalization.",
+   "is clinically evident infections that do not originate from patient original admitting diagnosis and become clinically evident after 48 hours of hospitalization."
+  ],
+  "a": "is clinically evident infections that do not originate from patient original admitting diagnosis and become clinically evident after 48 hours of hospitalization.",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص15"
+ },
+ {
+  "q": "Readmitted patients to inpatient within 30days",
+  "opts": [
+   "excluding Patients discharged against medical advice.",
+   "excluding Patients discharged/transferred to another  facility for inpatient care",
+   "excluding routine discharge  and readmitted within 30 days for the same medical reason."
+  ],
+  "a": "excluding Patients discharged against medical advice. — excluding Patients discharged/transferred to another  facility for inpatient care — excluding routine discharge  and readmitted within 30 days for the same medical reason.",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص17"
+ },
+ {
+  "q": "Average Length of Stay of care  include",
+  "opts": [
+   "Patient discharged / or died within 24 hours of admission .",
+   "ICU.CCI.NICU patients.",
+   "Patients discharged against advice.",
+   "none of them"
+  ],
+  "a": "none of them",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص19"
+ },
+ {
+  "q": "Bed Occupancy Rate more accurate than turn over rate to measure performance of hospital.",
+  "opts": [
+   "Bed Occupancy Rate more accurate than turn over rate to measure performance of hospital.",
+   "turne over rate more accurate than bed occupancy rate to measure performance of hospital .",
+   "bed occupancy rate and turn over rate used to measure performance of  outpatient clinics."
+  ],
+  "a": "turne over rate more accurate than bed occupancy rate to measure performance of hospital .",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص20"
+ },
+ {
+  "q": "ضع علامة صح امام الجمل الصحيحة",
+  "opts": [
+   "Falling Rate Incidence of Patient Falls  should documented in OVR .",
+   "Cancelled Surgical  Operation Rate    international Target    5%.",
+   "Budget Execution  is A financial Indicator"
+  ],
+  "a": "Falling Rate Incidence of Patient Falls  should documented in OVR . — Cancelled Surgical  Operation Rate    international Target    5%. — Budget Execution  is A financial Indicator",
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص22، 23، 24"
+ }
+]
