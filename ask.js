@@ -539,6 +539,8 @@ async function askMany(qs,aud,onUpdate){
  const books=aud?aud.ids.map(manName):[];
  const T0=Date.now(), TOTAL_MS=200000;
  async function one(qq){
+  /* ٠) كاش الإجابات المراجَع: نفس السؤال → نفس الإجابة على طول */
+  try{ await askKeyLoad(); const _kk=askKeyGet(qq); if(_kk) return keyAnswer(_kk); }catch(e){}
   /* دليل المؤشرات الأول: لو السؤال مؤشرات، منخلطش معاه معيار جهار */
   let _P=null,_o=[];
   try{ _P=lParseQ(qq); _o=(_P&&_P.opts)||[]; }catch(e){ _o=[]; }
@@ -600,7 +602,7 @@ async function askMany(qs,aud,onUpdate){
  }
  const W=Math.min(2,qs.length);
  await Promise.all(Array.from({length:W},worker));
- return qs.map((qq,i)=>((i+1)+') '+(lines[i]||'—'))).join(String.fromCharCode(10));
+ return qs.map((qq,i)=>((i+1)+') '+finalClean(lines[i]||'—'))).join(String.fromCharCode(10));
 }
 /* ---------- أدوات: التوكن، نداء السيرفر، دليل مؤشرات الأداء (HIO 2013) ---------- */
 function askToken(){
@@ -792,6 +794,34 @@ function usable(t){
   .replace(/[\s*_—\-–:()\[\]]+/g,' ').trim();
  if(!b)return false;
  return !/^(code|كود|الكود|الإجابة|الاجابة|الجواب|إجابة|answer|n\/a)$/i.test(b);
+}
+/* ٢٨ ديسمبر: كاش إجابات مراجَع — نفس السؤال يرجّع نفس الإجابة، من غير موديل */
+let ASK_KEY=null,ASK_KEY_P=null;
+function askKeyLoad(){
+ if(ASK_KEY)return Promise.resolve(ASK_KEY);
+ if(ASK_KEY_P)return ASK_KEY_P;
+ ASK_KEY_P=fetch('ask-key.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(list){
+  ASK_KEY={list:(list||[])};
+  return ASK_KEY;
+ }).catch(function(){ASK_KEY_P=null;return {list:[]};});
+ return ASK_KEY_P;
+}
+function askKeyGet(qq){
+ if(!ASK_KEY||!ASK_KEY.list||!ASK_KEY.list.length)return null;
+ const nq=normAr(qq); let best=null,bs=0;
+ for(const e of ASK_KEY.list){
+  const opts=(e.opts||[]).map(function(o){return normAr(o);});
+  let sc=0;
+  for(const o of opts){ if(o&&o.length>=10&&nq.indexOf(o.slice(0,40))>=0)sc++; }
+  if(sc>bs){bs=sc;best=e;}
+ }
+ if(best&&bs>=2)return best;
+ return null;
+}
+function keyAnswer(e){ return String(e.a||'')+(e.src?' · المصدر: '+e.src:''); }
+function finalClean(t){
+ return String(t||'').replace(/\(?\bCODE\b\)?/gi,' ').replace(/كود المعيار/g,' ').replace(/\[\s*\]|\(\s*\)/g,' ')
+  .replace(/\s{2,}/g,' ').replace(/\s+([·،])/g,' $1').trim();
 }
 /* ٢٨ ديسمبر: اختيار الخيار بمطابقته لنص المصدر (تعريف البند/صفحة الكتاب) */
 function optRefN(qq,kp){
@@ -2093,7 +2123,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v33</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v34</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
