@@ -1,3 +1,18 @@
+/* ---- تحديث إجباري (٢٨ ديسمبر): لو version.json مختلف عن المضمّن هنا، نمسح الكاش والـSW ونعمل reload مرة ---- */
+(function(){
+ try{
+  var V='22';
+  if(sessionStorage.getItem('psm_reload_for')===V)return;
+  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+   if(!j||String(j.v)===V)return;
+   sessionStorage.setItem('psm_reload_for',String(j.v));
+   var p=[];
+   try{ if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))})); }catch(e){}
+   try{ if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))})); }catch(e){}
+   Promise.all(p).then(function(){location.reload()}).catch(function(){location.reload()});
+  }).catch(function(){});
+ }catch(e){}
+})();
 
 /* ---- stable GAHAR manual list independent of cached book content ---- */
 (function(){
@@ -174,7 +189,7 @@ if(typeof me!=='undefined'&&me)buildNav();
      if(window.__askOpen){window.__askOpen();return;}
      if(LOADED)return;
      LOADED=true;
-     var s=document.createElement('script'); s.src='ask.js?v=186';
+     var s=document.createElement('script'); s.src='ask.js?v=22';
      s.onload=function(){try{if(window.__askOpen){window.__askOpen();}else{LOADED=false;}}catch(e){LOADED=false;}};
      s.onerror=function(){LOADED=false;};
      document.body.appendChild(s);
