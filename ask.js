@@ -399,6 +399,16 @@ function splitByMarkers(t,re){
 function splitQuestions(t){
  let raw=String(t||'').replace(/\r/g,'').trim();
  if(raw.length<8)return null;
+ /* شيل كروم فورم جوجل قبل التقسيم: سطور النجمة، «N points»، الإيميل، وهيدر الفورم (٢٨ ديسمبر) */
+ raw=raw.split('\n').filter(function(l){
+  var s=String(l).trim();
+  if(!s)return false;
+  if(/^\*+$/.test(s))return false;
+  if(/^\d+\s*points?$/i.test(s))return false;
+  if(s.indexOf('@')>=0)return false;
+  if(/Switch account|Indicates required question|as the email to be included/i.test(s))return false;
+  return true;
+ }).join('\n').trim();
  /* فورم جوجل بيكتب رقم السؤال في آخر سطر العنوان وبأشكال مختلفة (5-اختار / 7  اختار / 10 -ضع):
     نوحّدها لسطر جديد «N- » قبل أي تقسيم، عشان كل سؤال يبقى لوحده */
  raw=raw.replace(/([^\n]*?)([0-9٠-٩]{1,3})[ \t]*[\-\)\.–]?[ \t]*(?=[\u0600-\u06FF])/g,function(m0,pre,d){
@@ -1991,7 +2001,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v21</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v22</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
