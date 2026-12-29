@@ -38,7 +38,7 @@ function titleFits(ar,head){
 let IDX=null, MANUALS={};
 /* ---------- v44: كاش دائم للفهرس على الجهاز (IndexedDB) ---------- */
 const ASK_IDB='askdb', ASK_STORE='kv', ASK_IDX_VER='v9';
-function idbOpen(){return new Promise(function(res,rej){try{const r=indexedDB.open(ASK_IDB,1);r.onupgradeneeded=function(){try{r.result.createObjectStore(ASK_STORE);}catch(e){}};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};}catch(e){rej(e)}});}
+function idbOpen(){return new Promise(function(res,rej){let _done=false;const _ok=function(v){if(!_done){_done=true;res(v)}};const _no=function(e){if(!_done){_done=true;rej(e)}};try{const r=indexedDB.open(ASK_IDB,1);r.onupgradeneeded=function(){try{r.result.createObjectStore(ASK_STORE);}catch(e){}};r.onsuccess=function(){_ok(r.result)};r.onerror=function(){_no(r.error)};r.onblocked=function(){_no(new Error('blocked'))};}catch(e){_no(e)}setTimeout(function(){_no(new Error('idb-timeout'))},2500);});}
 async function idbGet(k){try{const db=await idbOpen();return await new Promise(function(res){try{const t=db.transaction(ASK_STORE,'readonly').objectStore(ASK_STORE).get(k);t.onsuccess=function(){res(t.result||null)};t.onerror=function(){res(null)};}catch(e){res(null)}});}catch(e){return null}}
 async function idbSet(k,v){try{const db=await idbOpen();return await new Promise(function(res){try{const t=db.transaction(ASK_STORE,'readwrite').objectStore(ASK_STORE).put(v,k);t.onsuccess=function(){res(true)};t.onerror=function(){res(false)};}catch(e){res(false)}});}catch(e){return false}}
 function tokFresh(t){try{const p=JSON.parse(atob(String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return (p.exp*1000-Date.now())>120000;}catch(e){return false}}
@@ -2299,6 +2299,7 @@ async function ask(){
  const thinkTxt=ov.querySelector('#askThinkTxt');
  think.style.display='none';
  const ackT=setTimeout(()=>{think.style.display='flex';},700);
+ const _thinkSafe=setTimeout(()=>{try{think.style.display='none';}catch(e){}},30000);
  let sent=q;
  let _ghQ=false;
  try{ _ghQ = (codeTokens(q)||[]).length>0 || !!topicOf(q) || STD_CODES.test(q) || STD_WORDS.test(casNorm(q)); }catch(e){ _ghQ=false; }
@@ -2579,7 +2580,7 @@ async function ask(){
   }
   ans.style.display='flex';
  }catch(e){try{if(!(e&&e.name==='AbortError'))window.__mdlDown=Date.now()+60000;}catch(_md){}think.style.display='none';stat('');try{qEl.value=sent;ans.style.display='flex';links.style.display='none';links.innerHTML='';const _cx=(q?askCtx(q):[]);const _top=_cx&&_cx.length?_cx[0]:null;if(_top&&_top.code){window.__lastSrc='book';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent='من كتب جهار';txt.textContent=((e&&e.name==='AbortError')?'السؤال أخد وقت أطول من اللازم':'مش قادر أوصل للمساعد دلوقتي')+' — راجع المعيار بنفسك ('+_top.code+'):\n'+String(_top.text||'').slice(0,500);}else{badge.style.display='none';txt.textContent=gapAnswer(q,5);}pushHist('bot',txt.textContent);}catch(_e){}}
- finally{clearTimeout(ackT);think.style.display='none';}
+ finally{clearTimeout(ackT);try{clearTimeout(_thinkSafe);}catch(e){}think.style.display='none';}
 }
 
 /* ---------- exports ---------- */
