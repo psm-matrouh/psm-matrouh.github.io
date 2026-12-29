@@ -222,5 +222,34 @@
   start();
 })();
 </script>
+
+<script>
+/* خروج تلقائي: ٥ دقايق من لحظة فتح المكتبة أوفلاين، مع تحذير قبل الدقيقة الأخيرة.
+   مفيش أي مسح للكاش أو للنسخة المحفوظة — الخروج بيرجّع لشاشة الدخول بس. */
+(function(){
+  var TOTAL = 5 * 60 * 1000, WARN = 60 * 1000;
+  var t0 = Date.now(), done = false;
+  var el = document.createElement('div');
+  el.id = 'offExit';
+  el.setAttribute('role', 'status');
+  el.style.cssText = 'position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:300;background:#0f3270;color:#fff;border-radius:999px;padding:6px 14px;font:700 12.5px Tahoma,system-ui;box-shadow:0 3px 10px rgba(15,50,112,.35);direction:rtl;white-space:nowrap;max-width:92vw;text-align:center';
+  document.body.appendChild(el);
+  function fmt(ms){ var s = Math.max(0, Math.ceil(ms / 1000)); var m = Math.floor(s / 60); var r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+  function tick(){
+    if (done) return;
+    var left = TOTAL - (Date.now() - t0);
+    if (left <= 0) {
+      done = true;
+      el.textContent = 'انتهى الوقت — رجوع لشاشة الدخول';
+      setTimeout(function(){ try { location.replace('quality.html'); } catch(e){} }, 800);
+      return;
+    }
+    if (left <= WARN) { el.style.background = '#b3261e'; el.textContent = 'هيرجعك لشاشة الدخول بعد ' + fmt(left); }
+    else { el.textContent = 'المكتبة أوفلاين — بتقفل بعد ' + fmt(left); }
+    setTimeout(tick, 1000);
+  }
+  tick();
+})();
+</script>
 </body>
 </html>

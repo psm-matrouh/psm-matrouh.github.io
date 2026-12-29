@@ -289,6 +289,10 @@ bdi{white-space:nowrap}
 .su{width:32px;height:3px;border-radius:3px;background:linear-gradient(90deg,#f3cf6a,#d9a521);margin-top:7px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 @media(min-width:821px){.snum{font-size:40px}.sbadge{flex:0 0 60px;height:60px}.sbadge svg{width:38px;height:38px}.scard{padding:16px 18px}}
 </style>
+<style>
+/* الإشعار السفلي «ثبّت التطبيق» كان بيغطي زرار «تشغيل أوفلاين» على الشاشات الصغيرة */
+html.psm-banner #login{padding-bottom:calc(var(--psmBannerH, 64px) + 12px)}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
