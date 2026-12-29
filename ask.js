@@ -2527,15 +2527,17 @@ async function ask(){
   try{
    const _raw=String(j.answer||'').trim();
    if(!_raw||/^(مش موجود|غير موجود|مش متوفر)/.test(_raw)){
-    const _alt=await srvAsk(q,[],tok,[],aud,true);
-    if(_alt){j.answer=_alt;j.source='chat';}
+    /* v46: سؤال في نطاق المعايير ومفيش نص في الكتب → «مش موجود في كتب جهار» صريحة، ممنوع إجابة موديل */
+    if(_gh){j.answer='مش موجود في كتب جهار.';j.source='books_none';}
+    else{const _alt=await srvAsk(q,[],tok,[],aud,true);if(_alt){j.answer=_alt;j.source='chat';}}
    }
   }catch(e){}
   /* رد الكتب «غير مؤكد»: نروح للموديل بدل ما نعرض معيار ممكن يكون مش المقصود */
   try{
    if(j.ok&&j.source==='books_unconfirmed'){
-    const _alt3=await srvAsk(q,[],tok,[],aud,true);
-    if(_alt3){j.answer=_alt3;j.source='chat';}
+    /* v46: في نطاق المعايير مفيش «رد غير مؤكد» يروح للموديل — نقولها صريحة */
+    if(_gh){j.answer='مش موجود في كتب جهار.';j.source='books_none';}
+    else{const _alt3=await srvAsk(q,[],tok,[],aud,true);if(_alt3){j.answer=_alt3;j.source='chat';}}
    }
   }catch(e){}
   try{ if(_kpi&&_kpi.length) j.answer=kpiNote(j.answer||'',_kpi,true); }catch(e){}
@@ -2569,7 +2571,7 @@ async function ask(){
   else { const nr2=(!loc0&&q)?lNear(q):null; if(nr2){ window.__lastSrc='book'; txt.textContent=showAnswer(nr2.ans,nr2.code,'راجع المعيار'); } else { badge.style.display='none'; txt.textContent=gapAnswer(q,4); } pushHist('bot',txt.textContent); }
   links.style.display='none'; links.innerHTML='';
   badge.style.display='inline-block';
-  if(j.source==='books'){const _kpiOnly=(_kpi&&_kpi.length&&!(ctxParts||[]).some(function(c){return c&&c.code&&!/^KPI\./.test(String(c.code));}));badge.className='askBadge books';badge.textContent=_kpiOnly?'دليل مؤشرات الأداء':'من كتب جهار'}else if(j.source==='books_unconfirmed'){badge.className='askBadge';badge.style.display='inline-block';badge.textContent='غير مؤكد'}
+  if(j.source==='books'){const _kpiOnly=(_kpi&&_kpi.length&&!(ctxParts||[]).some(function(c){return c&&c.code&&!/^KPI\./.test(String(c.code));}));badge.className='askBadge books';badge.textContent=_kpiOnly?'دليل مؤشرات الأداء':'من كتب جهار'}else if(j.source==='books_unconfirmed'){badge.className='askBadge';badge.style.display='inline-block';badge.textContent='غير مؤكد'}else if(j.source==='books_none'){badge.className='askBadge';badge.style.display='inline-block';badge.textContent='مش في الكتب'}
   else if(j.source==='chat'){badge.className='askBadge chat';badge.textContent='مساعد جهار'}
   else if(j.source==='internet'){
    badge.className='askBadge net';badge.textContent='من الإنترنت';
