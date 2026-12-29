@@ -2161,7 +2161,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v41</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v42</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
@@ -2353,7 +2353,7 @@ async function ask(){
   if(_cas&&!topicOf(q)){stat('');showChat(_cas);return;}
   if(q) stat('بدور في المعايير…');
   /* المحرك المحلي: لو عرف يختار الإجابة من نص المعيار بثقة، يرد على طول من غير موديل */
-  if(q&&!file){try{await lClfLoad();}catch(e){}}
+  if(_gh&&q&&!file){try{await lClfLoad();}catch(e){}}
   let loc0=null; /* localTry مابقاش يرد من نفسه: البوت هو الافتراضي */
   /* إجابة «نعم/لا» على سؤال مش من نوع نعم/لا = إجابة ملفّقة: نرفضها ونروح لأقرب المعايير */
   try{
@@ -2385,7 +2385,7 @@ async function ask(){
   /* سؤال مفتوح: البوت الأول، وأقرب المعايير fallback لو ما ردّش في ١٥ ثانية */
   let _pickPre=null;
   let _gateTop=0,_gateSec=0,_gateClear=false;
-  if(q&&!file){
+  if(_gh&&q&&!file){
    try{ const _r0=aRank(q); const _rr=(_r0&&_r0.rows)||[]; _gateTop=_rr[0]?_rr[0].sc:0; _gateSec=_rr[1]?_rr[1].sc:0; _gateClear=false; }catch(e){}
    window.__gate={top:Math.round(_gateTop),sec:Math.round(_gateSec),clear:_gateClear};
   }
@@ -2424,7 +2424,7 @@ async function ask(){
   if(_nl){stat('');showBooks(_nl);return;}
   /* السؤال فيه كود معيار صريح: مش محتاجين matcher خارجي (كان بيستنى لحد ٦ ثواني ببلاش) */
   /* بنود المعيار المختار بس — معيار واحد، ومفيش خلط بين كتب */
-  let ctxParts=(_kpi&&_kpi.length)?_kpi.slice(0):(q?askCtx(q):[]);
+  let ctxParts=(_kpi&&_kpi.length)?_kpi.slice(0):((_gh&&q)?askCtx(q):[]);
   if(_pickPre&&_pickPre.length&&!(_kpi&&_kpi.length)){ctxParts=_pickPre;window.__lastPick=_pickPre[0].code;}
   if(!loc0&&q&&!file&&!_kpi.length&&String(q).length<220){const nr=lNear(q);if(nr&&nr.ans!=null&&nr.cov>=0.35){stat('');showBooks(showAnswer(nr.ans,nr.code,'راجع المعيار'));return;}}
   if(q&&!ctxParts.length&&loc0&&loc0.ans!=null){stat('');showBooks(showAnswer(loc0.ans,loc0.code,'راجع المعيار'));return;}
