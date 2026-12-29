@@ -824,7 +824,17 @@ function askKeyGet(qq){
   /* سؤال منفي أو «ماعدا»: نختبر النفي في نص السؤال نفسه بس (مش جوه الخيارات) */
   let head=String(qq||'');
   try{ const f=opts[0]; const at=nq.indexOf(f.slice(0,40)); if(at>0)head=head.slice(0,Math.max(0,Math.floor(at*0.9))); }catch(e){}
-  if(NEG.test(normAr(head)) && !NEG.test(stem) && !mustOk) continue;
+  if(NEG.test(normAr(head)) && !NEG.test(stem)) continue;
+  /* «ما عدا / باستثناء / من غير» قبل السؤال نفسه: نافذة قصيرة (٣ كلمات قبل نص السؤال)،
+     ومن غير رقم سؤال بينهم — عشان عنوان قسم فيه «ما عدا» فوق سؤال عادي ميتحسبش نفي. */
+  try{
+    const _s=nq.indexOf(stem);
+    if(_s>0){
+      const _pre=nq.slice(Math.max(0,_s-60),_s).trim();
+      const _win=_pre.split(/\s+/).slice(-3).join(' ');
+      if(NEG.test(_win) && !/[0-9٠-٩]\s*[\-).]\s*$/.test(_pre)) continue;
+    }
+  }catch(e){}
   /* «except / ما عدا» قبل الخيارات: نرفض من المفتاح (٢٨ ديسمبر).
      بنقيس على الجزء اللي قبل أول خيار بس، عشان خيارات زي «excluding …» متتحسبش نفي. */
   try{
@@ -841,7 +851,7 @@ function askKeyGet(qq){
   const STRONG=/(^|\s)(not|never|مش|غير|ماعدا|باستثناء|الا|إلا)(\s|$)/;
   { const at=nq.indexOf(stem);
     if(at>=0){ const after=nq.slice(at+stem.length, at+stem.length+26);
-      if(STRONG.test(after) && !mustOk) continue; } }
+      if(STRONG.test(after)) continue; } }
   return e;
  }
  return null;
@@ -2151,7 +2161,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v38</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v39</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
