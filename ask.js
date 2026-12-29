@@ -36,21 +36,51 @@ function titleFits(ar,head){
 }
 /* ---------- index: every standard tagged with its book (manual) ---------- */
 let IDX=null, MANUALS={};
+/* ---------- v44: كاش دائم للفهرس على الجهاز (IndexedDB) ---------- */
+const ASK_IDB='askdb', ASK_STORE='kv', ASK_IDX_VER='v9';
+function idbOpen(){return new Promise(function(res,rej){try{const r=indexedDB.open(ASK_IDB,1);r.onupgradeneeded=function(){try{r.result.createObjectStore(ASK_STORE);}catch(e){}};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};}catch(e){rej(e)}});}
+async function idbGet(k){try{const db=await idbOpen();return await new Promise(function(res){try{const t=db.transaction(ASK_STORE,'readonly').objectStore(ASK_STORE).get(k);t.onsuccess=function(){res(t.result||null)};t.onerror=function(){res(null)};}catch(e){res(null)}});}catch(e){return null}}
+async function idbSet(k,v){try{const db=await idbOpen();return await new Promise(function(res){try{const t=db.transaction(ASK_STORE,'readwrite').objectStore(ASK_STORE).put(v,k);t.onsuccess=function(){res(true)};t.onerror=function(){res(false)};}catch(e){res(false)}});}catch(e){return false}}
+function tokFresh(t){try{const p=JSON.parse(atob(String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return (p.exp*1000-Date.now())>120000;}catch(e){return false}}
+async function tokRefresh(){try{const r=await sb.auth.refreshSession();return (r&&r.data&&r.data.session&&r.data.session.access_token)||null;}catch(e){return null}}
+function idxPack(all){return all.map(function(s){return {id:s.id,code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar,_ch:s._ch,_man:s._man,_els:s._els,_n:s._n,_n2:s._n2,_ti:s._ti,_tn:s._tn};});}
+function idxUse(all,man){IDX=all;MANUALS=man||{};IDX.forEach(function(s){try{if(!s._cl||!s._cl.length)s._cl=aClauses(s);}catch(e){}});aPrep();return IDX.length;}
 async function loadIdx(st){
  if(IDX)return IDX.length;
- try{const c=sessionStorage.getItem('askIdxV8');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length>=300&&Object.keys(MANUALS).length&&IDX[0]._tn!==undefined){IDX.forEach(function(s){try{if(!s._cl||!s._cl.length)s._cl=aClauses(s);}catch(e){}});aPrep();return IDX.length;}IDX=null;}}catch(e){IDX=null;}
+ /* ١) الكاش الدائم: الفهرس يتبني مرة واحدة على الجهاز ويفتح فورًا بعد كده */
+ try{const c=await idbGet('idx');if(c&&c.v===ASK_IDX_VER&&c.s&&c.s.length>=300){return idxUse(c.s,c.m);}}catch(e){}
+ /* ٢) كاش الجلسة (زي الأول) */
+ try{const c=sessionStorage.getItem('askIdxV8');if(c){const o=JSON.parse(c);IDX=o.s||[];MANUALS=o.m||{};if(IDX.length>=300&&Object.keys(MANUALS).length&&IDX[0]._tn!==undefined){return idxUse(IDX,MANUALS);}IDX=null;}}catch(e){IDX=null;}
  st('ثانية واحدة…');
  const chName={},chMan={},els={},all=[];
- {const rm=await sb.from('gahar_manuals').select('id,name_ar,facility_type,version');(rm.data||[]).forEach(m=>{MANUALS[m.id]=m;});}
- {const rc=await sb.from('gahar_chapters').select('id,name_ar,manual_id');(rc.data||[]).forEach(c=>{chName[c.id]=c.name_ar||'';chMan[c.id]=c.manual_id||'';});}
- {let f=0;while(true){const rr=await sb.from('gahar_standards').select('id,chapter_id,code,text_ar,intent_ar').range(f,f+999);const d=rr.data||[];d.forEach(s=>{s._ch=chName[s.chapter_id]||'';s._man=chMan[s.chapter_id]||'';s._els=[];all.push(s);});if(d.length<1000)break;f+=1000;}}
- {let f=0;while(true){const rr=await sb.from('gahar_measurable_elements').select('standard_id,code,text_ar').range(f,f+999);const d=rr.data||[];d.forEach(e=>{(els[e.standard_id]=els[e.standard_id]||[]).push(e);});if(d.length<1000)break;f+=1000;}}
- all.forEach(s=>{s._els=els[s.id]||[];});
- all.forEach(s=>{s._n=normAr((s.code||'')+' '+s._ch+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(e=>e.text_ar).join(' '));s._n2=s._n.replace(/(^| )ال/g,'$1');});
- /* عنوان كل معيار: العنوان العربي من فهرس المكتبة (gahar-index.json) لو بيخص نفس المعيار،
-    وإلا أول جملة من نص المعيار نفسه — العنوان هو أول إشارة للاختيار قبل نص السؤال */
+ try{
+  /* ٣) الشبكة: الدلائل والفصول وأول صفحة من المعايير والعناصر بالتوازي */
+  const _SEL='id,chapter_id,code,text_ar,intent_ar';
+  const _SEL2='standard_id,code,text_ar';
+  const _r=await Promise.all([
+   sb.from('gahar_manuals').select('id,name_ar,facility_type,version'),
+   sb.from('gahar_chapters').select('id,name_ar,manual_id'),
+   sb.from('gahar_standards').select(_SEL,{count:'exact'}).range(0,999),
+   sb.from('gahar_measurable_elements').select(_SEL2,{count:'exact'}).range(0,999)
+  ]);
+  const rm=_r[0],rc=_r[1],rs0=_r[2],re0=_r[3];
+  (rm.data||[]).forEach(function(m){MANUALS[m.id]=m;});
+  (rc.data||[]).forEach(function(c){chName[c.id]=c.name_ar||'';chMan[c.id]=c.manual_id||'';});
+  const nS=Number(rs0.count||0), nE=Number(re0.count||0);
+  const _sp=Math.max(1,Math.ceil(nS/1000)), _ep=Math.max(1,Math.ceil(nE/1000));
+  const _pages=[];
+  for(let f=1000;f<nS;f+=1000)_pages.push({k:'s',p:sb.from('gahar_standards').select(_SEL).range(f,f+999)});
+  for(let f=1000;f<nE;f+=1000)_pages.push({k:'e',p:sb.from('gahar_measurable_elements').select(_SEL2).range(f,f+999)});
+  const _rest=_pages.length?await Promise.all(_pages.map(function(x){return x.p})):[];
+  const _stdPages=[rs0],_elPages=[re0];
+  for(let i=0;i<_pages.length;i++){(_pages[i].k==='s'?_stdPages:_elPages).push(_rest[i]);}
+  _stdPages.forEach(function(rr){(rr&&rr.data||[]).forEach(function(s){s._ch=chName[s.chapter_id]||'';s._man=chMan[s.chapter_id]||'';s._els=[];all.push(s);});});
+  _elPages.forEach(function(rr){(rr&&rr.data||[]).forEach(function(e){(els[e.standard_id]=els[e.standard_id]||[]).push(e);});});
+ }catch(e){}
+ all.forEach(function(s){s._els=els[s.id]||[];});
+ all.forEach(function(s){s._n=normAr((s.code||'')+' '+s._ch+' '+(s.text_ar||'')+' '+(s.intent_ar||'')+' '+s._els.map(function(e){return e.text_ar}).join(' '));s._n2=s._n.replace(/(^| )ال/g,'$1');});
  const TI=await loadTitles();
- all.forEach(s=>{
+ all.forEach(function(s){
   const head=String(s.text_ar||'').split('|')[0].trim().slice(0,160);
   const ar=TI[String(s.code||'').toUpperCase()]||'';
   const useAr=ar&&titleFits(ar,head);
@@ -59,7 +89,9 @@ async function loadIdx(st){
  });
  IDX=all;
  aPrep();
- try{sessionStorage.setItem('askIdxV8',JSON.stringify({s:all.map(s=>({id:s.id,code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar,_ch:s._ch,_man:s._man,_els:s._els,_n:s._n,_n2:s._n2,_ti:s._ti,_tn:s._tn})),m:MANUALS}));}catch(e){}
+ const _pack=idxPack(all);
+ try{await idbSet('idx',{v:ASK_IDX_VER,s:_pack,m:MANUALS});}catch(e){}
+ try{sessionStorage.setItem('askIdxV8',JSON.stringify({s:_pack,m:MANUALS}));}catch(e){}
  return all.length;
 }
 /* ---------- book (manual) awareness ---------- */
@@ -2268,8 +2300,14 @@ async function ask(){
  think.style.display='none';
  const ackT=setTimeout(()=>{think.style.display='flex';},700);
  let sent=q;
+ let _ghQ=false;
+ try{ _ghQ = (codeTokens(q)||[]).length>0 || !!topicOf(q) || STD_CODES.test(q) || STD_WORDS.test(casNorm(q)); }catch(e){ _ghQ=false; }
  try{
-  await loadIdx(stat);
+  if(_ghQ){ await loadIdx(stat); }
+  else{
+   try{ if(IDX==null){IDX=[];MANUALS=MANUALS||{};} }catch(e){}
+   try{ loadIdx(stat).catch(function(){}); }catch(e){}
+  }
   stat('ثانية واحدة…'); thinkTxt.textContent='بفكر…';
   /* فورم ملزوق فيه كذا سؤال: نحل كل سؤال لوحده */
   const _isMC=(function(){try{const P=lParseQ(q);return !!(P&&P.kind==='mc'&&P.opts&&P.opts.length>=2);}catch(e){return false;}})();
@@ -2293,8 +2331,7 @@ async function ask(){
   const miss=q?codeOutside(q):null;
   /* إشارة جهار: كود صريح، أو موضوع من الخريطة، أو كلمات المعايير.
      لو مفيش إشارة يبقى السؤال برّه الكتب: ممنوع يتجاوب من صفحات الدليل/المؤشرات. */
-  let _gh=false;
-  try{ _gh = (codeTokens(q)||[]).length>0 || !!topicOf(q) || STD_CODES.test(q) || STD_WORDS.test(casNorm(q)); }catch(e){ _gh=false; }
+  let _gh=_ghQ;
   const showBooks=(t,bd)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent=bd||'من كتب جهار';window.__lastSrc='book';txt.textContent=t;pushHist('bot',t);};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
@@ -2433,7 +2470,9 @@ async function ask(){
   const _opts=(loc0&&loc0.opts)||askOpts(q);
   const ctx=[(!_gh?A_GEN:(_opts?optInstr(_opts):A_INSTR))].concat(ctxParts);
   stat('بسأل جهار…'); thinkTxt.textContent='بفكر… (ممكن تاخد لحد دقيقة)';
-  const tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+  let tok=(JSON.parse(sessionStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token')||'{}')||{}).access_token;
+  /* v44: جدّد الجلسة قبل ما تخلص بدل ما المستخدم يشوف رسالة تعطيل */
+  try{ if(tok&&!tokFresh(tok)){ const _t2=await tokRefresh(); if(_t2)tok=_t2; } }catch(e){}
   sent=q;qEl.value='';
   /* نداء المساعد: كاش للسؤال المتكرر + محاولة تانية بعد ثانية + backoff + رد محلي لو كله فشل (24 Dec) */
   let j=askCacheGet(q);
@@ -2441,13 +2480,17 @@ async function ask(){
    let _lastE=null;
    /* ٢٩ ديسمبر: محاولة واحدة بس بسقف ١٣ ثانية — مفيش ٣ محاولات ورا بعض.
       السيرفر بيرد عادة في ٢–٦ ثواني، والباقي كان انتظار فاضي. */
-   {
+   for(let _try=0;_try<2&&!j;_try++){
     const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},13000);
     try{
      const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
      const _jj=await r.json();
      if(_jj&&_jj.ok){j=_jj;askCachePut(q,_jj);}
-     else _lastE=new Error((_jj&&_jj.e)||'notok');
+     else{
+      _lastE=new Error((_jj&&_jj.e)||'notok');
+      /* v44: توكن قديم → جدّد وكرر نفس السؤال مرة واحدة من غير ما المستخدم يحس */
+      if(_jj&&_jj.e==='auth'&&_try===0){const _nt=await tokRefresh();if(_nt){tok=_nt;continue;}}
+     }
     }catch(e){_lastE=e;}
     finally{clearTimeout(_ato);}
    }
@@ -2458,7 +2501,7 @@ async function ask(){
    /* سؤال برّه الكتب: مفيش سلاسل احتياطية — رد فورًا من غير أي معيار ملزوق. */
    if(!_gh){ clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;
      ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='none';
-     txt.textContent='السؤال ده برّه كتب جهار، ومقدرتش أوصل لإجابة موثوقة دلوقتي. جرّب تسأل تاني.';
+     txt.textContent='معلش، حصل تعطيل بسيط. اسأل تاني بعد لحظة.';
      pushHist('bot',txt.textContent); return; }
    /* بوت بريس: خط احتياطي بعد الموديل وقبل النت (٢٨ ديسمبر) */
    try{ const _bp2=await bpAsk(q,20000);
