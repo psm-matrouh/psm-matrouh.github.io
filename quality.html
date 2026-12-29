@@ -291,7 +291,7 @@ bdi{white-space:nowrap}
 </style>
 <style>
 /* الإشعار السفلي «ثبّت التطبيق» كان بيغطي زرار «تشغيل أوفلاين» على الشاشات الصغيرة */
-html.psm-banner #login{height:calc(100% - var(--psmBannerH, 64px));bottom:auto;padding-bottom:12px}
+
 </style>
 </head>
 <body>
@@ -580,5 +580,20 @@ window.PSM_SECT=new Promise(function(res){
 </script>
 <script src="pe_survey_tab.js?v=20261213a"></script>
 <script src="hio-book.js?v=3" defer></script>
+<script>
+/* يخلي شاشة الدخول فوق إشعار «ثبّت التطبيق» بدل ما الإشعار يغطي زرار «تشغيل أوفلاين» */
+(function(){
+  var login = document.getElementById('login');
+  if (!login) return;
+  function sync(){
+    var bar = document.getElementById('pwa_bar') || document.getElementById('pwahelp');
+    var h = bar ? Math.ceil(bar.getBoundingClientRect().height) : 0;
+    login.style.bottom = h ? h + 'px' : '';
+  }
+  try { new MutationObserver(sync).observe(document.body, {childList:true, subtree:true}); } catch(e){}
+  window.addEventListener('resize', sync);
+  setInterval(sync, 1200);
+})();
+</script>
 </body>
 </html>
