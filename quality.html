@@ -291,7 +291,7 @@ bdi{white-space:nowrap}
 </style>
 <style>
 /* الإشعار السفلي «ثبّت التطبيق» كان بيغطي زرار «تشغيل أوفلاين» على الشاشات الصغيرة */
-html.psm-banner #login{padding-bottom:calc(var(--psmBannerH, 64px) + 12px)}
+html.psm-banner #login{height:calc(100% - var(--psmBannerH, 64px));bottom:auto;padding-bottom:12px}
 </style>
 </head>
 <body>
