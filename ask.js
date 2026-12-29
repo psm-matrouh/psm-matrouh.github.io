@@ -2415,6 +2415,14 @@ async function ask(){
   if(!loc0&&q&&!file&&_ynShape){
    try{const _tt2=topicAnswer(q); if(_tt2){stat('');showBooks(_tt2);return;}}catch(e){}
   }
+  try{
+   const _ct=(codeTokens(q)||[]);
+   if(_ct.length&&IDX&&IDX.length){
+    const _have={}; for(const _s of IDX){_have[String(_s.code||'').toUpperCase().replace(/\s/g,'')]=1;}
+    const _any=_ct.some(function(c){return _have[String(c).toUpperCase().replace(/\s/g,'')];});
+    if(!_any){stat('');showBooks('مش موجود في كتب جهار.');return;}
+   }
+  }catch(e){}
   const _cc=(!loc0&&q&&!file)?codeCard(q):null;
   if(_cc){LASTSTD=_cc.code;stat('');showBooks(showAnswer(_cc.text,_cc.code));return;}
   /* مفيش كود ومفيش إجابة محلية: البوت ثم الموديل ثم سطر الفجوة (nearList اتشال) */
