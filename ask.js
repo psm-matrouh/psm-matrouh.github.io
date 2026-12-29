@@ -2161,7 +2161,7 @@ function openPanel(){
  if(ov){ov.style.display='flex';return;}
  ov=document.createElement('div'); ov.id='askOv';
  ov.innerHTML=`<div id="askSheet">
-  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v39</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
+  <div class="hd"><img class="askMascot" src="${MASCOT}" alt="" loading="lazy" decoding="async"><div class="hdT"><b>اسأل مع جهار</b><span>مساعدك في معايير جهار 2025 · <b id="askVer" style="font-weight:400;opacity:.9">v40</b></span></div><button type="button" class="askBtn2" id="askClose" style="border-color:#ffffff66;color:#fff;background:#ffffff1a">✕</button></div>
   <div class="bd">
    <div id="askQBub"></div>
    <div class="askA" id="askAns">
@@ -2290,6 +2290,10 @@ async function ask(){
   const aud=q?audience(q):null;
   const direct=q?countAnswer(q):null;
   const miss=q?codeOutside(q):null;
+  /* إشارة جهار: كود صريح، أو موضوع من الخريطة، أو كلمات المعايير.
+     لو مفيش إشارة يبقى السؤال برّه الكتب: ممنوع يتجاوب من صفحات الدليل/المؤشرات. */
+  let _gh=false;
+  try{ _gh = (codeTokens(q)||[]).length>0 || !!topicOf(q) || STD_CODES.test(q) || STD_WORDS.test(casNorm(q)); }catch(e){ _gh=false; }
   const showBooks=(t,bd)=>{clearTimeout(ackT);think.style.display='none';qEl.value='';ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='inline-block';badge.className='askBadge books';badge.textContent=bd||'من كتب جهار';window.__lastSrc='book';txt.textContent=t;pushHist('bot',t);};
   if(direct){stat('');showBooks('في '+direct.books.join(' و ')+':\n'+direct.items.map(x=>'• '+x.f+' = '+x.n+' معيارًا').join('\n'));return;}
   if(miss){stat('');showBooks('الكود '+miss.code+' مش موجود في '+(aud?aud.ids.map(manName).join(' و '):'الكتب المختارة')+'. هو موجود في '+miss.books.join(' و ')+'.');return;}
@@ -2388,13 +2392,13 @@ async function ask(){
   /* دليل مؤشرات الأداء: يُحمّل ويُحسب قبل أي نداء للمساعد (وقبل أي فحص يعتمد عليه) */
   let _kpi=[];
   try{ if(q&&!file){ await kpiLoad(); _kpi=kpiCtx(q); } }catch(e){_kpi=[];}
-  if(q&&!file&&!_gateClear&&!(_kpi&&_kpi.length)){
+  if(_gh&&q&&!file&&!_gateClear&&!(_kpi&&_kpi.length)){
    try{ _pickPre=await pickCtx(q); }catch(e){ _pickPre=null; }
    window.__pickTried=(window.__pickTried||0)+1;
    if(_pickPre&&_pickPre.length){window.__pickHit=(window.__pickHit||0)+1;window.__askDeadline=Date.now()+45000;}
   }
   /* ٢٨ ديسمبر: التعريفات (بصفحة) الأول، وصفحات الدليل احتياطي */
-  if((!_kpi||!_kpi.length)&&q&&!file){
+  if(_gh&&(!_kpi||!_kpi.length)&&q&&!file){
    try{ await hioPages(); const _hp=kpiPage(q);
     if(_hp&&_hp.length){
      let _ho=false; try{ const _P1=lParseQ(q); _ho=!!(_P1&&_P1.opts&&_P1.opts.length>=2); }catch(e){}
@@ -2403,7 +2407,7 @@ async function ask(){
     }
    }catch(e){}
   }
-  if(_kpi&&_kpi.length&&q&&!file){
+  if(_gh&&_kpi&&_kpi.length&&q&&!file){
    let _hasOpts=false;
    try{ const _P0=lParseQ(q); _hasOpts=!!(_P0&&_P0.opts&&_P0.opts.length>=2); }catch(e){}
    if(!_hasOpts){
@@ -2434,21 +2438,27 @@ async function ask(){
   let j=askCacheGet(q);
   if(!j){
    let _lastE=null;
-   for(let _at=0;_at<2;_at++){
-    const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},(_at?16000:20000));
+   /* ٢٩ ديسمبر: محاولة واحدة بس بسقف ١٣ ثانية — مفيش ٣ محاولات ورا بعض.
+      السيرفر بيرد عادة في ٢–٦ ثواني، والباقي كان انتظار فاضي. */
+   {
+    const _ac=new AbortController(); const _ato=setTimeout(()=>{try{_ac.abort()}catch(e){}},13000);
     try{
      const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
      const _jj=await r.json();
-     if(_jj&&_jj.ok){j=_jj;askCachePut(q,_jj);break;}
-     _lastE=new Error((_jj&&_jj.e)||'notok');
+     if(_jj&&_jj.ok){j=_jj;askCachePut(q,_jj);}
+     else _lastE=new Error((_jj&&_jj.e)||'notok');
     }catch(e){_lastE=e;}
     finally{clearTimeout(_ato);}
-    if(_at===0)await new Promise(z=>setTimeout(z,1000));
    }
    if(!j){try{window.__mdlDown=Date.now()+60000;}catch(e){}}
   }
   stat('');
   if(!j){
+   /* سؤال برّه الكتب: مفيش سلاسل احتياطية — رد فورًا من غير أي معيار ملزوق. */
+   if(!_gh){ clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;
+     ans.style.display='flex';links.style.display='none';links.innerHTML='';badge.style.display='none';
+     txt.textContent='السؤال ده برّه كتب جهار، ومقدرتش أوصل لإجابة موثوقة دلوقتي. جرّب تسأل تاني.';
+     pushHist('bot',txt.textContent); return; }
    /* بوت بريس: خط احتياطي بعد الموديل وقبل النت (٢٨ ديسمبر) */
    try{ const _bp2=await bpAsk(q,20000);
     if(_bp2&&_bp2.text){clearTimeout(ackT);stat('');think.style.display='none';qEl.value=sent;showChat(kpiNote(_bp2.text,_kpi));return;}
