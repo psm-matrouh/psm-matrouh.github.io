@@ -781,7 +781,7 @@ async function buildReport(){
       sb.rpc('ramadan_report_answers',{p_day:n.day_no})
     ]);
     const rows=Array.isArray(ans.data)?ans.data:[];
-    entries+=rows.length;
+    entries+=new Set(rows.map(r=>r.name)).size;
     const qs=(n.questions||[]).map(q=>{
       const rr=rows.filter(x=>x.ord===q.ord);
       const graded=rr.filter(x=>x.score!==null);
