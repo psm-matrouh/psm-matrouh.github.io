@@ -861,10 +861,11 @@ async function loadReport(){
     <div class="note">* س1 و س2 اختيار من 4.</div>
     <div class="secttl">مشاركة المستشفيات</div>
     <div class="rblock">
-      <table><thead><tr><th style="width:44%">المستشفى</th><th class="c" style="width:18%">مشاركون</th><th class="c" style="width:19%">مشاركة</th><th class="c" style="width:19%">متوسط الصح</th></tr></thead><tbody>
+      <table><thead><tr><th style="width:40%">المستشفى</th><th class="c" style="width:15%">مشاركون</th><th class="c" style="width:25%">نسبة مشاركة الموظفين %</th><th class="c" style="width:20%">متوسط الصح %</th></tr></thead><tbody>
       ${facs.map(f=>`<tr><td>${esc(f.name)}</td><td class="c">${f.participants}</td><td class="c">${f.participation==null?'—':f.participation+'%'}</td><td class="c b">${f.correct==null?'—':f.correct+'%'}</td></tr>`).join('')||'<tr><td colspan="4" class="c">—</td></tr>'}
       </tbody></table>
     </div>
+    <div class="note">نسبة مشاركة الموظفين = عدد المشاركين من المستشفى ÷ عدد مستخدمي البرنامج المسجلين على المستشفى × 100.</div>
     <div class="secttl">ترتيب الأفراد — أول 10</div>
     <div class="rblock">
       <table><thead><tr><th class="c" style="width:8%">م</th><th style="width:34%">الاسم</th><th style="width:40%">المستشفى</th><th class="c" style="width:18%">النقاط</th></tr></thead><tbody>
@@ -1205,7 +1206,7 @@ function buildXlsx_(){
   const ws3=XLSX.utils.aoa_to_sheet(pp); ws3['!cols']=[{wch:5},{wch:26},{wch:26},{wch:9},{wch:8},{wch:7},{wch:9}];
   XLSX.utils.book_append_sheet(wb,ws3,'ترتيب الأفراد');
 
-  const ff=[['المستشفى','مشاركون','نسبة المشاركة %','متوسط الصح %']];
+  const ff=[['المستشفى','مشاركون','نسبة مشاركة الموظفين %','متوسط الصح %']];
   facs.filter(x=>x.participants>0).forEach(x=>ff.push([x.name,x.participants,x.participation==null?'—':x.participation,x.correct==null?'—':x.correct]));
   const ws4=XLSX.utils.aoa_to_sheet(ff); ws4['!cols']=[{wch:30},{wch:11},{wch:16},{wch:14}];
   XLSX.utils.book_append_sheet(wb,ws4,'ترتيب المستشفيات');
