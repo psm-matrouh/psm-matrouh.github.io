@@ -16,8 +16,14 @@
    "all patient visited the outpatient clinics through a certain period of time.",
    "all cold cases  admitted hospital ."
   ],
-  "a": "all patient visited the outpatient clinics through a certain period of time.",
-  "src": "دليل مؤشرات الأداء (HIO 2013) ص5"
+  "a": [
+   "all patient visited emergency through a certain period of time",
+   "all patient visited the outpatient clinics through a certain period of time"
+  ],
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص5",
+  "x": [
+   "all cold cases admitted hospital"
+  ]
  },
  {
   "q": "Inpatient mortality",
@@ -98,8 +104,14 @@
    "excluding Patients discharged/transferred to another  facility for inpatient care",
    "excluding routine discharge  and readmitted within 30 days for the same medical reason."
   ],
-  "a": "excluding Patients discharged against medical advice. — excluding Patients discharged/transferred to another  facility for inpatient care — excluding routine discharge  and readmitted within 30 days for the same medical reason.",
-  "src": "دليل مؤشرات الأداء (HIO 2013) ص17"
+  "a": [
+   "excluding Patients discharged against medical advice",
+   "excluding Patients discharged/transferred to another facility for inpatient care"
+  ],
+  "src": "دليل مؤشرات الأداء (HIO 2013) ص17",
+  "x": [
+   "excluding routine discharge  and readmitted within 30 days for the same medical reason"
+  ]
  },
  {
   "q": "Average Length of Stay of care  include",
@@ -129,12 +141,18 @@
    "Cancelled Surgical  Operation Rate    international Target    5%.",
    "Budget Execution  is A financial Indicator"
   ],
-  "a": "Falling Rate Incidence of Patient Falls  should documented in OVR . — Cancelled Surgical  Operation Rate    international Target    5%. — Budget Execution  is A financial Indicator",
+  "a": [
+   "Falling Rate Incidence of Patient Falls  should documented in OVR .",
+   "Budget Execution  is A financial Indicator"
+  ],
   "src": "دليل مؤشرات الأداء (HIO 2013) ص22، 23، 24",
   "must": [
    "falling rate",
    "cancelled surgical",
    "budget execution"
+  ],
+  "x": [
+   "Cancelled Surgical  Operation Rate    international Target    5%"
   ]
  }
 ]
