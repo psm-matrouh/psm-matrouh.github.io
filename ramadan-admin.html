@@ -783,34 +783,12 @@ async function loadBoard(){
 
 /* ================= التقرير ================= */
 async function buildReport(){
-  const lb=await sb.rpc('ramadan_leaderboard');
-  if(lb.error) throw new Error(lb.error.message);
-  const board=lb.data||{people:[],facilities:[]};
-  const nights=[]; let textAns=0, textGraded=0, entries=0;
-  for(const n of NIGHTS){
-    const [pub,ans]=await Promise.all([
-      sb.rpc('ramadan_public_night',{p_day:n.day_no,p_trial:true}),
-      sb.rpc('ramadan_report_answers',{p_day:n.day_no})
-    ]);
-    const rows=Array.isArray(ans.data)?ans.data:[];
-    entries+=new Set(rows.map(r=>r.name)).size;
-    const qs=(n.questions||[]).map(q=>{
-      const rr=rows.filter(x=>x.ord===q.ord);
-      const graded=rr.filter(x=>x.score!==null);
-      const full=Number(q.points)||2;
-      if(q.kind==='text'){ textAns+=rr.length; textGraded+=graded.length; }
-      return {ord:q.ord,kind:q.kind,prompt:q.prompt,answered:rr.length,graded:graded.length,
-              pct:graded.length?Math.round(100*graded.filter(x=>x.score>0).length/graded.length):null};
-    });
-    if(rows.length) nights.push({day:n.day_no,title:n.title,q:qs});
-  }
-  const gradedAll=[];
-  for(const n of nights){ (n.q||[]).forEach(q=>{ if(q.graded) gradedAll.push(q); }); }
-  const avg=gradedAll.length?Math.round(gradedAll.reduce((a,q)=>a+q.pct,0)/gradedAll.length):null;
-  return {nights,people:board.people||[],facilities:board.facilities||[],
-          totals:{players:(board.people||[]).length,entries,text_answers:textAns,text_graded:textGraded,
-                  nights_open:NIGHTS.filter(n=>n.status==='published').length,
-                  nights_locked:NIGHTS.filter(n=>n.status==='locked').length,avg_correct:avg}};
+  const r=await sb.rpc('ramadan_report_full');
+  if(r.error) throw new Error(r.error.message);
+  const d=r.data||{};
+  const nights=(d.nights||[]).map(n=>({day:n.day,title:n.title,
+    q:(n.q||[]).map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,answered:q.answered,graded:q.graded,pct:q.pct}))}));
+  return {nights, people:d.people||[], facilities:d.facilities||[], totals:d.totals||{}};
 }
 
 async function loadReport(){
@@ -831,7 +809,7 @@ async function loadReport(){
   host.innerHTML=`
   <div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <b style="font-size:14px;color:var(--navy)">التقرير</b>
-    <span class="badge m">${nights.length} ليلة فيها بيانات</span>
+    <span class="badge m">${nights.length} ليلة</span>
     <div class="sp"></div>
     <button class="btn gold sm" onclick="window.print()">🖨 طباعة / PDF</button>
     <button class="btn ghost sm" onclick="exportXlsx()">📊 تصدير Excel</button>
