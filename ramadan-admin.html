@@ -435,6 +435,7 @@ async function openReview(day,name){
 loadBoard=loadBoard2;
 
 </script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const SB_URL='https://xqmkrqonnjvspljbupbs.supabase.co';
 const SUPABASE_KEY='sb_publishable_Sl-pO2_QLOlRQxvUgmw57Q_MQkUKYM_';
@@ -816,7 +817,7 @@ async function loadReport(){
   const host=document.getElementById('v_report');
   host.innerHTML='<div class="card">جارٍ تجهيز التقرير…</div>';
   let R2;
-  try{ R2=await buildReport(); }
+  try{ R2=await buildReport(); window.__R2=R2; }
   catch(e){ host.innerHTML='<div class="card"><div class="badge r">تعذر تجهيز التقرير: '+esc(e.message)+'</div></div>'; return; }
   const nights=R2.nights||[], t=R2.totals||{};
   const people=(R2.people||[]).slice(0,10);
@@ -833,6 +834,7 @@ async function loadReport(){
     <span class="badge m">${nights.length} ليلة فيها بيانات</span>
     <div class="sp"></div>
     <button class="btn gold sm" onclick="window.print()">🖨 طباعة / PDF</button>
+    <button class="btn ghost sm" onclick="exportXlsx()">📊 تصدير Excel</button>
   </div>
   <div class="rpage">
     <div class="rhead">
@@ -1166,6 +1168,61 @@ window.deleteNight=async function(day){
   OPEN=null;
   toast('اتمسحت الليلة '+day+' ومعاها '+(d.questions||0)+' سؤال ✔');
   await reload();
+};
+
+function buildXlsx_(){
+  const R=window.__R2;
+  if(!R) throw new Error('report_not_ready');
+  if(typeof XLSX==='undefined') throw new Error('xlsx_lib_missing');
+  const nights=R.nights||[], t=R.totals||{}, people=R.people||[], facs=(R.facilities||[]);
+  const wb=XLSX.utils.book_new();
+  wb.Workbook={Views:[{RTL:true}]};
+  const aoa=[];
+  aoa.push(['محافظة مطروح']);
+  aoa.push(['مديرية الشئون الصحية']);
+  aoa.push(['إدارة سلامة المرضى']);
+  aoa.push([]);
+  aoa.push(['تقرير حكاية أمان']);
+  aoa.push(['تاريخ التقرير', new Date().toLocaleDateString('ar-EG')]);
+  aoa.push([]);
+  aoa.push(['المؤشر','القيمة']);
+  aoa.push(['ليالي منشورة',(t.nights_open||0)+(t.nights_locked||0)]);
+  aoa.push(['مستشفيات',facs.filter(f=>f.participants>0).length]);
+  aoa.push(['مشاركون',t.players||0]);
+  aoa.push(['مشاركات',t.entries||0]);
+  aoa.push(['متوسط الصح %',t.avg_correct==null?'—':t.avg_correct]);
+  const ws1=XLSX.utils.aoa_to_sheet(aoa);
+  ws1['!cols']=[{wch:26},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws1,'ملخص');
+
+  const n=[['الليلة','س1 %','س2 %']];
+  nights.forEach(x=>{ const g=o=>{const q=(x.q||[]).find(y=>y.ord===o); return (q&&q.pct!=null)?q.pct:null}; n.push([x.day,g(1),g(2)]); });
+  const ws2=XLSX.utils.aoa_to_sheet(n); ws2['!cols']=[{wch:10},{wch:12},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,ws2,'نسب الإجابات');
+
+  const pp=[['م','الاسم','المستشفى','النقاط','ليالٍ','صح','إجابات']];
+  people.forEach((x,i)=>pp.push([i+1,x.name,x.facility||'غير محدد',x.points,x.nights,x.correct,x.answered]));
+  const ws3=XLSX.utils.aoa_to_sheet(pp); ws3['!cols']=[{wch:5},{wch:26},{wch:26},{wch:9},{wch:8},{wch:7},{wch:9}];
+  XLSX.utils.book_append_sheet(wb,ws3,'ترتيب الأفراد');
+
+  const ff=[['المستشفى','مشاركون','نسبة المشاركة %','متوسط الصح %']];
+  facs.forEach(x=>ff.push([x.name,x.participants,x.participation==null?'—':x.participation,x.correct==null?'—':x.correct]));
+  const ws4=XLSX.utils.aoa_to_sheet(ff); ws4['!cols']=[{wch:30},{wch:11},{wch:16},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws4,'ترتيب المستشفيات');
+  return wb;
+}
+window.exportXlsx=function(){
+  let wb;
+  try{ wb=buildXlsx_(); }
+  catch(e){
+    if(e.message==='report_not_ready'){ toast('افتح تاب التقرير الأول',true); return; }
+    if(e.message==='xlsx_lib_missing'){ toast('مكتبة الإكسل مش محمّلة — حدّث الصفحة وجرّب',true); return; }
+    toast('تعذر تجهيز الإكسل: '+e.message,true); return;
+  }
+  try{
+    XLSX.writeFile(wb,'تقرير-حكاية-أمان-'+new Date().toISOString().slice(0,10)+'.xlsx');
+    toast('تم تنزيل ملف الإكسل ✔');
+  }catch(e){ toast('تعذر تنزيل الملف: '+e.message,true); }
 };
 
 loadBoard=loadBoard2;
