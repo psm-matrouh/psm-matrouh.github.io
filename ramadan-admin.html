@@ -28,6 +28,17 @@ body{font-family:Cairo,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;back
 .btn.ghost{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 2px #d5e0f2}
 .btn.sm{padding:6px 11px;font-size:12.5px;box-shadow:none}
 .btn[disabled]{opacity:.5;pointer-events:none}
+.rblock table{width:100%;table-layout:fixed}
+.rblock th,.rblock td{white-space:normal;word-break:break-word;vertical-align:middle;line-height:1.35}
+.rblock thead th{white-space:nowrap}
+@media print{
+  @page{size:A4;margin:12mm}
+  .rpage{box-shadow:none!important;margin:0!important;max-width:none!important;border-radius:0!important}
+  .rblock table{page-break-inside:auto}
+  .rblock tr{page-break-inside:avoid}
+  .rblock thead{display:table-header-group}
+  .secttl{page-break-after:avoid}
+}
 .btn.danger{background:linear-gradient(180deg,#e35d5d,#c22f2f);color:#fff;box-shadow:0 3px 0 #8f1f1f}
 .btn.danger.sm{box-shadow:none}
 .badge{display:inline-block;padding:1px 9px;border-radius:20px;font-size:11.5px;font-weight:800;background:#e6efff;color:var(--blue);line-height:18px}
@@ -811,7 +822,7 @@ async function loadReport(){
   const people=(R2.people||[]).slice(0,10);
   const facs=(R2.facilities||[]).filter(f=>f.participants>0);
   const half=Math.ceil(nights.length/2)||0;
-  const qt=(arr)=>`<table><thead><tr><th>الليلة</th><th class="c">س1</th><th class="c">س2*</th></tr></thead><tbody>
+  const qt=(arr)=>`<table style="table-layout:fixed"><thead><tr><th style="width:40%">الليلة</th><th class="c" style="width:30%">س1</th><th class="c" style="width:30%">س2*</th></tr></thead><tbody>
     ${arr.map(n=>{
       const q=(n.q||[]); const g=o=>{const x=q.find(y=>y.ord===o); return x&&x.pct!=null?x.pct+'%':'—'};
       return `<tr><td class="c">${n.day}</td><td class="c">${g(1)}</td><td class="c">${g(2)}</td></tr>`;
@@ -844,24 +855,19 @@ async function loadReport(){
       بلغ عدد المشاركين ${t.players||0} من ${facs.length} مستشفيات، بإجمالي ${t.entries||0} مشاركة، ومتوسط نسبة الإجابات الصحيحة ${t.avg_correct==null?'—':t.avg_correct+'%'}.
     </div>
     <div class="secttl">نسبة الإجابات الصحيحة لكل سؤال</div>
-    <div style="display:flex;gap:8px;align-items:flex-start">
-      <div style="flex:1;min-width:0">${qt(nights.slice(0,half))}</div>
-      <div style="flex:1;min-width:0">${qt(nights.slice(half))}</div>
-    </div>
+    <div class="rblock">${qt(nights)}</div>
     <div class="note">* س1 و س2 اختيار من 4.</div>
-    <div style="display:flex;gap:8px;align-items:flex-start">
-      <div style="flex:1;min-width:0">
-        <div class="secttl">مشاركة المستشفيات</div>
-        <table><thead><tr><th>المستشفى</th><th class="c">مشاركون</th><th class="c">مشاركة</th><th class="c">متوسط الصح</th></tr></thead><tbody>
-        ${facs.map(f=>`<tr><td>${esc(f.name)}</td><td class="c">${f.participants}</td><td class="c">${f.participation==null?'—':f.participation+'%'}</td><td class="c b">${f.correct==null?'—':f.correct+'%'}</td></tr>`).join('')||'<tr><td colspan="4" class="c">—</td></tr>'}
-        </tbody></table>
-      </div>
-      <div style="flex:1;min-width:0">
-        <div class="secttl">ترتيب الأفراد — أول 10</div>
-        <table><thead><tr><th class="c">م</th><th>الاسم</th><th>المستشفى</th><th class="c">النقاط</th></tr></thead><tbody>
-        ${people.map((p,i)=>`<tr><td class="c">${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.facility||'—')}</td><td class="c b">${p.points}</td></tr>`).join('')||'<tr><td colspan="4" class="c">—</td></tr>'}
-        </tbody></table>
-      </div>
+    <div class="secttl">مشاركة المستشفيات</div>
+    <div class="rblock">
+      <table><thead><tr><th style="width:44%">المستشفى</th><th class="c" style="width:18%">مشاركون</th><th class="c" style="width:19%">مشاركة</th><th class="c" style="width:19%">متوسط الصح</th></tr></thead><tbody>
+      ${facs.map(f=>`<tr><td>${esc(f.name)}</td><td class="c">${f.participants}</td><td class="c">${f.participation==null?'—':f.participation+'%'}</td><td class="c b">${f.correct==null?'—':f.correct+'%'}</td></tr>`).join('')||'<tr><td colspan="4" class="c">—</td></tr>'}
+      </tbody></table>
+    </div>
+    <div class="secttl">ترتيب الأفراد — أول 10</div>
+    <div class="rblock">
+      <table><thead><tr><th class="c" style="width:8%">م</th><th style="width:34%">الاسم</th><th style="width:40%">المستشفى</th><th class="c" style="width:18%">النقاط</th></tr></thead><tbody>
+      ${people.map((p,i)=>`<tr><td class="c">${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.facility||'—')}</td><td class="c b">${p.points}</td></tr>`).join('')||'<tr><td colspan="4" class="c">—</td></tr>'}
+      </tbody></table>
     </div>
     <div class="sign">
       <div><b>مسؤول سلامة المرضى</b><div class="ln">التوقيع: ....................</div></div>
