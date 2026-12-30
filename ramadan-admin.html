@@ -28,6 +28,8 @@ body{font-family:Cairo,system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;back
 .btn.ghost{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 2px #d5e0f2}
 .btn.sm{padding:6px 11px;font-size:12.5px;box-shadow:none}
 .btn[disabled]{opacity:.5;pointer-events:none}
+.btn.danger{background:linear-gradient(180deg,#e35d5d,#c22f2f);color:#fff;box-shadow:0 3px 0 #8f1f1f}
+.btn.danger.sm{box-shadow:none}
 .badge{display:inline-block;padding:1px 9px;border-radius:20px;font-size:11.5px;font-weight:800;background:#e6efff;color:var(--blue);line-height:18px}
 .badge.g{background:#dff5ea;color:var(--ok)}.badge.y{background:#fff1cc;color:#8a6500}.badge.m{background:#eef2f9;color:var(--mut)}.badge.r{background:#fde4e4;color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
@@ -314,6 +316,7 @@ function renderEditor2(){
       <button class="btn" onclick="saveNight2(false)">حفظ كمسودة</button>
       <button class="btn gold" onclick="saveNight2(true)">حفظ ونشر</button>
       <div class="sp"></div>
+      ${NIGHTS.some(x=>x.day_no===n.day_no)?`<button class="btn danger sm" onclick="deleteNight(${n.day_no})">🗑 حذف الليلة</button>`:''}
       <button class="btn ghost sm" onclick="makeTrial(${n.day_no})">لينك تجربة الليلة دي</button>
       ${n.status!=='draft'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'draft')">رجّعها مسودة</button>`:''}
       ${n.status==='published'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'locked')">اقفل الليلة</button>`:''}
@@ -417,6 +420,27 @@ async function openReview(day,name){
   </div>`;
   box.scrollIntoView({behavior:'smooth'});
 }
+
+window.deleteNight=async function(day){
+  const n=NIGHTS.find(x=>x.day_no===day);
+  if(!n){ toast('الليلة مش موجودة',true); return; }
+  const qn=(n.questions||[]).length;
+  const title=(n.title||'').trim()||'(بدون عنوان)';
+  let t='حذف الليلة '+day+'؟\n\n«'+title+'»\nمعاها '+qn+(qn===1?' سؤال':' أسئلة')+' هتتمسح كمان.\n\nالحذف مبيرجعش — مفيش استرجاع بعد التأكيد.';
+  if(n.status==='published') t+='\n\n⚠ الليلة دي منشورة وظاهرة للمتسابقين دلوقتي. هتختفي من صفحة المسابقة فورًا.';
+  else if(n.status==='locked') t+='\n\n⚠ الليلة دي مقفولة حاليًا.';
+  if((n.votes||0)>0) t+='\n\nفيها '+(n.votes)+' مشارك — إجاباتهم هتتمسح كمان.';
+  t+='\n\nمتأكد؟';
+  if(!confirm(t)) return;
+  toast('جاري الحذف…');
+  const r=await sb.rpc('ramadan_admin_delete_night',{p_day:day});
+  if(r.error){ toast('تعذر الحذف: '+r.error.message,true); return; }
+  const d=r.data||{};
+  if(d.ok===false){ toast('الليلة مش موجودة في قاعدة البيانات',true); OPEN=null; await reload(); return; }
+  OPEN=null;
+  toast('اتمسحت الليلة '+day+' ومعاها '+(d.questions||0)+' سؤال ✔');
+  await reload();
+};
 
 loadBoard=loadBoard2;
 
@@ -551,6 +575,7 @@ function renderEditor(){
       <button class="btn" onclick="saveNight(false)">حفظ كمسودة</button>
       <button class="btn gold" onclick="saveNight(true)">حفظ ونشر</button>
       <div class="sp"></div>
+      ${NIGHTS.some(x=>x.day_no===n.day_no)?`<button class="btn danger sm" onclick="deleteNight(${n.day_no})">🗑 حذف الليلة</button>`:''}
       <button class="btn ghost sm" onclick="makeTrial(${n.day_no})">🔗 لينك تجربة الليلة دي</button>
       ${n.status!=='draft'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'draft')">رجّعها مسودة</button>`:''}
       ${n.status==='published'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'locked')">اقفل الليلة</button>`:''}
@@ -1032,6 +1057,7 @@ function renderEditor2(){
       <button class="btn" onclick="saveNight2(false)">حفظ كمسودة</button>
       <button class="btn gold" onclick="saveNight2(true)">حفظ ونشر</button>
       <div class="sp"></div>
+      ${NIGHTS.some(x=>x.day_no===n.day_no)?`<button class="btn danger sm" onclick="deleteNight(${n.day_no})">🗑 حذف الليلة</button>`:''}
       <button class="btn ghost sm" onclick="makeTrial(${n.day_no})">لينك تجربة الليلة دي</button>
       ${n.status!=='draft'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'draft')">رجّعها مسودة</button>`:''}
       ${n.status==='published'?`<button class="btn ghost sm" onclick="setStatus(${n.day_no},'locked')">اقفل الليلة</button>`:''}
