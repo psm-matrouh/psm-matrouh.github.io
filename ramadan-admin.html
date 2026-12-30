@@ -102,6 +102,13 @@ td.b{font-weight:800;color:var(--blue)}
 .sign b{font-size:10px;color:#0f3270}
 .sign .ln{margin-top:16px;color:#666;font-size:9px}
 .rfoot{margin-top:6px;text-align:center;font-size:8.5px;color:#8aa0c8}
+.nights{display:flex;flex-direction:column;gap:10px}
+.ncard{cursor:default}
+.ncard .nhead{cursor:pointer}
+.ncard.on{border-color:#e0b53a;box-shadow:0 8px 22px #c9a2272e}
+.ncard .chev{font-size:11px;font-weight:800;color:var(--mut);white-space:nowrap}
+.ncard.on .t{min-height:0}
+.efields{margin-top:10px;padding-top:10px;border-top:1px dashed #e3ebf8}
 @media print{
   body{background:#fff;padding:0}
   .top,.tabs,.noprint,.msg{display:none!important}
@@ -164,7 +171,7 @@ function topicBlock(){
   <div class="f"><span class="lbl">كود المعيار (موضوع الحلقة)</span>
     <input id="e_std" list="std_codes" dir="ltr" style="text-align:left" value="${esc(t.std_code||'')}" placeholder="مثال: GSR.06">
     <datalist id="std_codes">${STD_CODES.map(c=>`<option value="${c}"></option>`).join('')}</datalist>
-    <div class="hint" id="e_pool">${m==='random'?('البنك فيه '+(t.pool||0)+' سؤال في المعيار ده'+(q!=='any'?' من النوع المختار':'')+'، و'+(t.pool_any||0)+' في المعيار بأي نوع.'):'في الوضع الثابت الأسئلة اللي تحت هي اللي بتظهر لكل المتسابقين.'}</div></div>
+    <div class="hint" id="e_pool">${(t.std_code?('البنك فيه '+(t.pool||0)+' سؤال في المعيار ده'+(q!=='any'?' من النوع المختار':'')+'، و'+(t.pool_any||0)+' في المعيار بأي نوع.'):('كل المعايير — '+(t.pool_any||0)+' سؤال'))+(m==='fixed'?' · في الوضع الثابت الأسئلة اللي تحت هي اللي بتظهر لكل المتسابقين.':'')}</div></div>
   <div class="f"><span class="lbl">طبيعة السؤال</span>
     <div class="tabs" id="e_qtype" style="margin:0">
       ${tab('scenario',q,'qt','موقف عملي')}${tab('number',q,'qt','رقم أو مدة')}${tab('rules',q,'qt','ممنوع ومسموح')}${tab('any',q,'qt','أي نوع')}
@@ -218,13 +225,22 @@ async function drawFromBank(){
   toast('اتسحبوا — راجعهم واضغط حفظ');
 }
 
+async function randomStdCode(){
+  try{
+    const r=await sb.from('gahar_standards').select('code').limit(1000);
+    const set=[...new Set((r.data||[]).map(x=>String(x.code||'').toUpperCase()).filter(c=>/^[A-Z]{2,4}\.\d{1,3}$/.test(c)))];
+    if(!set.length) return '';
+    return set[Math.floor(Math.random()*set.length)];
+  }catch(e){ return ''; }
+}
 window.genQuestions=genQuestions;
 async function genQuestions(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
   try{ collect(); }catch(e){}
   const stdEl=document.getElementById('e_std');
-  const code=normCode_(String((stdEl&&stdEl.value)||TOPIC.std_code||''));
-  if(!code){ toast('كود المعيار مش مفهوم — اكتبه زي GSR.06',true); return; }
+  let code=normCode_(String((stdEl&&stdEl.value)||TOPIC.std_code||''));
+  if(!code && String((stdEl&&stdEl.value)||'').trim()){ toast('كود المعيار مش مفهوم — اكتبه زي GSR.06',true); return; }
+  if(!code){ code=await randomStdCode(); if(!code){ toast('تعذر اختيار معيار عشوائي — جرّب تاني',true); return; } toast('معيار عشوائي: '+code); }
   if(stdEl) stdEl.value=code;
   TOPIC.std_code=code;
   const bgs=document.querySelectorAll('#b_gen'); bgs.forEach(b=>{b.disabled=true; b.style.opacity=.55;});
@@ -242,7 +258,17 @@ async function genQuestions(){
     catch(err){ clearTimeout(to); window.__genWarn=''; const h3=document.getElementById('b_hint'); if(h3) h3.innerHTML='التوليد اتأخر — جرّب تاني · <a href="#" onclick="genQuestions();return false" style="color:#b8860b;font-weight:800">إعادة المحاولة</a>'; toast('التوليد اتأخر — جرّب تاني',true); return; }
     clearTimeout(to);
     const j=await r.json();
-    if(!j.ok){ toast(j.m||'التوليد مش شغال دلوقتي — مفيش حاجة اتكتبت',true); return; }
+    if(!j.ok){
+      const _m=String(j.m||'');
+      let _inLib=false;
+      try{ const _q=await sb.from('gahar_standards').select('code').eq('code',code).limit(1); _inLib=!!(_q.data&&_q.data.length); }catch(e){}
+      if(_inLib && _m.indexOf('مش موجود')>-1){
+        toast('المولّد مش شايف الكود '+code+' — بسحب سؤالين من البنك بدله');
+        await drawFromBank();
+        return;
+      }
+      toast(_m||'التوليد مش شغال دلوقتي — مفيش حاجة اتكتبت',true); return;
+    }
     const qs=(j.questions||[]).slice(0,2);
     if(qs.length<2){ toast('التوليد رجّع أقل من سؤالين — مفيش حاجة اتكتبت',true); return; }
     TOPIC.mode='fixed';
@@ -278,14 +304,7 @@ function renderEditor2(){
       ${optRows(q)}
     </div>`).join('');
   document.getElementById('editor').innerHTML=`
-  <div class="card">
-    <div class="row" style="margin-bottom:10px">
-      <b style="font-size:16px;color:var(--navy)">الليلة ${n.day_no}</b>
-      <span class="badge ${n.status==='published'?'':n.status==='locked'?'g':'y'}">${n.status==='published'?'منشور':n.status==='locked'?'مقفول':'مسودة'}</span>
-      ${n.trial?'<span class="badge m">تجربة</span>':''}
-      <div class="sp"></div>
-      <button class="btn ghost sm" onclick="closeEditor()">إغلاق</button>
-    </div>
+  <div class="efields">
     <div class="f"><span class="lbl">عنوان الليلة</span><input id="e_title" value="${esc(n.title)}" placeholder="مثال: تسليم المعلومات بين الورديات"></div>
     <div class="f"><span class="lbl">لينك فيديو فيسبوك</span><input id="e_video" dir="ltr" style="text-align:left" value="${esc(n.video_url)}" placeholder="https://www.facebook.com/watch/?v=...">
       <div class="hint">الإمبيد بينزل عند المشارك لما يدوس بس — مش بنحمّل الفيديو عندنا.</div></div>
@@ -336,8 +355,8 @@ window.openEditor=async function(day){
   n.questions.forEach(q=>{ if(!Array.isArray(q.keywords)) q.keywords=[]; if(!Array.isArray(q.options)) q.options=[]; });
   OPEN=n;
   await loadTopic(day);
-  renderEditor2();
-  document.getElementById('editor').scrollIntoView({behavior:'smooth'});
+  renderNights();
+  const _ed=document.getElementById('editor'); if(_ed) _ed.scrollIntoView({behavior:'smooth',block:'start'});
 };
 
 /* ================= v2: الترتيب بالمركز المتساوي + المراجعة ================= */
@@ -447,21 +466,41 @@ function show(t){
 /* ================= الليالي ================= */
 function renderNights(){
   const l=document.getElementById('v_nights');
-  if(!NIGHTS.length){
+  const list=NIGHTS.slice();
+  if(OPEN){ if(!list.some(n=>n.day_no===OPEN.day_no)) list.push(OPEN); }
+  list.sort((a,b)=>(+a.day_no)-(+b.day_no));
+  if(!list.length){
     l.innerHTML='<div class="card"><div style="color:var(--mut);font-size:13px;margin-bottom:10px">لسه مفيش ليالي مسجّلة.</div><button class="btn gold" onclick="openEditor(1)">+ إدخال الليلة 1</button></div>';
     return;
   }
-  l.innerHTML='<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:15px;color:var(--navy)">الليالي</b><span class="badge m">'+NIGHTS.length+' ليلة</span><div class="sp"></div><span class="badge r">القسم مقفول — مش منشور ولا باين لحد</span></div><div class="grid">'+
-    NIGHTS.map(n=>{
-      const st=n.status==='published'?'<span class="badge">منشور</span>':n.status==='locked'?'<span class="badge g">مقفول</span>':'<span class="badge y">مسودة</span>';
-      const pend=n.pending?`<span class="badge r">${n.pending} مستنية تصحيح</span>`:'';
-      return `<div class="ncard" onclick="openEditor(${n.day_no})">
-        <div class="d">الليلة ${n.day_no}</div>
-        <div class="t">${esc(n.title)||'<span style="color:#9aa8c4">بدون عنوان</span>'}</div>
-        <div class="m">${st} ${n.trial?'<span class="badge m">تجربة</span>':''} ${pend}</div>
-        <div class="m">${n.votes||0} مشارك · ${(n.questions||[]).length}/2 أسئلة</div></div>`;
-    }).join('')+'</div></div><div id="editor"></div>';
+  const head='<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:var(--navy)">الليالي</b><span class="badge m">'+NIGHTS.length+' ليلة</span><button class="btn gold sm" onclick="addNight()">+ إضافة ليلة</button><div class="sp"></div><span class="badge r">القسم مقفول — مش منشور ولا باين لحد</span></div>';
+  const items=list.map(n=>{
+    const isNew=!NIGHTS.some(x=>x.day_no===n.day_no);
+    const open=OPEN?OPEN.day_no===n.day_no:false;
+    const st=n.status==='published'?'<span class="badge">منشور</span>':n.status==='locked'?'<span class="badge g">مقفول</span>':'<span class="badge y">مسودة</span>';
+    const pend=n.pending?' <span class="badge r">'+n.pending+' مستنية تصحيح</span>':'';
+    const trial=n.trial?' <span class="badge m">تجربة</span>':'';
+    const fresh=isNew?' <span class="badge y">جديدة — لسه متحفظتش</span>':'';
+    return '<div class="ncard'+(open?' on':'')+'">'+
+      '<div class="nhead" onclick="toggleNight('+n.day_no+')">'+
+        '<div class="row"><div class="d">الليلة '+n.day_no+'</div><div class="sp"></div><div class="chev">'+(open?'▲ إغلاق':'▼ الخصائص')+'</div></div>'+
+        '<div class="t">'+(esc(n.title)||'<span style="color:#9aa8c4">بدون عنوان</span>')+'</div>'+
+        '<div class="m">'+st+fresh+trial+pend+'</div>'+
+        '<div class="m">'+(n.votes||0)+' مشارك · '+((n.questions||[]).length)+'/2 أسئلة</div>'+
+      '</div>'+
+      (open?'<div id="editor"></div>':'')+
+    '</div>';
+  }).join('');
+  l.innerHTML=head+'<div class="nights">'+items+'</div></div>';
+  if(OPEN) renderEditor2();
 }
+
+window.addNight=function(){
+  const d=NIGHTS.length?Math.max.apply(null,NIGHTS.map(n=>+n.day_no||0))+1:1;
+  if(NIGHTS.some(n=>n.day_no===d)){ toast('الليلة '+d+' موجودة بالفعل',true); return; }
+  openEditor(d);
+  toast('ليلة '+d+' جديدة — املأ الإعداد واحفظها كمسودة');
+};
 
 function blank(day){
   return {day_no:day,title:'',video_url:'',vote_question:'',vote_a:'',vote_b:'',vote_correct:'',vote_reason:'',
@@ -503,14 +542,7 @@ function renderEditor(){
       ${optRows(q)}
     </div>`).join('');
   document.getElementById('editor').innerHTML=`
-  <div class="card">
-    <div class="row" style="margin-bottom:10px">
-      <b style="font-size:16px;color:var(--navy)">الليلة ${n.day_no}</b>
-      <span class="badge ${n.status==='published'?'':n.status==='locked'?'g':'y'}">${n.status==='published'?'منشور':n.status==='locked'?'مقفول':'مسودة'}</span>
-      ${n.trial?'<span class="badge m">تجربة</span>':''}
-      <div class="sp"></div>
-      <button class="btn ghost sm" onclick="closeEditor()">إغلاق</button>
-    </div>
+  <div class="efields">
     <div class="f"><span class="lbl">عنوان الليلة</span><input id="e_title" value="${esc(n.title)}" placeholder="مثال: تسليم المعلومات بين الورديات"></div>
     <div class="f"><span class="lbl">لينك فيديو فيسبوك</span><input id="e_video" dir="ltr" style="text-align:left" value="${esc(n.video_url)}" placeholder="https://www.facebook.com/watch/?v=...">
       <div class="hint">الإمبيد بينزل عند المشارك لما يدوس بس — مش بنحمّل الفيديو عندنا.</div></div>
@@ -525,7 +557,8 @@ function renderEditor(){
     </div>
   </div>`;
 }
-window.closeEditor=function(){OPEN=null;const e=document.getElementById('editor'); if(e)e.innerHTML=''};
+window.closeEditor=function(){OPEN=null;renderNights();};
+window.toggleNight=function(day){ if(OPEN){ if(OPEN.day_no===day){ closeEditor(); return; } } openEditor(day); };
 
 function collect(){
   const n=OPEN;
@@ -856,7 +889,7 @@ function topicBlock(){
   <div class="f"><span class="lbl">كود المعيار (موضوع الحلقة)</span>
     <input id="e_std" list="std_codes" dir="ltr" style="text-align:left" value="${esc(t.std_code||'')}" placeholder="مثال: GSR.06">
     <datalist id="std_codes">${STD_CODES.map(c=>`<option value="${c}"></option>`).join('')}</datalist>
-    <div class="hint" id="e_pool">${m==='random'?('البنك فيه '+(t.pool||0)+' سؤال في المعيار ده'+(q!=='any'?' من النوع المختار':'')+'، و'+(t.pool_any||0)+' في المعيار بأي نوع.'):'في الوضع الثابت الأسئلة اللي تحت هي اللي بتظهر لكل المتسابقين.'}</div></div>
+    <div class="hint" id="e_pool">${(t.std_code?('البنك فيه '+(t.pool||0)+' سؤال في المعيار ده'+(q!=='any'?' من النوع المختار':'')+'، و'+(t.pool_any||0)+' في المعيار بأي نوع.'):('كل المعايير — '+(t.pool_any||0)+' سؤال'))+(m==='fixed'?' · في الوضع الثابت الأسئلة اللي تحت هي اللي بتظهر لكل المتسابقين.':'')}</div></div>
   <div class="f"><span class="lbl">طبيعة السؤال</span>
     <div class="tabs" id="e_qtype" style="margin:0">
       ${tab('scenario',q,'qt','موقف عملي')}${tab('number',q,'qt','رقم أو مدة')}${tab('rules',q,'qt','ممنوع ومسموح')}${tab('any',q,'qt','أي نوع')}
@@ -910,13 +943,22 @@ async function drawFromBank(){
   toast('اتسحبوا — راجعهم واضغط حفظ');
 }
 
+async function randomStdCode(){
+  try{
+    const r=await sb.from('gahar_standards').select('code').limit(1000);
+    const set=[...new Set((r.data||[]).map(x=>String(x.code||'').toUpperCase()).filter(c=>/^[A-Z]{2,4}\.\d{1,3}$/.test(c)))];
+    if(!set.length) return '';
+    return set[Math.floor(Math.random()*set.length)];
+  }catch(e){ return ''; }
+}
 window.genQuestions=genQuestions;
 async function genQuestions(){
   const day=OPEN?OPEN.day_no:null; if(!day) return;
   try{ collect(); }catch(e){}
   const stdEl=document.getElementById('e_std');
-  const code=normCode_(String((stdEl&&stdEl.value)||TOPIC.std_code||''));
-  if(!code){ toast('كود المعيار مش مفهوم — اكتبه زي GSR.06',true); return; }
+  let code=normCode_(String((stdEl&&stdEl.value)||TOPIC.std_code||''));
+  if(!code && String((stdEl&&stdEl.value)||'').trim()){ toast('كود المعيار مش مفهوم — اكتبه زي GSR.06',true); return; }
+  if(!code){ code=await randomStdCode(); if(!code){ toast('تعذر اختيار معيار عشوائي — جرّب تاني',true); return; } toast('معيار عشوائي: '+code); }
   if(stdEl) stdEl.value=code;
   TOPIC.std_code=code;
   const bgs=document.querySelectorAll('#b_gen'); bgs.forEach(b=>{b.disabled=true; b.style.opacity=.55;});
@@ -934,7 +976,17 @@ async function genQuestions(){
     catch(err){ clearTimeout(to); window.__genWarn=''; const h3=document.getElementById('b_hint'); if(h3) h3.innerHTML='التوليد اتأخر — جرّب تاني · <a href="#" onclick="genQuestions();return false" style="color:#b8860b;font-weight:800">إعادة المحاولة</a>'; toast('التوليد اتأخر — جرّب تاني',true); return; }
     clearTimeout(to);
     const j=await r.json();
-    if(!j.ok){ toast(j.m||'التوليد مش شغال دلوقتي — مفيش حاجة اتكتبت',true); return; }
+    if(!j.ok){
+      const _m=String(j.m||'');
+      let _inLib=false;
+      try{ const _q=await sb.from('gahar_standards').select('code').eq('code',code).limit(1); _inLib=!!(_q.data&&_q.data.length); }catch(e){}
+      if(_inLib && _m.indexOf('مش موجود')>-1){
+        toast('المولّد مش شايف الكود '+code+' — بسحب سؤالين من البنك بدله');
+        await drawFromBank();
+        return;
+      }
+      toast(_m||'التوليد مش شغال دلوقتي — مفيش حاجة اتكتبت',true); return;
+    }
     const qs=(j.questions||[]).slice(0,2);
     if(qs.length<2){ toast('التوليد رجّع أقل من سؤالين — مفيش حاجة اتكتبت',true); return; }
     TOPIC.mode='fixed';
@@ -970,14 +1022,7 @@ function renderEditor2(){
       ${optRows(q)}
     </div>`).join('');
   document.getElementById('editor').innerHTML=`
-  <div class="card">
-    <div class="row" style="margin-bottom:10px">
-      <b style="font-size:16px;color:var(--navy)">الليلة ${n.day_no}</b>
-      <span class="badge ${n.status==='published'?'':n.status==='locked'?'g':'y'}">${n.status==='published'?'منشور':n.status==='locked'?'مقفول':'مسودة'}</span>
-      ${n.trial?'<span class="badge m">تجربة</span>':''}
-      <div class="sp"></div>
-      <button class="btn ghost sm" onclick="closeEditor()">إغلاق</button>
-    </div>
+  <div class="efields">
     <div class="f"><span class="lbl">عنوان الليلة</span><input id="e_title" value="${esc(n.title)}" placeholder="مثال: تسليم المعلومات بين الورديات"></div>
     <div class="f"><span class="lbl">لينك فيديو فيسبوك</span><input id="e_video" dir="ltr" style="text-align:left" value="${esc(n.video_url)}" placeholder="https://www.facebook.com/watch/?v=...">
       <div class="hint">الإمبيد بينزل عند المشارك لما يدوس بس — مش بنحمّل الفيديو عندنا.</div></div>
@@ -1028,8 +1073,8 @@ window.openEditor=async function(day){
   n.questions.forEach(q=>{ if(!Array.isArray(q.keywords)) q.keywords=[]; if(!Array.isArray(q.options)) q.options=[]; });
   OPEN=n;
   await loadTopic(day);
-  renderEditor2();
-  document.getElementById('editor').scrollIntoView({behavior:'smooth'});
+  renderNights();
+  const _ed=document.getElementById('editor'); if(_ed) _ed.scrollIntoView({behavior:'smooth',block:'start'});
 };
 
 /* ================= v2: الترتيب بالمركز المتساوي + المراجعة ================= */
