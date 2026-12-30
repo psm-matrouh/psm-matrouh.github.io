@@ -1206,7 +1206,7 @@ function buildXlsx_(){
   XLSX.utils.book_append_sheet(wb,ws3,'ترتيب الأفراد');
 
   const ff=[['المستشفى','مشاركون','نسبة المشاركة %','متوسط الصح %']];
-  facs.forEach(x=>ff.push([x.name,x.participants,x.participation==null?'—':x.participation,x.correct==null?'—':x.correct]));
+  facs.filter(x=>x.participants>0).forEach(x=>ff.push([x.name,x.participants,x.participation==null?'—':x.participation,x.correct==null?'—':x.correct]));
   const ws4=XLSX.utils.aoa_to_sheet(ff); ws4['!cols']=[{wch:30},{wch:11},{wch:16},{wch:14}];
   XLSX.utils.book_append_sheet(wb,ws4,'ترتيب المستشفيات');
   return wb;
