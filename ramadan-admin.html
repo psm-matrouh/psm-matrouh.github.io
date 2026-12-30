@@ -778,7 +778,7 @@ async function buildReport(){
   for(const n of NIGHTS){
     const [pub,ans]=await Promise.all([
       sb.rpc('ramadan_public_night',{p_day:n.day_no,p_trial:true}),
-      sb.rpc('ramadan_admin_answers',{p_day:n.day_no})
+      sb.rpc('ramadan_report_answers',{p_day:n.day_no})
     ]);
     const rows=Array.isArray(ans.data)?ans.data:[];
     entries+=rows.length;
