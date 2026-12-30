@@ -889,7 +889,7 @@ function askKeyGet(qq){
  }
  return null;
 }
-function keyAnswer(e){ return String(e.a||'')+(e.src?' · المصدر: '+e.src:''); }
+function keyAnswer(e){ const _a=e.a; const _b=Array.isArray(_a)?_a.map(function(x,i){return (i+1)+') '+String(x).trim();}).join('\n'):String(_a||''); return _b+(e.src?' · المصدر: '+e.src:''); }
 function finalClean(t){
  return String(t||'').replace(/\(?\bCODE\b\)?/gi,' ').replace(/كود المعيار/g,' ').replace(/\[\s*\]|\(\s*\)/g,' ')
   .replace(/\s{2,}/g,' ').replace(/\s+([·،])/g,' $1').trim();
