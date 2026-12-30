@@ -46,7 +46,7 @@ async function tokRefresh(){try{const r=await sb.auth.refreshSession();return (r
 function idxPack(all){return all.map(function(s){return {id:s.id,code:s.code,text_ar:s.text_ar,intent_ar:s.intent_ar,_ch:s._ch,_man:s._man,_els:s._els,_n:s._n,_n2:s._n2,_ti:s._ti,_tn:s._tn};});}
 function idxUse(all,man){IDX=all;MANUALS=man||{};IDX.forEach(function(s){try{if(!s._cl||!s._cl.length)s._cl=aClauses(s);}catch(e){}});aPrep();return IDX.length;}
 async function loadIdx(st){
- if(IDX)return IDX.length;
+ if(IDX&&IDX.length)return IDX.length;
  /* ١) الكاش الدائم: الفهرس يتبني مرة واحدة على الجهاز ويفتح فورًا بعد كده */
  try{const c=await idbGet('idx');if(c&&c.v===ASK_IDX_VER&&c.s&&c.s.length>=300){return idxUse(c.s,c.m);}}catch(e){}
  /* ٢) كاش الجلسة (زي الأول) */
@@ -2306,7 +2306,7 @@ async function ask(){
  try{
   if(_ghQ){ await loadIdx(stat); }
   else{
-   try{ if(IDX==null){IDX=[];MANUALS=MANUALS||{};} }catch(e){}
+   try{ if(!MANUALS)MANUALS={}; }catch(e){}
    try{ loadIdx(stat).catch(function(){}); }catch(e){}
   }
   stat('ثانية واحدة…'); thinkTxt.textContent='بفكر…';
@@ -2485,7 +2485,7 @@ async function ask(){
   try{ if(tok&&!tokFresh(tok)){ const _t2=await tokRefresh(); if(_t2)tok=_t2; } }catch(e){}
   sent=q;qEl.value='';
   /* نداء المساعد: كاش للسؤال المتكرر + محاولة تانية بعد ثانية + backoff + رد محلي لو كله فشل (24 Dec) */
-  let j=askCacheGet(q);
+  let j=(file?null:askCacheGet(q));
   if(!j){
    let _lastE=null;
    /* ٢٩ ديسمبر: محاولة واحدة بس بسقف ١٣ ثانية — مفيش ٣ محاولات ورا بعض.
@@ -2495,7 +2495,7 @@ async function ask(){
     try{
      const r=await fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:_ac.signal,body:JSON.stringify({action:'ask',token:tok,q,ctx,file,aud:aud?aud.fac:'',prov:aud?aud.prov:false,books:aud?aud.ids.map(manName):[]})});
      const _jj=await r.json();
-     if(_jj&&_jj.ok){j=_jj;askCachePut(q,_jj);}
+     if(_jj&&_jj.ok){j=_jj; if(!file)askCachePut(q,_jj);}
      else{
       _lastE=new Error((_jj&&_jj.e)||'notok');
       /* v44: توكن قديم → جدّد وكرر نفس السؤال مرة واحدة من غير ما المستخدم يحس */
