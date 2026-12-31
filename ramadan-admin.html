@@ -490,7 +490,7 @@ function renderNights(){
     l.innerHTML='<div class="card"><div style="color:var(--mut);font-size:13px;margin-bottom:10px">لسه مفيش ليالي مسجّلة.</div><button class="btn gold" onclick="openEditor(1)">+ إدخال الليلة 1</button></div>';
     return;
   }
-  const head='<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:var(--navy)">الليالي</b><span class="badge m">'+NIGHTS.length+' ليلة</span><button class="btn gold sm" onclick="addNight()">+ إضافة ليلة</button><div class="sp"></div>${window.SOPEN?'<span class="badge g">المسابقة مفتوحة للمتسابقين</span>':'<span class="badge r">المسابقة مقفولة — مفيش تسجيل ولا لعب</span>'}</div>';
+  const head='<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:var(--navy)">الليالي</b><span class="badge m">'+NIGHTS.length+' ليلة</span><button class="btn gold sm" onclick="addNight()">+ إضافة ليلة</button><div class="sp"></div>'+(window.SOPEN?'<span class="badge g">المسابقة مفتوحة للمتسابقين</span>':'<span class="badge r">المسابقة مقفولة — مفيش تسجيل ولا لعب</span>')+'</div>';
   const items=list.map(n=>{
     const isNew=!NIGHTS.some(x=>x.day_no===n.day_no);
     const open=OPEN?OPEN.day_no===n.day_no:false;
