@@ -790,13 +790,15 @@ async function buildReport(){
   const d=r.data||{};
   const nights=(d.nights||[]).map(n=>({day:n.day,title:n.title,
     q:(n.q||[]).map(q=>({ord:q.ord,kind:q.kind,prompt:q.prompt,answered:q.answered,graded:q.graded,pct:q.pct}))}));
+  const byDay={}; nights.forEach(n=>{ byDay[n.day]=n; });
+  const full=[]; for(let i=1;i<=30;i++) full.push(byDay[i]||{day:i,title:'',q:[]});
   const facs=(d.facilities||[]).slice().sort((a,b)=>{
     const p=(b.participants||0)-(a.participants||0);
     if(p) return p;
     const ac=(a.correct==null?-1:a.correct), bc=(b.correct==null?-1:b.correct);
     return bc-ac;
   });
-  return {nights, people:d.people||[], facilities:facs, totals:d.totals||{}};
+  return {nights:full, people:d.people||[], facilities:facs, totals:d.totals||{}};
 }
 
 async function loadReport(){
