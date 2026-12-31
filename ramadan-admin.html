@@ -490,7 +490,7 @@ function renderNights(){
     l.innerHTML='<div class="card"><div style="color:var(--mut);font-size:13px;margin-bottom:10px">لسه مفيش ليالي مسجّلة.</div><button class="btn gold" onclick="openEditor(1)">+ إدخال الليلة 1</button></div>';
     return;
   }
-  const head='<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:var(--navy)">الليالي</b><span class="badge m">'+NIGHTS.length+' ليلة</span><button class="btn gold sm" onclick="addNight()">+ إضافة ليلة</button><div class="sp"></div>'+(window.SOPEN?'<span class="badge g">المسابقة مفتوحة للمتسابقين</span>':'<span class="badge r">المسابقة مقفولة — مفيش تسجيل ولا لعب</span>')+'</div>';
+  const head='<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:var(--navy)">الليالي</b><span class="badge m">'+NIGHTS.length+' ليلة</span><button class="btn gold sm" onclick="addNight()">+ إضافة ليلة</button><div class="sp"></div>'+(window.SOPEN===null?'<span class="badge r">حالة المسابقة مش معروفة — جرّب تحديث الصفحة</span>':(window.SOPEN?'<span class="badge g">المسابقة مفتوحة للمتسابقين</span>':'<span class="badge r">المسابقة مقفولة — مفيش تسجيل ولا لعب</span>'))+'</div>';
   const items=list.map(n=>{
     const isNew=!NIGHTS.some(x=>x.day_no===n.day_no);
     const open=OPEN?OPEN.day_no===n.day_no:false;
@@ -1211,13 +1211,27 @@ window.exportXlsx=function(){
   }catch(e){ toast('تعذر تنزيل الملف: '+e.message,true); }
 };
 
-window.SOPEN=false;
+window.SOPEN=null;
 window.refreshSection=async function(){
-  try{ const r=await sb.rpc('ramadan_section_state'); window.SOPEN=!!(r&&r.data&&r.data.open); }catch(e){}
+  let prev=window.SOPEN;
+  try{
+    const r=await sb.rpc('ramadan_section_state');
+    if(r&&r.error) throw new Error(r.error.message||'read_failed');
+    const d=r&&r.data;
+    if(!d||typeof d.open!=='boolean') throw new Error('bad_state');
+    window.SOPEN=!!d.open;
+  }catch(e){
+    window.SOPEN=null;
+    if(prev!==null) toast('تعذر قراءة حالة المسابقة — حدّث الصفحة وجرّب تاني',true);
+  }
   const b=document.getElementById('bopen');
-  if(b) b.textContent=window.SOPEN?'قفل المسابقة':'فتح المسابقة';
+  if(b){
+    if(window.SOPEN===null){ b.disabled=true; b.textContent='الحالة مش معروفة'; }
+    else { b.disabled=false; b.textContent=window.SOPEN?'قفل المسابقة':'فتح المسابقة'; }
+  }
 };
 window.toggleOpen=async function(){
+  if(window.SOPEN===null){ toast('حالة المسابقة مش معروفة — حدّث الصفحة الأول',true); return; }
   const want=!window.SOPEN;
   if(want && !confirm('فتح المسابقة للمتسابقين؟\n\nأي حد معاه اللينك هيقدر يسجل ويلعب في الليالي المنشورة.')) return;
   if(!want && !confirm('قفل المسابقة؟\n\nهيتوقف التسجيل والإرسال، وأي حد بيفتح الصفحة هيشوف «المسابقة لسه ما بدأتش».')) return;
