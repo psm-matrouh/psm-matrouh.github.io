@@ -109,8 +109,16 @@ function normPhone(v){
   else if(t.charAt(0)==='1'&&t.length===10) t='0'+t;
   return t;
 }
+function sessionToken(){
+  try{
+    const raw=localStorage.getItem('sb-xqmkrqonnjvspljbupbs-auth-token');
+    if(!raw) return KEY;
+    const j=JSON.parse(raw);
+    return (j&&j.access_token)?j.access_token:KEY;
+  }catch(e){ return KEY; }
+}
 async function rpc(fn,body){
-  const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},body:JSON.stringify(body||{})});
+  const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+sessionToken()},body:JSON.stringify(body||{})});
   const t=await r.text();
   if(!r.ok) throw new Error(t||('HTTP '+r.status));
   return t?JSON.parse(t):null;
@@ -120,6 +128,7 @@ async function boot(){
   try{
     const [n,f]=await Promise.all([rpc('ramadan_public_night',{p_day:DAY,p_trial:TRIAL}),rpc('ramadan_facilities',{})]);
     FACILITIES=Array.isArray(f)?f:[];
+    if(n&&!n.ok&&n.error==='section_closed'){ renderClosed(); return; }
     if(!n||!n.ok){ app.innerHTML='<div class="card"><h2>الليلة '+DAY+' مش متاحة</h2><p class="sub">'+(n&&n.error==='closed'?'الليلة لسه ما اتنشرتش. جرّب تاني بعد شوية.':'مفيش ليلة بالرقم ده.')+'</p></div>'; return; }
     NIGHT=n;
     const p=ls(LS_P,null);
@@ -130,12 +139,21 @@ async function boot(){
   }
 }
 
+function renderClosed(){
+  app.innerHTML='<div class="card" style="text-align:center;padding:24px 16px">'+
+    '<div style="font-size:34px">🔒</div>'+
+    '<h2 style="margin:8px 0 6px">المسابقة لسه ما بدأتش</h2>'+
+    '<p class="sub">حكاية أمان هتبدأ قريبًا — استنى إعلان إدارة سلامة المرضى، وهتلاقي لينك الليلة هنا في وقتها.</p>'+
+    '</div>';
+}
+
 async function loadNight(){
   const p=ls(LS_P,null)||{};
   let s=null;
   try{ s=await rpc('ramadan_start',{p_day:DAY,p_fp:fp(),p_phone:p.phone||'',p_trial:TRIAL}); }
   catch(e){ app.innerHTML='<div class="card"><div class="err">تعذر تحميل الليلة. جرّب تاني.</div><button class="btn" onclick="location.reload()">إعادة المحاولة</button></div>'; return; }
   if(!s||!s.ok){
+    if(s&&s.error==='section_closed'){ renderClosed(); return; }
     if(s&&s.error==='not_registered'){ lset(LS_P,null); renderRegister(); return; }
     if(s&&s.error==='no_questions'){ app.innerHTML='<div class="card"><h2>أسئلة الليلة لسه مش جاهزة</h2><p class="sub">جرّب تاني بعد شوية.</p></div>'; return; }
     app.innerHTML='<div class="card"><h2>الليلة '+DAY+' مش متاحة</h2><p class="sub">جرّب تاني بعد شوية.</p></div>'; return;
@@ -280,6 +298,7 @@ function renderNight(){
       const r=await rpc('ramadan_submit2',{p_day:DAY,p_fp:fp(),p_phone:((ls(LS_P,{})||{}).phone)||'',p_vote:null,p_answers:answers,p_trial:TRIAL});
       if(!r||!r.ok){
         sub.disabled=false; sub.textContent='إرسال الإجابات';
+        if(r&&r.error==='section_closed'){ alert('المسابقة مقفولة دلوقتي'); renderClosed(); return; }
         if(r&&r.error==='already'){ alert('انت بعت إجابات الليلة خلاص'); renderDone(); }
         else if(r&&r.error==='not_registered'){ alert('سجّل رقمك تاني'); lset(LS_P,null); renderRegister(); }
         else alert('تعذر الإرسال');

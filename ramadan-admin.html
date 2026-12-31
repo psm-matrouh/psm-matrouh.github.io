@@ -141,6 +141,7 @@ td.b{font-weight:800;color:var(--blue)}
   <div class="sp"></div>
   <a class="btn ghost sm" href="quality.html">← البرنامج</a>
   <button class="btn ghost sm" id="breset">🧹 مسح بيانات التجربة</button>
+  <button class="btn sm" id="bopen" onclick="toggleOpen()">فتح المسابقة</button>
   <button class="btn gold sm" id="breload">تحديث</button>
 </div>
 
@@ -465,6 +466,7 @@ async function boot(){
   if(r.error){ document.getElementById('gate').hidden=false; return; }
   document.getElementById('app').hidden=false;
   NIGHTS=Array.isArray(r.data)?r.data:[];
+  await refreshSection();
   renderNights();
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 }
@@ -488,7 +490,7 @@ function renderNights(){
     l.innerHTML='<div class="card"><div style="color:var(--mut);font-size:13px;margin-bottom:10px">لسه مفيش ليالي مسجّلة.</div><button class="btn gold" onclick="openEditor(1)">+ إدخال الليلة 1</button></div>';
     return;
   }
-  const head='<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:var(--navy)">الليالي</b><span class="badge m">'+NIGHTS.length+' ليلة</span><button class="btn gold sm" onclick="addNight()">+ إضافة ليلة</button><div class="sp"></div><span class="badge r">القسم مقفول — مش منشور ولا باين لحد</span></div>';
+  const head='<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:var(--navy)">الليالي</b><span class="badge m">'+NIGHTS.length+' ليلة</span><button class="btn gold sm" onclick="addNight()">+ إضافة ليلة</button><div class="sp"></div>${window.SOPEN?'<span class="badge g">المسابقة مفتوحة للمتسابقين</span>':'<span class="badge r">المسابقة مقفولة — مفيش تسجيل ولا لعب</span>'}</div>';
   const items=list.map(n=>{
     const isNew=!NIGHTS.some(x=>x.day_no===n.day_no);
     const open=OPEN?OPEN.day_no===n.day_no:false;
@@ -1202,6 +1204,23 @@ window.exportXlsx=function(){
     XLSX.writeFile(wb,'تقرير-حكاية-أمان-'+new Date().toISOString().slice(0,10)+'.xlsx');
     toast('تم تنزيل ملف الإكسل ✔');
   }catch(e){ toast('تعذر تنزيل الملف: '+e.message,true); }
+};
+
+window.SOPEN=false;
+window.refreshSection=async function(){
+  try{ const r=await sb.rpc('ramadan_section_state'); window.SOPEN=!!(r&&r.data&&r.data.open); }catch(e){}
+  const b=document.getElementById('bopen');
+  if(b) b.textContent=window.SOPEN?'قفل المسابقة':'فتح المسابقة';
+};
+window.toggleOpen=async function(){
+  const want=!window.SOPEN;
+  if(want && !confirm('فتح المسابقة للمتسابقين؟\n\nأي حد معاه اللينك هيقدر يسجل ويلعب في الليالي المنشورة.')) return;
+  if(!want && !confirm('قفل المسابقة؟\n\nهيتوقف التسجيل والإرسال، وأي حد بيفتح الصفحة هيشوف «المسابقة لسه ما بدأتش».')) return;
+  const r=await sb.rpc('ramadan_admin_set_open',{p_open:want});
+  if(r.error){ toast('تعذر التغيير: '+r.error.message,true); return; }
+  window.SOPEN=!!(r.data&&r.data.open);
+  toast(window.SOPEN?'المسابقة مفتوحة للمتسابقين ✔':'المسابقة اتقفلت ✔');
+  await refreshSection(); renderNights();
 };
 
 loadBoard=loadBoard2;
